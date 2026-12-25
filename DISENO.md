@@ -1,0 +1,117 @@
+# CONTRAFUEGO: diseño
+
+*Nombre provisional. El 2026-12-25 la búsqueda de Steam no devolvió ningún juego con ese nombre. Eso no equivale a una búsqueda de marca registrada.*
+
+## 1. La idea en una frase
+
+Un RTS isométrico de guerra moderna donde das la intención y tus soldados resuelven los detalles, **sin desobedecerte nunca**.
+
+## 2. Referencia y en qué nos diferenciamos
+
+Defilade salió en acceso anticipado el 15 de diciembre de 2026. Su punto fuerte es la IA de soldados: se cubren, rescatan heridos y cavan trincheras. Tiene cinco modos y 80 % de reseñas positivas en inglés. Según su página de Steam, el modo campaña **todavía no existe**: está planeado para la versión completa, en unos 8 meses.
+
+No conviene competir en cantidad de contenido. Nuestros cuatro frentes son:
+
+| Frente | Qué haremos | Cuándo |
+|---|---|---|
+| Obediencia | Tu orden siempre gana sobre la IA, y se ve al instante | Base |
+| Claridad | Antes de confirmar, ves dónde quedará cada soldado y qué cobertura tendrá | Base |
+| Tutorial | Se aprende jugando, una acción a la vez | Entrega 8 |
+| Campaña | Lo que pasa en una batalla cambia las siguientes | Tras aprobar la base |
+
+De Defilade no se copia código, arte, nombres, textos, mapas ni interfaz. El género y sus mecánicas generales sí se pueden usar.
+
+## 3. Ambientación (todo ficticio)
+
+La cuenca de **Varn**, un valle minero, queda partida entre dos fuerzas. No se usan países, ejércitos ni conflictos reales.
+
+- **Guardia del Litoral** (jugador, azul verdoso): ejército regular.
+- **Mando Interior** (computadora, ocre): fuerza escindida.
+
+En la base ambos bandos tienen las mismas unidades. Así el equilibrio se ajusta una sola vez.
+
+## 4. Una partida
+
+Dura de 15 a 25 minutos.
+
+1. Empiezas con un Puesto de Mando, 4 fusileros y suministros iniciales.
+2. Capturas **puntos de suministro** del mapa, que dan ingresos.
+3. Construyes el Cuartel y el Taller, y reclutas.
+4. **Ganas** al destruir el Puesto de Mando enemigo. **Pierdes** si cae el tuyo.
+
+Hay un solo recurso, los *suministros*. No hay trabajadores recolectando: el juego trata de combatir.
+
+## 5. Contenido de la base
+
+Los números son el punto de partida y viven en Resources. Se ajustarán jugando.
+
+| Soldado | Papel | Vida | Alcance | Costo |
+|---|---|---|---|---|
+| Fusilero | Equilibrado, captura puntos | 100 | 30 m | 50 |
+| Ametrallador | Suprime: frena y baja la puntería enemiga | 110 | 38 m | 90 |
+| Antiblindaje | Cohete contra vehículos y edificios, débil contra infantería | 90 | 34 m | 110 |
+
+| Vehículo | Papel | Vida | Costo |
+|---|---|---|---|
+| Blindado ligero con ametralladora | Fuerte contra infantería, vulnerable a cohetes y por detrás | 600 | 300 |
+
+| Edificio | Función | Costo |
+|---|---|---|
+| Puesto de Mando | Núcleo, recluta fusileros | inicial |
+| Cuartel | Recluta los tres soldados | 150 |
+| Taller | Produce el blindado y repara | 250 |
+
+## 6. Combate
+
+- **Cobertura con dirección**: protege solo del lado que tapa. Baja (muro, sacos): 50 % menos impactos. Alta (esquina, edificio): 75 % menos y bloquea la visión.
+- **Flanquear anula la cobertura**. Es la decisión táctica central.
+- **Supresión**: el fuego sostenido baja la puntería y la velocidad.
+- **Línea de visión** real: no se dispara a través de muros.
+- **Niebla de guerra**: solo ves lo que ven tus unidades.
+
+## 7. Contrato de obediencia
+
+Es la regla más importante. La prioridad va de mayor a menor:
+
+1. **Orden del jugador**
+2. Reacción de supervivencia, que nunca cancela la orden ni abandona el destino
+3. Comportamiento automático, solo sin orden activa
+
+Reglas que se comprueban con pruebas automáticas:
+
+- Toda orden se acusa en pantalla en el mismo cuadro y la unidad reacciona en 100 ms o menos.
+- Con orden de *mover*, el soldado llega. Puede disparar en marcha, pero no se detiene a pelear.
+- Si el destino es inalcanzable, va al punto alcanzable más cercano y lo indica.
+- Al llegar, cada soldado ocupa la mejor cobertura a menos de 4 m del punto pedido. No se aleja más.
+- Sin órdenes, defiende su puesto y vuelve a él. No persigue por todo el mapa.
+
+## 8. Controles
+
+| Acción | Control |
+|---|---|
+| Seleccionar / arrastrar caja | Clic izquierdo |
+| Todos los de un tipo en pantalla | Doble clic |
+| Orden según contexto (mover, atacar, capturar) | Clic derecho |
+| Encadenar órdenes | Mayús + clic derecho |
+| Avanzar atacando | A + clic |
+| Alto / mantener posición | S / H |
+| Crear y llamar grupo | Ctrl + 1–9 / 1–9 |
+| Mover cámara | Flechas, bordes o arrastrar con botón central |
+| Acercar / girar | Rueda / Q y E |
+| Pausa con órdenes | Espacio |
+
+La cámara no usa WASD porque A y S son órdenes. La pausa con órdenes ayuda a principiantes.
+
+## 9. Estilo visual y sonido
+
+Low-poly con pocos colores planos por material, luz cálida y sombras claras. Los soldados son algo cabezones y con silueta distinta por tipo, para reconocerlos desde lejos. El color de bando va en casco y hombros.
+
+## 10. Después de la base: campaña y mundo reactivo
+
+**No se programa hasta que apruebes la base.** Se anota para que la arquitectura no lo impida.
+
+- **Campaña "La cuenca de Varn"**: mapa de unos 15 sectores. Cada operación dura de 20 a 40 minutos. Terminarla rápido y bien lleva de 6 a 8 horas; explorando y recuperando sectores perdidos, días o semanas de sesiones.
+- **Consecuencias**: soldados veteranos que sobreviven o mueren para siempre; edificios y puentes destruidos que siguen así al volver; un enemigo que refuerza donde más lo atacas.
+- **Mundo reactivo en batalla**: cobertura que se rompe, árboles que caen, humo, fuego y civiles que huyen.
+
+"Días o semanas reales" se interpreta como duración total de juego. No habrá esperas con reloj real como en los juegos de móvil.

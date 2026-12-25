@@ -1,0 +1,93 @@
+# Arquitectura
+
+Estado: **propuesta de la Entrega 0**. Todavía no hay código del juego.
+
+## 1. Regla central: dos mundos separados
+
+```
+ Entrada / IA enemiga            SIMULACIÓN (sim/)              PRESENTACIÓN (vista/)
+ ─────────────────────   Orden   ─────────────────   Eventos   ──────────────────────
+ clics, teclas, IA     ───────►  20 ticks/segundo  ─────────►  modelos, animación,
+                                 datos puros                   sonido, interfaz
+                                       │      lectura del estado
+                                       └─────────────────────►  interpola a 60+ FPS
+```
+
+- `sim/` no usa nodos, física, `Input`, reloj del sistema ni azar global. Una prueba lo revisa buscando esos nombres en el código.
+- La vista **lee** el estado, nunca lo modifica. Todo cambio entra como `Orden`.
+- El jugador y la IA enemiga usan las mismas órdenes. La IA no hace trampa.
+
+De aquí salen casi gratis las pruebas sin ventana, el guardado, las repeticiones y el multijugador futuro.
+
+## 2. Carpetas
+
+```
+sim/         mundo, tick, unidades, azar con semilla
+  ordenes/   ia/   combate/   rutas/   economia/
+vista/       camara/  unidades/  mapa/  efectos/
+interfaz/    HUD, menús, tutorial
+audio/       reproduce sonidos a partir de eventos
+datos/       Resources: unidades, armas, edificios, facciones, mapas
+arte/        modelos .glb y texturas listos para el juego
+herramientas/blender/   scripts que generan y exportan modelos
+pruebas/     se ejecutan sin ventana
+```
+
+## 3. Datos
+
+`DatosUnidad`, `DatosArma`, `DatosEdificio` y `DatosFaccion` son clases `Resource`. Agregar una unidad es crear un `.tres` que apunta a su arma y su modelo. Una prueba lo garantiza: carga una unidad inventada y comprueba que se mueve y dispara sin tocar `sim/`.
+
+## 4. Movimiento sin atascos
+
+1. El mapa es una rejilla de celdas de 1 m. Hay una rejilla para soldados y otra para el vehículo, con los obstáculos engordados según su ancho.
+2. Rutas con `AStarGrid2D`, el A* incluido en Godot y escrito en C++. Hay un máximo de rutas por tick, para que una orden a 100 soldados no congele el juego.
+3. Cada soldado de un grupo recibe un **destino distinto y reservado**. Es la causa número uno de atascos y se elimina de raíz.
+4. Separación suave entre vecinos usando una tabla espacial, sin motor de física.
+5. Detector de atasco: sin avance en 1 s, recalcula; si se repite, pide paso al aliado que estorba.
+
+No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar, de repetir igual y de escalar. Si algún día hay cientos de unidades por orden, se añadirá un campo de flujo detrás de la misma interfaz.
+
+## 5. IA en tres niveles
+
+| Nivel | Decide | Frecuencia |
+|---|---|---|
+| Soldado | Blanco, cobertura, postura | 4 veces/s, escalonado |
+| Escuadra (temporal, unidades con la misma orden) | Quién cubre y quién avanza | 1 vez/s |
+| Comandante enemigo | Qué construir, capturar y atacar | cada 2–3 s |
+
+El soldado elige por puntuación: cada opción recibe puntos según protección, distancia y ángulo. Con una tecla de depuración se ve por qué eligió cada cosa.
+
+## 6. Multijugador: qué se prepara y qué no
+
+Se prepara: tick fijo, órdenes serializables, azar con semilla, IDs estables y un *hash* del estado. Una prueba repite la misma partida y exige el mismo resultado.
+
+**Límite conocido:** los decimales pueden variar entre procesadores distintos. Repetir igual en tu PC no demuestra que dos PC queden sincronizadas. Por eso el camino previsto es un servidor que manda. No se programa red en la base.
+
+## 7. Guardado
+
+Archivo con `version`, semilla, tick y estado de la simulación. Cada cambio de formato trae su función de migración y una prueba que abre un guardado de la versión anterior. El guardado entra en la Entrega 6, cuando ya hay partida que guardar.
+
+## 8. Rendimiento medido
+
+Prueba desechable del 2026-12-25 en esta PC: RTX 4060 Laptop, Godot 4.7.2, 1920×1080, GDScript, 1500 obstáculos con sombras. Cada soldado tenía 20 huesos moviéndose, A*, separación y búsqueda de blancos con línea de visión.
+
+| Soldados | Tick mediana | Tick p99 | FPS medio | FPS (1 % peor) |
+|---|---|---|---|---|
+| 100 | 0.63 ms | 1.17 ms | 782 | 600 |
+| 200 | 1.95 ms | 2.91 ms | 387 | 330 |
+| 400 | 7.25 ms | 9.20 ms | 152 | 120 |
+
+**Conclusión:** GDScript basta y no hace falta C#. Ojo con lo que **no** incluía: arte final, efectos, interfaz, niebla de guerra ni batería. Indica que hay margen; no aprueba el requisito de 60 FPS. La búsqueda de blancos crece con el cuadrado de las unidades, así que en el juego usará la tabla espacial.
+
+**Presupuesto con 100 soldados:** tick ≤ 4 ms y cuadro ≤ 16.6 ms en el 1 % peor.
+
+## 9. Decisiones
+
+| # | Decisión | Motivo |
+|---|---|---|
+| 1 | Godot 4.7.2 + GDScript | Ya instalado y el rendimiento sobra |
+| 2 | Renderizador Forward+ | Mejores luces y sombras; tu GPU lo mueve bien |
+| 3 | Cámara ortográfica inclinada, giro de 90° | Aspecto isométrico y selección precisa |
+| 4 | Terreno plano para la simulación en la base | Las alturas complican visión, rutas y cobertura a la vez |
+| 5 | Pruebas propias, sin complementos | Menos dependencias; se corren con un comando |
+| 6 | Código y comentarios en español | Es el idioma del equipo |

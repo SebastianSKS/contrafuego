@@ -1,0 +1,40 @@
+# CONTRAFUEGO (nombre provisional)
+
+RTS isométrico de guerra moderna. Godot 4.7.2, GDScript, Blender. Solo PC, un jugador contra la computadora.
+
+**Al iniciar cada sesión lee:** PROGRESO.md (dónde vamos), ARQUITECTURA.md (cómo se construye) y DISENO.md (qué se construye).
+
+## Trato
+- Responde en español, claro y sin rodeos. El usuario estudia Ingeniería en Sistemas y aprueba cada entrega.
+- Da pasos concretos para abrir y probar el juego.
+
+## Reglas de trabajo
+1. Entregas pequeñas en el orden de PROGRESO.md. Cada una terminada, probada y con su commit antes de seguir. Espera aprobación entre entregas.
+2. Nada de TODOs, funciones vacías ni botones sin efecto. Si no cabe, se hace más chico.
+3. Corre todas las pruebas antes de cerrar. No rompas lo que ya funciona.
+4. No digas que algo funciona sin haberlo ejecutado. Lo que solo el usuario pueda comprobar, dale los pasos.
+5. **Pregunta antes de** instalar, descargar, borrar o cambiar el diseño. Los detalles menores decídelos y anótalos.
+6. Si un error persiste tras 3 intentos, explica las opciones.
+7. Al cerrar: qué quedó, cómo probarlo, capturas, FPS y qué sigue. Actualiza PROGRESO.md.
+
+## Alcance de la base (no agregar nada más hasta aprobarla)
+1 mapa, 2 bandos, 3 soldados, 1 vehículo, 3 edificios. Low-poly cuidado. Campaña y mundo reactivo van después.
+
+## La base se aprueba si
+- Las órdenes se obedecen siempre.
+- Las unidades se cubren y no se atoran.
+- 60 FPS con 100 soldados en la PC del usuario.
+- Una partida completa sin errores.
+
+## Reglas técnicas
+- `sim/` no conoce nodos, física, `Input`, reloj ni azar global. La vista lee y nunca escribe.
+- Todo cambio en la simulación entra como `Orden`, también los de la IA enemiga.
+- Unidades, armas, edificios y facciones son Resources en `datos/`. Agregar uno no toca la lógica.
+- El guardado lleva número de versión y migraciones.
+- La orden del jugador siempre gana sobre la IA (DISENO.md, sección 7).
+
+## Costo y licencias
+- $0. Solo assets cuya licencia permita vender el juego; prioridad CC0. Si algo solo existe de pago, dilo y propón la alternativa gratis.
+- Anota cada asset en CREDITOS.md antes de usarlo.
+- Archivos de Mixamo y packs QAL de Quaternius: nunca en un repositorio público. Van en `arte/privado/`, que Git ignora.
+- No copiar nombres, arte, código, textos ni interfaz de Defilade.

@@ -1,0 +1,13 @@
+# Godot
+.godot/
+*.tmp
+
+# Ejecutables generados
+/exportado/
+
+# Copias automáticas de Blender
+*.blend1
+*.blend2
+
+# Assets que no se pueden redistribuir (Mixamo, Quaternius QAL)
+/arte/privado/
