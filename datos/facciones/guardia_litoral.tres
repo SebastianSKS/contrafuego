@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="DatosFaccion" format=3]
+
+[ext_resource type="Script" path="res://datos/facciones/datos_faccion.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Guardia del Litoral"
+color = Color(0.1, 0.52, 0.56, 1)

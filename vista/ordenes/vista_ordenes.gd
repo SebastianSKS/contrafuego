@@ -1,0 +1,125 @@
+class_name VistaOrdenes
+extends Node3D
+## Acusa recibo de las órdenes: una marca donde se hizo clic y, para lo
+## seleccionado, el camino que falta y el lugar exacto donde quedará cada uno.
+##
+## Repite una franja y un aro con MultiMesh. Armar los vértices en cada cuadro
+## costaba 7 ms con 100 soldados seleccionados.
+
+const COLOR_ORDEN := Color(0.45, 1.0, 0.6)
+## Cuando el punto pedido no se puede pisar y se va al más cercano.
+const COLOR_DESVIO := Color(1.0, 0.72, 0.25)
+const COLOR_CAMINO := Color(0.6, 1.0, 0.75, 0.4)
+const DURACION := 0.6
+const ALTURA := 0.06
+const ANCHO_FRANJA := 0.08
+const RADIO_DESTINO := 0.36
+const LADOS_ARO := 20
+
+var _marcas: Array[Dictionary] = []
+var _franjas: MultiMesh
+var _aros: MultiMesh
+## Lo que toca dibujar en este cuadro: [sitio, color].
+var _lista_franjas: Array[Array] = []
+var _lista_aros: Array[Array] = []
+
+
+func _ready() -> void:
+	var franja := PlaneMesh.new()
+	franja.size = Vector2.ONE
+	_franjas = _crear_grupo(franja)
+	_aros = _crear_grupo(_crear_aro())
+
+
+func marcar(punto: Vector2, desviada: bool) -> void:
+	_marcas.append({punto = punto, color = COLOR_DESVIO if desviada else COLOR_ORDEN, edad = 0.0})
+
+
+func marcas_activas() -> int:
+	return _marcas.size()
+
+
+func franjas_visibles() -> int:
+	return _franjas.visible_instance_count
+
+
+func actualizar(simulacion: Simulacion, elegidas: Seleccion, fraccion: float, delta: float) -> void:
+	_lista_franjas.clear()
+	_lista_aros.clear()
+	for id in elegidas.ids():
+		var unidad := simulacion.unidad(id)
+		if unidad == null or not unidad.se_mueve():
+			continue
+		var anterior := VistaUnidades.lugar_visible(unidad, fraccion)
+		for punto in unidad.ruta + unidad.pendientes:
+			_franja(anterior, punto)
+			anterior = punto
+		_aro(unidad.ruta[-1], RADIO_DESTINO, COLOR_CAMINO)
+		for destino in unidad.pendientes:
+			_aro(destino, RADIO_DESTINO, COLOR_CAMINO)
+	for marca in _marcas:
+		marca.edad += delta
+	_marcas = _marcas.filter(func(m: Dictionary) -> bool: return m.edad < DURACION)
+	for marca in _marcas:
+		var avance: float = marca.edad / DURACION
+		_aro(marca.punto, lerpf(1.2, 0.4, ease(avance, 0.4)),
+			Color(marca.color, 1.0 - avance * avance))
+	_volcar(_franjas, _lista_franjas)
+	_volcar(_aros, _lista_aros)
+
+
+func _franja(desde: Vector2, hasta: Vector2) -> void:
+	var tramo := hasta - desde
+	var centro := (desde + hasta) / 2.0
+	var forma := Basis(Vector3.UP, -tramo.angle()) \
+		* Basis.from_scale(Vector3(tramo.length(), 1.0, ANCHO_FRANJA))
+	_lista_franjas.append([Transform3D(forma, Vector3(centro.x, ALTURA, centro.y)), COLOR_CAMINO])
+
+
+func _aro(centro: Vector2, radio: float, color: Color) -> void:
+	_lista_aros.append([Transform3D(Basis.from_scale(Vector3(radio, 1.0, radio)),
+		Vector3(centro.x, ALTURA, centro.y)), color])
+
+
+func _volcar(grupo: MultiMesh, piezas: Array[Array]) -> void:
+	# Pedir espacio es lento: se pide de más y casi nunca hace falta repetirlo.
+	if piezas.size() > grupo.instance_count:
+		grupo.instance_count = nearest_po2(piezas.size())
+	for i in piezas.size():
+		grupo.set_instance_transform(i, piezas[i][0])
+		grupo.set_instance_color(i, piezas[i][1])
+	grupo.visible_instance_count = piezas.size()
+
+
+func _crear_grupo(malla: Mesh) -> MultiMesh:
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.vertex_color_use_as_albedo = true
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	material.no_depth_test = true
+	var grupo := MultiMesh.new()
+	grupo.transform_format = MultiMesh.TRANSFORM_3D
+	grupo.use_colors = true
+	grupo.mesh = malla
+	grupo.instance_count = 64
+	grupo.visible_instance_count = 0
+	# Las piezas cambian de sitio cada cuadro; un área fija evita recalcularla.
+	grupo.custom_aabb = AABB(Vector3(-500, -1, -500), Vector3(1500, 2, 1500))
+	var nodo := MultiMeshInstance3D.new()
+	nodo.multimesh = grupo
+	nodo.material_override = material
+	nodo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(nodo)
+	return grupo
+
+
+## Aro plano de radio 1.
+func _crear_aro() -> ArrayMesh:
+	var forma := SurfaceTool.new()
+	forma.begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	for i in LADOS_ARO + 1:
+		var lado := Vector2.from_angle(TAU * i / LADOS_ARO)
+		for radio: float in [0.78, 1.0]:
+			forma.add_vertex(Vector3(lado.x, 0.0, lado.y) * radio)
+	return forma.commit()

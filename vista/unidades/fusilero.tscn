@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://vista/unidades/modelo_soldado.gd" id="1"]
+
+[node name="Fusilero" type="Node3D"]
+script = ExtResource("1")
+arma = Vector3(0.07, 0.11, 0.85)
+mochila = Vector3(0.34, 0.36, 0.16)

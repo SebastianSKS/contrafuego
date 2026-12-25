@@ -1,6 +1,6 @@
 # Arquitectura
 
-Estado: vigente. Hecho hasta la Entrega 1: mapa (`sim/mapa.gd`), su dibujo (`vista/mapa/`), cámara (`vista/camara/`) y pruebas.
+Estado: vigente. Hecho hasta la Entrega 2a: mapa, cámara, simulación (`sim/simulacion.gd`), órdenes, rutas, selección y soldados provisionales.
 
 ## 1. Regla central: dos mundos separados
 
@@ -85,6 +85,12 @@ Prueba desechable del 2026-12-25 en esta PC: RTX 4060 Laptop, Godot 4.7.2, 1920�
 
 Ventana de 1920×1171, sin límite de FPS, 3 segundos por toma: entre 494 y 544 FPS de media, y 407 en el peor 1 % de la peor toma (mapa alejado).
 
+### Entrega 2a (soldados provisionales, sin combate)
+
+Mismas condiciones. Con 100 soldados caminando, todos seleccionados y con sus rutas a la vista: 444 FPS de media y 337 en el peor 1 %. Por llamada, medido aparte: tick entre 0.6 y 1.2 ms, y dibujar soldados entre 0.3 y 0.8 ms.
+
+**Lección:** dibujar rutas con `ImmediateMesh` costaba 7.4 ms y bajaba a 97 FPS. Lo que se repite mucho se dibuja con `MultiMesh`.
+
 ## 9. Pruebas
 
 - `PROBAR.bat` corre todo sin ventana. Un error del motor durante una prueba también cuenta como fallo.
@@ -105,3 +111,7 @@ Ventana de 1920×1171, sin límite de FPS, 3 segundos por toma: entre 494 y 544 
 | 8 | Mapa de 128×128 m con simetría de 180° | Ambos bandos tienen el mismo terreno; una prueba lo exige |
 | 9 | La cámara limita su centro, no toda la pantalla | Así las bases, cerca de las esquinas, se pueden centrar |
 | 10 | El terreno se dibuja por código hasta la Entrega 8 | Basta para jugar y no depende de assets |
+| 11 | `principal.gd` marca el ritmo: ticks fijos y dibujo interpolado | Una sola pieza une simulación y vista |
+| 12 | El modelo de cada unidad es una escena que hereda de `ModeloUnidad` | En la Entrega 8 se cambia el arte sin tocar código |
+| 13 | Punto imposible: se va a la celda pisable más cercana y la marca sale ámbar | La orden siempre se cumple y se avisa |
+| 14 | Los soldados tapados se ven como silueta | No se pierde a nadie detrás de una casa |

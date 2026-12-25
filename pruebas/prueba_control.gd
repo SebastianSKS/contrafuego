@@ -1,0 +1,234 @@
+extends Caso
+## Juega de verdad: manda clics y teclas al juego completo.
+
+const DT := 1.0 / 60.0
+
+var _juego: Node3D
+var _camara: CamaraRts
+
+
+func _abrir() -> void:
+	arbol.root.size = Vector2i(1600, 900)
+	_juego = load("res://principal.tscn").instantiate()
+	arbol.root.add_child(_juego)
+	_camara = _juego.get_node("Camara")
+	_camara.bordes_activos = false
+	_juego.set_process(false)
+	_camara.set_process(false)
+	_avanzar(0.1)
+
+
+func _avanzar(segundos: float) -> void:
+	for i in ceili(segundos / DT):
+		_camara._process(DT)
+		_juego._process(DT)
+
+
+func _boton(boton: MouseButton, donde: Vector2, pulsado: bool, mayus := false, doble := false) -> void:
+	var evento := InputEventMouseButton.new()
+	evento.button_index = boton
+	evento.position = donde
+	evento.pressed = pulsado
+	evento.shift_pressed = mayus
+	evento.double_click = doble
+	arbol.root.push_input(evento)
+
+
+func _clic(donde: Vector2, boton := MOUSE_BUTTON_LEFT, mayus := false) -> void:
+	_boton(boton, donde, true, mayus)
+	_boton(boton, donde, false, mayus)
+
+
+func _arrastrar(desde: Vector2, hasta: Vector2, mayus := false) -> void:
+	_boton(MOUSE_BUTTON_LEFT, desde, true, mayus)
+	var evento := InputEventMouseMotion.new()
+	evento.position = hasta
+	evento.relative = hasta - desde
+	arbol.root.push_input(evento)
+	_boton(MOUSE_BUTTON_LEFT, hasta, false, mayus)
+
+
+func _tecla(tecla: Key, ctrl := false) -> void:
+	for pulsada: bool in [true, false]:
+		var evento := InputEventKey.new()
+		evento.physical_keycode = tecla
+		evento.ctrl_pressed = ctrl
+		evento.pressed = pulsada
+		arbol.root.push_input(evento)
+
+
+func _en_pantalla(id: int) -> Vector2:
+	var lugar: Vector2 = _juego.simulacion.unidad(id).posicion
+	return _camara.unproject_position(Vector3(lugar.x, 0.9, lugar.y))
+
+
+func _suelo(punto: Vector2) -> Vector2:
+	return _camara.unproject_position(Vector3(punto.x, 0.0, punto.y))
+
+
+func _elegidas() -> Array:
+	var ids := Array(_juego.seleccion.ids())
+	ids.sort()
+	return ids
+
+
+func prueba_clic_elige_y_en_vacio_suelta() -> void:
+	_abrir()
+	for id in range(1, 9):
+		_clic(_en_pantalla(id))
+		verificar_igual(_elegidas(), [id], "clic sobre la unidad %d" % id)
+	_clic(_suelo(Vector2(30, 112)))
+	verificar_igual(_elegidas(), [], "clic en el suelo")
+	_juego.free()
+
+
+func prueba_mayus_suma_y_quita() -> void:
+	_abrir()
+	_clic(_en_pantalla(1))
+	_clic(_en_pantalla(5), MOUSE_BUTTON_LEFT, true)
+	verificar_igual(_elegidas(), [1, 5], "suma")
+	_clic(_en_pantalla(1), MOUSE_BUTTON_LEFT, true)
+	verificar_igual(_elegidas(), [5], "quita")
+	_clic(_suelo(Vector2(30, 112)), MOUSE_BUTTON_LEFT, true)
+	verificar_igual(_elegidas(), [5], "Mayús en vacío no pierde la selección")
+	_juego.free()
+
+
+func prueba_caja_en_cualquier_sentido() -> void:
+	_abrir()
+	var marco := Rect2(_en_pantalla(1), Vector2.ZERO)
+	for id in range(2, 9):
+		marco = marco.expand(_en_pantalla(id))
+	marco = marco.grow(30)
+	for sentido: Array in [[marco.position, marco.end], [marco.end, marco.position]]:
+		_clic(_suelo(Vector2(30, 112)))
+		_arrastrar(sentido[0], sentido[1])
+		verificar_igual(_elegidas(), range(1, 9), "caja con todos")
+	_arrastrar(_en_pantalla(3) - Vector2(9, 9), _en_pantalla(3) + Vector2(9, 9))
+	verificar_igual(_elegidas(), [3], "caja chica sobre uno")
+	_juego.free()
+
+
+func prueba_doble_clic_elige_el_mismo_tipo() -> void:
+	_abrir()
+	for caso: Array in [[1, [1, 2, 3, 4]], [6, [5, 6]], [7, [7, 8]]]:
+		_clic(_en_pantalla(caso[0]))
+		_boton(MOUSE_BUTTON_LEFT, _en_pantalla(caso[0]), true, false, true)
+		_boton(MOUSE_BUTTON_LEFT, _en_pantalla(caso[0]), false)
+		verificar_igual(_elegidas(), caso[1], "doble clic en la unidad %d" % caso[0])
+	_juego.free()
+
+
+func prueba_no_se_eligen_enemigos() -> void:
+	_abrir()
+	_juego.facciones.append(_juego.facciones[0])
+	var enemigo: Unidad = _juego.simulacion.crear_unidad(
+		load("res://datos/unidades/fusilero.tres"), 1, Vector2(28, 111))
+	_avanzar(0.1)
+	_clic(_en_pantalla(enemigo.id))
+	verificar_igual(_elegidas(), [], "clic sobre un enemigo")
+	_arrastrar(Vector2(2, 2), Vector2(1598, 898))
+	verificar_igual(_elegidas(), range(1, 9), "la caja ignora al enemigo")
+	_juego.free()
+
+
+func prueba_grupos() -> void:
+	_abrir()
+	_clic(_en_pantalla(2))
+	_clic(_en_pantalla(7), MOUSE_BUTTON_LEFT, true)
+	_tecla(KEY_3, true)
+	_clic(_en_pantalla(4))
+	_tecla(KEY_5)
+	verificar_igual(_elegidas(), [4], "un grupo sin crear no cambia nada")
+	_tecla(KEY_3)
+	verificar_igual(_elegidas(), [2, 7], "llama al grupo 3")
+	_camara.ir_a(Vector2(100, 30))
+	_avanzar(1.5)
+	_tecla(KEY_3)
+	_tecla(KEY_3)
+	_avanzar(1.5)
+	verificar(_camara.foco().distance_to(Vector2(22, 106)) < 5.0, "doble 3 lleva la cámara al grupo")
+	_juego.free()
+
+
+func prueba_clic_derecho_mueve_y_se_ve_al_instante() -> void:
+	_abrir()
+	var destino := Vector2(27.3, 111.2)
+	var unidad: Unidad = _juego.simulacion.unidad(1)
+	var inicio := unidad.posicion
+	_clic(_en_pantalla(1))
+	_clic(_suelo(destino), MOUSE_BUTTON_RIGHT)
+	verificar_igual(_juego.get_node("VistaOrdenes").marcas_activas(), 1, "marca sin esperar al tick")
+	_avanzar(0.1)
+	verificar(unidad.posicion != inicio, "reacciona en 100 ms o menos")
+	_avanzar(5.0)
+	verificar(unidad.posicion.distance_to(destino) < 0.05, "llegó a %s" % unidad.posicion)
+	_juego.free()
+
+
+func prueba_mayus_encadena_y_s_detiene() -> void:
+	_abrir()
+	var unidad: Unidad = _juego.simulacion.unidad(2)
+	_clic(_en_pantalla(2))
+	_clic(_suelo(Vector2(27, 110)), MOUSE_BUTTON_RIGHT, true)
+	_clic(_suelo(Vector2(20, 111)), MOUSE_BUTTON_RIGHT, true)
+	_avanzar(0.1)
+	verificar_igual(unidad.pendientes.size(), 1, "un destino en espera")
+	_tecla(KEY_S)
+	_avanzar(0.1)
+	var lugar := unidad.posicion
+	_avanzar(1.0)
+	verificar_igual(unidad.posicion, lugar, "S lo detiene")
+	_juego.free()
+
+
+func prueba_en_pausa_se_ordena_pero_no_avanza() -> void:
+	_abrir()
+	var unidad: Unidad = _juego.simulacion.unidad(1)
+	var inicio := unidad.posicion
+	_tecla(KEY_SPACE)
+	_clic(_en_pantalla(1))
+	_clic(_suelo(Vector2(27, 110)), MOUSE_BUTTON_RIGHT)
+	_avanzar(1.0)
+	verificar_igual(unidad.posicion, inicio, "quieto en pausa")
+	verificar(_juego.get_node("Interfaz/Pausa").visible, "se avisa la pausa")
+	_tecla(KEY_SPACE)
+	_avanzar(4.0)
+	verificar(unidad.posicion.distance_to(Vector2(27, 110)) < 0.05, "al reanudar obedece")
+	_juego.free()
+
+
+func prueba_clic_en_el_rio_lleva_a_la_orilla() -> void:
+	_abrir()
+	_camara.ir_a(Vector2(45, 50))
+	_avanzar(1.5)
+	var sim: Simulacion = _juego.simulacion
+	var agua := Vector2(45.5, 47.5)
+	while sim.mapa.tipo(Vector2i(agua)) != MapaSim.Celda.AGUA:
+		agua.y += 1.0
+	_juego.seleccion.elegir([1])
+	_clic(_suelo(agua), MOUSE_BUTTON_RIGHT)
+	_avanzar(40.0)
+	var final := sim.unidad(1).posicion
+	verificar(sim.mapa.es_transitable(Vector2i(final)), "termina en tierra")
+	verificar(final.distance_to(agua) < 6.0, "en la orilla cercana: %s" % final)
+	_juego.free()
+
+
+func prueba_se_dibujan_las_rutas_de_muchos_soldados() -> void:
+	_abrir()
+	var vista: VistaOrdenes = _juego.get_node("VistaOrdenes")
+	var ids: PackedInt32Array = range(1, 9)
+	_juego.seleccion.elegir(ids)
+	for i in 12:
+		_juego.simulacion.ordenar(Orden.mover(0, ids, Vector2(20 + i % 2 * 8, 112), true))
+	_avanzar(0.1)
+	var esperadas := 0
+	for unidad: Unidad in _juego.simulacion.unidades:
+		esperadas += unidad.ruta.size() + unidad.pendientes.size()
+	verificar(esperadas > 64, "supera el espacio inicial: %d" % esperadas)
+	verificar_igual(vista.franjas_visibles(), esperadas, "un tramo dibujado por punto")
+	_juego.seleccion.elegir([])
+	_avanzar(0.1)
+	verificar_igual(vista.franjas_visibles(), 0, "sin selección no se dibujan")
+	_juego.free()

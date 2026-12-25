@@ -1,7 +1,15 @@
 extends PanelContainer
 ## Panel con los FPS y los controles disponibles. F3 lo muestra u oculta.
 
-const CONTROLES := """Mover: flechas, bordes o botón central
+const CONTROLES := """Elegir: clic o arrastrar una caja
+Todos los del mismo tipo: doble clic
+Sumar o quitar: Mayús + clic
+Ordenar mover: clic derecho
+Encadenar destinos: Mayús + clic derecho
+Alto: S     Pausa: Espacio
+Crear grupo: Ctrl + 1 a 9     Llamarlo: 1 a 9
+
+Cámara: flechas, bordes o botón central
 Acercar: rueda     Girar: Q / E
 Volver a la base: Inicio
 Pantalla completa: F11     Ocultar esto: F3"""

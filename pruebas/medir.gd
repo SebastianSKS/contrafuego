@@ -3,11 +3,11 @@ extends SceneTree
 ##   godot --path . -s pruebas/medir.gd -- carpeta_de_capturas
 
 const TOMAS: Array[Dictionary] = [
-	{nombre = "1_base", foco = Vector2(22, 106), pasos = 0, giro = 0},
-	{nombre = "2_puente", foco = Vector2(64, 64), pasos = 4, giro = 0},
-	{nombre = "3_mapa_lejos", foco = Vector2(64, 64), pasos = -9, giro = 0},
-	{nombre = "4_girado", foco = Vector2(50, 78), pasos = 5, giro = 1},
-	{nombre = "5_esquina", foco = Vector2(0, 128), pasos = 0, giro = 0},
+	{nombre = "1_seleccion", foco = Vector2(24, 107), pasos = 5, giro = 0},
+	{nombre = "2_en_marcha", foco = Vector2(28, 100), pasos = 2, giro = 0},
+	{nombre = "3_tras_la_casa", foco = Vector2(39, 73), pasos = 4, giro = 0},
+	{nombre = "4_100_soldados", foco = Vector2(40, 90), pasos = -2, giro = 0},
+	{nombre = "5_100_y_mapa_lejos", foco = Vector2(64, 64), pasos = -9, giro = 0},
 ]
 
 
@@ -32,6 +32,7 @@ func _medir() -> void:
 		camara.acercar(toma.pasos - 7.5, root.size / 2.0)
 		camara.ir_a(toma.foco)
 		camara.girar(toma.giro)
+		_preparar_toma(juego, toma.nombre)
 		await create_timer(1.5).timeout
 		var cuadros: PackedFloat64Array = []
 		var fin := Time.get_ticks_msec() + 3000
@@ -46,3 +47,27 @@ func _medir() -> void:
 		print("%-13s FPS medio %4d   1%% peor %4d" % [toma.nombre,
 			cuadros.size() / 3.0, 1000.0 / cuadros[int(cuadros.size() * 0.99)]])
 	quit()
+
+
+func _preparar_toma(juego: Node3D, nombre: String) -> void:
+	var sim: Simulacion = juego.simulacion
+	match nombre:
+		"1_seleccion":
+			juego.seleccion.elegir([1, 2, 3, 5, 7])
+		"2_en_marcha":
+			for punto: Vector2 in [Vector2(42, 100), Vector2(30, 86), Vector2(24, 96)]:
+				sim.ordenar(Orden.mover(0, juego.seleccion.ids(), punto, true))
+		"3_tras_la_casa":
+			for i in 6:
+				sim.crear_unidad(juego.unidades_iniciales[i + 2], 0, Vector2(36.5 + i * 1.5, 70.5))
+		"4_100_soldados":
+			juego.seleccion.elegir([])
+			while sim.unidades.size() < 100:
+				sim.crear_unidad(juego.unidades_iniciales[sim.unidades.size() % 8], 0, Vector2(38, 92))
+			var azar := RandomNumberGenerator.new()
+			azar.seed = 3
+			for unidad in sim.unidades:
+				for vuelta in 6:
+					sim.ordenar(Orden.mover(0, [unidad.id],
+						Vector2(azar.randf_range(8, 60), azar.randf_range(76, 120)), true))
+			juego.seleccion.elegir(range(1, 101))

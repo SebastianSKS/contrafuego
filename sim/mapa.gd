@@ -51,7 +51,7 @@ static func problemas_de(datos: DatosMapa) -> PackedStringArray:
 static func desde_datos(datos: DatosMapa) -> MapaSim:
 	if not problemas_de(datos).is_empty():
 		return null
-	var mapa := MapaSim.new()
+	var mapa := new()
 	mapa.ancho = datos.filas[0].length()
 	mapa.alto = datos.filas.size()
 	mapa.inicio_jugador = datos.inicio_jugador
