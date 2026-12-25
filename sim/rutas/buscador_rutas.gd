@@ -24,9 +24,14 @@ func _init(mapa: MapaSim) -> void:
 	_rejilla.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
 	_rejilla.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
 	_rejilla.update()
-	for y in mapa.alto:
-		for x in mapa.ancho:
-			_rejilla.set_point_solid(Vector2i(x, y), not mapa.es_transitable(Vector2i(x, y)))
+	revisar_mapa()
+
+
+## Vuelve a leer el mapa. Hay que llamarlo si cambió por dónde se puede pasar.
+func revisar_mapa() -> void:
+	for y in _mapa.alto:
+		for x in _mapa.ancho:
+			_rejilla.set_point_solid(Vector2i(x, y), not _mapa.es_transitable(Vector2i(x, y)))
 	_marcar_zonas()
 	_marcar_despejadas()
 
@@ -141,6 +146,7 @@ func _enderezar(puntos: PackedVector2Array) -> PackedVector2Array:
 
 func _marcar_zonas() -> void:
 	_zonas.resize(_mapa.ancho * _mapa.alto)
+	_zonas.fill(0)
 	var numero := 0
 	for y in _mapa.alto:
 		for x in _mapa.ancho:

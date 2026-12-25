@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="DatosEdificio" format=3]
+
+[ext_resource type="Script" path="res://datos/edificios/datos_edificio.gd" id="1"]
+[ext_resource type="PackedScene" path="res://vista/edificios/puesto_de_mando.tscn" id="2"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Puesto de Mando"
+vida = 2500.0
+tamano = Vector2i(5, 5)
+altura = 3.4
+es_nucleo = true
+modelo = ExtResource("2")

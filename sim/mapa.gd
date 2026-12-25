@@ -31,6 +31,8 @@ var ancho: int
 var alto: int
 var inicio_jugador: Vector2i
 var inicio_enemigo: Vector2i
+var puesto_jugador: Vector2i
+var puesto_enemigo: Vector2i
 var _celdas: PackedByteArray
 ## 1 donde la celda tapa la vista y las balas.
 var _opacas: PackedByteArray
@@ -70,6 +72,8 @@ static func desde_datos(datos: DatosMapa) -> MapaSim:
 	mapa.alto = datos.filas.size()
 	mapa.inicio_jugador = datos.inicio_jugador
 	mapa.inicio_enemigo = datos.inicio_enemigo
+	mapa.puesto_jugador = datos.puesto_jugador
+	mapa.puesto_enemigo = datos.puesto_enemigo
 	mapa._celdas.resize(mapa.ancho * mapa.alto)
 	mapa._opacas.resize(mapa.ancho * mapa.alto)
 	for y in mapa.alto:
@@ -77,11 +81,18 @@ static func desde_datos(datos: DatosMapa) -> MapaSim:
 			var celda := SIMBOLOS[datos.filas[y][x]]
 			mapa._celdas[y * mapa.ancho + x] = celda
 			mapa._opacas[y * mapa.ancho + x] = 1 if celda in OPACAS else 0
-	for y in mapa.alto:
-		for x in mapa.ancho:
-			for lado in LADOS:
-				mapa._coberturas.append(mapa._cobertura_de(Vector2i(x, y) + lado))
+	mapa._coberturas.resize(mapa.ancho * mapa.alto * 4)
+	mapa._marcar_coberturas(Rect2i(0, 0, mapa.ancho, mapa.alto))
 	return mapa
+
+
+## Levanta un edificio en esas celdas. Quien lo llame debe comprobar que estén libres.
+func edificar(zona: Rect2i) -> void:
+	for y in range(zona.position.y, zona.end.y):
+		for x in range(zona.position.x, zona.end.x):
+			_celdas[y * ancho + x] = Celda.EDIFICIO
+			_opacas[y * ancho + x] = 1
+	_marcar_coberturas(zona.grow(1).intersection(Rect2i(0, 0, ancho, alto)))
 
 
 func contiene(celda: Vector2i) -> bool:
@@ -140,6 +151,13 @@ func vista_libre(desde: Vector2, hasta: Vector2) -> bool:
 		if _opacas[celda]:
 			return false
 	return true
+
+
+func _marcar_coberturas(zona: Rect2i) -> void:
+	for y in range(zona.position.y, zona.end.y):
+		for x in range(zona.position.x, zona.end.x):
+			for lado in 4:
+				_coberturas[(y * ancho + x) * 4 + lado] = _cobertura_de(Vector2i(x, y) + LADOS[lado])
 
 
 ## Lo que da estar parado junto a esa celda.

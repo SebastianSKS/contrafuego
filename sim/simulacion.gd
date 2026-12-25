@@ -4,7 +4,12 @@ extends RefCounted
 ## con el mismo mapa, semilla y órdenes, el resultado es siempre igual.
 
 ## Lo que pasó en un tick, para que la vista y el sonido lo muestren.
-enum Evento { DISPARO, IMPACTO, BAJA }
+enum Evento { DISPARO, IMPACTO, BAJA, DERRUMBE }
+## Por qué terminó la partida.
+enum Final { PUESTO_DESTRUIDO, SIN_TROPAS }
+
+## Ganador cuando los dos bandos caen en el mismo tick.
+const EMPATE := -1
 
 const TICKS_POR_SEGUNDO := 20
 const DURACION_TICK := 1.0 / TICKS_POR_SEGUNDO
@@ -16,6 +21,12 @@ var combate: Combate
 var ia_soldado := IASoldado.new()
 var tick := 0
 var unidades: Array[Unidad] = []
+## Incluye los destruidos, que quedan como ruina y siguen estorbando.
+var edificios: Array[Edificio] = []
+## Vacío mientras se juega. Al terminar: {ganador, motivo, tick}.
+var desenlace := {}
+## Soldados que ha perdido cada bando.
+var bajas: PackedInt32Array = [0, 0]
 ## Solo los del último tick.
 var eventos: Array[Dictionary] = []
 
@@ -54,6 +65,53 @@ func crear_unidad(datos: DatosUnidad, bando: int, cerca_de: Vector2) -> Unidad:
 	return nueva
 
 
+## Levanta un edificio con su primera celda en "esquina". Devuelve null si ahí no cabe.
+func crear_edificio(datos: DatosEdificio, bando: int, esquina: Vector2i) -> Edificio:
+	var zona := Rect2i(esquina, datos.tamano)
+	for y in range(zona.position.y, zona.end.y):
+		for x in range(zona.position.x, zona.end.x):
+			if not mapa.es_transitable(Vector2i(x, y)):
+				return null
+	if unidades.any(func(u: Unidad) -> bool: return Rect2(zona).grow(0.5).has_point(u.posicion)):
+		return null
+	mapa.edificar(zona)
+	rutas.revisar_mapa()
+	ia_soldado.olvidar_sitios()
+	var nuevo := Edificio.new()
+	nuevo.id = -edificios.size() - 1
+	nuevo.bando = bando
+	nuevo.datos = datos
+	nuevo.vida = datos.vida
+	nuevo.zona = zona
+	edificios.append(nuevo)
+	return nuevo
+
+
+## Devuelve null si no existe o ya fue destruido.
+func edificio(id: int) -> Edificio:
+	if id >= 0 or -id > edificios.size():
+		return null
+	var hallado := edificios[-id - 1]
+	return hallado if hallado.vida > 0.0 else null
+
+
+## El edificio que ese bando no puede perder, o null si no lo tiene en pie.
+func nucleo(de_bando: int) -> Edificio:
+	for actual in edificios:
+		if actual.bando == de_bando and actual.datos.es_nucleo and actual.vida > 0.0:
+			return actual
+	return null
+
+
+## A dónde se apunta para darle a una unidad o edificio. INF si ya no existe.
+func punto_de_mira(id: int, desde: Vector2) -> Vector2:
+	if id > 0:
+		var viva := unidad(id)
+		return viva.posicion if viva else Vector2.INF
+	var en_pie := edificio(id)
+	return en_pie.fachada(desde) if en_pie else Vector2.INF
+
+
 ## Devuelve null si no existe o ya murió.
 func unidad(id: int) -> Unidad:
 	return _por_id.get(id)
@@ -87,6 +145,7 @@ func avanzar() -> void:
 			terminar_tarea(actual)
 	combate.avanzar(self)
 	ia_soldado.avanzar(self)
+	_revisar_final()
 	tick += 1
 
 
@@ -129,12 +188,15 @@ func retirar_bajas() -> void:
 		if actual.vida <= 0.0:
 			anotar({tipo = Evento.BAJA, id = actual.id})
 			_por_id.erase(actual.id)
+			bajas[actual.bando] += 1
 	unidades = unidades.filter(func(u: Unidad) -> bool: return u.vida > 0.0)
 
 
 ## Número que resume el estado. Dos partidas iguales dan la misma huella.
 func huella() -> int:
-	var estado: Array = [tick, combate.estado()]
+	var estado: Array = [tick, combate.estado(), bajas, desenlace]
+	for actual in edificios:
+		estado.append_array([actual.id, actual.bando, actual.vida, actual.zona, actual.atacado_en])
 	for actual in unidades:
 		estado.append_array([actual.id, actual.bando, actual.vida, actual.posicion, actual.mirando,
 			actual.ruta, actual.puesto, actual.atasco, actual.plantada, actual.objetivo,
@@ -144,6 +206,31 @@ func huella() -> int:
 			actual.tarea.resumen() if actual.tarea else [],
 			actual.pendientes.map(func(t: Tarea) -> Array: return t.resumen())])
 	return hash(estado)
+
+
+## Se pierde al caer el Puesto de Mando y también al quedarse sin soldados:
+## mientras no se pueda reclutar, ese bando ya no tiene cómo ganar.
+func _revisar_final() -> void:
+	if not desenlace.is_empty() or edificios.is_empty():
+		return
+	var quedan: PackedInt32Array = [0, 0]
+	for actual in unidades:
+		quedan[actual.bando] += 1
+	var sin_puesto: PackedInt32Array = []
+	var sin_tropas: PackedInt32Array = []
+	for actual in edificios:
+		if actual.datos.es_nucleo:
+			if actual.vida <= 0.0:
+				sin_puesto.append(actual.bando)
+			elif quedan[actual.bando] == 0:
+				sin_tropas.append(actual.bando)
+	# Destruir el Puesto pesa más que quedarse sin nadie al hacerlo.
+	for caso: Array in [[sin_puesto, Final.PUESTO_DESTRUIDO], [sin_tropas, Final.SIN_TROPAS]]:
+		var pierden: PackedInt32Array = caso[0]
+		if not pierden.is_empty():
+			desenlace = {ganador = EMPATE if pierden.size() > 1 else 1 - pierden[0],
+				motivo = caso[1], tick = tick}
+			return
 
 
 func _aplicar(orden: Orden) -> void:
@@ -170,6 +257,14 @@ func _aplicar(orden: Orden) -> void:
 			for actual in obedecen:
 				_asignar(actual, Tarea.new(orden.tipo, destinos[actual.id]), orden.encadenar)
 		Orden.Tipo.ATACAR:
+			var construido := edificio(orden.objetivo)
+			if construido:
+				# No se mueve: no hace falta estar viéndolo para ir por él.
+				if construido.bando != orden.bando:
+					for actual in obedecen:
+						_asignar(actual, Tarea.new(orden.tipo,
+							construido.fachada(actual.posicion), construido.id), orden.encadenar)
+				return
 			var blanco := unidad(orden.objetivo)
 			# Solo se ataca a enemigos que el bando está viendo.
 			if blanco == null or blanco.bando == orden.bando or not es_visible(blanco):

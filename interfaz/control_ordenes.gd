@@ -43,7 +43,8 @@ func actualizar(fraccion: float) -> void:
 	_fraccion = fraccion
 	if _seleccion.esta_vacia():
 		_eligiendo_avance = false
-	var sobre_enemigo := not _seleccion.esta_vacia() and unidad_en(_raton, RIVAL) != 0
+	var sobre_enemigo := not _seleccion.esta_vacia() \
+		and (unidad_en(_raton, RIVAL) != 0 or edificio_en(_raton, RIVAL) != null)
 	Input.set_default_cursor_shape(
 		Input.CURSOR_CROSS if _eligiendo_avance or sobre_enemigo else Input.CURSOR_ARROW)
 	# Con soldados elegidos, el cursor enseña dónde quedarían a cubierto.
@@ -157,6 +158,12 @@ func _ordenar_en(en_pantalla: Vector2, tipo: Orden.Tipo, encadenar: bool) -> voi
 		_simulacion.ordenar(Orden.atacar(BANDO, ids, enemigo, encadenar))
 		_vista_ordenes.marcar(_simulacion.unidad(enemigo).posicion, VistaOrdenes.COLOR_ATAQUE)
 		return
+	var edificio := edificio_en(en_pantalla, RIVAL)
+	if edificio:
+		_simulacion.ordenar(Orden.atacar(BANDO, ids, edificio.id, encadenar))
+		_vista_ordenes.marcar(edificio.fachada(_simulacion.unidad(ids[0]).posicion),
+			VistaOrdenes.COLOR_ATAQUE)
+		return
 	var punto := _camara.punto_en_suelo(en_pantalla)
 	var color := VistaOrdenes.COLOR_ORDEN
 	if tipo == Orden.Tipo.AVANZAR:
@@ -206,6 +213,20 @@ func unidad_en(en_pantalla: Vector2, bando := BANDO) -> int:
 			mejor_distancia = distancia
 			mejor = unidad.id
 	return mejor
+
+
+## Edificio en pie de ese bando bajo el cursor, contando toda su altura, o null.
+func edificio_en(en_pantalla: Vector2, bando: int) -> Edificio:
+	var origen := _camara.project_ray_origin(en_pantalla)
+	var direccion := _camara.project_ray_normal(en_pantalla)
+	for edificio in _simulacion.edificios:
+		var zona := edificio.zona
+		var bulto := AABB(Vector3(zona.position.x, 0.0, zona.position.y),
+			Vector3(zona.size.x, edificio.datos.altura, zona.size.y))
+		if edificio.bando == bando and edificio.vida > 0.0 \
+				and bulto.intersects_ray(origen, direccion) != null:
+			return edificio
+	return null
 
 
 ## Unidades propias que tocan el rectángulo de pantalla, aunque sea en parte.

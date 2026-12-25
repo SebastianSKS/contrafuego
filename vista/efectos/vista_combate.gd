@@ -49,6 +49,15 @@ func mostrar(evento: Dictionary, simulacion: Simulacion, unidades: VistaUnidades
 				_bola(lugar, 0.4, COLOR_POLVO, 0.1, 0.5)
 
 
+## Explosiones repartidas por todo el edificio que cae.
+func derrumbe(edificio: Edificio) -> void:
+	var centro := Vector3(edificio.centro().x, 0.8, edificio.centro().y)
+	for i in 9:
+		var lugar := centro + Vector3(i % 3 - 1, i % 2 * 0.8, i / 3 - 1) * 1.7
+		_bola(lugar, 0.4 + 0.08 * i, COLOR_EXPLOSION, 0.5, 2.4)
+		_bola(lugar + Vector3.UP * 1.5, 2.2 + 0.2 * i, COLOR_HUMO, 0.9, 3.4)
+
+
 func balas_visibles() -> int:
 	return _balas.size()
 

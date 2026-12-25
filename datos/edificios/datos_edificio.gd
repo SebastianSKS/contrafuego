@@ -1,0 +1,14 @@
+class_name DatosEdificio
+extends Resource
+## Lo que distingue a un tipo de edificio. Agregar uno nuevo es crear un .tres.
+
+@export var nombre: String
+@export var vida := 1000.0
+## Celdas que ocupa.
+@export var tamano := Vector2i(5, 5)
+## Metros de alto. Solo se usa para dibujar y para saber dónde se hizo clic.
+@export var altura := 3.5
+## Si cae, su bando pierde la partida.
+@export var es_nucleo := false
+## Escena que lo representa. Su raíz hereda de ModeloEdificio. La simulación no la usa.
+@export var modelo: PackedScene

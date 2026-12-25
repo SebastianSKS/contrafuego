@@ -5,6 +5,8 @@ extends Control
 const ANCHO := 34.0
 const ALTO := 5.0
 const ALTURA := 2.15
+## La barra de los edificios, más larga y alta que la de un soldado.
+const TAMANO_EDIFICIO := Vector2(110.0, 9.0)
 const COLOR_FONDO := Color(0.03, 0.04, 0.04, 0.85)
 const COLOR_SANO := Color(0.42, 0.86, 0.45)
 const COLOR_HERIDO := Color(0.95, 0.75, 0.25)
@@ -16,6 +18,8 @@ const ESCUDO: PackedVector2Array = [Vector2(-5, -6), Vector2(5, -6), Vector2(5, 
 
 ## Lo que toca dibujar: {lugar, vida, supresion, cobertura, flanqueada}.
 var _barras: Array[Dictionary] = []
+## De los edificios dañados: {lugar, vida}.
+var _de_edificios: Array[Dictionary] = []
 
 
 func actualizar(simulacion: Simulacion, elegidas: Seleccion, camara: Camera3D, fraccion: float) -> void:
@@ -36,11 +40,24 @@ func actualizar(simulacion: Simulacion, elegidas: Seleccion, camara: Camera3D, f
 			mantiene = unidad.mantener and unidad.bando == 0,
 			flanqueada = unidad.flanqueada_hasta >= simulacion.tick,
 		})
+	_de_edificios.clear()
+	for edificio in simulacion.edificios:
+		if edificio.vida > 0.0 and edificio.vida < edificio.datos.vida:
+			var centro := edificio.centro()
+			_de_edificios.append({
+				lugar = camara.unproject_position(
+					Vector3(centro.x, edificio.datos.altura + 2.0, centro.y)),
+				vida = edificio.vida / edificio.datos.vida,
+			})
 	queue_redraw()
 
 
 func barras_visibles() -> int:
 	return _barras.size()
+
+
+func barras_de_edificios() -> int:
+	return _de_edificios.size()
 
 
 func escudos_visibles() -> int:
@@ -51,9 +68,7 @@ func _draw() -> void:
 	for barra in _barras:
 		var llena: float = barra.vida
 		var esquina: Vector2 = (barra.lugar - Vector2(ANCHO / 2.0, ALTO)).round()
-		var color := COLOR_SANO if llena > 0.6 else COLOR_HERIDO if llena > 0.3 else COLOR_GRAVE
-		draw_rect(Rect2(esquina, Vector2(ANCHO, ALTO)), COLOR_FONDO)
-		draw_rect(Rect2(esquina + Vector2.ONE, Vector2((ANCHO - 2.0) * llena, ALTO - 2.0)), color)
+		_barra(esquina, Vector2(ANCHO, ALTO), llena)
 		if barra.supresion > 0.0:
 			var abajo := esquina + Vector2(0.0, ALTO)
 			draw_rect(Rect2(abajo, Vector2(ANCHO, ALTO_SUPRESION)), COLOR_FONDO)
@@ -63,6 +78,16 @@ func _draw() -> void:
 			draw_rect(Rect2(esquina + Vector2(ANCHO + 4.0, -1.0), Vector2(7.0, 7.0)), Color.WHITE)
 		if barra.cobertura:
 			_escudo(esquina + Vector2(-9.0, ALTO / 2.0), barra.cobertura, barra.flanqueada)
+
+
+	for barra in _de_edificios:
+		_barra((barra.lugar - TAMANO_EDIFICIO / 2.0).round(), TAMANO_EDIFICIO, barra.vida)
+
+
+func _barra(esquina: Vector2, tamano: Vector2, llena: float) -> void:
+	var color := COLOR_SANO if llena > 0.6 else COLOR_HERIDO if llena > 0.3 else COLOR_GRAVE
+	draw_rect(Rect2(esquina, tamano), COLOR_FONDO)
+	draw_rect(Rect2(esquina + Vector2.ONE, Vector2((tamano.x - 2.0) * llena, tamano.y - 2.0)), color)
 
 
 ## Lleno para cobertura alta y medio lleno para la baja.

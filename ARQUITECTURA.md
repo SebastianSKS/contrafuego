@@ -1,6 +1,6 @@
 # Arquitectura
 
-Estado: vigente. Hecho hasta la Entrega 4b: mapa, cámara, simulación (`sim/simulacion.gd`), órdenes, rutas, movimiento en grupo, combate, cobertura, supresión, IA del soldado, niebla de guerra, selección y soldados provisionales.
+Estado: vigente. Hecho hasta la Entrega 5: mapa, cámara, simulación (`sim/simulacion.gd`), órdenes, rutas, movimiento en grupo, combate, cobertura, supresión, IA del soldado, comandante enemigo, Puestos de Mando, victoria y derrota, niebla de guerra, selección y soldados provisionales.
 
 ## 1. Regla central: dos mundos separados
 
@@ -68,13 +68,20 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 - **Supresión:** de 0 a 1. Cada disparo enemigo que cae a menos de 2 m la sube. Completa, quita 60 % de puntería y 40 % de velocidad. Se repone tras 1 segundo sin disparos. Nunca detiene ni cancela una orden.
 - Los números están en `MapaSim`, `Combate` y `Unidad`; cuánto suprime cada arma, en `DatosArma`.
 
+## 4d. Edificios y final de la partida
+
+- `Edificio` es aparte de `Unidad`: no se mueve ni se empuja. Su id es negativo, así que `objetivo` puede ser cualquiera de los dos sin confundirse.
+- `Simulacion.crear_edificio` ocupa las celdas en `MapaSim`, y avisa a rutas e IA para que recalculen. Destruido queda como ruina y sigue estorbando.
+- Se le apunta al punto de la fachada más próximo al tirador. Los soldados prefieren a otros soldados, salvo que les ordenen el edificio.
+- `desenlace` queda vacío mientras se juega y guarda ganador, motivo y tick al terminar. Pierde quien pierde su núcleo o se queda sin soldados. `principal.gd` deja de avanzar la simulación.
+
 ## 5. IA en tres niveles
 
 | Nivel | Decide | Frecuencia |
 |---|---|---|
 | Soldado (hecho) | Blanco y cobertura | Blanco 4 veces/s, cobertura 1 vez/s, escalonado |
 | Escuadra (sin hacer) | Quién cubre y quién avanza | 1 vez/s |
-| Comandante enemigo (Entregas 5 y 6b) | Qué construir, capturar y atacar | cada 2–3 s |
+| Comandante enemigo (hecho: atacar y defender; economía en la 6b) | Qué construir, capturar y atacar | cada 2 s |
 
 `IASoldado` (`sim/ia/`) elige cobertura por puntos: hasta 100 por protección contra los 4 enemigos visibles más próximos, 20 más si desde ahí puede disparar y 3 menos por cada metro. Solo se mueve si gana 12 puntos o más, para que no baile entre dos sitios. F4 muestra el motivo.
 
@@ -85,7 +92,9 @@ Cómo se garantiza la obediencia:
 - Al *avanzar* o *atacar* puede desviarse a una cobertura desde la que dispare (`Tarea.desviada`). Al quedarse sin blanco retoma la ruta. En ese caso el ancla es donde lo sorprendió el combate.
 - Sin enemigos a la vista solo busca cobertura una vez, al llegar, de preferencia hacia donde caminaba.
 
-El nivel de escuadra no lo exige ninguna regla de la base; se valora al hacer el comandante.
+`Comandante` (`sim/ia/`) va fuera de `Simulacion`: la lee y le manda `Orden`, igual que el jugador. Tiene tres fases, espera, reunión y asalto, y su propia semilla. Tras dos retiradas ataca con todo, para que ninguna partida quede en espera. Como sirve para cualquier bando, las pruebas enfrentan a dos.
+
+El nivel de escuadra no lo exige ninguna regla de la base y se dejó sin hacer.
 
 ## 6. Multijugador: qué se prepara y qué no
 
@@ -141,10 +150,14 @@ El margen salió de tres cambios que no alteran la partida (misma huella en tres
 
 Combate de 50 contra 50: 389 FPS de media y 140 en el peor 1 %. Con 100 cruzando el puente: 343 y 113. Tick en combate: mediana 3.0 ms, peor 1 % 7.7 ms, máximo 12.1 ms. En marcha: mediana 3.5 ms y peor 1 % 6.4 ms. La mediana cumple el presupuesto de 4 ms; los picos no, aunque el cuadro no pasa de 16.6 ms en el peor 1 %.
 
+### Entrega 5 (con comandante y edificios)
+
+Combate de 50 contra 50: 411 FPS de media y 152 en el peor 1 %. Con 100 cruzando el puente: 372 y 123. Tick en combate: mediana 2.9 ms, peor 1 % 7.3 ms, máximo 11.9 ms. En marcha: 3.4, 5.5 y 9.4 ms.
+
 ## 9. Pruebas
 
 - `PROBAR.bat` corre todo sin ventana, en poco más de un minuto. Para una parte: `godot --headless --path . -s pruebas/correr.gd -- rutas`. Un error del motor durante una prueba también cuenta como fallo.
-- `godot --path . -s pruebas/medir.gd -- carpeta` mide FPS y guarda capturas.
+- `godot --path . -s pruebas/medir.gd -- carpeta` mide FPS y guarda capturas. Con el nombre de una toma al final, hace solo esa.
 - Una prueba nueva es un método `prueba_...` en un archivo `pruebas/prueba_*.gd` que hereda de `Caso`.
 
 ## 10. Decisiones
@@ -176,3 +189,6 @@ Combate de 50 contra 50: 389 FPS de media y 140 en el peor 1 %. Con 100 cruzando
 | 23 | *Alto* permite cubrirse; *mantener* no | El jugador elige entre soldados listos o soldados fijos |
 | 24 | Si otro ocupa su destino y no cede, el soldado se queda al lado | Llegar a menos de 1.5 m es mejor que empujar sin fin |
 | 25 | El soldado de muestra se genera por código en `arte/muestra/` | Valida el estilo sin instalar Blender; el definitivo se hace en la 8a |
+| 26 | Las bases se ven siempre, aunque las cubra la niebla | El jugador sabe a dónde ir; el comandante también lo sabe |
+| 27 | Quedarse sin soldados es perder, hasta que se pueda reclutar | Si no, la partida quedaría viva sin que nadie pueda ganar |
+| 28 | Todas las armas dañan edificios; el cohete, mucho más | Nadie queda sin forma de ganar si pierde a sus antiblindaje |

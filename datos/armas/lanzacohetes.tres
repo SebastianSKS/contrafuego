@@ -7,6 +7,7 @@ script = ExtResource("1")
 nombre = "Lanzacohetes"
 alcance = 34.0
 dano = 45.0
+contra_edificios = 4.0
 precision = 0.5
 disparos_por_rafaga = 1
 pausa = 6.0

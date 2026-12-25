@@ -293,7 +293,7 @@ func prueba_los_enemigos_ocultos_no_se_ven_ni_se_tocan() -> void:
 		if unidad.bando == 1:
 			ocultos += 1
 			verificar(not vista.modelo_de(unidad.id).visible, "el enemigo %d no se dibuja" % unidad.id)
-	verificar_igual(ocultos, 10, "enemigos en el mapa")
+	verificar_igual(ocultos, 8, "enemigos en el mapa")
 	var visible_ := _enemigo(Vector2(30, 104))
 	verificar(vista.modelo_de(visible_.id).visible, "al que ven sí se dibuja")
 	_juego.free()
@@ -416,3 +416,63 @@ func prueba_h_mantiene_la_posicion_y_f4_explica() -> void:
 	_avanzar(0.1)
 	verificar_igual(decisiones.notas().size(), 0, "F4 lo oculta")
 	_juego.free()
+
+
+func prueba_clic_derecho_en_la_base_enemiga_la_ataca() -> void:
+	_abrir()
+	var sim: Simulacion = _juego.simulacion
+	var puesto := sim.nucleo(1)
+	_clic(_en_pantalla(1))
+	_tecla(KEY_END)
+	_avanzar(1.5)
+	verificar(_camara.foco().distance_to(puesto.centro()) < 1.0, "Fin lleva a la base enemiga")
+	# Al techo: el clic debe contar en todo el bulto, no solo en el suelo que pisa.
+	_clic(_camara.unproject_position(Vector3(puesto.centro().x, 3.0, puesto.centro().y)), MOUSE_BUTTON_RIGHT)
+	_avanzar(0.1)
+	var tarea := sim.unidad(1).tarea
+	verificar(tarea != null and tarea.tipo == Orden.Tipo.ATACAR and tarea.objetivo == puesto.id,
+		"ordena atacarla aunque no se vea")
+	_juego.free()
+
+
+func prueba_avisa_si_atacan_la_base() -> void:
+	_abrir()
+	var avisos: Label = _juego.get_node("Interfaz/Avisos")
+	verificar(avisos.visible and "Destruye" in avisos.text, "al empezar dice el objetivo")
+	_avanzar(15.0)
+	verificar(not avisos.visible, "y luego se quita")
+	var puesto: Edificio = _juego.simulacion.nucleo(0)
+	puesto.vida -= 100.0
+	puesto.atacado_en = _juego.simulacion.tick
+	_avanzar(0.1)
+	verificar(avisos.visible and "Atacan" in avisos.text, "avisa del ataque")
+	verificar_igual(_juego.get_node("Interfaz/BarrasVida").barras_de_edificios(), 1, "muestra su vida")
+	_juego.free()
+
+
+func prueba_la_partida_termina_y_se_puede_jugar_otra() -> void:
+	for gana: bool in [true, false]:
+		_abrir()
+		arbol.current_scene = _juego
+		var final: Control = _juego.get_node("Interfaz/Final")
+		verificar(not final.visible, "mientras se juega no estorba")
+		var caido: Edificio = _juego.simulacion.nucleo(1 if gana else 0)
+		caido.vida = 0.0
+		_avanzar(1.0)
+		verificar(not final.visible, "primero deja ver el derrumbe")
+		_avanzar(2.0)
+		verificar(final.visible, "aparece el resultado")
+		verificar_igual(final.get_node("Columna/Titulo").text, "VICTORIA" if gana else "DERROTA", "título")
+		var tick: int = _juego.simulacion.tick
+		_tecla(KEY_SPACE)
+		_avanzar(0.5)
+		verificar_igual(_juego.simulacion.tick, tick, "la simulación se detiene")
+		var vieja := _juego.get_instance_id()
+		if arbol.current_scene == _juego:
+			final.get_node("Columna/Botones/Otra").pressed.emit()
+		await esperar_cuadros(4)
+		var nueva: Node3D = arbol.current_scene
+		verificar(nueva != null and nueva.get_instance_id() != vieja, "se abre otra partida")
+		if nueva:
+			verificar(nueva.simulacion.desenlace.is_empty(), "y está por jugarse")
+			nueva.free()

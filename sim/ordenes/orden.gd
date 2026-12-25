@@ -9,7 +9,8 @@ enum Tipo {
 	ALTO,
 	## Ir al punto y detenerse a combatir a quien aparezca en el camino.
 	AVANZAR,
-	## Perseguir a una unidad enemiga hasta eliminarla o perderla de vista.
+	## Perseguir a una unidad enemiga hasta eliminarla o perderla de vista,
+	## o ir por un edificio hasta destruirlo.
 	ATACAR,
 	## Alto, y además no moverse ni para cubrirse.
 	MANTENER,

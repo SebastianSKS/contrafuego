@@ -1,6 +1,7 @@
 extends SceneTree
 ## Abre el juego, mide los FPS sin límite y guarda capturas:
-##   godot --path . -s pruebas/medir.gd -- carpeta_de_capturas
+##   godot --path . -s pruebas/medir.gd -- carpeta_de_capturas [toma]
+## Con el nombre de una toma, o parte de él, hace solo esa.
 
 const TOMAS: Array[Dictionary] = [
 	{nombre = "1_seleccion", foco = Vector2(24, 107), pasos = 5, giro = 0},
@@ -9,8 +10,10 @@ const TOMAS: Array[Dictionary] = [
 	{nombre = "4_100_al_puente", foco = Vector2(58, 72), pasos = 0, giro = 0},
 	{nombre = "5_niebla", foco = Vector2(62, 76), pasos = -5, giro = 0},
 	{nombre = "6_cobertura", foco = Vector2(63, 58), pasos = 6, giro = 0},
-	{nombre = "8_se_cubren_solos", foco = Vector2(63, 56), pasos = 6, giro = 0},
-	{nombre = "7_combate_50v50", foco = Vector2(68, 64), pasos = 2, giro = 0},
+	{nombre = "7_se_cubren_solos", foco = Vector2(63, 56), pasos = 6, giro = 0},
+	{nombre = "8_combate_50v50", foco = Vector2(68, 64), pasos = 2, giro = 0},
+	{nombre = "9_base_atacada", foco = Vector2(19, 105), pasos = 3, giro = 0},
+	{nombre = "10_victoria", foco = Vector2(113, 21), pasos = 2, giro = 0},
 ]
 
 
@@ -28,10 +31,21 @@ func _medir() -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	var juego: Node3D = load("res://principal.tscn").instantiate()
 	root.add_child(juego)
+	# Los modelos se crean al dibujar el primer cuadro.
+	await process_frame
+	await process_frame
 	var camara: CamaraRts = juego.get_node("Camara")
 	camara.bordes_activos = false
+	# Las tomas ponen y quitan ejércitos: ni el comandante ni un final deben estorbar.
+	juego.comandante = null
+	for edificio: Edificio in juego.simulacion.edificios:
+		edificio.datos = edificio.datos.duplicate()
+		edificio.datos.es_nucleo = false
 	print("GPU: %s, ventana %s" % [RenderingServer.get_video_adapter_name(), root.size])
+	var solo := argumentos[1] if argumentos.size() > 1 else ""
 	for toma in TOMAS:
+		if solo and not solo in toma.nombre:
+			continue
 		camara.preparar(Rect2(0, 0, juego.mapa.ancho, juego.mapa.alto), toma.foco)
 		camara.acercar(-100.0, root.size / 2.0)
 		camara.acercar(100.0, root.size / 2.0)
@@ -52,7 +66,8 @@ func _medir() -> void:
 		cuadros.sort()
 		print("%-13s FPS medio %4d   1%% peor %4d" % [toma.nombre,
 			cuadros.size() / 3.0, 1000.0 / cuadros[int(cuadros.size() * 0.99)]])
-	_cronometrar_ticks(juego)
+	if not solo:
+		_cronometrar_ticks(juego)
 	quit()
 
 
@@ -109,7 +124,7 @@ func _preparar_toma(juego: Node3D, nombre: String) -> void:
 			# Como si el cursor estuviera sobre el muro.
 			juego.get_node("Interfaz/Control")._raton = juego.get_node("Camara") \
 				.unproject_position(Vector3(63.5, 0.0, 54.5))
-		"8_se_cubren_solos":
+		"7_se_cubren_solos":
 			_limpiar(juego)
 			var sueltos := PackedInt32Array()
 			for x in 4:
@@ -117,7 +132,7 @@ func _preparar_toma(juego: Node3D, nombre: String) -> void:
 			_poblar(juego, 1, 4, Vector2(62, 66))
 			juego.seleccion.elegir(sueltos)
 			juego.get_node("Interfaz/Decisiones").visible = true
-		"7_combate_50v50":
+		"8_combate_50v50":
 			_limpiar(juego)
 			juego.get_node("Interfaz/Decisiones").visible = false
 			var propios := _poblar(juego, 0, 50, Vector2(58, 74))
@@ -125,6 +140,28 @@ func _preparar_toma(juego: Node3D, nombre: String) -> void:
 			juego.seleccion.elegir([])
 			sim.ordenar(Orden.avanzar(0, propios, Vector2(80, 56)))
 			sim.ordenar(Orden.avanzar(1, enemigos, Vector2(58, 74)))
+		"9_base_atacada":
+			_limpiar(juego)
+			_poblar(juego, 1, 6, Vector2(27, 97))
+			_poblar(juego, 0, 4, Vector2(20, 109))
+			sim.edificios[0].datos.es_nucleo = true
+			sim.edificios[0].vida *= 0.55
+			sim.ordenar(Orden.atacar(1, _ids_de(sim, 1), sim.edificios[0].id))
+		"10_victoria":
+			_limpiar(juego)
+			_poblar(juego, 0, 5, Vector2(104, 27))
+			_poblar(juego, 1, 1, Vector2(120, 5))
+			sim.edificios[1].datos.es_nucleo = true
+			sim.edificios[1].vida = 1.0
+			sim.ordenar(Orden.atacar(0, _ids_de(sim, 0), sim.edificios[1].id))
+
+
+func _ids_de(sim: Simulacion, bando: int) -> PackedInt32Array:
+	var ids: PackedInt32Array = []
+	for unidad in sim.unidades:
+		if unidad.bando == bando:
+			ids.append(unidad.id)
+	return ids
 
 
 func _poblar(juego: Node3D, bando: int, cuantos: int, lugar: Vector2) -> PackedInt32Array:
@@ -140,6 +177,8 @@ func _poblar(juego: Node3D, bando: int, cuantos: int, lugar: Vector2) -> PackedI
 
 
 func _limpiar(juego: Node3D) -> void:
+	for edificio: Edificio in juego.simulacion.edificios:
+		edificio.datos.es_nucleo = false
 	for unidad: Unidad in juego.simulacion.unidades:
 		unidad.vida = 0.0
 		# Lo que no está a la vista no deja cuerpo.

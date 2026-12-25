@@ -6,4 +6,7 @@ extends Resource
 @export var nombre: String
 @export var inicio_jugador: Vector2i
 @export var inicio_enemigo: Vector2i
+## Primera celda, arriba a la izquierda, del Puesto de Mando de cada bando.
+@export var puesto_jugador: Vector2i
+@export var puesto_enemigo: Vector2i
 @export var filas: PackedStringArray

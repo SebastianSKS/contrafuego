@@ -10,6 +10,7 @@ const TECLAS: Dictionary[StringName, Key] = {
 	&"camara_girar_izquierda": KEY_Q,
 	&"camara_girar_derecha": KEY_E,
 	&"camara_inicio": KEY_HOME,
+	&"camara_base_enemiga": KEY_END,
 	&"orden_alto": KEY_S,
 	&"orden_avanzar": KEY_A,
 	&"orden_mantener": KEY_H,

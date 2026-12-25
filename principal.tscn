@@ -20,6 +20,10 @@
 [ext_resource type="Script" path="res://vista/niebla/niebla_guerra.gd" id="18"]
 [ext_resource type="Script" path="res://interfaz/barras_vida.gd" id="19"]
 [ext_resource type="Script" path="res://interfaz/ver_decisiones.gd" id="20"]
+[ext_resource type="Resource" path="res://datos/edificios/puesto_de_mando.tres" id="21"]
+[ext_resource type="Script" path="res://vista/edificios/vista_edificios.gd" id="22"]
+[ext_resource type="Script" path="res://interfaz/avisos.gd" id="23"]
+[ext_resource type="Script" path="res://interfaz/pantalla_final.gd" id="24"]
 
 [sub_resource type="Environment" id="1"]
 background_mode = 1
@@ -36,8 +40,9 @@ ssao_intensity = 1.6
 [node name="Principal" type="Node3D"]
 script = ExtResource("1")
 datos_mapa = ExtResource("5")
+puesto_de_mando = ExtResource("21")
 facciones = Array[ExtResource("14")]([ExtResource("6"), ExtResource("16")])
-puestos_enemigos = PackedVector2Array(63.5, 54.5, 65.5, 54.5, 103.5, 55.5, 74.5, 55.5, 74.5, 54.5, 103.5, 56.5, 103.5, 26.5, 106.5, 26.5, 103.5, 23.5, 107.5, 23.5)
+puestos_enemigos = PackedVector2Array(63.5, 54.5, 65.5, 54.5, 103.5, 55.5, 74.5, 55.5, 74.5, 54.5, 103.5, 56.5, 103.5, 26.5, 106.5, 26.5)
 unidades_iniciales = Array[ExtResource("15")]([ExtResource("7"), ExtResource("7"), ExtResource("7"), ExtResource("7"), ExtResource("8"), ExtResource("8"), ExtResource("9"), ExtResource("9")])
 
 [node name="Ambiente" type="WorldEnvironment" parent="."]
@@ -52,6 +57,9 @@ shadow_opacity = 0.85
 
 [node name="VistaMapa" type="Node3D" parent="."]
 script = ExtResource("3")
+
+[node name="VistaEdificios" type="Node3D" parent="."]
+script = ExtResource("22")
 
 [node name="VistaUnidades" type="Node3D" parent="."]
 script = ExtResource("10")
@@ -115,8 +123,59 @@ theme_override_constants/outline_size = 8
 theme_override_font_sizes/font_size = 26
 text = "PAUSA: puedes seguir dando órdenes"
 
+[node name="Avisos" type="Label" parent="Interfaz"]
+anchor_left = 0.5
+anchor_right = 0.5
+offset_top = 68.0
+grow_horizontal = 2
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 1
+script = ExtResource("23")
+
 [node name="Panel" type="PanelContainer" parent="Interfaz"]
 offset_left = 16.0
 offset_top = 16.0
 mouse_filter = 2
 script = ExtResource("4")
+
+[node name="Final" type="PanelContainer" parent="Interfaz"]
+visible = false
+custom_minimum_size = Vector2(460, 0)
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("24")
+
+[node name="Columna" type="VBoxContainer" parent="Interfaz/Final"]
+theme_override_constants/separation = 16
+
+[node name="Titulo" type="Label" parent="Interfaz/Final/Columna"]
+theme_override_font_sizes/font_size = 52
+horizontal_alignment = 1
+
+[node name="Motivo" type="Label" parent="Interfaz/Final/Columna"]
+theme_override_font_sizes/font_size = 20
+horizontal_alignment = 1
+
+[node name="Datos" type="Label" parent="Interfaz/Final/Columna"]
+theme_override_font_sizes/font_size = 18
+horizontal_alignment = 1
+
+[node name="Botones" type="HBoxContainer" parent="Interfaz/Final/Columna"]
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="Otra" type="Button" parent="Interfaz/Final/Columna/Botones"]
+custom_minimum_size = Vector2(170, 46)
+theme_override_font_sizes/font_size = 18
+text = "Jugar otra vez"
+
+[node name="Salir" type="Button" parent="Interfaz/Final/Columna/Botones"]
+custom_minimum_size = Vector2(120, 46)
+theme_override_font_sizes/font_size = 18
+text = "Salir"

@@ -5,7 +5,7 @@ const CONTROLES := """Elegir: clic o arrastrar una caja
 Todos los del mismo tipo: doble clic
 Sumar o quitar: Mayús + clic
 Mover: clic derecho en el suelo
-Atacar: clic derecho en un enemigo
+Atacar: clic derecho en un enemigo o su base
 Avanzar atacando: A y clic
 Escudo: a cubierto. Rojo: lo flanquean
 Barra amarilla: suprimido
@@ -16,7 +16,7 @@ Crear grupo: Ctrl + 1 a 9     Llamarlo: 1 a 9
 
 Cámara: flechas, bordes o botón central
 Acercar: rueda     Girar: Q / E
-Volver a la base: Inicio
+Volver a la base: Inicio     Base enemiga: Fin
 Pantalla completa: F11     Ocultar esto: F3
 Ver por qué se mueve cada soldado: F4"""
 

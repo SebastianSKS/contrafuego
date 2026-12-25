@@ -77,9 +77,9 @@ func _se_agacha(simulacion: Simulacion, unidad: Unidad) -> bool:
 
 ## Mira a quien le dispara; si no dispara, hacia donde camina.
 func _frente(simulacion: Simulacion, unidad: Unidad) -> Vector2:
-	var blanco := simulacion.unidad(unidad.objetivo)
-	if blanco and (not unidad.camina() or unidad.datos.arma.dispara_en_marcha):
-		return blanco.posicion - unidad.posicion
+	var blanco := simulacion.punto_de_mira(unidad.objetivo, unidad.posicion)
+	if blanco != Vector2.INF and (not unidad.camina() or unidad.datos.arma.dispara_en_marcha):
+		return blanco - unidad.posicion
 	return unidad.mirando
 
 

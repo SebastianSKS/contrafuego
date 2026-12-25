@@ -22,7 +22,7 @@ const MEJORA_MINIMA := 12.0
 const AMENAZAS := 4
 const DISTANCIA_AMENAZA := 45.0
 
-## Sitios con cobertura alrededor de cada celda. El mapa no cambia: se calcula una vez.
+## Sitios con cobertura alrededor de cada celda. Se calculan una vez.
 var _sitios: Dictionary[Vector2i, PackedVector2Array] = {}
 ## Celdas donde alguien está o va a estar. Se arma solo en los ticks que hace falta.
 var _apartadas: Dictionary[Vector2i, int] = {}
@@ -36,6 +36,11 @@ func avanzar(sim: Simulacion) -> void:
 		if _puede_elegir(unidad):
 			_elegir(sim, unidad)
 		unidad.recien_llegada = false
+
+
+## El mapa cambió: lo que se sabía de las coberturas ya no vale.
+func olvidar_sitios() -> void:
+	_sitios.clear()
 
 
 func _puede_elegir(unidad: Unidad) -> bool:
@@ -60,9 +65,10 @@ func _elegir(sim: Simulacion, unidad: Unidad) -> void:
 	if amenazas.is_empty():
 		_elegir_sin_amenazas(sim, unidad)
 		return
-	var blanco := sim.unidad(unidad.objetivo)
-	if blanco == null:
-		blanco = amenazas[0]
+	# Puede ser un edificio, si es lo que le ordenaron atacar.
+	var blanco := unidad.objetivo
+	if sim.punto_de_mira(blanco, unidad.posicion) == Vector2.INF:
+		blanco = amenazas[0].id
 	var aqui := _puntos(sim, unidad, unidad.posicion, amenazas)
 	if _puede_tirar(sim, unidad, unidad.posicion, blanco):
 		aqui += PUNTOS_POR_TIRAR
@@ -142,9 +148,10 @@ func _puntos(sim: Simulacion, unidad: Unidad, sitio: Vector2, amenazas: Array[Un
 		- COSTO_POR_METRO * unidad.posicion.distance_to(sitio)
 
 
-func _puede_tirar(sim: Simulacion, unidad: Unidad, sitio: Vector2, blanco: Unidad) -> bool:
-	return sitio.distance_to(blanco.posicion) <= unidad.datos.arma.alcance \
-		and sim.mapa.vista_libre(sitio, blanco.posicion)
+func _puede_tirar(sim: Simulacion, unidad: Unidad, sitio: Vector2, blanco: int) -> bool:
+	var punto := sim.punto_de_mira(blanco, sitio)
+	return sitio.distance_to(punto) <= unidad.datos.arma.alcance \
+		and sim.mapa.vista_libre(sitio, punto)
 
 
 ## Los enemigos visibles más cercanos, del más próximo al más lejano.

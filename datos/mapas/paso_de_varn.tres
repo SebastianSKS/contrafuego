@@ -7,6 +7,8 @@ script = ExtResource("1")
 nombre = "Paso de Varn"
 inicio_jugador = Vector2i(22, 106)
 inicio_enemigo = Vector2i(105, 21)
+puesto_jugador = Vector2i(12, 104)
+puesto_enemigo = Vector2i(111, 19)
 filas = PackedStringArray(
 "..........TTT..T.........................................................................................................T......",
 ".........T.T............................................................................................................T.......",
