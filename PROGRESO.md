@@ -1,7 +1,7 @@
 # Progreso
 
-**Ahora:** Entrega 8a terminada, esperando aprobación.
-**Sigue:** Entrega 8b, sonido y efectos. Requiere permiso para descargar sonidos CC0.
+**Ahora:** Entrega 8a aprobada. Investigación de Defilade terminada (DISENO.md, sección 2).
+**Sigue:** Entrega 8b, sonido y efectos, con humo y fuego en los edificios dañados. Ya hay permiso para descargar sonidos CC0.
 
 ## Entregas
 
@@ -20,9 +20,10 @@ Las grandes van partidas. Cada parte se termina, se prueba y lleva su commit.
 | 6a | Suministros, puntos de captura y edificios | Se construye y se cobra | Aprobada |
 | 6b | Reclutamiento, IA con economía y guardado | Partida completa, guardar y cargar da el mismo estado | Aprobada |
 | 7 | Vehículo | No se atora y los cohetes lo frenan | Aprobada |
-| 8a | Modelos y animaciones | Se distingue cada tipo desde lejos, 60 FPS | Por aprobar |
-| 8b | Sonido y efectos | Cada acción importante se oye | Pendiente |
+| 8a | Modelos y animaciones | Se distingue cada tipo desde lejos, 60 FPS | Aprobada |
+| 8b | Sonido y efectos, con daño visible en los edificios de las bases | Cada acción importante se oye | Pendiente |
 | 8c | Menús y tutorial | Alguien que no conoce el juego lo termina sin ayuda | Pendiente |
+| 8d | Casas que se derrumban (la pidió el usuario) | Una casa cae, abre paso y tiros, y la partida guardada la recuerda | Pendiente |
 | 9 | Ejecutable para Windows | Abre y se juega fuera del editor | Pendiente |
 
 ## Qué falta instalar (con tu permiso, cuando toque)
@@ -42,6 +43,11 @@ Las grandes van partidas. Cada parte se termina, se prueba y lleva su commit.
 | Disco C: con 92 GB libres | Alcanza de sobra; el proyecto será pequeño |
 
 ## Bitácora
+
+### 2026-12-25: Investigación de Defilade
+- Leídas su página de Steam, sus noticias oficiales principales, la página del autor y las reseñas más votadas. Resumen en DISENO.md, sección 2.
+- El usuario pidió casas que se derrumben: es la Entrega 8d, con sus reglas propuestas en la sección 6.
+- Idea para la 8c, sin aprobar: mostrar el alcance y lo que ve la unidad elegida. Es una queja repetida en Defilade.
 
 ### 2026-12-25: Entrega 8a
 - Instalado Blender 4.5.10 LTS. Todos los modelos son propios y se rehacen con `GENERAR_MODELOS.bat`.

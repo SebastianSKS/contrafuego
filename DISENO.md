@@ -8,9 +8,16 @@ Un RTS isométrico de guerra moderna donde das la intención y tus soldados resu
 
 ## 2. Referencia y en qué nos diferenciamos
 
-Defilade salió en acceso anticipado el 15 de diciembre de 2026. Su punto fuerte es la IA de soldados: se cubren, rescatan heridos y cavan trincheras. Tiene cinco modos y 80 % de reseñas positivas en inglés. Según su página de Steam, el modo campaña **todavía no existe**: está planeado para la versión completa, en unos 8 meses.
+Investigado otra vez el 2026-12-25 en [su página de Steam](https://store.steampowered.com/app/5246700/Defilade/), sus noticias, [la página del autor](https://defiladerts.com/) y las reseñas más votadas. No lo hemos jugado.
 
-No conviene competir en cantidad de contenido. Nuestros cuatro frentes son:
+- Salió en acceso anticipado el 15 de diciembre de 2026. Lo hace RBGames, también con Godot. Tiene cinco modos, tres facciones, trincheras, túneles, helicópteros, drones y multijugador.
+- **Destrucción:** su autor anuncia campos de batalla totalmente destruibles. Las casas caen piso por piso con humo, los tanques atraviesan muros, los árboles tirados sirven de cobertura, las trincheras se derrumban con bombas y los puentes se rompen.
+- **Lo que gusta:** la idea de no cuidar a cada soldado, el sonido y los detalles, sobre todo en combates chicos.
+- **Lo que molesta:** órdenes que se cancelan solas, soldados que se atoran, lanzacohetes que no disparan al tanque, elegir a quien no querías con la cámara lejos, no saber qué ve ni hasta dónde tira cada quien, y FPS bajos en batallas grandes. La falta de guardado también molestó; ya lo agregó.
+- **Ojo con la campaña:** no existe todavía, pero planea una sobre un solo mapa ficticio, con soldados que suben de nivel, pasan de misión en misión y mueren para siempre. Se parece a la nuestra, así que la campaña sola no nos distingue.
+- Varias reseñas critican el uso de IA generativa y piden transparencia. Su página de Steam lo declara; la nuestra también tendrá que hacerlo.
+
+No conviene competir en cantidad de contenido. Nuestros cinco frentes son:
 
 | Frente | Qué haremos | Cuándo |
 |---|---|---|
@@ -18,6 +25,7 @@ No conviene competir en cantidad de contenido. Nuestros cuatro frentes son:
 | Claridad | Antes de confirmar, ves dónde quedará cada soldado y qué cobertura tendrá | Base |
 | Tutorial | Se aprende jugando, una acción a la vez | Entrega 8 |
 | Campaña | Lo que pasa en una batalla cambia las siguientes | Tras aprobar la base |
+| Identidad | Ciudad mexicana en guerra; Defilade usa pueblos del este de Europa, granjas y desierto | Hecho en la 8a |
 
 De Defilade no se copia código, arte, nombres, textos, mapas ni interfaz. El género y sus mecánicas generales sí se pueden usar.
 
@@ -69,6 +77,16 @@ Los números son el punto de partida y viven en Resources. Se ajustarán jugando
 - **Supresión**: el fuego sostenido baja la puntería y la velocidad.
 - **Línea de visión** real: no se dispara a través de muros.
 - **Niebla de guerra**: solo ves lo que ven tus unidades.
+
+### Casas que se derrumban (Entrega 8d, propuesta)
+
+- Cada casa del pueblo tiene vida y tres aspectos: entera, dañada y escombro. Los cohetes la dañan mucho, el cañón del blindado poco y las balas nada.
+- **Escombro:** ya no tapa la vista. Los soldados lo cruzan y les da cobertura baja; los vehículos no pasan.
+- Se ordena con Ctrl + clic derecho sobre la casa. El clic derecho normal sigue siendo mover. Un cohete que falla y pega en una casa también la daña.
+- Quien esté pegado a la casa al caer recibe daño, pero no muere solo por eso.
+- La computadora derriba una casa solo si le tapa el paso de sus tiros al objetivo.
+- Todo se guarda con la partida.
+- **Queda fuera:** meter soldados en las casas, derribar cuarto por cuarto, tirar árboles y romper muros o puentes.
 
 ## 7. Contrato de obediencia
 
