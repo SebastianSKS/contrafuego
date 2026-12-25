@@ -12,9 +12,11 @@ const TECLAS: Dictionary[StringName, Key] = {
 	&"camara_inicio": KEY_HOME,
 	&"orden_alto": KEY_S,
 	&"orden_avanzar": KEY_A,
+	&"orden_mantener": KEY_H,
 	&"cancelar": KEY_ESCAPE,
 	&"pausa": KEY_SPACE,
 	&"ver_panel": KEY_F3,
+	&"ver_decisiones": KEY_F4,
 	&"pantalla_completa": KEY_F11,
 }
 

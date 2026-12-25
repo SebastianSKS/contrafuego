@@ -8,6 +8,8 @@ var destino: Vector2
 var objetivo := 0
 ## Perdió de vista al objetivo y va a donde lo vio por última vez.
 var buscando := false
+## Dejó su ruta un momento para combatir a cubierto. Después la retoma.
+var desviada := false
 
 
 func _init(que: Orden.Tipo, donde: Vector2, a_quien := 0) -> void:
@@ -17,4 +19,4 @@ func _init(que: Orden.Tipo, donde: Vector2, a_quien := 0) -> void:
 
 
 func resumen() -> Array:
-	return [tipo, destino, objetivo, buscando]
+	return [tipo, destino, objetivo, buscando, desviada]

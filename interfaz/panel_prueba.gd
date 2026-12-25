@@ -11,12 +11,14 @@ Escudo: a cubierto. Rojo: lo flanquean
 Barra amarilla: suprimido
 Encadenar órdenes: Mayús + clic derecho
 Alto: S     Pausa: Espacio
+Mantener posición, sin cubrirse: H
 Crear grupo: Ctrl + 1 a 9     Llamarlo: 1 a 9
 
 Cámara: flechas, bordes o botón central
 Acercar: rueda     Girar: Q / E
 Volver a la base: Inicio
-Pantalla completa: F11     Ocultar esto: F3"""
+Pantalla completa: F11     Ocultar esto: F3
+Ver por qué se mueve cada soldado: F4"""
 
 var _texto := Label.new()
 

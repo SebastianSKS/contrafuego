@@ -232,6 +232,8 @@ func prueba_si_el_objetivo_se_esconde_lo_busca_y_termina() -> void:
 	var sim := _campo("#")
 	var unidad := sim.crear_unidad(_duro(AMETRALLADOR), 0, Vector2(12, 28))
 	var presa := sim.crear_unidad(_duro(FUSILERO), 1, Vector2(38, 2))
+	# Sin esto iría por su cuenta a cubrirse y volvería a dejarse ver.
+	sim.ordenar(Orden.mantener(1, [presa.id]))
 	_disparos_de(sim, unidad.id, 1.0)
 	verificar(sim.es_visible(presa), "al principio la ve")
 	sim.ordenar(Orden.atacar(0, [unidad.id], presa.id))

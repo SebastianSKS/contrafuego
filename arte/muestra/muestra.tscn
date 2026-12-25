@@ -1,0 +1,73 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://arte/muestra/muestra.gd" id="1"]
+[ext_resource type="Script" path="res://arte/muestra/soldado_muestra.gd" id="2"]
+[ext_resource type="PackedScene" path="res://vista/unidades/fusilero.tscn" id="3"]
+
+[sub_resource type="Environment" id="1"]
+background_mode = 1
+background_color = Color(0.09, 0.11, 0.11, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.62, 0.72, 0.82, 1)
+ambient_light_energy = 0.55
+tonemap_mode = 3
+tonemap_exposure = 0.78
+ssao_enabled = true
+ssao_radius = 1.5
+ssao_intensity = 1.6
+
+[sub_resource type="StandardMaterial3D" id="2"]
+albedo_color = Color(0.52, 0.56, 0.3, 1)
+roughness = 1.0
+
+[sub_resource type="PlaneMesh" id="3"]
+material = SubResource("2")
+size = Vector2(60, 60)
+
+[node name="Muestra" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Ambiente" type="WorldEnvironment" parent="."]
+environment = SubResource("1")
+
+[node name="Sol" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-48, 100, 0)
+light_color = Color(1, 0.93, 0.8, 1)
+light_energy = 1.5
+shadow_enabled = true
+shadow_opacity = 0.85
+
+[node name="Suelo" type="MeshInstance3D" parent="."]
+mesh = SubResource("3")
+
+[node name="Azul" type="Node3D" parent="."]
+rotation_degrees = Vector3(0, 200, 0)
+script = ExtResource("2")
+color_bando = Color(0.1, 0.52, 0.56, 1)
+
+[node name="Naranja" type="Node3D" parent="."]
+position = Vector3(1.15, 0, -1.15)
+rotation_degrees = Vector3(0, 20, 0)
+script = ExtResource("2")
+color_bando = Color(0.78, 0.42, 0.1, 1)
+
+[node name="Actual" parent="." instance=ExtResource("3")]
+position = Vector3(-1.15, 0, 1.15)
+rotation_degrees = Vector3(0, 200, 0)
+
+[node name="Camara" type="Camera3D" parent="."]
+position = Vector3(10.83, 13.76, 10.83)
+rotation_degrees = Vector3(-40, 45, 0)
+projection = 1
+size = 3.2
+
+[node name="Interfaz" type="CanvasLayer" parent="."]
+
+[node name="Texto" type="Label" parent="Interfaz"]
+offset_left = 24.0
+offset_top = 20.0
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 18
+text = "Soldado de muestra. Izquierda: el provisional del juego. Centro y derecha: la propuesta.
+Arrastrar: girar     Rueda: acercar o alejar"

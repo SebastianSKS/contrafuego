@@ -19,6 +19,7 @@
 [ext_resource type="Script" path="res://vista/efectos/vista_combate.gd" id="17"]
 [ext_resource type="Script" path="res://vista/niebla/niebla_guerra.gd" id="18"]
 [ext_resource type="Script" path="res://interfaz/barras_vida.gd" id="19"]
+[ext_resource type="Script" path="res://interfaz/ver_decisiones.gd" id="20"]
 
 [sub_resource type="Environment" id="1"]
 background_mode = 1
@@ -75,6 +76,14 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 script = ExtResource("19")
+
+[node name="Decisiones" type="Control" parent="Interfaz"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("20")
 
 [node name="Control" type="Control" parent="Interfaz"]
 anchors_preset = 15

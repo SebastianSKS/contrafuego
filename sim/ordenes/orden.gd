@@ -11,6 +11,8 @@ enum Tipo {
 	AVANZAR,
 	## Perseguir a una unidad enemiga hasta eliminarla o perderla de vista.
 	ATACAR,
+	## Alto, y además no moverse ni para cubrirse.
+	MANTENER,
 }
 
 var tipo: Tipo
@@ -36,6 +38,10 @@ static func atacar(de_bando: int, ids: PackedInt32Array, a_quien: int, encadenad
 
 static func alto(de_bando: int, ids: PackedInt32Array) -> Orden:
 	return _crear(Tipo.ALTO, de_bando, ids, Vector2.ZERO, 0, false)
+
+
+static func mantener(de_bando: int, ids: PackedInt32Array) -> Orden:
+	return _crear(Tipo.MANTENER, de_bando, ids, Vector2.ZERO, 0, false)
 
 
 func a_diccionario() -> Dictionary:

@@ -13,6 +13,7 @@ var mapa: MapaSim
 var rutas: BuscadorRutas
 var movimiento: Movimiento
 var combate: Combate
+var ia_soldado := IASoldado.new()
 var tick := 0
 var unidades: Array[Unidad] = []
 ## Solo los del último tick.
@@ -46,6 +47,7 @@ func crear_unidad(datos: DatosUnidad, bando: int, cerca_de: Vector2) -> Unidad:
 	nueva.posicion = Vector2(celda) + Vector2(0.5, 0.5)
 	nueva.posicion_anterior = nueva.posicion
 	nueva.puesto = nueva.posicion
+	nueva.ancla = nueva.posicion
 	_siguiente_id += 1
 	unidades.append(nueva)
 	_por_id[nueva.id] = nueva
@@ -80,9 +82,11 @@ func avanzar() -> void:
 	_ordenes.clear()
 	movimiento.avanzar(unidades, tick)
 	for actual in unidades:
-		if actual.tarea and actual.tarea.tipo != Orden.Tipo.ATACAR and not actual.se_mueve():
+		if actual.tarea and actual.tarea.tipo != Orden.Tipo.ATACAR \
+				and not actual.se_mueve() and not actual.tarea.desviada:
 			terminar_tarea(actual)
 	combate.avanzar(self)
+	ia_soldado.avanzar(self)
 	tick += 1
 
 
@@ -92,10 +96,22 @@ func anotar(evento: Dictionary) -> void:
 
 ## Da por cumplida la tarea actual y empieza la que sigue, si hay.
 func terminar_tarea(actual: Unidad) -> void:
+	# Lo que cuida desde ahora: donde le dijeron ir o, tras un ataque, donde está.
+	actual.ancla = actual.tarea.destino
+	if actual.tarea.tipo == Orden.Tipo.ATACAR:
+		actual.ancla = actual.posicion
+		movimiento.detener(actual)
+	actual.recien_llegada = true
 	actual.tarea = null
 	actual.plantada = false
 	while actual.tarea == null and not actual.pendientes.is_empty():
 		_empezar(actual, actual.pendientes.pop_front())
+
+
+## Vuelve a la ruta ordenada tras cubrirse para combatir.
+func retomar_ruta(actual: Unidad) -> void:
+	actual.tarea.desviada = false
+	movimiento.ir_a(actual, actual.tarea.destino)
 
 
 ## Camina hacia un punto que quizá esté ocupado, por ejemplo por un enemigo.
@@ -103,6 +119,7 @@ func acercar(actual: Unidad, punto: Vector2) -> void:
 	var celda := rutas.celda_cercana(punto, rutas.zona(Vector2i(actual.posicion.floor())), {})
 	if celda != BuscadorRutas.NINGUNA:
 		movimiento.ir_a(actual, Vector2(celda) + Vector2(0.5, 0.5))
+		actual.tarea.desviada = false
 
 
 func retirar_bajas() -> void:
@@ -123,6 +140,7 @@ func huella() -> int:
 			actual.ruta, actual.puesto, actual.atasco, actual.plantada, actual.objetivo,
 			actual.disparos_restantes, actual.listo_en, actual.visto_hasta,
 			actual.supresion, actual.bajo_fuego_en, actual.flanqueada_hasta,
+			actual.ancla, actual.mantener, actual.recien_llegada,
 			actual.tarea.resumen() if actual.tarea else [],
 			actual.pendientes.map(func(t: Tarea) -> Array: return t.resumen())])
 	return hash(estado)
@@ -136,11 +154,14 @@ func _aplicar(orden: Orden) -> void:
 		if candidata and candidata.bando == orden.bando:
 			obedecen.append(candidata)
 	match orden.tipo:
-		Orden.Tipo.ALTO:
+		Orden.Tipo.ALTO, Orden.Tipo.MANTENER:
 			for actual in obedecen:
 				actual.pendientes.clear()
 				actual.tarea = null
 				actual.plantada = false
+				actual.recien_llegada = false
+				actual.mantener = orden.tipo == Orden.Tipo.MANTENER
+				actual.ancla = actual.posicion
 				movimiento.detener(actual)
 		Orden.Tipo.MOVER, Orden.Tipo.AVANZAR:
 			# Cada unidad recibe un lugar propio: dos nunca terminan encimadas.
@@ -167,6 +188,8 @@ func _asignar(actual: Unidad, tarea: Tarea, encadenar: bool) -> void:
 
 func _empezar(actual: Unidad, tarea: Tarea) -> void:
 	actual.plantada = false
+	actual.mantener = false
+	actual.recien_llegada = false
 	actual.tarea = tarea
 	if tarea.tipo == Orden.Tipo.ATACAR:
 		# Sale de inmediato; Combate lo detiene cuando lo tenga a tiro.
@@ -175,6 +198,7 @@ func _empezar(actual: Unidad, tarea: Tarea) -> void:
 	movimiento.ir_a(actual, tarea.destino)
 	if not actual.se_mueve():
 		actual.tarea = null
+		actual.ancla = actual.posicion
 
 
 func _celdas_reservadas(excepto: Array[Unidad]) -> Dictionary[Vector2i, bool]:

@@ -75,6 +75,9 @@ func _unhandled_input(evento: InputEvent) -> void:
 	elif evento.is_action_pressed(&"orden_alto"):
 		if not _seleccion.esta_vacia():
 			_simulacion.ordenar(Orden.alto(BANDO, _seleccion.ids()))
+	elif evento.is_action_pressed(&"orden_mantener"):
+		if not _seleccion.esta_vacia():
+			_simulacion.ordenar(Orden.mantener(BANDO, _seleccion.ids()))
 	elif evento.is_action_pressed(&"orden_avanzar"):
 		_eligiendo_avance = not _seleccion.esta_vacia()
 	elif evento.is_action_pressed(&"cancelar"):

@@ -127,7 +127,10 @@ func _decidir(unidad: Unidad) -> void:
 		return
 	match unidad.tarea.tipo:
 		Orden.Tipo.AVANZAR:
-			unidad.plantada = unidad.objetivo != 0
+			if not unidad.tarea.desviada:
+				unidad.plantada = unidad.objetivo != 0
+			elif unidad.objetivo == 0 and not unidad.se_mueve():
+				_sim.retomar_ruta(unidad)
 		Orden.Tipo.ATACAR:
 			_perseguir(unidad)
 
@@ -140,6 +143,9 @@ func _perseguir(unidad: Unidad) -> void:
 	elif _sim.es_visible(blanco):
 		tarea.destino = blanco.posicion
 		tarea.buscando = false
+		if tarea.desviada and unidad.se_mueve():
+			# Va hacia una cobertura cercana desde la que podrá seguir disparando.
+			return
 		if unidad.objetivo == blanco.id:
 			if unidad.se_mueve():
 				_sim.movimiento.detener(unidad)

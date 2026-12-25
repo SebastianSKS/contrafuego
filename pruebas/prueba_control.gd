@@ -210,9 +210,12 @@ func prueba_clic_en_el_rio_lleva_a_la_orilla() -> void:
 	_juego.seleccion.elegir([1])
 	_clic(_suelo(agua), MOUSE_BUTTON_RIGHT)
 	_avanzar(40.0)
+	# Al llegar puede cubrirse cerca; lo que cuida es la orilla.
+	var orilla := sim.unidad(1).ancla
 	var final := sim.unidad(1).posicion
 	verificar(sim.mapa.es_transitable(Vector2i(final)), "termina en tierra")
-	verificar(final.distance_to(agua) < 6.0, "en la orilla cercana: %s" % final)
+	verificar(orilla.distance_to(agua) < 6.0, "en la orilla cercana: %s" % orilla)
+	verificar(final.distance_to(orilla) <= IASoldado.RADIO, "y no se aleja de ella")
 	_juego.free()
 
 
@@ -384,4 +387,32 @@ func prueba_los_defensores_del_puente_estan_a_cubierto() -> void:
 		if unidad.bando == 1 and mapa.mejor_cobertura(Vector2i(unidad.posicion)):
 			cubiertos += 1
 	verificar_igual(cubiertos, 6, "enemigos junto a un muro")
+	_juego.free()
+
+
+func prueba_h_mantiene_la_posicion_y_f4_explica() -> void:
+	_abrir()
+	var decisiones: Control = _juego.get_node("Interfaz/Decisiones")
+	var unidad: Unidad = _juego.simulacion.unidad(1)
+	_tecla(KEY_H)
+	_avanzar(0.1)
+	verificar(not unidad.mantener, "H sin selección no hace nada")
+	_clic(_en_pantalla(1))
+	_clic(_suelo(Vector2(28, 111)), MOUSE_BUTTON_RIGHT)
+	_avanzar(0.3)
+	_tecla(KEY_H)
+	_avanzar(0.1)
+	verificar(unidad.mantener and not unidad.se_mueve(), "H lo detiene y lo fija")
+	verificar_igual(decisiones.notas().size(), 0, "sin F4 no se explica nada")
+	_tecla(KEY_F4)
+	_avanzar(0.1)
+	verificar_igual(decisiones.notas().size(), 1, "F4 explica al seleccionado")
+	verificar_igual(decisiones.notas()[0].motivo, "Mantiene la posición", "motivo")
+	_clic(_suelo(Vector2(28, 111)), MOUSE_BUTTON_RIGHT)
+	_avanzar(0.1)
+	verificar(not unidad.mantener, "una orden nueva lo libera")
+	verificar_igual(decisiones.notas()[0].motivo, "Obedece: mover", "y se explica")
+	_tecla(KEY_F4)
+	_avanzar(0.1)
+	verificar_igual(decisiones.notas().size(), 0, "F4 lo oculta")
 	_juego.free()

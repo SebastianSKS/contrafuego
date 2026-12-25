@@ -9,6 +9,7 @@ const TOMAS: Array[Dictionary] = [
 	{nombre = "4_100_al_puente", foco = Vector2(58, 72), pasos = 0, giro = 0},
 	{nombre = "5_niebla", foco = Vector2(62, 76), pasos = -5, giro = 0},
 	{nombre = "6_cobertura", foco = Vector2(63, 58), pasos = 6, giro = 0},
+	{nombre = "8_se_cubren_solos", foco = Vector2(63, 56), pasos = 6, giro = 0},
 	{nombre = "7_combate_50v50", foco = Vector2(68, 64), pasos = 2, giro = 0},
 ]
 
@@ -108,8 +109,17 @@ func _preparar_toma(juego: Node3D, nombre: String) -> void:
 			# Como si el cursor estuviera sobre el muro.
 			juego.get_node("Interfaz/Control")._raton = juego.get_node("Camara") \
 				.unproject_position(Vector3(63.5, 0.0, 54.5))
+		"8_se_cubren_solos":
+			_limpiar(juego)
+			var sueltos := PackedInt32Array()
+			for x in 4:
+				sueltos.append_array(_poblar(juego, 0, 1, Vector2(61.5 + x, 52.5)))
+			_poblar(juego, 1, 4, Vector2(62, 66))
+			juego.seleccion.elegir(sueltos)
+			juego.get_node("Interfaz/Decisiones").visible = true
 		"7_combate_50v50":
 			_limpiar(juego)
+			juego.get_node("Interfaz/Decisiones").visible = false
 			var propios := _poblar(juego, 0, 50, Vector2(58, 74))
 			var enemigos := _poblar(juego, 1, 50, Vector2(80, 56))
 			juego.seleccion.elegir([])

@@ -1,7 +1,7 @@
 # Progreso
 
-**Ahora:** Entrega 4a terminada, esperando aprobación.
-**Sigue:** Entrega 4b, comportamiento automático y contrato de obediencia. No requiere instalar ni descargar nada.
+**Ahora:** Entrega 4b terminada, esperando aprobación. También hay que aprobar el estilo del soldado de muestra.
+**Sigue:** Entrega 5, enemigo que ataca, victoria y derrota. No requiere instalar ni descargar nada.
 
 ## Entregas
 
@@ -14,8 +14,8 @@ Las grandes van partidas. Cada parte se termina, se prueba y lleva su commit.
 | 2a | Simulación, selección y mover una unidad | Clic, caja, doble clic y grupos funcionan | Aprobada |
 | 2b | Movimiento en grupo | 100 soldados cruzan un paso estrecho y llegan todos, en 20 semillas distintas | Aprobada |
 | 3 | Disparo, daño, línea de visión y niebla de guerra | Nadie dispara a través de muros | Aprobada |
-| 4a | Cobertura con dirección y supresión | Flanquear cambia el resultado de forma medible | Por aprobar |
-| 4b | Comportamiento automático y contrato de obediencia | Pasan todas las reglas de la sección 7 de DISENO.md | Pendiente |
+| 4a | Cobertura con dirección y supresión | Flanquear cambia el resultado de forma medible | Aprobada |
+| 4b | Comportamiento automático y contrato de obediencia | Pasan todas las reglas de la sección 7 de DISENO.md | Por aprobar |
 | 5 | Enemigo, victoria y derrota | La computadora ataca y la partida termina | Pendiente |
 | 6a | Suministros, puntos de captura y edificios | Se construye y se cobra | Pendiente |
 | 6b | Reclutamiento, IA con economía y guardado | Partida completa, guardar y cargar da el mismo estado | Pendiente |
@@ -36,13 +36,22 @@ Las grandes van partidas. Cada parte se termina, se prueba y lleva su commit.
 
 | Riesgo | Qué haremos |
 |---|---|
-| El arte llega tarde y no convence | Al cerrar la 4b te muestro un soldado de muestra para validar el estilo |
+| El arte llega tarde y no convence | Hay un soldado de muestra (`VER_SOLDADO.bat`) para validar el estilo antes de la 8a |
 | Unidades atascadas | Pruebas automáticas con pasos estrechos desde la 2b |
 | La IA "ayuda" y desobedece | Contrato de obediencia con pruebas |
 | El alcance crece | La campaña espera a que apruebes la base |
 | Disco C: con 92 GB libres | Alcanza de sobra; el proyecto será pequeño |
 
 ## Bitácora
+
+### 2026-12-25: Entrega 4b
+- Los soldados se cubren solos, a 4 m o menos de su punto, y se cambian de lado si los flanquean. Al avanzar o atacar también se cubren y luego siguen con la orden.
+- Tecla nueva H: mantener posición, sin moverse ni para cubrirse. F4 explica la última decisión de cada soldado elegido.
+- Contrato de obediencia: 1,080 órdenes al azar en 12 batallas sin ningún incumplimiento.
+- En 100 combates de 5 contra 5 junto a un muro, los defensores ganan el 50 % quietos y el 100 % cubriéndose solos.
+- Las pruebas encontraron y se corrigieron: soldados que se corrían de más al acomodarse y uno que empujaba sin fin si otro ocupaba su lugar.
+- Soldado de muestra: `VER_SOLDADO.bat`. Hecho por código, sin instalar Blender ni usar assets. Aún no está en el juego.
+- **Límites:** no hay reparto de papeles en grupo (unos cubren, otros avanzan) y los enemigos siguen sin atacar por su cuenta.
 
 ### 2026-12-25: Entrega 4a
 - Cobertura baja y alta con dirección, supresión, soldados que se agachan y avisos en pantalla.

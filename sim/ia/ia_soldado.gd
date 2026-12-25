@@ -1,0 +1,202 @@
+class_name IASoldado
+extends RefCounted
+## Lo que un soldado hace por iniciativa propia: ponerse a cubierto.
+##
+## Contrato de obediencia (DISENO.md, sección 7):
+## - Con orden de mover no decide nada: camina hasta llegar.
+## - Nunca se aleja más de RADIO metros del punto que le ordenaron cuidar.
+## - Al avanzar o atacar puede cubrirse mientras dispara, y luego sigue con la orden.
+## - Con orden de mantener posición no se mueve en absoluto.
+##
+## Elige por puntos: cuánto lo protege cada sitio de quienes ve, si desde ahí
+## puede disparar y cuánto tendría que caminar al descubierto.
+
+const RADIO := 4.0
+const TICKS_ENTRE_DECISIONES := Simulacion.TICKS_POR_SEGUNDO
+const PUNTOS_PROTECCION := 100.0
+const PUNTOS_POR_TIRAR := 20.0
+const COSTO_POR_METRO := 3.0
+## Cuántos puntos mejor debe ser otro sitio para que valga la pena levantarse.
+const MEJORA_MINIMA := 12.0
+## Solo cuentan los enemigos visibles más próximos.
+const AMENAZAS := 4
+const DISTANCIA_AMENAZA := 45.0
+
+## Sitios con cobertura alrededor de cada celda. El mapa no cambia: se calcula una vez.
+var _sitios: Dictionary[Vector2i, PackedVector2Array] = {}
+## Celdas donde alguien está o va a estar. Se arma solo en los ticks que hace falta.
+var _apartadas: Dictionary[Vector2i, int] = {}
+var _tick_apartadas := -1
+
+
+func avanzar(sim: Simulacion) -> void:
+	for unidad in sim.unidades:
+		if not unidad.recien_llegada and (sim.tick + unidad.id) % TICKS_ENTRE_DECISIONES != 0:
+			continue
+		if _puede_elegir(unidad):
+			_elegir(sim, unidad)
+		unidad.recien_llegada = false
+
+
+func _puede_elegir(unidad: Unidad) -> bool:
+	if unidad.mantener:
+		return false
+	var tarea := unidad.tarea
+	if tarea == null:
+		return not unidad.se_mueve()
+	match tarea.tipo:
+		Orden.Tipo.AVANZAR:
+			return unidad.plantada or (tarea.desviada and not unidad.se_mueve())
+		Orden.Tipo.ATACAR:
+			return unidad.objetivo == tarea.objetivo and not unidad.se_mueve()
+	return false
+
+
+func _elegir(sim: Simulacion, unidad: Unidad) -> void:
+	if unidad.tarea and not unidad.tarea.desviada:
+		# En pleno avance, el sitio que cuida es donde lo sorprendió el combate.
+		unidad.ancla = unidad.posicion
+	var amenazas := _amenazas(sim, unidad)
+	if amenazas.is_empty():
+		_elegir_sin_amenazas(sim, unidad)
+		return
+	var blanco := sim.unidad(unidad.objetivo)
+	if blanco == null:
+		blanco = amenazas[0]
+	var aqui := _puntos(sim, unidad, unidad.posicion, amenazas)
+	if _puede_tirar(sim, unidad, unidad.posicion, blanco):
+		aqui += PUNTOS_POR_TIRAR
+	var opciones: Array[Array] = []
+	for sitio in _libres(sim, unidad):
+		opciones.append([_puntos(sim, unidad, sitio, amenazas), sitio])
+	opciones.sort_custom(func(a: Array, b: Array) -> bool:
+		return a[1] < b[1] if a[0] == b[0] else a[0] > b[0])
+	var mejor := aqui + MEJORA_MINIMA
+	var elegido := Vector2.INF
+	for opcion in opciones:
+		# Ordenadas de mayor a menor: ni disparando desde ahí ganaría ya ninguna.
+		if opcion[0] + PUNTOS_POR_TIRAR <= mejor:
+			break
+		var tira := _puede_tirar(sim, unidad, opcion[1], blanco)
+		# Con una orden de combate no vale esconderse donde no se puede combatir.
+		if unidad.tarea and not tira:
+			continue
+		var total: float = opcion[0] + (PUNTOS_POR_TIRAR if tira else 0.0)
+		if total > mejor:
+			mejor = total
+			elegido = opcion[1]
+	if elegido == Vector2.INF:
+		unidad.motivo = "Se queda: aquí %.0f puntos, no hay nada mejor" % aqui
+	else:
+		_ir(sim, unidad, elegido)
+		unidad.motivo = "Se cubre: %.0f puntos contra %.0f" % [mejor, aqui]
+
+
+## Recién llegado y sin enemigos a la vista: se cubre mirando hacia donde iba.
+func _elegir_sin_amenazas(sim: Simulacion, unidad: Unidad) -> void:
+	if not unidad.recien_llegada:
+		return
+	if sim.mapa.mejor_cobertura(Vector2i(unidad.posicion.floor())):
+		unidad.motivo = "Se queda: ya está junto a una cobertura"
+		return
+	var mejor := 0.0
+	var elegido := Vector2.INF
+	for sitio in _libres(sim, unidad):
+		var celda := Vector2i(sitio)
+		var protege := 0.0
+		for lado in 4:
+			var nivel := MapaSim.PROTECCION[sim.mapa.cobertura(celda, lado)]
+			var de_frente := unidad.mirando.dot(MapaSim.LADOS[lado]) >= MapaSim.ANGULO_CUBIERTO
+			protege = maxf(protege, nivel if de_frente else nivel / 2.0)
+		var total := protege * PUNTOS_PROTECCION \
+			- COSTO_POR_METRO * unidad.posicion.distance_to(sitio)
+		if total > mejor:
+			mejor = total
+			elegido = sitio
+	if elegido == Vector2.INF:
+		unidad.motivo = "Se queda: no hay cobertura a menos de %.0f m" % RADIO
+	else:
+		_ir(sim, unidad, elegido)
+		unidad.motivo = "Se cubre por si acaso: %.0f puntos" % mejor
+
+
+func _ir(sim: Simulacion, unidad: Unidad, sitio: Vector2) -> void:
+	_apartadas[Vector2i(sitio)] = unidad.id
+	unidad.plantada = false
+	if unidad.tarea:
+		unidad.tarea.desviada = true
+	sim.movimiento.ir_a(unidad, sitio)
+
+
+func _puntos(sim: Simulacion, unidad: Unidad, sitio: Vector2, amenazas: Array[Unidad]) -> float:
+	var suma := 0.0
+	var pesos := 0.0
+	for amenaza in amenazas:
+		# Preocupa más el que está cerca y el que le apunta a él.
+		var peso := 1.0 / (5.0 + unidad.posicion.distance_to(amenaza.posicion))
+		if amenaza.objetivo == unidad.id:
+			peso *= 2.0
+		suma += peso * sim.mapa.proteccion(sitio, amenaza.posicion)
+		pesos += peso
+	return PUNTOS_PROTECCION * suma / pesos \
+		- COSTO_POR_METRO * unidad.posicion.distance_to(sitio)
+
+
+func _puede_tirar(sim: Simulacion, unidad: Unidad, sitio: Vector2, blanco: Unidad) -> bool:
+	return sitio.distance_to(blanco.posicion) <= unidad.datos.arma.alcance \
+		and sim.mapa.vista_libre(sitio, blanco.posicion)
+
+
+## Los enemigos visibles más cercanos, del más próximo al más lejano.
+func _amenazas(sim: Simulacion, unidad: Unidad) -> Array[Unidad]:
+	var orden: PackedInt64Array = []
+	for i in sim.unidades.size():
+		var otra := sim.unidades[i]
+		if otra.bando == unidad.bando or not sim.es_visible(otra):
+			continue
+		var distancia := unidad.posicion.distance_to(otra.posicion)
+		if distancia <= DISTANCIA_AMENAZA:
+			orden.append((int(distancia * 1000000.0) << 16) | i)
+	orden.sort()
+	var cercanas: Array[Unidad] = []
+	for numero in orden.slice(0, AMENAZAS):
+		cercanas.append(sim.unidades[numero & 0xFFFF])
+	return cercanas
+
+
+## Sitios con cobertura a su alcance que nadie ocupa ni va a ocupar.
+func _libres(sim: Simulacion, unidad: Unidad) -> PackedVector2Array:
+	if _tick_apartadas != sim.tick:
+		_tick_apartadas = sim.tick
+		_apartadas.clear()
+		for otra in sim.unidades:
+			_apartadas[Vector2i(otra.posicion.floor())] = otra.id
+			_apartadas[Vector2i(otra.destino_final().floor())] = otra.id
+	var celda := Vector2i(unidad.ancla.floor())
+	if not _sitios.has(celda):
+		_sitios[celda] = _buscar_sitios(sim.mapa, celda)
+	var libres: PackedVector2Array = []
+	for sitio in _sitios[celda]:
+		if sitio.distance_to(unidad.ancla) <= RADIO \
+				and _apartadas.get(Vector2i(sitio), unidad.id) == unidad.id:
+			libres.append(sitio)
+	return libres
+
+
+## Avanza de celda en celda sin salirse del radio: un sitio al otro lado de un
+## muro, al que solo se llega dando un rodeo largo, no cuenta como cercano.
+func _buscar_sitios(mapa: MapaSim, centro: Vector2i) -> PackedVector2Array:
+	var hallados: PackedVector2Array = []
+	var vistas: Dictionary[Vector2i, bool] = {centro: true}
+	var cola: Array[Vector2i] = [centro]
+	while not cola.is_empty():
+		var celda: Vector2i = cola.pop_front()
+		if mapa.mejor_cobertura(celda):
+			hallados.append(Vector2(celda) + Vector2(0.5, 0.5))
+		for lado in MapaSim.LADOS:
+			var vecina := celda + lado
+			if not vistas.has(vecina) and mapa.es_transitable(vecina) \
+					and Vector2(vecina - centro).length() <= RADIO + 1.0:
+				vistas[vecina] = true
+				cola.append(vecina)
+	return hallados

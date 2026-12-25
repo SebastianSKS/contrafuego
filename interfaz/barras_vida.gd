@@ -33,6 +33,7 @@ func actualizar(simulacion: Simulacion, elegidas: Seleccion, camara: Camera3D, f
 			# Caminando no se está a cubierto.
 			cobertura = MapaSim.Cobertura.NINGUNA if unidad.camina()
 				else simulacion.mapa.mejor_cobertura(Vector2i(unidad.posicion.floor())),
+			mantiene = unidad.mantener and unidad.bando == 0,
 			flanqueada = unidad.flanqueada_hasta >= simulacion.tick,
 		})
 	queue_redraw()
@@ -58,6 +59,8 @@ func _draw() -> void:
 			draw_rect(Rect2(abajo, Vector2(ANCHO, ALTO_SUPRESION)), COLOR_FONDO)
 			draw_rect(Rect2(abajo + Vector2(1.0, 0.0),
 				Vector2((ANCHO - 2.0) * barra.supresion, ALTO_SUPRESION - 1.0)), COLOR_SUPRESION)
+		if barra.mantiene:
+			draw_rect(Rect2(esquina + Vector2(ANCHO + 4.0, -1.0), Vector2(7.0, 7.0)), Color.WHITE)
 		if barra.cobertura:
 			_escudo(esquina + Vector2(-9.0, ALTO / 2.0), barra.cobertura, barra.flanqueada)
 

@@ -38,6 +38,15 @@ var plantada := false
 var tarea: Tarea
 var pendientes: Array[Tarea] = []
 
+## Punto que le toca cuidar. Por su cuenta nunca se aleja más de IASoldado.RADIO.
+var ancla: Vector2
+## Orden de no moverse, ni siquiera para cubrirse.
+var mantener := false
+## Acaba de cumplir una orden y aún no ha buscado dónde cubrirse.
+var recien_llegada := false
+## Por qué eligió su sitio. Solo para mostrarlo en pantalla.
+var motivo := ""
+
 ## --- Combate ---
 ## A quién apunta. 0 si a nadie.
 var objetivo := 0

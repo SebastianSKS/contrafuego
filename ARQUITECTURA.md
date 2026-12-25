@@ -1,6 +1,6 @@
 # Arquitectura
 
-Estado: vigente. Hecho hasta la Entrega 4a: mapa, cámara, simulación (`sim/simulacion.gd`), órdenes, rutas, movimiento en grupo, combate, cobertura, supresión, niebla de guerra, selección y soldados provisionales.
+Estado: vigente. Hecho hasta la Entrega 4b: mapa, cámara, simulación (`sim/simulacion.gd`), órdenes, rutas, movimiento en grupo, combate, cobertura, supresión, IA del soldado, niebla de guerra, selección y soldados provisionales.
 
 ## 1. Regla central: dos mundos separados
 
@@ -72,11 +72,20 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 
 | Nivel | Decide | Frecuencia |
 |---|---|---|
-| Soldado | Blanco, cobertura, postura | 4 veces/s, escalonado |
-| Escuadra (temporal, unidades con la misma orden) | Quién cubre y quién avanza | 1 vez/s |
-| Comandante enemigo | Qué construir, capturar y atacar | cada 2–3 s |
+| Soldado (hecho) | Blanco y cobertura | Blanco 4 veces/s, cobertura 1 vez/s, escalonado |
+| Escuadra (sin hacer) | Quién cubre y quién avanza | 1 vez/s |
+| Comandante enemigo (Entregas 5 y 6b) | Qué construir, capturar y atacar | cada 2–3 s |
 
-El soldado elige por puntuación: cada opción recibe puntos según protección, distancia y ángulo. Con una tecla de depuración se ve por qué eligió cada cosa.
+`IASoldado` (`sim/ia/`) elige cobertura por puntos: hasta 100 por protección contra los 4 enemigos visibles más próximos, 20 más si desde ahí puede disparar y 3 menos por cada metro. Solo se mueve si gana 12 puntos o más, para que no baile entre dos sitios. F4 muestra el motivo.
+
+Cómo se garantiza la obediencia:
+
+- Cada unidad tiene un `ancla`, el punto que cuida: el destino ordenado o donde se detuvo. Solo se consideran sitios a 4 m o menos de ella y a los que se llega sin salir de esa zona.
+- Con *mover*, la IA no se ejecuta hasta llegar. Con *mantener*, nunca.
+- Al *avanzar* o *atacar* puede desviarse a una cobertura desde la que dispare (`Tarea.desviada`). Al quedarse sin blanco retoma la ruta. En ese caso el ancla es donde lo sorprendió el combate.
+- Sin enemigos a la vista solo busca cobertura una vez, al llegar, de preferencia hacia donde caminaba.
+
+El nivel de escuadra no lo exige ninguna regla de la base; se valora al hacer el comandante.
 
 ## 6. Multijugador: qué se prepara y qué no
 
@@ -128,6 +137,10 @@ Combate de 50 contra 50: 412 FPS de media y 164 en el peor 1 %. Tick en combate:
 
 El margen salió de tres cambios que no alteran la partida (misma huella en tres semillas): el rayo de visión no llama funciones por celda, los blancos se ordenan como números y los vecinos se guardan por casilla.
 
+### Entrega 4b (soldados que se cubren solos)
+
+Combate de 50 contra 50: 389 FPS de media y 140 en el peor 1 %. Con 100 cruzando el puente: 343 y 113. Tick en combate: mediana 3.0 ms, peor 1 % 7.7 ms, máximo 12.1 ms. En marcha: mediana 3.5 ms y peor 1 % 6.4 ms. La mediana cumple el presupuesto de 4 ms; los picos no, aunque el cuadro no pasa de 16.6 ms en el peor 1 %.
+
 ## 9. Pruebas
 
 - `PROBAR.bat` corre todo sin ventana, en poco más de un minuto. Para una parte: `godot --headless --path . -s pruebas/correr.gd -- rutas`. Un error del motor durante una prueba también cuenta como fallo.
@@ -160,3 +173,6 @@ El margen salió de tres cambios que no alteran la partida (misma huella en tres
 | 20 | `principal.gd` precarga el modelo del soldado | Sin eso, Godot avisa de memoria sin liberar al cerrar |
 | 21 | Moverse o estar a un paso del muro anula la cobertura | Regla simple de ver y de explicar |
 | 22 | El escudo se pinta de rojo cuando lo flanquean | El jugador entiende por qué está perdiendo |
+| 23 | *Alto* permite cubrirse; *mantener* no | El jugador elige entre soldados listos o soldados fijos |
+| 24 | Si otro ocupa su destino y no cede, el soldado se queda al lado | Llegar a menos de 1.5 m es mejor que empujar sin fin |
+| 25 | El soldado de muestra se genera por código en `arte/muestra/` | Valida el estilo sin instalar Blender; el definitivo se hace en la 8a |

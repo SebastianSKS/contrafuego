@@ -29,6 +29,7 @@ var _acumulado := 0.0
 @onready var _vista_combate: VistaCombate = $VistaCombate
 @onready var _niebla: NieblaGuerra = $Niebla
 @onready var _barras: Control = $Interfaz/BarrasVida
+@onready var _decisiones: Control = $Interfaz/Decisiones
 @onready var _control: ControlOrdenes = $Interfaz/Control
 @onready var _panel_seleccion: PanelContainer = $Interfaz/PanelSeleccion
 @onready var _aviso_pausa: Label = $Interfaz/Pausa
@@ -79,6 +80,7 @@ func _process(delta: float) -> void:
 	_vista_combate.actualizar(delta_vista)
 	_niebla.actualizar(simulacion, delta)
 	_barras.actualizar(simulacion, seleccion, _camara, fraccion)
+	_decisiones.actualizar(simulacion, seleccion, _camara, fraccion)
 	_panel_seleccion.actualizar(simulacion, seleccion)
 
 

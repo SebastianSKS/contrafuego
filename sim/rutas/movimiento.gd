@@ -22,6 +22,10 @@ const AVANCE_MINIMO := 0.3
 ## Segundos sin avanzar antes de apretarse. Hacer fila no es estar atascado.
 const PACIENCIA := 5
 const TAMANO_CASILLA := 1.5
+## A esta distancia de un destino ocupado por otro ya se puede dar por llegado.
+const LUGAR_OCUPADO := 1.5
+## Metros que puede correrse, para acomodarse, quien se detuvo pegado a otros.
+const ACOMODO_MAXIMO := 1.0
 
 var _rutas: BuscadorRutas
 var _vecindad: Dictionary[Vector2i, Array] = {}
@@ -179,7 +183,8 @@ func _empujar_vecinas(unidad: Unidad) -> void:
 		_desplazar(otra, empuje)
 		if not unidad.se_mueve() and not otra.se_mueve():
 			for quieta: Unidad in [unidad, otra]:
-				if quieta.puesto_flexible:
+				if quieta.puesto_flexible \
+						and quieta.posicion.distance_to(quieta.ancla) < ACOMODO_MAXIMO:
 					quieta.puesto = quieta.posicion
 
 
@@ -212,6 +217,13 @@ func _revisar_atasco(unidad: Unidad) -> void:
 		unidad.atasco = maxi(unidad.atasco - 1, 0)
 	else:
 		unidad.atasco += 1
+	if falta < LUGAR_OCUPADO and unidad.atasco > PACIENCIA + 3:
+		# Alguien se detuvo justo en su lugar y no cede: llega al lado.
+		unidad.ruta.clear()
+		unidad.puesto = unidad.posicion
+		unidad.puesto_flexible = true
+		unidad.atasco = 0
+		return
 	var perdida := not _rutas.paso_libre(unidad.posicion, unidad.ruta[0])
 	if perdida or unidad.atasco > 1:
 		var atasco := unidad.atasco
