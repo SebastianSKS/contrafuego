@@ -170,6 +170,9 @@ func _preparar_toma(juego: Node3D, nombre: String) -> void:
 			juego._atender_eventos()
 			sim.edificios[-1].avance = 0.5
 			sim.edificios[-1].vida = sim.edificios[-1].datos.vida * 0.55
+			for esquina: Vector2i in [Vector2i(22, 114), Vector2i(20, 114), Vector2i(25, 113), Vector2i(27, 112)]:
+				if sim.crear_edificio(load("res://datos/edificios/hospital_litoral.tres"), 0, esquina):
+					break
 			juego.get_node("Interfaz/Control").colocar(0)
 			juego.get_node("Interfaz/Control")._raton = juego.get_node("Camara") \
 				.unproject_position(Vector3(28.0, 0.0, 97.0))

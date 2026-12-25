@@ -1,112 +1,99 @@
 extends ModeloUnidad
-## Soldado low-poly hecho por código, hasta tener los modelos de la Entrega 8.
-## Cada tipo cambia el arma y la mochila para distinguirse por su silueta.
+## Soldado con esqueleto. Malla y animaciones salen de herramientas/blender/soldado.py.
 
-const COLOR_UNIFORME := Color("6a6b4f")
-const COLOR_PANTALON := Color("565743")
-const COLOR_PIEL := Color("c69a78")
-const COLOR_EQUIPO := Color("3f4238")
-const ALTO_CADERA := 0.78
-## Radianes de vaivén por metro recorrido: los pies acompañan al avance.
-const PASO_POR_METRO := 3.4
-## Metros que baja la cadera al agacharse.
-const BAJADA := 0.36
-const APERTURA_AGACHADO := 0.3
+## Metros por segundo a los que se grabó la carrera: 1.9 m de zancada en 0.8 s.
+const VELOCIDAD_GRABADA := 1.9 / 0.8
+## Segundos que tarda en pasar de una postura a otra.
+const MEZCLA := 0.18
+const RETROCESO := 0.05
+const COLOR_CAIDO := Color(0.66, 0.66, 0.66)
+const CARRERAS: Array[StringName] = [&"correr", &"avanzar"]
+const EN_CICLO: Array[StringName] = [&"quieto", &"apuntar", &"agachado", &"correr", &"avanzar"]
 
-@export var arma := Vector3(0.07, 0.11, 0.85)
-@export var arma_al_hombro := false
-@export var mochila := Vector3(0.34, 0.36, 0.16)
+static var _material_caido: StandardMaterial3D
 
-static var _mallas: Dictionary[Array, Array] = {}
-
-var _cuerpo := MeshInstance3D.new()
-var _piernas: Array[MeshInstance3D] = [MeshInstance3D.new(), MeshInstance3D.new()]
-var _fase := 0.0
-var _marcha := 0.0
-var _quiere_agacharse := false
-## De 0, de pie, a 1, agachado.
-var _agachado := 0.0
-
-
-func _init() -> void:
-	add_child(_cuerpo)
-	for i in 2:
-		_piernas[i].position = Vector3(-0.12 if i == 0 else 0.12, ALTO_CADERA, 0.0)
-		add_child(_piernas[i])
+var _cuerpo: Node3D
+var _malla: MeshInstance3D
+var _esqueleto: Skeleton3D
+var _animador: AnimationPlayer
+var _boca := -1
+var _agachado := false
+var _con_blanco := false
+var _empuje := 0.0
 
 
 func pintar(color_bando: Color) -> void:
-	# Todos los soldados iguales comparten malla.
-	var clave := [arma, arma_al_hombro, mochila, color_bando]
-	if not _mallas.has(clave):
-		_mallas[clave] = [_crear_cuerpo(color_bando), _crear_pierna()]
-	_cuerpo.mesh = _mallas[clave][0]
-	for pierna in _piernas:
-		pierna.mesh = _mallas[clave][1]
+	if _cuerpo == null:
+		_preparar()
+	_malla.mesh = Figuras.malla(figura, _malla.name, color_bando)
+	_malla.material_override = Figuras.material_de_unidad()
+
+
+func _preparar() -> void:
+	_cuerpo = figura.instantiate()
+	add_child(_cuerpo)
+	_malla = _cuerpo.find_child("figura", true, false)
+	_esqueleto = _cuerpo.find_child("Skeleton3D", true, false)
+	_animador = _cuerpo.find_child("AnimationPlayer", true, false)
+	_boca = _esqueleto.find_bone("boca")
+	# Avanza a mano desde animar(): así respeta la pausa y no gasta si no se ve.
+	_animador.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	for nombre in EN_CICLO:
+		_animador.get_animation(nombre).loop_mode = Animation.LOOP_LINEAR
+	_animador.play(&"quieto")
+	# Cada quien respira a su tiempo.
+	_animador.seek(fmod(get_instance_id() * 0.37, 4.0), true)
 
 
 func animar(velocidad: float, delta: float) -> void:
-	_marcha = move_toward(_marcha, 1.0 if velocidad > 0.1 else 0.0, delta * 6.0)
-	_fase = fmod(_fase + velocidad * PASO_POR_METRO * delta, TAU)
-	_agachado = move_toward(_agachado, 1.0 if _quiere_agacharse else 0.0, delta * 5.0)
-	# Al bajar la cadera las piernas se encogen, para que los pies sigan en el suelo.
-	var apertura := APERTURA_AGACHADO * _agachado
-	var largo := (ALTO_CADERA - BAJADA * _agachado) / ALTO_CADERA
-	_piernas[0].rotation.x = sin(_fase) * 0.65 * _marcha + apertura
-	_piernas[1].rotation.x = -sin(_fase) * 0.65 * _marcha - apertura
-	for pierna in _piernas:
-		pierna.position.y = ALTO_CADERA * largo
-		pierna.scale.y = largo
-	_cuerpo.position.y = absf(cos(_fase)) * 0.05 * _marcha - BAJADA * _agachado
-	_cuerpo.rotation.x = -0.1 * _marcha
+	if not visible:
+		return
+	var corre := velocidad > 0.1
+	var postura := &"quieto"
+	if corre:
+		postura = &"avanzar" if _con_blanco else &"correr"
+	elif _agachado:
+		postura = &"agachado"
+	elif _con_blanco:
+		postura = &"apuntar"
+	var anterior := StringName(_animador.current_animation)
+	if anterior != postura:
+		var paso := _animador.current_animation_position
+		_animador.play(postura, MEZCLA)
+		if corre and anterior in CARRERAS:
+			# Levanta el arma sin perder el paso.
+			_animador.seek(paso)
+	_animador.speed_scale = velocidad / VELOCIDAD_GRABADA if corre else 1.0
+	_animador.advance(delta)
+	_empuje = move_toward(_empuje, 0.0, delta * 9.0)
+	_cuerpo.position.z = RETROCESO * _empuje
 
 
 func agachar(agachado: bool) -> void:
-	_quiere_agacharse = agachado
+	_agachado = agachado
+
+
+func encarar(con_blanco: bool) -> void:
+	_con_blanco = con_blanco
+
+
+func disparar() -> void:
+	_empuje = 1.0
+
+
+func postura() -> StringName:
+	return _animador.current_animation
 
 
 func caer() -> void:
 	# Un caído no se ve a través de las casas: esa silueta es solo para los vivos.
-	for pieza: MeshInstance3D in [_cuerpo] + _piernas:
-		pieza.material_override = _material_caido()
-	var caida := create_tween()
-	caida.tween_property(self, ^"rotation:x", PI / 2.0 * (1.0 if get_instance_id() % 2 else -1.0), 0.45) \
-		.set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
-	caida.parallel().tween_property(self, ^"position:y", 0.16, 0.45)
+	if _material_caido == null:
+		_material_caido = Figuras.nuevo_material(COLOR_CAIDO)
+	_malla.material_override = _material_caido
+	_animador.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
+	_animador.speed_scale = 1.0
+	_animador.play(&"caer_adelante" if get_instance_id() % 2 else &"caer_atras", 0.08)
 
 
 func boca_del_arma() -> Vector3:
-	return to_global(_sitio_arma() + Vector3(0.0, -BAJADA * _agachado, -arma.z / 2.0))
-
-
-func _sitio_arma() -> Vector3:
-	return Vector3(0.24, 1.42, 0.05) if arma_al_hombro else Vector3(0.12, 1.12, -0.42)
-
-
-func _crear_cuerpo(color_bando: Color) -> ArrayMesh:
-	var forma := SurfaceTool.new()
-	forma.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_caja(forma, Vector3(0.46, 0.56, 0.28), Vector3(0, 1.06, 0), COLOR_UNIFORME)
-	_caja(forma, Vector3(0.5, 0.26, 0.33), Vector3(0, 1.05, 0), COLOR_EQUIPO)
-	_caja(forma, mochila, Vector3(0, 1.12, 0.15 + mochila.z / 2.0), COLOR_EQUIPO)
-	_caja(forma, Vector3(0.24, 0.24, 0.24), Vector3(0, 1.48, -0.02), COLOR_PIEL)
-	# Casco y hombros llevan el color del bando, que es lo que se ve desde arriba.
-	var casco := SphereMesh.new()
-	casco.radius = 0.22
-	casco.height = 0.34
-	casco.radial_segments = 8
-	casco.rings = 4
-	_agregar(forma, casco, Transform3D(Basis(), Vector3(0, 1.6, 0)), color_bando)
-	for lado: float in [-1.0, 1.0]:
-		_caja(forma, Vector3(0.17, 0.17, 0.25), Vector3(lado * 0.3, 1.27, 0), color_bando)
-		_caja(forma, Vector3(0.13, 0.13, 0.42), Vector3(lado * 0.26, 1.12, -0.2), COLOR_UNIFORME)
-	_caja(forma, arma, _sitio_arma(), COLOR_ARMA)
-	return _terminar(forma)
-
-
-func _crear_pierna() -> ArrayMesh:
-	var forma := SurfaceTool.new()
-	forma.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_caja(forma, Vector3(0.18, 0.66, 0.2), Vector3(0, -0.33, 0), COLOR_PANTALON)
-	_caja(forma, Vector3(0.18, 0.13, 0.3), Vector3(0, -0.71, -0.04), COLOR_ARMA)
-	return _terminar(forma)
+	return _esqueleto.global_transform * _esqueleto.get_bone_global_pose(_boca).origin

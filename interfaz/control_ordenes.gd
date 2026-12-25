@@ -14,7 +14,7 @@ const ANCHO_SOLDADO := 0.4
 ## Milisegundos para que dos pulsaciones del mismo número centren la cámara.
 const DOBLE_PULSACION := 350
 ## Tecla de cada edificio, en el orden del catálogo de la facción.
-const TECLAS_CONSTRUIR: Array[StringName] = [&"construir_1", &"construir_2"]
+const TECLAS_CONSTRUIR: Array[StringName] = [&"construir_1", &"construir_2", &"construir_3"]
 ## Tecla de cada soldado, en el orden de DatosEdificio.recluta.
 const TECLAS_RECLUTAR: Array[StringName] = [&"reclutar_1", &"reclutar_2", &"reclutar_3"]
 const MOTIVOS: Dictionary[Simulacion.Impedimento, String] = {
@@ -167,10 +167,9 @@ func _unhandled_input(evento: InputEvent) -> void:
 	elif evento.is_action_pressed(&"cancelar"):
 		_eligiendo_avance = false
 		dejar_de_colocar()
-	elif evento.is_action_pressed(TECLAS_CONSTRUIR[0]):
-		colocar(0)
-	elif evento.is_action_pressed(TECLAS_CONSTRUIR[1]):
-		colocar(1)
+	elif TECLAS_CONSTRUIR.any(func(accion: StringName) -> bool: return evento.is_action_pressed(accion)):
+		colocar(TECLAS_CONSTRUIR.find_custom(
+			func(accion: StringName) -> bool: return evento.is_action_pressed(accion)))
 	elif TECLAS_RECLUTAR.any(func(accion: StringName) -> bool: return evento.is_action_pressed(accion)):
 		reclutar(TECLAS_RECLUTAR.find_custom(
 			func(accion: StringName) -> bool: return evento.is_action_pressed(accion)))

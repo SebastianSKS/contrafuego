@@ -60,6 +60,7 @@ Los números son el punto de partida y viven en Resources. Se ajustarán jugando
 | Puesto de Mando | Núcleo, recluta fusileros | inicial |
 | Cuartel | Recluta los tres soldados | 150 |
 | Taller | Produce el blindado y repara | 250 |
+| Hospital | Cura a los soldados cercanos que lleven 6 s sin recibir fuego | 200 |
 
 ## 6. Combate
 
@@ -109,6 +110,20 @@ La cámara no usa WASD porque A y S son órdenes. La pausa con órdenes ayuda a 
 ## 9. Estilo visual y sonido
 
 Low-poly con pocos colores planos por material, luz cálida y sombras claras. Los soldados son algo cabezones y con silueta distinta por tipo, para reconocerlos desde lejos. El color de bando va en casco y hombros.
+
+**Ciudad mexicana en guerra** (decisión del usuario, 2026-12-25). Las casas son de pueblo y ciudad de México: azotea con tinaco y varillas, fachadas de color con guardapolvo, herrería, cortinas metálicas y letreros pintados. Encima llevan las marcas de una guerra actual: boquetes, hollín, ventanas tapiadas o con cinta, sacos, azoteas reventadas y escombro.
+
+**Marcas ficticias por bando.** Cada lado de la ciudad lleva las del bando cuya base queda más cerca. El hospital se construye en la base, como los demás edificios.
+
+| Giro | Guardia del Litoral | Mando Interior |
+|---|---|---|
+| Hospital | Salud Litoral | Salud Interior |
+| Tienda | Brisa 24 | Pronto 24 |
+| Farmacia | Farmacia Coral | Farmacia Sierra |
+| Comida | Mariscos El Ancla | Carnes El Mezquite |
+| Barrio | Abarrotes La Marea | Tortillería La Milpa |
+
+No se usan nombres, logos ni emblemas reales, como el del IMSS: son marcas registradas y el juego se quiere vender. Antes de venderlo hay que buscar estos nombres en el IMPI.
 
 ## 10. Después de la base: campaña y mundo reactivo
 

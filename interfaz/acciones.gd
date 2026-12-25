@@ -16,6 +16,7 @@ const TECLAS: Dictionary[StringName, Key] = {
 	&"orden_mantener": KEY_H,
 	&"construir_1": KEY_C,
 	&"construir_2": KEY_T,
+	&"construir_3": KEY_M,
 	&"reclutar_1": KEY_Z,
 	&"reclutar_2": KEY_X,
 	&"reclutar_3": KEY_V,

@@ -13,7 +13,10 @@ const REPARACION := 8.0
 ## Vida por segundo de un vehículo junto a un taller, y a cuántos metros cuenta.
 const REPARACION_VEHICULO := 12.0
 const RADIO_TALLER := 9.0
-## Lo que recibió fuego hace menos que esto no se repara.
+## Vida por segundo de un soldado junto a un hospital, y a cuántos metros cuenta.
+const CURACION := 6.0
+const RADIO_HOSPITAL := 9.0
+## Lo que recibió fuego hace menos que esto no se repara ni se cura.
 const TICKS_SIN_FUEGO := 6 * Simulacion.TICKS_POR_SEGUNDO
 ## Fracción de su vida con la que empieza una obra.
 const VIDA_DE_OBRA := 0.1
@@ -116,9 +119,18 @@ func _reparar(sim: Simulacion) -> void:
 			edificio.vida = minf(edificio.vida + REPARACION * talleres[edificio.bando],
 				edificio.datos.vida)
 	for unidad in sim.unidades:
-		if unidad.datos.es_vehiculo and unidad.vida < unidad.datos.vida \
-				and sim.tick - unidad.bajo_fuego_en >= TICKS_SIN_FUEGO \
-				and sim.edificios.any(func(e: Edificio) -> bool: return e.datos.repara \
-				and e.bando == unidad.bando and e.vida > 0.0 and e.terminado() \
-				and e.fachada(unidad.posicion).distance_to(unidad.posicion) <= RADIO_TALLER):
-			unidad.vida = minf(unidad.vida + REPARACION_VEHICULO, unidad.datos.vida)
+		if unidad.vida <= 0.0 or unidad.vida >= unidad.datos.vida \
+				or sim.tick - unidad.bajo_fuego_en < TICKS_SIN_FUEGO or not atendido(sim, unidad):
+			continue
+		unidad.vida = minf(unidad.vida + (REPARACION_VEHICULO if unidad.datos.es_vehiculo else CURACION),
+			unidad.datos.vida)
+
+
+## Si está junto a un taller propio, siendo vehículo, o a un hospital, siendo soldado.
+static func atendido(sim: Simulacion, unidad: Unidad) -> bool:
+	var de_ruedas := unidad.datos.es_vehiculo
+	return sim.edificios.any(func(e: Edificio) -> bool:
+		return (e.datos.repara if de_ruedas else e.datos.cura) \
+			and e.bando == unidad.bando and e.vida > 0.0 and e.terminado() \
+			and e.fachada(unidad.posicion).distance_to(unidad.posicion) \
+			<= (RADIO_TALLER if de_ruedas else RADIO_HOSPITAL))

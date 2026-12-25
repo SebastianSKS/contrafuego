@@ -1,0 +1,22 @@
+"""Crea todos los modelos del juego. Se usa con GENERAR_MODELOS.bat.
+
+Para hacer solo una parte: generar.py -- soldado blindado
+"""
+import os
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import blindado  # noqa: E402
+import edificios  # noqa: E402
+import entorno  # noqa: E402
+import soldado  # noqa: E402
+
+PARTES = {"soldado": soldado.crear_todos, "blindado": blindado.crear,
+          "edificios": edificios.crear, "entorno": entorno.crear}
+
+pedidas = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+for nombre in pedidas or PARTES:
+    PARTES[nombre]()
+print("LISTO")

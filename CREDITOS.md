@@ -2,10 +2,18 @@
 
 ## Assets usados
 
-Ninguno todavía. Cada asset se anota aquí **antes** de entrar al proyecto.
+Cada asset ajeno se anota aquí **antes** de entrar al proyecto.
 
 | Asset | Autor | Enlace | Licencia | Dónde se usa | Fecha |
 |---|---|---|---|---|---|
+| Letra DejaVu Sans Mono (solo su forma, en los letreros 3D; el archivo de la letra no se incluye) | Proyecto DejaVu, Bitstream y Tavmjong Bah | [DejaVu](https://github.com/dejavu-fonts/dejavu-fonts), viene con Blender 4.5 | [Arev Fonts License](http://tavmjong.free.fr/FONTS/ArevCopyright.txt), permite venderla dentro de un producto mayor | Letreros de edificios y comercios | 2026-12-25 |
+
+## Hecho por nosotros
+
+| Qué | De dónde sale |
+|---|---|
+| Soldados, animaciones, blindado, edificios, casas, árboles y objetos | Scripts de `herramientas/blender/`, sin modelos ni texturas de terceros |
+| Marcas de los letreros (Salud Litoral, Salud Interior, comercios) | Inventadas. **Falta buscarlas en el IMPI antes de vender el juego** |
 
 ## Fuentes permitidas (revisadas el 2026-12-25)
 
@@ -22,7 +30,7 @@ Ninguno todavía. Cada asset se anota aquí **antes** de entrar al proyecto.
 - **Quaternius ya no es todo CC0.** Hay que mirar la licencia en la página de cada pack.
 - La página de Mixamo no se pudo abrir directamente; lo anotado viene de un resumen de búsqueda. Se vuelve a leer antes de usar algo de ahí.
 
-## Candidatos para la Entrega 8 (sin descargar)
+## Candidatos que no hicieron falta en la 8a (sin descargar)
 
 | Para | Candidato | Licencia |
 |---|---|---|
@@ -30,4 +38,4 @@ Ninguno todavía. Cada asset se anota aquí **antes** de entrar al proyecto.
 | Base de cuerpos | [Ultimate Modular Men](https://quaternius.com/packs/ultimatemodularcharacters.html) | CC0 |
 | Referencia de blindado | [Animated Tanks](https://quaternius.com/packs/animatedtanks.html) | CC0 |
 
-Si la primera cubre lo necesario, no hará falta Mixamo.
+No se usó ninguno ni Mixamo: los modelos y animaciones son propios.

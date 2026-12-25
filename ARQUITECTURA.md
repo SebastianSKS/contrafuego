@@ -1,6 +1,6 @@
 # Arquitectura
 
-Estado: vigente. Hecho hasta la Entrega 7: mapa, cámara, simulación (`sim/simulacion.gd`), órdenes, rutas, movimiento en grupo, combate, cobertura, supresión, IA del soldado, comandante enemigo, suministros, puntos de captura, construcción, reclutamiento, guardado, vehículo blindado, Puestos de Mando, victoria y derrota, niebla de guerra, selección y soldados provisionales.
+Estado: vigente. Hecho hasta la Entrega 8a: mapa, cámara, simulación (`sim/simulacion.gd`), órdenes, rutas, movimiento en grupo, combate, cobertura, supresión, IA del soldado, comandante enemigo, suministros, puntos de captura, construcción, reclutamiento, guardado, vehículo blindado, Puestos de Mando, victoria y derrota, niebla de guerra, selección, y modelos y animaciones propios.
 
 ## 1. Regla central: dos mundos separados
 
@@ -29,7 +29,7 @@ vista/       camara/  unidades/  mapa/  efectos/
 interfaz/    HUD, menús, tutorial
 audio/       reproduce sonidos a partir de eventos
 datos/       Resources: unidades, armas, edificios, facciones, mapas
-arte/        modelos .glb y texturas listos para el juego
+arte/        modelos .glb listos para el juego (unidades/, edificios/, entorno/)
 herramientas/blender/   scripts que generan y exportan modelos
 pruebas/     se ejecutan sin ventana
 ```
@@ -86,7 +86,9 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 - Un edificio rival se ve y se puede atacar desde que un soldado propio lo descubre (`Edificio.descubierto`).
 - **Reclutar** también es una `Orden`. Cada edificio tiene una cola de hasta 5, ya pagada; cancelar devuelve todo y perder el edificio pierde la cola. El soldado sale por el lado de su punto de reunión y recibe una orden de mover normal.
 - Hay un máximo de 50 soldados por bando, contando los que están en cola: son los 100 que se miden en la sección 8.
-- Agregar un edificio es crear su `.tres` con su modelo y sumarlo a la facción. Si es el tercero, también lleva su tecla en `ControlOrdenes.TECLAS_CONSTRUIR`.
+- Agregar un edificio es crear su `.tres` con su modelo y sumarlo a la facción. Si es el cuarto, también lleva su tecla en `ControlOrdenes.TECLAS_CONSTRUIR`.
+
+- **Hospital:** `DatosEdificio.cura` devuelve 6 de vida por segundo a los soldados propios a menos de 9 m que lleven 6 s sin fuego. Cada facción tiene el suyo, con las mismas cifras y otro modelo. El comandante lo construye con 12 soldados y manda ahí a los heridos sin tarea.
 
 ## 4f. Vehículos
 
@@ -100,6 +102,16 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 - **Blancos:** quien lleva cohetes prefiere vehículos; los demás, soldados. La orden del jugador siempre gana.
 - **Reparación:** 12 de vida por segundo a menos de 9 m de un taller propio, tras 6 s sin fuego.
 - **Comandante:** con taller, ahorra para un vehículo por cada 8 soldados, hasta 4. Recluta dos antiblindaje por cada vehículo que ha visto.
+
+## 4g. Modelos
+
+- Todo el arte 3D sale de los scripts de `herramientas/blender/`. **No se edita un `.glb` a mano:** se cambia el script y se corre `GENERAR_MODELOS.bat`, que tarda menos de un minuto. `VER_MODELOS.bat` los enseña.
+- Los scripts trabajan en metros y con los ejes del juego: Y arriba y el frente hacia -Z. `comun.py` trae las piezas (cajas, tubos, perfiles, letreros).
+- **Color:** va en los vértices, sin texturas ni materiales. El violeta de `comun.BANDO` es una marca: `Figuras` (`vista/figuras.gd`) lo cambia por el color de cada bando y guarda el resultado, así que hay una sola copia por bando.
+- **Soldados:** un esqueleto y siete animaciones: quieto, apuntar, agachado, correr, avanzar y dos caídas. La vista elige cuál según el estado de la simulación. La velocidad de los pasos sigue a la del soldado, y una prueba revisa que los pies no patinen.
+- **Blindado:** casco, torreta y rueda por separado. La vista gira la torreta y las ruedas.
+- **Edificios:** cada archivo trae `base` y `alto`; el segundo es lo que sube durante la obra. Una prueba comprueba que quepan en sus celdas.
+- **Pueblo:** `VistaMapa` arma las casas con piezas de `entorno.glb` en `MultiMesh`. Los daños salen de la posición, siempre iguales, y cada comercio lleva la marca del bando con la base más próxima. Es solo dibujo.
 
 ## 5. IA en tres niveles
 
@@ -209,6 +221,16 @@ Combate de 50 contra 50: 407 FPS de media y 147 en el peor 1 %. Con 100 cruzando
 
 Tick en combate con 14 blindados: 3.5 ms de mediana, 7.2 en el peor 1 % y 17.7 de máximo. Sin blindados: 3.0, 7.5 y 12.4 ms.
 
+### Entrega 8a (con los modelos definitivos)
+
+| Escena | FPS de media | Peor 1 % |
+|---|---|---|
+| 50 contra 50, 12 de ellos blindados | 268 | 112 |
+| 50 contra 50, solo soldados | 280 | 120 |
+| 100 cruzando el puente | 231 | 110 |
+
+Los modelos cuestan cerca de un tercio de los FPS de media y bastante menos en el peor 1 %, que sigue muy por encima de 60. Cada soldado tiene unos 2000 triángulos. El tick no cambia: en combate con 14 blindados, 3.4 ms de mediana, 7.0 en el peor 1 % y 17.5 de máximo.
+
 ## 9. Pruebas
 
 - `PROBAR.bat` corre todo sin ventana, en cerca de dos minutos. Para una parte: `godot --headless --path . -s pruebas/correr.gd -- rutas`. Un error del motor durante una prueba también cuenta como fallo.
@@ -228,9 +250,9 @@ Tick en combate con 14 blindados: 3.5 ms de mediana, 7.2 en el peor 1 % y 17.7 d
 | 7 | El mapa es texto dentro de un `.tres`, un carácter por celda | Se edita a mano y Git muestra los cambios |
 | 8 | Mapa de 128×128 m con simetría de 180° | Ambos bandos tienen el mismo terreno; una prueba lo exige |
 | 9 | La cámara limita su centro, no toda la pantalla | Así las bases, cerca de las esquinas, se pueden centrar |
-| 10 | El terreno se dibuja por código hasta la Entrega 8 | Basta para jugar y no depende de assets |
+| 10 | El suelo se dibuja por código; las casas y los árboles son piezas de Blender | El mapa se puede cambiar sin volver a modelar |
 | 11 | `principal.gd` marca el ritmo: ticks fijos y dibujo interpolado | Una sola pieza une simulación y vista |
-| 12 | El modelo de cada unidad es una escena que hereda de `ModeloUnidad` | En la Entrega 8 se cambia el arte sin tocar código |
+| 12 | El modelo de cada unidad es una escena que hereda de `ModeloUnidad` | Se cambia el arte sin tocar la simulación |
 | 13 | Punto imposible: se va a la celda pisable más cercana y la marca sale ámbar | La orden siempre se cumple y se avisa |
 | 14 | Los soldados tapados se ven como silueta | No se pierde a nadie detrás de una casa |
 | 15 | Los aliados se empujan y, tras 5 s sin avanzar, se cuelan | Obedecer importa más que no rozarse |
@@ -243,7 +265,7 @@ Tick en combate con 14 blindados: 3.5 ms de mediana, 7.2 en el peor 1 % y 17.7 d
 | 22 | El escudo se pinta de rojo cuando lo flanquean | El jugador entiende por qué está perdiendo |
 | 23 | *Alto* permite cubrirse; *mantener* no | El jugador elige entre soldados listos o soldados fijos |
 | 24 | Si otro ocupa su destino y no cede, el soldado se queda al lado | Llegar a menos de 1.5 m es mejor que empujar sin fin |
-| 25 | El soldado de muestra se genera por código en `arte/muestra/` | Valida el estilo sin instalar Blender; el definitivo se hace en la 8a |
+| 25 | `arte/muestra/` es una galería de los modelos definitivos (reemplaza al soldado de muestra) | Se revisan de cerca sin jugar una partida |
 | 26 | Las bases se ven siempre, aunque las cubra la niebla | El jugador sabe a dónde ir; el comandante también lo sabe |
 | 27 | Quedarse sin soldados es perder, hasta que se pueda reclutar | Si no, la partida quedaría viva sin que nadie pueda ganar |
 | 28 | Todas las armas dañan edificios; el cohete, mucho más | Nadie queda sin forma de ganar si pierde a sus antiblindaje |
@@ -260,3 +282,8 @@ Tick en combate con 14 blindados: 3.5 ms de mediana, 7.2 en el peor 1 % y 17.7 d
 | 39 | Un vehículo atascado 7 s atraviesa a otro | Se ve menos mal que incumplir una orden |
 | 40 | El blindado cuenta como uno de los 50 | Un solo límite es más fácil de entender |
 | 41 | Los restos de un blindado no estorban | Un puente tapado para siempre arruinaría la partida |
+| 42 | Animaciones propias, sin Mixamo ni Quaternius | Mismo estilo, sin licencias ajenas y se rehacen con un comando |
+| 43 | Color en los vértices, sin texturas | Archivos chicos, estilo parejo y el bando se cambia sin duplicar modelos |
+| 44 | El hospital es un edificio que se construye | Lo pidió el usuario; no viene con la base |
+| 45 | Marcas inventadas, no IMSS ni otras reales | Son marcas registradas y el juego se piensa vender |
+| 46 | La cruz del hospital es blanca sobre el color de su marca | La cruz roja sobre blanco es un emblema protegido |

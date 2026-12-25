@@ -8,7 +8,7 @@ Mover: clic derecho en el suelo
 Atacar: clic derecho en un enemigo o su base
 Avanzar atacando: A y clic
 Capturar: mover fusileros a una bandera
-Construir: C o T y clic
+Construir: C, T o M y clic
 Reclutar: clic en el edificio y Z, X o V
 Escudo: a cubierto. Rojo: lo flanquean
 Barra amarilla: suprimido

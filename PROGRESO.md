@@ -1,7 +1,7 @@
 # Progreso
 
-**Ahora:** Entrega 7 terminada, esperando aprobación.
-**Sigue:** Entrega 8a, modelos propios en Blender y animaciones. Requiere permiso para instalar Blender.
+**Ahora:** Entrega 8a terminada, esperando aprobación.
+**Sigue:** Entrega 8b, sonido y efectos. Requiere permiso para descargar sonidos CC0.
 
 ## Entregas
 
@@ -19,8 +19,8 @@ Las grandes van partidas. Cada parte se termina, se prueba y lleva su commit.
 | 5 | Enemigo, victoria y derrota | La computadora ataca y la partida termina | Aprobada |
 | 6a | Suministros, puntos de captura y edificios | Se construye y se cobra | Aprobada |
 | 6b | Reclutamiento, IA con economía y guardado | Partida completa, guardar y cargar da el mismo estado | Aprobada |
-| 7 | Vehículo | No se atora y los cohetes lo frenan | Por aprobar |
-| 8a | Modelos y animaciones | Se distingue cada tipo desde lejos, 60 FPS | Pendiente |
+| 7 | Vehículo | No se atora y los cohetes lo frenan | Aprobada |
+| 8a | Modelos y animaciones | Se distingue cada tipo desde lejos, 60 FPS | Por aprobar |
 | 8b | Sonido y efectos | Cada acción importante se oye | Pendiente |
 | 8c | Menús y tutorial | Alguien que no conoce el juego lo termina sin ayuda | Pendiente |
 | 9 | Ejecutable para Windows | Abre y se juega fuera del editor | Pendiente |
@@ -29,20 +29,29 @@ Las grandes van partidas. Cada parte se termina, se prueba y lleva su commit.
 
 | Qué | Para | Cuándo |
 |---|---|---|
-| Blender 4.5 LTS (gratis, por winget) | Modelos propios | Antes de la 8a |
 | Plantillas de exportación de Godot 4.7.2 (gratis) | Crear el `.exe` | Antes de la 9 |
 
 ## Riesgos
 
 | Riesgo | Qué haremos |
 |---|---|
-| El arte llega tarde y no convence | Estilo aprobado el 2026-12-25 con el soldado de muestra (`VER_SOLDADO.bat`) |
+| El arte llega tarde y no convence | Estilo aprobado el 2026-12-25 con un soldado de muestra; `VER_MODELOS.bat` enseña los definitivos |
 | Unidades atascadas | Pruebas automáticas con pasos estrechos desde la 2b |
 | La IA "ayuda" y desobedece | Contrato de obediencia con pruebas |
 | El alcance crece | La campaña espera a que apruebes la base |
 | Disco C: con 92 GB libres | Alcanza de sobra; el proyecto será pequeño |
 
 ## Bitácora
+
+### 2026-12-25: Entrega 8a
+- Instalado Blender 4.5.10 LTS. Todos los modelos son propios y se rehacen con `GENERAR_MODELOS.bat`.
+- Soldados con esqueleto y siete animaciones. El fusilero lleva casco y radio; el ametrallador, caja de munición y bípode; el antiblindaje, sombrero y cohetes.
+- Blindado, Puesto de Mando, Cuartel y Taller nuevos.
+- **Pedido del usuario:** ciudades con aspecto mexicano en guerra. Casas de colores con azotea, tinaco, rejas y varillas, con ventanas tapiadas, boquetes y escombro. Comercios con marcas inventadas según el bando.
+- **Pedido del usuario:** Hospital, cuarto edificio construible (200, tecla M). Cura a los soldados cercanos fuera de combate. El enemigo también lo usa.
+- No se usó el nombre ni el logotipo del IMSS porque son marcas registradas.
+- FPS con 100 soldados: 280 de media y 120 en el peor 1 %.
+- **Límites:** las casas del mapa no se dañan durante la partida; sus daños son fijos. Falta buscar en el IMPI los nombres inventados antes de vender.
 
 ### 2026-12-25: Entrega 7
 - El Taller fabrica el blindado: 600 de vida, casco que gira, torreta independiente y punto débil atrás.

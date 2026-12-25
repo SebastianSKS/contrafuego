@@ -41,6 +41,7 @@ func actualizar(simulacion: Simulacion, facciones: Array[DatosFaccion], elegidas
 		var giro := atan2(-unidad.mirando.x, -unidad.mirando.y) if unidad.datos.es_vehiculo else mira
 		modelo.rotation.y = lerp_angle(modelo.rotation.y, giro, 1.0 - exp(-RAPIDEZ_GIRO * delta))
 		modelo.apuntar(mira, delta)
+		modelo.encarar(_apunta(simulacion, unidad))
 		modelo.agachar(_se_agacha(simulacion, unidad))
 		modelo.animar(unidad.posicion.distance_to(unidad.posicion_anterior)
 			* Simulacion.TICKS_POR_SEGUNDO, delta)
@@ -78,10 +79,14 @@ func _se_agacha(simulacion: Simulacion, unidad: Unidad) -> bool:
 
 ## Mira a quien le dispara; si no dispara, hacia donde camina.
 func _frente(simulacion: Simulacion, unidad: Unidad) -> Vector2:
-	var blanco := simulacion.punto_de_mira(unidad.objetivo, unidad.posicion)
-	if blanco != Vector2.INF and (not unidad.camina() or unidad.datos.arma.dispara_en_marcha):
-		return blanco - unidad.posicion
+	if _apunta(simulacion, unidad):
+		return simulacion.punto_de_mira(unidad.objetivo, unidad.posicion) - unidad.posicion
 	return unidad.mirando
+
+
+func _apunta(simulacion: Simulacion, unidad: Unidad) -> bool:
+	return (not unidad.camina() or unidad.datos.arma.dispara_en_marcha) \
+		and simulacion.punto_de_mira(unidad.objetivo, unidad.posicion) != Vector2.INF
 
 
 ## Dónde se ve la unidad ahora mismo, entre el tick anterior y el actual.

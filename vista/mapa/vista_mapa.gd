@@ -8,33 +8,38 @@ const COLOR_SUELO := Color("6f7d4e")
 const COLOR_CAMINO := Color("a08c68")
 const COLOR_PUENTE := Color("8a6d4c")
 const COLOR_CIMIENTO := Color("77705f")
+const COLOR_BANQUETA := Color("948f82")
 const COLOR_AFUERA := Color("39422f")
-const COLOR_SACOS := Color("b59f72")
-const COLOR_MURO := Color("8f8c84")
-const COLOR_TECHO := Color("8a5a44")
-const COLOR_VENTANA := Color("2b3338")
-const COLOR_TRONCO := Color("5b4634")
-const COLOR_HOJAS := Color("4d6b3c")
-const COLORES_FACHADA: Array[Color] = [Color("c9b892"), Color("b7a58a"), Color("a9a79c")]
+const COLORES_FACHADA: Array[Color] = [Color("cf8494"), Color("d9b45c"), Color("e0d6be"), Color("7f9cbb"),
+	Color("b8675a"), Color("92ad7e"), Color("a98fb6"), Color("d8cdb4")]
+const COLORES_GUARDAPOLVO: Array[Color] = [Color("8a3b36"), Color("3f5876"), Color("6b5a48"), Color("55703f")]
 
-const ALTO_SACOS := 1.0
-const ALTO_MURO := 2.6
+const COLORES_POSTIGO: Array[Color] = [Color("5c7a86"), Color("7a4a3a"), Color("5f7350")]
+const ARBOLES: Array[String] = ["arbol_pino", "arbol_pino", "arbol_roble", "arbol_roble", "arbol_alamo", "arbol_jacaranda"]
+## Cada bando tiene sus marcas, y llenan el lado de la ciudad más cercano a su base.
+const MARCAS: Array[String] = ["comercio_litoral_%d", "comercio_interior_%d"]
+const MARCAS_POR_BANDO := 4
+const FIGURAS := preload("res://arte/entorno/entorno.glb")
 ## Cuánto suelo se dibuja más allá del borde, para no ver el vacío.
 const EXTRA := 150.0
+
+## Copias por dibujar de cada pieza: [sitio, tinte].
+var _piezas: Dictionary[String, Array] = {}
 
 
 func dibujar(mapa: MapaSim) -> void:
 	for hijo in get_children():
 		hijo.queue_free()
 	_suelo(mapa)
-	_bloques(rectangulos(mapa, Celda.MURO_BAJO), ALTO_SACOS, COLOR_SACOS)
-	_bloques(rectangulos(mapa, Celda.MURO_ALTO), ALTO_MURO, COLOR_MURO)
-	_edificios(rectangulos(mapa, Celda.EDIFICIO))
+	_muros(rectangulos(mapa, Celda.MURO_BAJO), "sacos")
+	_muros(rectangulos(mapa, Celda.MURO_ALTO), "muro")
+	_edificios(mapa, rectangulos(mapa, Celda.EDIFICIO))
 	_arboles(mapa)
+	_volcar()
 
 
 ## Junta las celdas de un tipo en rectángulos sin solaparse. Así un edificio
-## se dibuja como una pieza y no como decenas de cubos.
+## se dibuja como una casa y no como decenas de celdas.
 static func rectangulos(mapa: MapaSim, tipo: MapaSim.Celda) -> Array[Rect2i]:
 	var usadas: Dictionary[Vector2i, bool] = {}
 	var libre := func(celda: Vector2i) -> bool:
@@ -61,7 +66,8 @@ func _suelo(mapa: MapaSim) -> void:
 	var imagen := Image.create_empty(mapa.ancho, mapa.alto, false, Image.FORMAT_RGBA8)
 	for y in mapa.alto:
 		for x in mapa.ancho:
-			imagen.set_pixel(x, y, _color_de(mapa.tipo(Vector2i(x, y))))
+			var celda := Vector2i(x, y)
+			imagen.set_pixel(x, y, COLOR_BANQUETA if _es_banqueta(mapa, celda) else _color_de(mapa.tipo(celda)))
 	var material := ShaderMaterial.new()
 	material.shader = preload("res://vista/mapa/suelo.gdshader")
 	material.set_shader_parameter(&"terreno", ImageTexture.create_from_image(imagen))
@@ -75,6 +81,18 @@ func _suelo(mapa: MapaSim) -> void:
 	suelo.position = Vector3(mapa.ancho / 2.0, 0.0, mapa.alto / 2.0)
 	suelo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(suelo)
+
+
+## El metro de suelo libre que rodea a cada casa.
+func _es_banqueta(mapa: MapaSim, celda: Vector2i) -> bool:
+	if mapa.tipo(celda) != Celda.SUELO:
+		return false
+	for y in range(-1, 2):
+		for x in range(-1, 2):
+			var vecina := celda + Vector2i(x, y)
+			if mapa.contiene(vecina) and mapa.tipo(vecina) == Celda.EDIFICIO:
+				return true
+	return false
 
 
 func _color_de(tipo: MapaSim.Celda) -> Color:
@@ -91,74 +109,130 @@ func _color_de(tipo: MapaSim.Celda) -> Color:
 			return COLOR_SUELO
 
 
-func _bloques(zonas: Array[Rect2i], altura: float, color: Color) -> void:
-	var piezas: Array[Transform3D] = []
+## Un tramo de un metro por celda, girado a lo largo del muro.
+func _muros(zonas: Array[Rect2i], pieza: String) -> void:
 	for zona in zonas:
-		piezas.append(_caja(Rect2(zona), 0.0, altura))
-	_repetir(BoxMesh.new(), color, piezas)
+		var giro := PI / 2.0 if zona.size.y > zona.size.x else 0.0
+		for y in range(zona.position.y, zona.end.y):
+			for x in range(zona.position.x, zona.end.x):
+				_poner(pieza, Transform3D(Basis(Vector3.UP, giro), Vector3(x + 0.5, 0.0, y + 0.5)))
 
 
-func _edificios(zonas: Array[Rect2i]) -> void:
-	var techos: Array[Transform3D] = []
-	var ventanas: Array[Transform3D] = []
-	var fachadas: Array[Array] = []
-	for _color in COLORES_FACHADA:
-		var lista: Array[Transform3D] = []
-		fachadas.append(lista)
+## Casas de pueblo con las marcas de la guerra. Todo sale de la posición: la
+## ciudad se ve igual cada vez que se abre.
+func _edificios(mapa: MapaSim, zonas: Array[Rect2i]) -> void:
 	for zona in zonas:
 		var variante := _variante(zona.position)
 		var pisos := 1 + variante % 2
 		var altura := pisos * 2.9 + 0.3
-		fachadas[variante % fachadas.size()].append(_caja(Rect2(zona), 0.0, altura))
-		techos.append(_caja(Rect2(zona).grow(0.25), altura, 0.35))
+		var fachada := COLORES_FACHADA[variante / 11 % COLORES_FACHADA.size()]
+		_poner("casa_muro", _estirado(Rect2(zona), 0.0, altura), fachada)
+		# El guardapolvo: la franja baja pintada de otro color.
+		_poner("casa_zocalo", _estirado(Rect2(zona).grow(0.05), 0.0, 0.95),
+			COLORES_GUARDAPOLVO[variante / 5 % COLORES_GUARDAPOLVO.size()])
+		_fachadas(zona, pisos, variante, MARCAS[lado_de(mapa, zona)])
+		if variante / 3 % 4 == 0:
+			_techo(zona, altura, fachada, variante)
+		else:
+			_azotea(zona, altura, fachada, variante)
+
+
+## El bando cuya base queda más cerca.
+static func lado_de(mapa: MapaSim, zona: Rect2i) -> int:
+	var centro := zona.get_center()
+	return int(centro.distance_squared_to(mapa.inicio_enemigo) < centro.distance_squared_to(mapa.inicio_jugador))
+
+
+## Un hueco cada dos metros en las cuatro caras. En medio de las dos largas,
+## la puerta o un comercio.
+func _fachadas(zona: Rect2i, pisos: int, variante: int, marcas: String) -> void:
+	var postigo := COLORES_POSTIGO[variante / 7 % COLORES_POSTIGO.size()]
+	for lado in 4:
+		var ancho := zona.size.x if lado % 2 == 0 else zona.size.y
+		var es_larga := (ancho == maxi(zona.size.x, zona.size.y))
+		var huecos := ancho / 2
 		for piso in pisos:
-			_ventanas(zona, piso * 2.9 + 1.7, ventanas)
-	for i in fachadas.size():
-		_repetir(BoxMesh.new(), COLORES_FACHADA[i], fachadas[i])
-	_repetir(BoxMesh.new(), COLOR_TECHO, techos)
-	_repetir(BoxMesh.new(), COLOR_VENTANA, ventanas)
+			for i in huecos:
+				var sitio := _en_pared(zona, lado, (i - (huecos - 1) / 2.0) * 2.0)
+				var suerte := absi(hash([zona.position, lado, piso, i])) % 100
+				if piso == 0 and es_larga and i == huecos / 2:
+					_poner("casa_puerta" if suerte < 35 else marcas % (suerte % MARCAS_POR_BANDO + 1), sitio)
+					continue
+				var al_suelo := sitio
+				sitio.origin.y = piso * 2.9 + 1.75
+				if suerte < 9:
+					_poner("boquete", sitio)
+					_poner("escombro", al_suelo)
+				elif suerte < 24:
+					_poner("ventana_tapiada", sitio)
+				elif suerte < 38:
+					_poner("ventana_quemada", sitio)
+				else:
+					_poner("casa_ventana", sitio)
+					if piso == 0:
+						_poner("casa_reja", sitio)
+					elif suerte < 75:
+						_poner("casa_postigos", sitio, postigo)
+				if suerte % 3 == 0 and i < huecos - 1:
+					_poner("esquirlas", sitio.translated_local(Vector3(1.0, 0.5 - suerte % 7 * 0.15, 0.0)))
 
 
-## Una ventana cada dos metros en las cuatro caras.
-func _ventanas(zona: Rect2i, altura: float, ventanas: Array[Transform3D]) -> void:
-	for i in range(1, zona.size.x, 2):
-		for y: int in [zona.position.y, zona.end.y]:
-			ventanas.append(Transform3D(Basis.from_scale(Vector3(0.9, 1.1, 0.1)),
-				Vector3(zona.position.x + i, altura, y)))
-	for i in range(1, zona.size.y, 2):
-		for x: int in [zona.position.x, zona.end.x]:
-			ventanas.append(Transform3D(Basis.from_scale(Vector3(0.1, 1.1, 0.9)),
-				Vector3(x, altura, zona.position.y + i)))
+func _techo(zona: Rect2i, altura: float, fachada: Color, variante: int) -> void:
+	var a_lo_ancho := zona.size.x > zona.size.y or (zona.size.x == zona.size.y and variante % 5 < 3)
+	var largo := maxf(zona.size.x, zona.size.y)
+	var corto := minf(zona.size.x, zona.size.y)
+	var alto := corto * 0.3
+	var centro := Rect2(zona).get_center()
+	var forma := Basis(Vector3.UP, 0.0 if a_lo_ancho else PI / 2.0) \
+		* Basis.from_scale(Vector3(largo + 0.7, alto, corto + 0.9))
+	var sitio := Transform3D(forma, Vector3(centro.x, altura, centro.y))
+	_poner("casa_techo", sitio)
+	_poner("casa_hastial", sitio, fachada)
+	var chimenea := sitio * Vector3(0.28 if variante % 2 else -0.28, 0.0, 0.2)
+	_poner("casa_chimenea", Transform3D(Basis(), Vector3(chimenea.x, altura + alto * 0.45, chimenea.z)))
+
+
+func _azotea(zona: Rect2i, altura: float, fachada: Color, variante: int) -> void:
+	_poner("azotea_piso", _estirado(Rect2(zona).grow(-0.1), altura, 1.0))
+	for lado in 4:
+		var ancho := zona.size.x if lado % 2 == 0 else zona.size.y
+		for i in ancho:
+			var sitio := _en_pared(zona, lado, i - (ancho - 1) / 2.0)
+			sitio.origin.y = altura
+			_poner("azotea_pretil_roto" if absi(hash([zona.position, lado, i])) % 6 == 0 else "azotea_pretil",
+				sitio, fachada)
+	var centro := Rect2(zona).get_center()
+	var arriba := altura + 0.1
+	var esquina := Vector2(zona.size) / 2.0 - Vector2(0.9, 0.9)
+	_poner("azotea_tinaco", Transform3D(Basis(), Vector3(centro.x - esquina.x, arriba, centro.y - esquina.y)))
+	for lado: Vector2 in [Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		var lugar := centro + (esquina + Vector2(0.5, 0.5)) * lado
+		_poner("azotea_varillas", Transform3D(Basis(), Vector3(lugar.x, arriba, lugar.y)))
+	if variante / 13 % 3 == 0:
+		_poner("azotea_reventada", Transform3D(Basis(Vector3.UP, variante % 6), Vector3(centro.x + 0.6, arriba, centro.y + 0.3)))
+	else:
+		_poner("azotea_tendedero", Transform3D(Basis(Vector3.UP, 0.3), Vector3(centro.x, arriba, centro.y + 0.9)))
+
+
+## Un punto de la pared, a "corrido" metros de su centro, mirando hacia afuera.
+func _en_pared(zona: Rect2i, lado: int, corrido: float) -> Transform3D:
+	var giro := Basis(Vector3.UP, lado * PI / 2.0)
+	var centro := Rect2(zona).get_center()
+	var hondo := (zona.size.y if lado % 2 == 0 else zona.size.x) / 2.0
+	return Transform3D(giro, Vector3(centro.x, 0.0, centro.y) + giro * Vector3(corrido, 0.0, hondo))
 
 
 func _arboles(mapa: MapaSim) -> void:
-	var troncos: Array[Transform3D] = []
-	var copas: Array[Transform3D] = []
 	for y in mapa.alto:
 		for x in mapa.ancho:
 			if mapa.tipo(Vector2i(x, y)) != Celda.ARBOL:
 				continue
 			var variante := _variante(Vector2i(x, y))
 			var escala := 0.8 + (variante % 100) / 200.0
-			var forma := Basis(Vector3.UP, variante % 6).scaled(Vector3.ONE * escala)
-			var sitio := Vector3(x + 0.5, 0.0, y + 0.5)
-			troncos.append(Transform3D(forma, sitio + Vector3.UP * 0.6 * escala))
-			copas.append(Transform3D(forma, sitio + Vector3.UP * 2.1 * escala))
-			copas.append(Transform3D(forma.scaled(Vector3(0.7, 0.8, 0.7)), sitio + Vector3.UP * 3.3 * escala))
-	var tronco := CylinderMesh.new()
-	tronco.top_radius = 0.14
-	tronco.bottom_radius = 0.2
-	tronco.height = 1.2
-	tronco.radial_segments = 6
-	tronco.rings = 0
-	var copa := CylinderMesh.new()
-	copa.top_radius = 0.0
-	copa.bottom_radius = 1.15
-	copa.height = 2.2
-	copa.radial_segments = 7
-	copa.rings = 0
-	_repetir(tronco, COLOR_TRONCO, troncos)
-	_repetir(copa, COLOR_HOJAS, copas)
+			# Pinos y robles revueltos, con alguna jacaranda en flor.
+			var pieza: String = ARBOLES[variante / 100 % ARBOLES.size()]
+			_poner(pieza, Transform3D(Basis(Vector3.UP, variante % 6).scaled(Vector3.ONE * escala),
+				Vector3(x + 0.5, 0.0, y + 0.5)), Color.WHITE.darkened((variante / 1000 % 5) * 0.045))
 
 
 ## Variación fija por posición: el mapa se ve igual cada vez que se abre.
@@ -166,26 +240,32 @@ func _variante(celda: Vector2i) -> int:
 	return absi(hash(celda))
 
 
-func _caja(zona: Rect2, base: float, altura: float) -> Transform3D:
+## Una pieza de 1 x 1 x 1 estirada sobre una zona.
+func _estirado(zona: Rect2, base: float, altura: float) -> Transform3D:
 	var centro := zona.get_center()
 	return Transform3D(Basis.from_scale(Vector3(zona.size.x, altura, zona.size.y)),
-		Vector3(centro.x, base + altura / 2.0, centro.y))
+		Vector3(centro.x, base, centro.y))
 
 
-## Dibuja muchas copias de una malla en una sola orden a la tarjeta gráfica.
-func _repetir(malla: PrimitiveMesh, color: Color, sitios: Array) -> void:
-	if sitios.is_empty():
-		return
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	material.roughness = 0.95
-	malla.material = material
-	var grupo := MultiMesh.new()
-	grupo.transform_format = MultiMesh.TRANSFORM_3D
-	grupo.mesh = malla
-	grupo.instance_count = sitios.size()
-	for i in sitios.size():
-		grupo.set_instance_transform(i, sitios[i])
-	var nodo := MultiMeshInstance3D.new()
-	nodo.multimesh = grupo
-	add_child(nodo)
+func _poner(pieza: String, sitio: Transform3D, tinte := Color.WHITE) -> void:
+	if not _piezas.has(pieza):
+		_piezas[pieza] = []
+	_piezas[pieza].append([sitio, tinte])
+
+
+## Dibuja todas las copias de cada pieza en una sola orden a la tarjeta gráfica.
+func _volcar() -> void:
+	for pieza in _piezas:
+		var grupo := MultiMesh.new()
+		grupo.transform_format = MultiMesh.TRANSFORM_3D
+		grupo.use_colors = true
+		grupo.mesh = Figuras.malla(FIGURAS, pieza)
+		grupo.instance_count = _piezas[pieza].size()
+		for i in _piezas[pieza].size():
+			grupo.set_instance_transform(i, _piezas[pieza][i][0])
+			grupo.set_instance_color(i, _piezas[pieza][i][1])
+		var nodo := MultiMeshInstance3D.new()
+		nodo.name = pieza
+		nodo.multimesh = grupo
+		add_child(nodo)
+	_piezas.clear()

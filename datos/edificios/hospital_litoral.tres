@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="DatosEdificio" format=3]
+
+[ext_resource type="Script" path="res://datos/edificios/datos_edificio.gd" id="1"]
+[ext_resource type="PackedScene" path="res://vista/edificios/hospital_litoral.tscn" id="2"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Hospital"
+descripcion = "Cura a los soldados que estén cerca y lleven 6 segundos sin recibir fuego."
+vida = 900.0
+tamano = Vector2i(6, 5)
+altura = 3.7
+costo = 200
+duracion = 25.0
+cura = true
+modelo = ExtResource("2")

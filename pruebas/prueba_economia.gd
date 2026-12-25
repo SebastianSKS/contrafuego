@@ -6,6 +6,7 @@ const AMETRALLADOR := preload("res://datos/unidades/ametrallador.tres")
 const PUESTO := preload("res://datos/edificios/puesto_de_mando.tres")
 const CUARTEL := preload("res://datos/edificios/cuartel.tres")
 const TALLER := preload("res://datos/edificios/taller.tres")
+const HOSPITAL := preload("res://datos/edificios/hospital_litoral.tres")
 const Impedimento := Simulacion.Impedimento
 const PUNTO := Vector2(40.5, 30.5)
 
@@ -241,6 +242,30 @@ func prueba_el_mapa_reparte_los_puntos_con_justicia() -> void:
 			for x in range(-5, 6):
 				libres += int(mapa.es_transitable(Vector2i(lugar) + Vector2i(x, y)))
 		verificar(libres >= 115, "%s está despejado: %d de 121" % [lugar, libres])
+
+
+func prueba_el_hospital_cura_a_los_suyos_fuera_de_combate() -> void:
+	var sim := _campo()
+	var cerca := sim.crear_unidad(FUSILERO, 0, Vector2(21.5, 30.5))
+	var lejos := sim.crear_unidad(FUSILERO, 0, Vector2(45.5, 30.5))
+	for unidad: Unidad in [cerca, lejos]:
+		unidad.vida = 30.0
+	_segundos(sim, 8.0)
+	verificar_igual(cerca.vida, 30.0, "sin hospital nadie se cura")
+	var hospital := sim.crear_edificio(HOSPITAL, 0, Vector2i(14, 28))
+	hospital.avance = 0.5
+	_segundos(sim, 3.0)
+	verificar_igual(cerca.vida, 30.0, "a medio construir tampoco")
+	hospital.avance = 1.0
+	_segundos(sim, 5.0)
+	verificar(absf(cerca.vida - 30.0 - Economia.CURACION * 5.0) < 7.0, "junto a él sí: %.0f" % cerca.vida)
+	verificar_igual(lejos.vida, 30.0, "lejos no")
+	cerca.bajo_fuego_en = sim.tick
+	var antes := cerca.vida
+	_segundos(sim, 4.0)
+	verificar_igual(cerca.vida, antes, "bajo fuego no")
+	_segundos(sim, 30.0)
+	verificar_igual(cerca.vida, FUSILERO.vida, "hasta quedar sano y no más")
 
 
 func prueba_construir_no_frena_el_juego_y_se_repite_igual() -> void:

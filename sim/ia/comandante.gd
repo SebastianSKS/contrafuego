@@ -25,6 +25,10 @@ const PACIENCIA := 120 * Simulacion.TICKS_POR_SEGUNDO
 const TROPAS_MINIMAS := 4
 ## Con tantos soldados ya se permite un taller.
 const TROPAS_PARA_TALLER := 10
+## Y con tantos, un hospital.
+const TROPAS_PARA_HOSPITAL := 12
+## Con menos de esta parte de su vida, quien esté libre va al hospital.
+const HERIDO := 0.6
 ## Con esta cantidad de puntos le alcanza para reclutar en dos cuarteles.
 const PUNTOS_PARA_OTRO_CUARTEL := 3
 const CAPTORES_MINIMOS := 4
@@ -106,6 +110,7 @@ func avanzar(sim: Simulacion) -> void:
 	if tropas.is_empty() or _defender(sim, casa, tropas):
 		return
 	_capturar(sim, casa, meta, tropas)
+	_atender_heridos(sim, tropas)
 	match fase:
 		Fase.ESPERA:
 			var suficientes := mini(
@@ -211,6 +216,8 @@ func _edificio_que_falta(sim: Simulacion, cuantas_tropas: int) -> int:
 		var quiere := 0
 		if datos.repara:
 			quiere = int(cuantas_tropas >= TROPAS_PARA_TALLER)
+		elif datos.cura:
+			quiere = int(cuantas_tropas >= TROPAS_PARA_HOSPITAL)
 		elif not datos.recluta.is_empty():
 			quiere = 2 if sim.economia.puntos_de(bando) >= PUNTOS_PARA_OTRO_CUARTEL else 1
 		for edificio in sim.edificios:
@@ -307,6 +314,23 @@ func _capturar(sim: Simulacion, casa: Edificio, meta: Edificio, tropas: Array[Un
 			return a.id < b.id if lejos_a == lejos_b else lejos_a < lejos_b)
 		_equipos[i] = PackedInt32Array([libres[0].id, libres[1].id])
 		sim.ordenar(Orden.avanzar(bando, _equipos[i], lugar))
+
+
+## Los heridos que no tienen nada que hacer van al hospital más cercano.
+func _atender_heridos(sim: Simulacion, tropas: Array[Unidad]) -> void:
+	for unidad in tropas:
+		if unidad.datos.es_vehiculo or unidad.tarea != null \
+				or unidad.vida >= unidad.datos.vida * HERIDO or _grupo.has(unidad.id) \
+				or _en_equipo(unidad.id) or Economia.atendido(sim, unidad):
+			continue
+		var puerta := Vector2.INF
+		for edificio in sim.edificios:
+			if edificio.datos.cura and edificio.bando == bando and edificio.vida > 0.0 and edificio.terminado():
+				var lugar := edificio.fachada(unidad.posicion)
+				if lugar.distance_squared_to(unidad.posicion) < puerta.distance_squared_to(unidad.posicion):
+					puerta = lugar
+		if puerta != Vector2.INF:
+			_ordenar_mover(sim, [unidad.id], puerta)
 
 
 func _en_equipo(id: int) -> bool:

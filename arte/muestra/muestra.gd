@@ -1,23 +1,43 @@
 extends Node3D
-## Vitrina para aprobar el estilo. Rueda: acercar. Arrastrar: girar.
+## Vitrina de modelos. Arrastrar: girar. Rueda: acercar. Espacio: otra postura.
 
 const TAMANO_MINIMO := 1.6
 const TAMANO_MAXIMO := 24.0
+const COLORES: Array[Color] = [Color(0.1, 0.52, 0.56), Color(0.78, 0.42, 0.1)]
+const VELOCIDAD := 3.8
+## {nombre, corre, agachado, blanco}
+const POSTURAS: Array[Dictionary] = [
+	{nombre = "quieto", corre = false, agachado = false, blanco = false},
+	{nombre = "apuntando", corre = false, agachado = false, blanco = true},
+	{nombre = "agachado", corre = false, agachado = true, blanco = true},
+	{nombre = "corriendo", corre = true, agachado = false, blanco = false},
+	{nombre = "corriendo y apuntando", corre = true, agachado = false, blanco = true},
+]
 
 var _arrastrando := false
+var _postura := 0
 
 @onready var _camara: Camera3D = $Camara
-@onready var _giratorios: Array[Node3D] = [$Azul, $Naranja, $Actual]
+@onready var _texto: Label = $Interfaz/Texto
 
 
 func _ready() -> void:
-	var actual: ModeloUnidad = $Actual
-	actual.pintar($Azul.color_bando)
+	for modelo: Node3D in $Modelos.get_children():
+		var color := COLORES[0 if modelo.position.x - modelo.position.z < 0.1 else 1]
+		if modelo is ModeloUnidad:
+			modelo.pintar(color)
+	posar(0)
 
 
 func _process(delta: float) -> void:
-	if not _arrastrando:
-		_girar(delta * 0.5)
+	var postura := POSTURAS[_postura]
+	for modelo: Node3D in $Modelos.get_children():
+		if not _arrastrando:
+			modelo.rotation.y += delta * 0.4
+		if modelo is ModeloUnidad:
+			modelo.encarar(postura.blanco)
+			modelo.agachar(postura.agachado)
+			modelo.animar(VELOCIDAD if postura.corre else 0.0, delta)
 
 
 func _unhandled_input(evento: InputEvent) -> void:
@@ -30,13 +50,17 @@ func _unhandled_input(evento: InputEvent) -> void:
 		elif boton.pressed and boton.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			acercar(1.0 / 0.88)
 	elif evento is InputEventMouseMotion and _arrastrando:
-		_girar(evento.relative.x * 0.01)
+		for modelo: Node3D in $Modelos.get_children():
+			modelo.rotation.y += evento.relative.x * 0.01
+	elif evento is InputEventKey and evento.pressed and not evento.echo and evento.keycode == KEY_SPACE:
+		posar(_postura + 1)
+
+
+func posar(cual: int) -> void:
+	_postura = cual % POSTURAS.size()
+	_texto.text = "Fusilero, ametrallador, antiblindaje y blindado. Postura: %s\n" % POSTURAS[_postura].nombre \
+		+ "Arrastrar: girar     Rueda: acercar     Espacio: otra postura"
 
 
 func acercar(factor: float) -> void:
 	_camara.size = clampf(_camara.size * factor, TAMANO_MINIMO, TAMANO_MAXIMO)
-
-
-func _girar(angulo: float) -> void:
-	for modelo in _giratorios:
-		modelo.rotation.y += angulo

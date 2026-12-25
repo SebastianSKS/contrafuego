@@ -1,0 +1,341 @@
+"""Piezas del mapa: el juego las repite y estira según las celdas.
+
+Las de casa y muro miran hacia +Z con la pared en z = 0. Las que miden 1 x 1 x 1
+se estiran al tamaño de cada construcción. Lo blanco toma el color que dé el juego.
+"""
+import math
+import random
+
+from comun import BANDO, Malla, color, exportar, girar, limpiar, mover, tono
+from edificios import saco, tinaco, varillas
+
+BLANCO = (1.0, 1.0, 1.0)
+PIEDRA = color("8b8678")
+PIEDRA_OSCURA = color("6d6a60")
+MARCO = color("e0d8c4")
+VIDRIO = color("2b3f49")
+PUERTA = color("5d4630")
+TEJA = color("a5573c")
+TRONCO = color("5f4935")
+PINO = color("44683f")
+HOJA = color("64843f")
+METAL = color("4b5053")
+CORTINA = color("8d9699")
+OXIDO = color("8a5236")
+HUECO = color("191b1c")
+HOLLIN = color("2f2b28")
+LADRILLO = color("8a5746")
+BLOCK = color("a19d92")
+JACARANDA = color("8f78b8")
+MADERA = color("8a7146")
+
+# Marcas inventadas: las de la costa son del bando 0 y las de tierra adentro, del 1.
+# (nombre de la pieza, letrero, fondo, letra, emblema). La diagonal parte el renglón.
+MARCAS = (
+    ("litoral_1", "BRISA 24", "2b6c8f", "f4f1e6", "e6c14c"),
+    ("litoral_2", "FARMACIA/CORAL", "d9707a", "fbf3e8", "2f7f86"),
+    ("litoral_3", "MARISCOS/EL ANCLA", "f0e4c2", "28496b", "c94f45"),
+    ("litoral_4", "ABARROTES/LA MAREA", "3f8f7c", "f6efd6", "28496b"),
+    ("interior_1", "PRONTO 24", "9c2f2a", "f7e7b8", "e0a830"),
+    ("interior_2", "FARMACIA/SIERRA", "4f7a3f", "f4f1e6", "9c2f2a"),
+    ("interior_3", "TORTILLERÍA/LA MILPA", "e0b64a", "6e2a22", "4f7a3f"),
+    ("interior_4", "CARNES/EL MEZQUITE", "6b4a32", "f3dfb0", "b8322f"),
+)
+
+
+def muro_casa():
+    m = Malla()
+    m.sombra = (0.0, 0.45, 0.8)
+    m.tramos([(z, [(-0.5, 0), (0.5, 0), (0.5, 0.45), (0.5, 1), (-0.5, 1), (-0.5, 0.45)]) for z in (-0.5, 0.5)], BLANCO)
+    m.objeto("casa_muro")
+
+
+def techo_casa():
+    """Dos aguas: cumbre a lo largo de X. Mide 1 x 1 x 1 con aleros."""
+    m = Malla()
+    filas = 6
+    for lado in (-1, 1):
+        for i in range(filas):
+            # Cada hilera de tejas monta sobre la de abajo.
+            z0, z1 = 0.5 - i * 0.5 / filas, 0.5 - (i + 1.25) * 0.5 / filas
+            y0, y1 = i / filas, min((i + 1.25) / filas, 1.0)
+            z1 = max(z1, 0.0)
+            t = tono(TEJA, 0.94 + 0.12 * (i % 2))
+            m.perfil([(z0 * lado, y0 - 0.02), (z0 * lado, y0 + 0.12), (z1 * lado, y1 + 0.02), (z1 * lado, y1 - 0.06)],
+                     -0.5, 0.5, t, 'x')
+    m.caja((1.0, 0.12, 0.05), (0, 1.02, 0), tono(TEJA, 0.8))
+    m.objeto("casa_techo")
+    f = Malla()
+    # El hastial es pared: toma el color de la fachada.
+    f.perfil([(-0.46, 0.0), (0.46, 0.0), (0.0, 0.94)], -0.47, 0.47, BLANCO, 'x')
+    f.objeto("casa_hastial")
+
+
+def piezas_casa():
+    m = Malla()
+    m.caja((1.06, 1.26, 0.1), (0, 0, 0.02), MARCO)
+    m.caja((0.86, 1.06, 0.12), (0, 0, 0.03), VIDRIO)
+    m.caja((0.06, 1.06, 0.14), (0, 0, 0.03), MARCO)
+    m.caja((0.86, 0.06, 0.14), (0, 0.12, 0.03), MARCO)
+    m.caja((1.2, 0.09, 0.24), (0, -0.66, 0.08), MARCO)
+    m.objeto("casa_ventana")
+    m = Malla()
+    for lado in (-1, 1):
+        m.caja((0.42, 1.24, 0.07), (0.75 * lado, 0, 0.05), BLANCO)
+        for i in range(5):
+            m.caja((0.32, 0.05, 0.1), (0.75 * lado, -0.44 + i * 0.22, 0.05), tono(BLANCO, 0.7))
+    m.objeto("casa_postigos")
+    m = Malla()
+    m.caja((1.3, 2.2, 0.12), (0, 1.1, 0.02), MARCO)
+    m.caja((1.06, 2.04, 0.14), (0, 1.02, 0.03), PUERTA)
+    for y in (0.55, 1.4):
+        m.caja((0.74, 0.62, 0.17), (0, y, 0.03), tono(PUERTA, 1.25))
+    m.caja((0.08, 0.08, 0.24), (0.4, 1.0, 0.03), METAL)
+    m.caja((1.7, 0.1, 0.62), (0, 2.36, 0.26), TEJA, 0, girar(x=0.25))
+    m.objeto("casa_puerta")
+    m = Malla()
+    m.caja((0.7, 1.5, 0.7), (0, 0.75, 0), color("a08a78"), 0.03)
+    m.caja((0.84, 0.16, 0.84), (0, 1.5, 0), PIEDRA_OSCURA, 0.03)
+    for x in (-0.16, 0.16):
+        m.tubo((x, 1.55, 0), (x, 1.82, 0), 0.11, 0.09, TEJA)
+    m.objeto("casa_chimenea")
+    m = Malla()
+    m.sombra = (0.0, 0.5, 0.75)
+    m.caja((1.0, 1.0, 1.0), (0, 0.5, 0), BLANCO)
+    m.objeto("casa_zocalo")
+
+
+def piezas_calle():
+    """Planta baja: comercios con su cortina y su letrero, y herrería."""
+    for clave, frase, fondo, letra, emblema in MARCAS:
+        m = Malla()
+        m.caja((2.36, 0.56, 0.12), (0, 2.42, 0.05), color(letra))
+        m.caja((2.28, 0.48, 0.14), (0, 2.42, 0.05), color(fondo))
+        m.tubo((-0.9, 2.42, 0.1), (-0.9, 2.42, 0.14), 0.2, 0.2, color(letra), 12)
+        m.tubo((-0.9, 2.42, 0.12), (-0.9, 2.42, 0.16), 0.12, 0.12, color(emblema), 6)
+        renglones = frase.split("/")
+        for k, renglon in enumerate(renglones):
+            y = 2.42 + (0.11 - k * 0.22 if len(renglones) > 1 else 0.0)
+            m.texto(renglon, 0.25 if len(renglones) > 1 else 0.38, (0.2, y, 0.125), color(letra))
+        for i in range(11):
+            m.caja((1.9, 0.19, 0.07 if i % 2 else 0.1), (0, 0.12 + i * 0.19, 0.02), tono(CORTINA, 1.0 if i % 2 else 0.86))
+        m.caja((2.1, 0.08, 0.5), (0, 2.12, 0.24), tono(color(fondo), 0.85), 0, girar(x=0.3))
+        m.objeto("comercio_" + clave)
+    m = Malla()
+    # Reja de herrería sobre la ventana.
+    for i in range(6):
+        m.caja((0.03, 1.2, 0.03), (-0.45 + i * 0.18, 0, 0.17), METAL)
+    for y in (-0.55, 0.0, 0.55):
+        m.caja((1.02, 0.035, 0.03), (0, y, 0.17), METAL)
+    m.objeto("casa_reja")
+
+
+def piezas_guerra():
+    """Lo que dejó el combate: tablas, hollín, boquetes, azoteas reventadas y escombro."""
+    azar = random.Random(7)
+    m = Malla()
+    m.caja((1.0, 1.2, 0.06), (0, 0, 0.02), HUECO)
+    for i in range(4):
+        m.caja((1.24, 0.22, 0.05), (0, -0.44 + i * 0.29, 0.08), tono(MADERA, azar.uniform(0.8, 1.15)), 0,
+               girar(z=azar.uniform(-0.09, 0.09)))
+    m.caja((0.14, 1.3, 0.05), (0.2, 0, 0.12), tono(MADERA, 0.8), 0, girar(z=0.5))
+    m.objeto("ventana_tapiada")
+    m = Malla()
+    m.caja((1.06, 1.26, 0.06), (0, 0, 0.0), MARCO)
+    m.caja((0.92, 1.12, 0.08), (0, 0, 0.0), HUECO)
+    for x, y, g in ((-0.3, -0.45, 0.5), (0.3, -0.42, -0.4), (0.36, 0.4, 0.7)):
+        m.caja((0.26, 0.2, 0.09), (x, y, 0.0), VIDRIO, 0, girar(z=g))
+    # Lengua de hollín hacia arriba.
+    m.perfil([(-0.5, 0.6), (0.5, 0.6), (0.62, 1.0), (0.34, 1.3), (0.1, 1.12), (-0.16, 1.42), (-0.55, 1.05)],
+             -0.02, 0.015, HOLLIN)
+    m.objeto("ventana_quemada")
+
+    def mancha(radio, z, tinte, lados=9, fondo=0.05):
+        puntos = []
+        for k in range(lados):
+            r = radio * azar.uniform(0.72, 1.12)
+            puntos.append((r * math.cos(k * math.tau / lados), r * 0.95 * math.sin(k * math.tau / lados)))
+        m.perfil(puntos, z - fondo, z, tinte)
+
+    m = Malla()
+    mancha(1.2, 0.012, HOLLIN, 11)
+    mancha(0.92, 0.028, tono(BLOCK, 0.8), 10)
+    mancha(0.76, 0.04, HUECO, 9)
+    for k in range(7):
+        # Ladrillos que asoman por el borde roto, más abajo que arriba.
+        a = math.pi * (0.95 + 1.1 * k / 6) + azar.uniform(-0.1, 0.1)
+        m.caja((0.26, 0.12, 0.13), (0.72 * math.cos(a), 0.7 * math.sin(a), 0.04), tono(LADRILLO, azar.uniform(0.75, 1.1)), 0,
+               girar(z=azar.uniform(-0.2, 0.2)))
+    for k in range(3):
+        m.tubo((-0.3 + k * 0.3, 0.68, 0.0), (-0.35 + k * 0.32, 0.25, 0.3), 0.018, 0.018, OXIDO, 4)
+    m.objeto("boquete")
+    m = Malla()
+    # Rociada de esquirlas.
+    for k in range(13):
+        x, y, r = azar.uniform(-0.9, 0.9), azar.uniform(-0.8, 0.8), azar.uniform(0.05, 0.13)
+        m.marco = mover(x, y, 0)
+        mancha(r, 0.012, tono(BLOCK, azar.uniform(0.6, 0.8)), 5)
+    m.objeto("esquirlas")
+    m = Malla()
+    for k in range(16):
+        a, r = azar.uniform(0, math.tau), azar.uniform(0, 1) ** 0.7
+        t = azar.uniform(0.16, 0.42) * (1.15 - r * 0.6)
+        m.caja((t, t * 0.6, t * 0.8), (1.1 * r * math.cos(a), t * 0.2 + 0.16 * (1 - r), 0.3 + 0.32 * r * math.sin(a)),
+               tono((BLOCK, LADRILLO, BLOCK, MARCO)[k % 4], azar.uniform(0.75, 1.05)), 0,
+               girar(azar.uniform(-0.6, 0.6), azar.uniform(0, 3), azar.uniform(-0.6, 0.6)))
+    m.tubo((-0.5, 0.1, 0.3), (-0.8, 0.6, 0.45), 0.018, 0.018, OXIDO, 4)
+    m.tubo((0.3, 0.1, 0.35), (0.55, 0.5, 0.3), 0.018, 0.018, OXIDO, 4)
+    m.objeto("escombro")
+    m = Malla()
+    # Losa reventada: un hueco de bordes quebrados, con trozos vencidos hacia adentro.
+    def losa(puntos, y, tinte):
+        m.pieza([(x, h, z) for h in (y - 0.05, y) for x, z in puntos],
+                [[0, 1, 2, 3, 4, 5, 6, 7, 8], [9, 10, 11, 12, 13, 14, 15, 16, 17]]
+                + [[k, (k + 1) % 9, 9 + (k + 1) % 9, 9 + k] for k in range(9)], tinte)
+    borde = [(-1.7, -0.9), (-0.7, -1.35), (0.2, -1.0), (1.3, -1.45), (1.75, -0.3), (1.25, 0.5), (1.5, 1.2), (0.1, 1.05), (-1.3, 1.3)]
+    losa([(x * 1.22, z * 1.2) for x, z in borde], 0.015, HOLLIN)
+    losa(borde, 0.03, HUECO)
+    for x, z, a, f, g, inclina in ((-1.15, -0.75, 0.95, 0.7, 0.4, 0.3), (0.95, -0.95, 1.0, 0.6, -0.35, 0.28),
+                                   (1.2, 0.75, 0.7, 0.8, 0.2, -0.3), (-0.75, 0.85, 1.1, 0.55, -0.15, -0.3)):
+        m.caja((a, 0.12, f), (x, 0.03, z), tono(BLOCK, azar.uniform(0.75, 1.0)), 0, girar(inclina, g, 0.12))
+    for x, z, dx, dz in ((-1.5, 0.1, 0.8, 0.1), (-0.2, -1.05, 0.1, 0.7), (0.2, -1.0, 0.0, 0.5), (1.5, 0.1, -0.7, 0.1),
+                         (0.4, 1.0, -0.1, -0.7), (0.0, 1.0, 0.2, -0.5)):
+        m.tubo((x, 0.03, z), (x + dx, azar.uniform(0.06, 0.3), z + dz), 0.02, 0.02, OXIDO, 4)
+    for k in range(9):
+        t = azar.uniform(0.12, 0.3)
+        m.caja((t, t * 0.6, t * 0.8), (azar.uniform(-2.0, 2.0), t * 0.25, azar.uniform(-1.7, 1.7)),
+               tono(BLOCK, azar.uniform(0.7, 1.05)), 0, girar(y=azar.uniform(0, 3)))
+    m.objeto("azotea_reventada")
+
+
+def piezas_azotea():
+    m = Malla()
+    m.caja((1.0, 0.1, 1.0), (0, 0.05, 0), color("a2745c"))
+    m.objeto("azotea_piso")
+    m = Malla()
+    # Tramo de pretil de 1 m de largo en X, con la pared en z = 0.
+    m.caja((1.0, 0.5, 0.18), (0, 0.25, -0.09), BLANCO)
+    m.caja((1.0, 0.07, 0.24), (0, 0.52, -0.09), tono(BLANCO, 0.8))
+    m.objeto("azotea_pretil")
+    m = Malla()
+    m.caja((1.0, 0.22, 0.18), (0, 0.11, -0.09), BLANCO)
+    for x, y, a in ((-0.36, 0.3, 0.26), (-0.1, 0.24, 0.3), (0.33, 0.33, 0.24)):
+        m.caja((a, y, 0.17), (x, 0.15 + y / 2, -0.09), LADRILLO)
+    m.objeto("azotea_pretil_roto")
+    m = Malla()
+    tinaco(m, 0, 0, 0)
+    m.objeto("azotea_tinaco")
+    m = Malla()
+    varillas(m, 0, 0, 0, 0.7)
+    m.objeto("azotea_varillas")
+    m = Malla()
+    # Tendedero con ropa y tanque de gas.
+    for x in (-1.1, 1.1):
+        m.tubo((x, 0, 0), (x, 1.3, 0), 0.025, 0.025, METAL, 4)
+    m.caja((2.2, 0.015, 0.015), (0, 1.25, 0), METAL)
+    for x, alto, t in ((-0.75, 0.6, "d8d3c6"), (-0.2, 0.45, "b04a4a"), (0.25, 0.55, "5b7396"), (0.72, 0.4, "d3b65a")):
+        m.caja((0.4, alto, 0.03), (x, 1.24 - alto / 2, 0), color(t), 0, girar(x=0.07))
+    m.tubo((1.5, 0, 0.3), (1.5, 0.9, 0.3), 0.2, 0.2, color("c9ccc8"), 10)
+    m.tubo((1.5, 0.9, 0.3), (1.5, 1.05, 0.3), 0.2, 0.08, color("c9ccc8"), 10)
+    m.objeto("azotea_tendedero")
+
+
+def muros():
+    """Tramos de 1 m a lo largo de X, centrados en su celda."""
+    m = Malla()
+    for fila in range(6):
+        corrido = 0.25 if fila % 2 else 0.0
+        for z in (-0.17, 0.17):
+            for i in range(2):
+                saco(m, (-0.25 + i * 0.5 + corrido - 0.12, fila * 0.155, z * (1.0 - fila * 0.05)), math.pi / 2)
+    m.objeto("sacos")
+    m = Malla()
+    m.sombra = (0.0, 1.2, 0.72)
+    azar = random.Random(4)
+    m.caja((1.0, 2.35, 0.62), (0, 1.17, 0), PIEDRA)
+    for fila in range(7):
+        x = -0.5
+        while x < 0.499:
+            ancho = min(azar.uniform(0.28, 0.5), 0.5 - x)
+            if 0.5 - x - ancho < 0.15:
+                ancho = 0.5 - x
+            t = tono(PIEDRA, azar.uniform(0.88, 1.14))
+            m.caja((ancho - 0.03, 0.3, 0.72), (x + ancho / 2, 0.17 + fila * 0.33, 0), t, 0.02)
+            x += ancho
+    m.caja((1.0, 0.16, 0.86), (0, 2.45, 0), PIEDRA_OSCURA, 0.03)
+    m.objeto("muro")
+
+
+def arboles():
+    azar = random.Random(11)
+    m = Malla()
+    m.tubo((0, 0, 0), (0, 1.2, 0), 0.2, 0.13, TRONCO, 6)
+    for i in range(4):
+        r = 1.18 - i * 0.24
+        y = 0.75 + i * 0.75
+        lados = 9
+        t = tono(PINO, 0.9 + i * 0.09)
+        borde, dentro = [], []
+        for k in range(lados):
+            a = k * math.tau / lados + i * 0.35
+            rr = r * (1.0 if k % 2 else 0.84)
+            borde.append((rr * math.cos(a), y - (0.12 if k % 2 else 0.0), rr * math.sin(a)))
+        dentro = [(0, y + 0.16, 0), (0, y + 1.25 - i * 0.1, 0)]
+        caras = []
+        for k in range(lados):
+            j = (k + 1) % lados
+            caras += [[k, j, lados + 1], [j, k, lados]]
+        m.pieza(borde + dentro, caras, t)
+    m.objeto("arbol_pino")
+    for n, (nombre, bolas) in enumerate((
+            ("arbol_roble", [(0, 2.3, 0, 1.05), (0.6, 1.95, 0.3, 0.7), (-0.55, 2.0, -0.35, 0.75), (0.1, 2.95, -0.1, 0.7)]),
+            ("arbol_jacaranda", [(0, 2.5, 0, 1.0), (0.75, 2.2, 0.25, 0.75), (-0.7, 2.3, -0.3, 0.8), (0.0, 2.35, 0.75, 0.65)]),
+            ("arbol_alamo", [(0, 1.75, 0, 0.72), (0.05, 2.6, 0.05, 0.7), (0, 3.4, 0, 0.5)]))):
+        m = Malla()
+        m.tubo((0, 0, 0), (0.03, 1.6, 0), 0.2, 0.11, TRONCO, 6)
+        if n < 2:
+            m.tubo((0, 1.0, 0), (0.45, 1.7, 0.2), 0.09, 0.05, TRONCO, 5)
+        for i, (x, y, z, r) in enumerate(bolas):
+            niveles = []
+            for h, a in ((-0.75, 0.55), (-0.3, 0.98), (0.25, 1.0), (0.7, 0.68), (0.95, 0.2)):
+                niveles.append((h * r, a * r * azar.uniform(0.93, 1.07), a * r * azar.uniform(0.93, 1.07)))
+            m.marco = mover(x, y, z) @ girar(y=azar.uniform(0, 3), z=azar.uniform(-0.15, 0.15))
+            m.anillos(niveles, (0, 0, 0), tono(JACARANDA if n == 1 else HOJA, (0.92, 0.84, 1.0, 1.1)[i % 4]))
+        m.marco = mover(0, 0, 0)
+        m.objeto(nombre)
+
+
+def punto():
+    m = Malla()
+    m.anillos([(0, 0.34, 0.34), (0.16, 0.28, 0.28)], (0, 0, 0), PIEDRA)
+    m.tubo((0, 0.1, 0), (0, 4.2, 0), 0.06, 0.045, METAL, 7)
+    m.anillos([(4.18, 0.05, 0.05), (4.25, 0.09, 0.09), (4.33, 0.04, 0.04)], (0, 0, 0), color("d0b04a"))
+    for i, (giro, x, z) in enumerate(((0.3, 0.62, 0.25), (1.4, -0.45, 0.5), (2.5, -0.2, -0.65))):
+        m.marco = mover(x, 0, z) @ girar(y=giro)
+        m.caja((0.66, 0.36, 0.46), (0, 0.18, 0), tono(MADERA, 1.0 + i * 0.08), 0.02)
+        for lado in (-1, 1):
+            m.caja((0.06, 0.38, 0.48), (0.22 * lado, 0.19, 0), tono(MADERA, 0.7))
+        m.caja((0.68, 0.05, 0.48), (0, 0.36, 0), tono(MADERA, 1.2))
+    m.marco = mover(0, 0, 0)
+    m.objeto("punto_base")
+    m = Malla()
+    cortes = [(i * 0.26, 0.1 * math.sin(i * 1.3) * min(i, 2) / 2) for i in range(6)]
+    for (x0, z0), (x1, z1) in zip(cortes, cortes[1:]):
+        cara = ((x0, z0, -0.42), (x1, z1, -0.42), (x1, z1, 0.42), (x0, z0, 0.42))
+        m.pieza([(x, y, z + g) for g in (0, 0.03) for x, z, y in cara],
+                [[0, 1, 2, 3], [4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]], BLANCO)
+    m.objeto("punto_bandera")
+
+
+def crear():
+    limpiar()
+    muro_casa()
+    techo_casa()
+    piezas_casa()
+    piezas_calle()
+    piezas_guerra()
+    piezas_azotea()
+    muros()
+    arboles()
+    punto()
+    exportar("entorno/entorno.glb")

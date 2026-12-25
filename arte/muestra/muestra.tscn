@@ -1,8 +1,10 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://arte/muestra/muestra.gd" id="1"]
-[ext_resource type="Script" path="res://arte/muestra/soldado_muestra.gd" id="2"]
-[ext_resource type="PackedScene" path="res://vista/unidades/fusilero.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://vista/unidades/fusilero.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://vista/unidades/ametrallador.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://vista/unidades/antiblindaje.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://vista/unidades/blindado.tscn" id="5"]
 
 [sub_resource type="Environment" id="1"]
 background_mode = 1
@@ -40,26 +42,41 @@ shadow_opacity = 0.85
 [node name="Suelo" type="MeshInstance3D" parent="."]
 mesh = SubResource("3")
 
-[node name="Azul" type="Node3D" parent="."]
-rotation_degrees = Vector3(0, 200, 0)
-script = ExtResource("2")
-color_bando = Color(0.1, 0.52, 0.56, 1)
+[node name="Modelos" type="Node3D" parent="."]
 
-[node name="Naranja" type="Node3D" parent="."]
-position = Vector3(1.15, 0, -1.15)
-rotation_degrees = Vector3(0, 20, 0)
-script = ExtResource("2")
-color_bando = Color(0.78, 0.42, 0.1, 1)
+[node name="FusileroA" parent="Modelos" instance=ExtResource("2")]
+position = Vector3(-1.34, 0, 3.61)
+rotation_degrees = Vector3(0, 205, 0)
 
-[node name="Actual" parent="." instance=ExtResource("3")]
-position = Vector3(-1.15, 0, 1.15)
-rotation_degrees = Vector3(0, 200, 0)
+[node name="AmetralladorA" parent="Modelos" instance=ExtResource("3")]
+position = Vector3(-0.35, 0, 2.62)
+rotation_degrees = Vector3(0, 205, 0)
+
+[node name="AntiblindajeA" parent="Modelos" instance=ExtResource("4")]
+position = Vector3(0.64, 0, 1.63)
+rotation_degrees = Vector3(0, 205, 0)
+
+[node name="FusileroB" parent="Modelos" instance=ExtResource("2")]
+position = Vector3(1.63, 0, 0.64)
+rotation_degrees = Vector3(0, 205, 0)
+
+[node name="AmetralladorB" parent="Modelos" instance=ExtResource("3")]
+position = Vector3(2.62, 0, -0.35)
+rotation_degrees = Vector3(0, 205, 0)
+
+[node name="AntiblindajeB" parent="Modelos" instance=ExtResource("4")]
+position = Vector3(3.61, 0, -1.34)
+rotation_degrees = Vector3(0, 205, 0)
+
+[node name="Blindado" parent="Modelos" instance=ExtResource("5")]
+position = Vector3(-1.84, 0, -1.84)
+rotation_degrees = Vector3(0, 205, 0)
 
 [node name="Camara" type="Camera3D" parent="."]
 position = Vector3(10.83, 13.76, 10.83)
 rotation_degrees = Vector3(-40, 45, 0)
 projection = 1
-size = 3.2
+size = 7.0
 
 [node name="Interfaz" type="CanvasLayer" parent="."]
 
@@ -69,5 +86,3 @@ offset_top = 20.0
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 18
-text = "Soldado de muestra. Izquierda: el provisional del juego. Centro y derecha: la propuesta.
-Arrastrar: girar     Rueda: acercar o alejar"

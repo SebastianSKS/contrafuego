@@ -103,6 +103,7 @@ func _disparo(evento: Dictionary, simulacion: Simulacion, unidades: VistaUnidade
 	if tirador == null or modelo == null or not VistaUnidades.la_ve_el_jugador(simulacion, tirador):
 		return
 	var boca := modelo.boca_del_arma()
+	modelo.disparar()
 	var hasta := Vector3(evento.hasta.x, ALTURA_BLANCO, evento.hasta.y)
 	if boca.distance_to(hasta) < 0.5:
 		return
