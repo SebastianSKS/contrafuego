@@ -108,7 +108,7 @@ func prueba_dos_grupos_se_cruzan_de_frente() -> void:
 
 
 func prueba_los_quietos_dejan_pasar_y_regresan() -> void:
-	var resultados := _por_semilla(24, func(semilla: int) -> Dictionary:
+	var resultados := _por_semilla(48, func(semilla: int) -> Dictionary:
 		var sim := Simulacion.new(_mapa_con_hueco(2))
 		var tapon := _poblar(sim, semilla, 6, Rect2(30, 20, 4, 2))
 		var puestos: Array[Vector2] = []

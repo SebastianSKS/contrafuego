@@ -34,6 +34,15 @@ func alternar(id: int) -> void:
 		_elegidas[id] = true
 
 
+## La unidad murió: sale de la selección y de los grupos.
+func olvidar(id: int) -> void:
+	_elegidas.erase(id)
+	for numero in _grupos:
+		var miembros := _grupos[numero]
+		miembros.erase(id)
+		_grupos[numero] = miembros
+
+
 func guardar_grupo(numero: int) -> void:
 	_grupos[numero] = ids()
 

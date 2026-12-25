@@ -1,6 +1,6 @@
 # Arquitectura
 
-Estado: vigente. Hecho hasta la Entrega 2b: mapa, cámara, simulación (`sim/simulacion.gd`), órdenes, rutas, movimiento en grupo, selección y soldados provisionales.
+Estado: vigente. Hecho hasta la Entrega 3: mapa, cámara, simulación (`sim/simulacion.gd`), órdenes, rutas, movimiento en grupo, combate, niebla de guerra, selección y soldados provisionales.
 
 ## 1. Regla central: dos mundos separados
 
@@ -40,15 +40,25 @@ pruebas/     se ejecutan sin ventana
 ## 4. Movimiento sin atascos
 
 1. El mapa es una rejilla de celdas de 1 m. El vehículo tendrá la suya, con obstáculos engordados (Entrega 7).
-2. `BuscadorRutas` usa el A* de Godot, que es rápido. La unidad sale de inmediato con la ruta celda por celda, y se enderezan hasta 10 rutas por tick.
+2. `BuscadorRutas` usa el A* de Godot, que es rápido. La unidad sale de inmediato con la ruta celda por celda, y se enderezan hasta 6 rutas por tick.
 3. `Formacion` reparte **un lugar propio** a cada quien y procura conservar la forma del grupo.
 4. `Movimiento` hace que cada unidad esquive, haga fila y empuje a quien quedó encimado. De frente, cada quien se abre a su derecha.
-5. Quien está quieto cede el paso y regresa a su puesto.
+5. Quien está quieto cede el paso y regresa a su puesto, rodeando a quien le estorbe.
 6. Una vez por segundo se revisa si la unidad avanza. Si se desvió, recalcula. Si lleva más de 5 s detenida, se aprieta contra sus aliados hasta pasar.
 
 **Costo de esa última regla:** en un atasco extremo dos aliados pueden encimarse un momento. Se prefiere a desobedecer. En la peor prueba, un hueco de 1 m con 100 soldados, hubo 0.76 casos por cada 100 revisiones de soldado.
 
 No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar, de repetir igual y de escalar.
+
+## 4b. Combate y visión
+
+- **Una sola regla:** `MapaSim.vista_libre` decide quién ve y quién dispara. Revisa todas las celdas que toca la recta. Tapan los muros altos, edificios y árboles; el muro bajo, no.
+- Cada unidad mira 4 veces por segundo, por turnos. Elige al enemigo ordenado, luego al que ya tenía y al final al más cercano.
+- Un enemigo que se esconde se sigue viendo 1 segundo.
+- Las balas impactan al instante; el cohete viaja y puede llegar cuando el blanco ya se movió, pero el acierto se decide al disparar.
+- Cada orden es una `Tarea`. *Mover* nunca se detiene; *avanzar* se planta mientras tenga a quién disparar; *atacar* persigue, y si pierde al enemigo lo busca donde lo vio por última vez.
+- La simulación anota eventos (disparo, impacto, baja) y la vista los dibuja.
+- La niebla (`vista/niebla/`) es solo dibujo y se calcula en otro hilo cada 0.2 s. Los enemigos se ocultan según la simulación, no según la niebla.
 
 ## 5. IA en tres niveles
 
@@ -100,9 +110,13 @@ Mismas condiciones. Con 100 soldados caminando, todos seleccionados y con sus ru
 
 Una orden a 100 soldados al otro lado del mapa pasó de 290 a 19 ms.
 
+### Entrega 3 (combate de 50 contra 50, con niebla)
+
+404 FPS de media y 135 en el peor 1 %. Con 100 cruzando el puente y sus rutas a la vista: 382 y 110. Tick en combate: mediana 3.8 ms, peor 1 % 10.8 ms, máximo 16.6 ms. El máximo ocurre cuando 100 soldados reciben orden y empiezan a verse en el mismo tick. La mediana ya roza el presupuesto de 4 ms: **la Entrega 4 debe ganar margen antes de sumar cobertura.**
+
 ## 9. Pruebas
 
-- `PROBAR.bat` corre todo sin ventana, en cerca de un minuto. Para una parte: `godot --headless --path . -s pruebas/correr.gd -- rutas`. Un error del motor durante una prueba también cuenta como fallo.
+- `PROBAR.bat` corre todo sin ventana, en poco más de un minuto. Para una parte: `godot --headless --path . -s pruebas/correr.gd -- rutas`. Un error del motor durante una prueba también cuenta como fallo.
 - `godot --path . -s pruebas/medir.gd -- carpeta` mide FPS y guarda capturas.
 - Una prueba nueva es un método `prueba_...` en un archivo `pruebas/prueba_*.gd` que hereda de `Caso`.
 
@@ -126,3 +140,7 @@ Una orden a 100 soldados al otro lado del mapa pasó de 290 a 19 ms.
 | 14 | Los soldados tapados se ven como silueta | No se pierde a nadie detrás de una casa |
 | 15 | Los aliados se empujan y, tras 5 s sin avanzar, se cuelan | Obedecer importa más que no rozarse |
 | 16 | En grupo cada quien va a su propia velocidad | Un ametrallador lento no frena a todos |
+| 17 | Solo el fusilero dispara caminando, con la mitad de puntería | Da sentido a detenerse y a *avanzar atacando* |
+| 18 | No hay fuego amigo en la base | Con 100 soldados juntos sería frustrante y costoso |
+| 19 | Diez enemigos quietos defienden su lado hasta la Entrega 5 | Hacen falta para probar el combate |
+| 20 | `principal.gd` precarga el modelo del soldado | Sin eso, Godot avisa de memoria sin liberar al cerrar |

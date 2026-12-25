@@ -15,6 +15,10 @@
 [ext_resource type="Script" path="res://interfaz/panel_seleccion.gd" id="13"]
 [ext_resource type="Script" path="res://datos/facciones/datos_faccion.gd" id="14"]
 [ext_resource type="Script" path="res://datos/unidades/datos_unidad.gd" id="15"]
+[ext_resource type="Resource" path="res://datos/facciones/mando_interior.tres" id="16"]
+[ext_resource type="Script" path="res://vista/efectos/vista_combate.gd" id="17"]
+[ext_resource type="Script" path="res://vista/niebla/niebla_guerra.gd" id="18"]
+[ext_resource type="Script" path="res://interfaz/barras_vida.gd" id="19"]
 
 [sub_resource type="Environment" id="1"]
 background_mode = 1
@@ -31,7 +35,8 @@ ssao_intensity = 1.6
 [node name="Principal" type="Node3D"]
 script = ExtResource("1")
 datos_mapa = ExtResource("5")
-facciones = Array[ExtResource("14")]([ExtResource("6")])
+facciones = Array[ExtResource("14")]([ExtResource("6"), ExtResource("16")])
+puestos_enemigos = PackedVector2Array(72, 57, 72, 60, 78, 55, 80, 59, 98, 50, 100, 47, 103, 26, 106, 26, 103, 23, 107, 23)
 unidades_iniciales = Array[ExtResource("15")]([ExtResource("7"), ExtResource("7"), ExtResource("7"), ExtResource("7"), ExtResource("8"), ExtResource("8"), ExtResource("9"), ExtResource("9")])
 
 [node name="Ambiente" type="WorldEnvironment" parent="."]
@@ -50,6 +55,12 @@ script = ExtResource("3")
 [node name="VistaUnidades" type="Node3D" parent="."]
 script = ExtResource("10")
 
+[node name="VistaCombate" type="Node3D" parent="."]
+script = ExtResource("17")
+
+[node name="Niebla" type="MeshInstance3D" parent="."]
+script = ExtResource("18")
+
 [node name="VistaOrdenes" type="Node3D" parent="."]
 script = ExtResource("11")
 
@@ -57,6 +68,13 @@ script = ExtResource("11")
 script = ExtResource("2")
 
 [node name="Interfaz" type="CanvasLayer" parent="."]
+
+[node name="BarrasVida" type="Control" parent="Interfaz"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("19")
 
 [node name="Control" type="Control" parent="Interfaz"]
 anchors_preset = 15

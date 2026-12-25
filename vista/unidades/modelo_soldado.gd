@@ -49,6 +49,24 @@ func animar(velocidad: float, delta: float) -> void:
 	_cuerpo.rotation.x = -0.1 * _marcha
 
 
+func caer() -> void:
+	# Un caído no se ve a través de las casas: esa silueta es solo para los vivos.
+	for pieza: MeshInstance3D in [_cuerpo] + _piernas:
+		pieza.material_override = _material_caido()
+	var caida := create_tween()
+	caida.tween_property(self, ^"rotation:x", PI / 2.0 * (1.0 if get_instance_id() % 2 else -1.0), 0.45) \
+		.set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	caida.parallel().tween_property(self, ^"position:y", 0.16, 0.45)
+
+
+func boca_del_arma() -> Vector3:
+	return to_global(_sitio_arma() + Vector3(0.0, 0.0, -arma.z / 2.0))
+
+
+func _sitio_arma() -> Vector3:
+	return Vector3(0.24, 1.42, 0.05) if arma_al_hombro else Vector3(0.12, 1.12, -0.42)
+
+
 func _crear_cuerpo(color_bando: Color) -> ArrayMesh:
 	var forma := SurfaceTool.new()
 	forma.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -66,8 +84,7 @@ func _crear_cuerpo(color_bando: Color) -> ArrayMesh:
 	for lado: float in [-1.0, 1.0]:
 		_caja(forma, Vector3(0.17, 0.17, 0.25), Vector3(lado * 0.3, 1.27, 0), color_bando)
 		_caja(forma, Vector3(0.13, 0.13, 0.42), Vector3(lado * 0.26, 1.12, -0.2), COLOR_UNIFORME)
-	var sitio := Vector3(0.24, 1.42, 0.05) if arma_al_hombro else Vector3(0.12, 1.12, -0.42)
-	_caja(forma, arma, sitio, COLOR_ARMA)
+	_caja(forma, arma, _sitio_arma(), COLOR_ARMA)
 	return _terminar(forma)
 
 
@@ -101,6 +118,7 @@ func _terminar(forma: SurfaceTool) -> ArrayMesh:
 
 
 static var _material_comun: StandardMaterial3D
+static var _material_sin_silueta: StandardMaterial3D
 
 
 static func _material() -> StandardMaterial3D:
@@ -113,3 +131,12 @@ static func _material() -> StandardMaterial3D:
 		_material_comun.stencil_mode = BaseMaterial3D.STENCIL_MODE_XRAY
 		_material_comun.stencil_color = Color(0.75, 0.95, 0.95, 0.45)
 	return _material_comun
+
+
+static func _material_caido() -> StandardMaterial3D:
+	if _material_sin_silueta == null:
+		_material_sin_silueta = StandardMaterial3D.new()
+		_material_sin_silueta.vertex_color_use_as_albedo = true
+		_material_sin_silueta.vertex_color_is_srgb = true
+		_material_sin_silueta.albedo_color = Color(0.62, 0.62, 0.62)
+	return _material_sin_silueta

@@ -3,43 +3,58 @@ extends RefCounted
 ## Única forma de cambiar la simulación, para el jugador y para la computadora.
 ## Se puede convertir a texto: sirve para repetir partidas y, más adelante, para red.
 
-enum Tipo { MOVER, ALTO }
+enum Tipo {
+	## Ir al punto. Dispara en marcha si su arma lo permite, pero no se detiene.
+	MOVER,
+	ALTO,
+	## Ir al punto y detenerse a combatir a quien aparezca en el camino.
+	AVANZAR,
+	## Perseguir a una unidad enemiga hasta eliminarla o perderla de vista.
+	ATACAR,
+}
 
 var tipo: Tipo
 var bando: int
 var unidades: PackedInt32Array
 var destino: Vector2
+var objetivo: int
 ## Si es verdadero, se cumple después de lo que la unidad ya tenía pendiente.
 var encadenar: bool
 
 
 static func mover(de_bando: int, ids: PackedInt32Array, a: Vector2, encadenada := false) -> Orden:
-	var orden := new()
-	orden.tipo = Tipo.MOVER
-	orden.bando = de_bando
-	orden.unidades = ids
-	orden.destino = a
-	orden.encadenar = encadenada
-	return orden
+	return _crear(Tipo.MOVER, de_bando, ids, a, 0, encadenada)
+
+
+static func avanzar(de_bando: int, ids: PackedInt32Array, a: Vector2, encadenada := false) -> Orden:
+	return _crear(Tipo.AVANZAR, de_bando, ids, a, 0, encadenada)
+
+
+static func atacar(de_bando: int, ids: PackedInt32Array, a_quien: int, encadenada := false) -> Orden:
+	return _crear(Tipo.ATACAR, de_bando, ids, Vector2.ZERO, a_quien, encadenada)
 
 
 static func alto(de_bando: int, ids: PackedInt32Array) -> Orden:
-	var orden := new()
-	orden.tipo = Tipo.ALTO
-	orden.bando = de_bando
-	orden.unidades = ids
-	return orden
+	return _crear(Tipo.ALTO, de_bando, ids, Vector2.ZERO, 0, false)
 
 
 func a_diccionario() -> Dictionary:
-	return {tipo = tipo, bando = bando, unidades = unidades, destino = destino, encadenar = encadenar}
+	return {tipo = tipo, bando = bando, unidades = unidades, destino = destino,
+		objetivo = objetivo, encadenar = encadenar}
 
 
 static func desde_diccionario(datos: Dictionary) -> Orden:
+	return _crear(datos.tipo, datos.bando, datos.unidades, datos.destino,
+		datos.objetivo, datos.encadenar)
+
+
+static func _crear(que: Tipo, de_bando: int, ids: PackedInt32Array, donde: Vector2,
+		a_quien: int, encadenada: bool) -> Orden:
 	var orden := new()
-	orden.tipo = datos.tipo
-	orden.bando = datos.bando
-	orden.unidades = datos.unidades
-	orden.destino = datos.destino
-	orden.encadenar = datos.encadenar
+	orden.tipo = que
+	orden.bando = de_bando
+	orden.unidades = ids
+	orden.destino = donde
+	orden.objetivo = a_quien
+	orden.encadenar = encadenada
 	return orden

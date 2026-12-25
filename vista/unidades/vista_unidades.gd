@@ -3,6 +3,7 @@ extends Node3D
 ## Dibuja las unidades de la simulación y los anillos de las seleccionadas.
 
 const RAPIDEZ_GIRO := 12.0
+const DURACION_CUERPO := 25.0
 const COLOR_ANILLO := Color(0.55, 1.0, 0.75, 0.9)
 
 var _modelos: Dictionary[int, ModeloUnidad] = {}
@@ -21,24 +22,58 @@ func _ready() -> void:
 	material.albedo_color = COLOR_ANILLO
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	material.no_depth_test = true
-	material.render_priority = -1
+	material.render_priority = 9
 	_malla_anillo.material = material
 
 
 ## "fraccion" es cuánto falta, de 0 a 1, para el siguiente tick.
+## Los enemigos que el jugador no ve no se dibujan.
 func actualizar(simulacion: Simulacion, facciones: Array[DatosFaccion], elegidas: Seleccion,
 		fraccion: float, delta: float) -> void:
 	for unidad in simulacion.unidades:
 		if not _modelos.has(unidad.id):
 			_crear(unidad, facciones[unidad.bando].color)
 		var modelo := _modelos[unidad.id]
+		modelo.visible = la_ve_el_jugador(simulacion, unidad)
 		var lugar := lugar_visible(unidad, fraccion)
 		modelo.position = Vector3(lugar.x, 0.0, lugar.y)
-		var giro := atan2(-unidad.mirando.x, -unidad.mirando.y)
+		var frente := _frente(simulacion, unidad)
+		var giro := atan2(-frente.x, -frente.y)
 		modelo.rotation.y = lerp_angle(modelo.rotation.y, giro, 1.0 - exp(-RAPIDEZ_GIRO * delta))
 		modelo.animar(unidad.posicion.distance_to(unidad.posicion_anterior)
 			* Simulacion.TICKS_POR_SEGUNDO, delta)
 		_anillos[unidad.id].visible = elegidas.contiene(unidad.id)
+
+
+## Quita de la vista a quien murió, dejando su cuerpo un rato.
+func dar_de_baja(id: int) -> void:
+	var modelo: ModeloUnidad = _modelos.get(id)
+	if modelo == null:
+		return
+	_modelos.erase(id)
+	_anillos[id].queue_free()
+	_anillos.erase(id)
+	if not modelo.visible:
+		modelo.queue_free()
+		return
+	modelo.caer()
+	get_tree().create_timer(DURACION_CUERPO).timeout.connect(modelo.queue_free)
+
+
+func modelo_de(id: int) -> ModeloUnidad:
+	return _modelos.get(id)
+
+
+static func la_ve_el_jugador(simulacion: Simulacion, unidad: Unidad) -> bool:
+	return unidad.bando == 0 or simulacion.es_visible(unidad)
+
+
+## Mira a quien le dispara; si no dispara, hacia donde camina.
+func _frente(simulacion: Simulacion, unidad: Unidad) -> Vector2:
+	var blanco := simulacion.unidad(unidad.objetivo)
+	if blanco and (not unidad.camina() or unidad.datos.arma.dispara_en_marcha):
+		return blanco.posicion - unidad.posicion
+	return unidad.mirando
 
 
 ## Dónde se ve la unidad ahora mismo, entre el tick anterior y el actual.

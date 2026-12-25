@@ -1,0 +1,161 @@
+class_name NieblaGuerra
+extends MeshInstance3D
+## Oscurece lo que el jugador no ve. Es solo dibujo: qué enemigos se descubren
+## lo decide la simulación. Por eso puede calcularse en otro hilo sin estorbar.
+
+## Cada píxel de la niebla cubre este número de metros por lado.
+const ESCALA := 2
+const RAYOS := 132
+const PASO := 1.0
+## Segundos entre cálculos. También dura esto la transición de uno a otro.
+const INTERVALO := 0.2
+const RECUERDOS_MAXIMOS := 3000
+
+var _mapa: MapaSim
+var _ancho: int
+var _alto: int
+## Zonas que se descubren enteras: si ves la fachada, ves la casa.
+var _bloques: Array[PackedInt32Array] = []
+var _bloque_de: Dictionary[int, int] = {}
+var _material := ShaderMaterial.new()
+var _tarea := -1
+var _reloj := INTERVALO
+
+## Lo de abajo lo usa el hilo mientras _tarea está activa, y nadie más.
+var _miradores: Array[Vector3] = []
+var _explorado: PackedByteArray
+var _resultado: PackedByteArray
+var _campos: Dictionary[Vector3i, PackedInt32Array] = {}
+
+
+func preparar(mapa: MapaSim) -> void:
+	_mapa = mapa
+	_ancho = ceili(float(mapa.ancho) / ESCALA)
+	_alto = ceili(float(mapa.alto) / ESCALA)
+	_explorado.resize(_ancho * _alto)
+	for zona in VistaMapa.rectangulos(mapa, MapaSim.Celda.EDIFICIO):
+		var pixeles: PackedInt32Array = []
+		for y in range(zona.position.y / ESCALA, (zona.end.y - 1) / ESCALA + 1):
+			for x in range(zona.position.x / ESCALA, (zona.end.x - 1) / ESCALA + 1):
+				pixeles.append(y * _ancho + x)
+		for y in range(zona.position.y, zona.end.y):
+			for x in range(zona.position.x, zona.end.x):
+				_bloque_de[y * mapa.ancho + x] = _bloques.size()
+		_bloques.append(pixeles)
+	var cuadro := QuadMesh.new()
+	cuadro.size = Vector2(2, 2)
+	mesh = cuadro
+	extra_cull_margin = 16384.0
+	cast_shadow = SHADOW_CASTING_SETTING_OFF
+	_material.shader = preload("res://vista/niebla/niebla.gdshader")
+	_material.render_priority = 1
+	_material.set_shader_parameter(&"tamano", Vector2(_ancho, _alto) * ESCALA)
+	material_override = _material
+	var vacia: PackedByteArray = []
+	vacia.resize(_ancho * _alto * 2)
+	var textura := _crear_textura(vacia)
+	_material.set_shader_parameter(&"antes", textura)
+	_material.set_shader_parameter(&"ahora", textura)
+
+
+func actualizar(simulacion: Simulacion, delta: float) -> void:
+	_reloj += delta
+	_material.set_shader_parameter(&"mezcla", minf(_reloj / INTERVALO, 1.0))
+	if _reloj < INTERVALO:
+		return
+	if _tarea != -1:
+		if not WorkerThreadPool.is_task_completed(_tarea):
+			return
+		_recoger()
+		_reloj = 0.0
+		_material.set_shader_parameter(&"mezcla", 0.0)
+	_miradores.clear()
+	for unidad in simulacion.unidades:
+		if unidad.bando == 0:
+			_miradores.append(Vector3(unidad.posicion.x, unidad.posicion.y, unidad.datos.vision))
+	_tarea = WorkerThreadPool.add_task(_calcular)
+
+
+## Si el jugador ve ese punto, según el último cálculo mostrado.
+func se_ve(punto: Vector2) -> bool:
+	return _leer(punto, 0)
+
+
+func se_exploro(punto: Vector2) -> bool:
+	return _leer(punto, 1)
+
+
+## Espera el cálculo en curso y lo muestra ya. Para pruebas y para cerrar.
+func terminar_calculo() -> void:
+	if _tarea != -1:
+		_recoger()
+
+
+func _exit_tree() -> void:
+	terminar_calculo()
+
+
+func _leer(punto: Vector2, canal: int) -> bool:
+	var imagen: ImageTexture = _material.get_shader_parameter(&"ahora")
+	var color := imagen.get_image().get_pixelv(Vector2i(punto / ESCALA))
+	return color[canal] > 0.5
+
+
+func _recoger() -> void:
+	WorkerThreadPool.wait_for_task_completion(_tarea)
+	_tarea = -1
+	_material.set_shader_parameter(&"antes", _material.get_shader_parameter(&"ahora"))
+	_material.set_shader_parameter(&"ahora", _crear_textura(_resultado))
+
+
+func _crear_textura(datos: PackedByteArray) -> ImageTexture:
+	return ImageTexture.create_from_image(
+		Image.create_from_data(_ancho, _alto, false, Image.FORMAT_RG8, datos))
+
+
+## Corre en otro hilo.
+func _calcular() -> void:
+	var visto: PackedByteArray = []
+	visto.resize(_ancho * _alto)
+	var hechos: Dictionary[Vector3i, bool] = {}
+	for mirador in _miradores:
+		# Quienes están juntos ven lo mismo: se calcula una vez por celda.
+		var clave := Vector3i(int(mirador.x), int(mirador.y), int(mirador.z))
+		if hechos.has(clave):
+			continue
+		hechos[clave] = true
+		if not _campos.has(clave):
+			if _campos.size() >= RECUERDOS_MAXIMOS:
+				_campos.clear()
+			_campos[clave] = _campo_de_vision(clave)
+		for i in _campos[clave]:
+			visto[i] = 255
+	_resultado = PackedByteArray()
+	_resultado.resize(visto.size() * 2)
+	for i in visto.size():
+		if visto[i]:
+			_explorado[i] = 255
+		_resultado[i * 2] = visto[i]
+		_resultado[i * 2 + 1] = _explorado[i]
+
+
+## Lanza rayos en todas direcciones hasta topar con algo que tape la vista.
+func _campo_de_vision(clave: Vector3i) -> PackedInt32Array:
+	var pixeles: Dictionary[int, bool] = {}
+	var centro := Vector2(clave.x + 0.5, clave.y + 0.5)
+	for r in RAYOS:
+		var paso := Vector2.from_angle(TAU * r / RAYOS) * PASO
+		var punto := centro
+		for i in clave.z:
+			var celda := Vector2i(punto.floor())
+			if not _mapa.contiene(celda):
+				break
+			pixeles[(celda.y / ESCALA) * _ancho + celda.x / ESCALA] = true
+			if _mapa.tapa_vista(celda):
+				var bloque: int = _bloque_de.get(celda.y * _mapa.ancho + celda.x, -1)
+				if bloque != -1:
+					for pixel in _bloques[bloque]:
+						pixeles[pixel] = true
+				break
+			punto += paso
+	return PackedInt32Array(pixeles.keys())

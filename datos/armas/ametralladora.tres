@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="DatosArma" format=3]
+
+[ext_resource type="Script" path="res://datos/armas/datos_arma.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Ametralladora"
+alcance = 38.0
+dano = 8.0
+precision = 0.32
+disparos_por_rafaga = 8
+intervalo = 0.1
+pausa = 1.7
+dispara_en_marcha = false

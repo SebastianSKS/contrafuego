@@ -1,0 +1,17 @@
+class_name DatosArma
+extends Resource
+
+@export var nombre: String
+## Metros.
+@export var alcance := 30.0
+@export var dano := 10.0
+## Probabilidad de acertar a quemarropa. Al alcance máximo queda en la mitad.
+@export_range(0.0, 1.0) var precision := 0.45
+@export var disparos_por_rafaga := 3
+## Segundos entre los disparos de una ráfaga.
+@export var intervalo := 0.15
+## Segundos entre ráfagas.
+@export var pausa := 1.2
+@export var dispara_en_marcha := true
+## Metros por segundo del proyectil. Con 0 el impacto es inmediato.
+@export var velocidad_proyectil := 0.0

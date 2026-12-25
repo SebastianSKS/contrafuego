@@ -121,7 +121,6 @@ func prueba_doble_clic_elige_el_mismo_tipo() -> void:
 
 func prueba_no_se_eligen_enemigos() -> void:
 	_abrir()
-	_juego.facciones.append(_juego.facciones[0])
 	var enemigo: Unidad = _juego.simulacion.crear_unidad(
 		load("res://datos/unidades/fusilero.tres"), 1, Vector2(28, 111))
 	_avanzar(0.1)
@@ -206,6 +205,8 @@ func prueba_clic_en_el_rio_lleva_a_la_orilla() -> void:
 	var agua := Vector2(45.5, 47.5)
 	while sim.mapa.tipo(Vector2i(agua)) != MapaSim.Celda.AGUA:
 		agua.y += 1.0
+	# Hay enemigos cerca del río: aquí solo importa a dónde llega.
+	sim.unidad(1).vida = 100000.0
 	_juego.seleccion.elegir([1])
 	_clic(_suelo(agua), MOUSE_BUTTON_RIGHT)
 	_avanzar(40.0)
@@ -231,4 +232,113 @@ func prueba_se_dibujan_las_rutas_de_muchos_soldados() -> void:
 	_juego.seleccion.elegir([])
 	_avanzar(0.1)
 	verificar_igual(vista.franjas_visibles(), 0, "sin selección no se dibujan")
+	_juego.free()
+
+
+func _enemigo(lugar: Vector2) -> Unidad:
+	var datos: DatosUnidad = load("res://datos/unidades/fusilero.tres").duplicate()
+	datos.vida = 100000.0
+	var enemigo: Unidad = _juego.simulacion.crear_unidad(datos, 1, lugar)
+	_avanzar(0.4)
+	return enemigo
+
+
+func prueba_clic_derecho_en_un_enemigo_ordena_atacar() -> void:
+	_abrir()
+	var enemigo := _enemigo(Vector2(30, 104))
+	var unidad: Unidad = _juego.simulacion.unidad(1)
+	_clic(_en_pantalla(1))
+	_clic(_en_pantalla(enemigo.id), MOUSE_BUTTON_RIGHT)
+	_avanzar(0.1)
+	verificar(unidad.tarea != null and unidad.tarea.tipo == Orden.Tipo.ATACAR, "orden de atacar")
+	verificar_igual(unidad.tarea.objetivo if unidad.tarea else 0, enemigo.id, "a ese enemigo")
+	_avanzar(2.0)
+	verificar(_juego.get_node("Interfaz/BarrasVida").barras_visibles() > 0, "se ven barras de vida")
+	verificar(enemigo.vida < enemigo.datos.vida, "le hace daño")
+	_juego.free()
+
+
+func prueba_a_y_clic_avanza_atacando() -> void:
+	_abrir()
+	var unidad: Unidad = _juego.simulacion.unidad(1)
+	_tecla(KEY_A)
+	_clic(_en_pantalla(1))
+	verificar_igual(_elegidas(), [1], "A sin selección no cambia el clic")
+	_tecla(KEY_A)
+	_clic(_suelo(Vector2(28, 111)))
+	_avanzar(0.1)
+	verificar(unidad.tarea != null and unidad.tarea.tipo == Orden.Tipo.AVANZAR, "avanza atacando")
+	verificar_igual(_elegidas(), [1], "no pierde la selección")
+	for cancelar: Callable in [_tecla.bind(KEY_ESCAPE),
+			_clic.bind(_suelo(Vector2(20, 100)), MOUSE_BUTTON_RIGHT)]:
+		var antes := unidad.tarea
+		_tecla(KEY_A)
+		cancelar.call()
+		_avanzar(0.1)
+		verificar(unidad.tarea == antes, "cancelar no da ninguna orden")
+	_clic(_suelo(Vector2(30, 112)))
+	verificar_igual(_elegidas(), [], "tras cancelar, el clic vuelve a elegir")
+	_juego.free()
+
+
+func prueba_los_enemigos_ocultos_no_se_ven_ni_se_tocan() -> void:
+	_abrir()
+	var vista: VistaUnidades = _juego.get_node("VistaUnidades")
+	var sim: Simulacion = _juego.simulacion
+	var ocultos := 0
+	for unidad in sim.unidades:
+		if unidad.bando == 1:
+			ocultos += 1
+			verificar(not vista.modelo_de(unidad.id).visible, "el enemigo %d no se dibuja" % unidad.id)
+	verificar_igual(ocultos, 10, "enemigos en el mapa")
+	var visible_ := _enemigo(Vector2(30, 104))
+	verificar(vista.modelo_de(visible_.id).visible, "al que ven sí se dibuja")
+	_juego.free()
+
+
+func prueba_quien_muere_sale_de_todo() -> void:
+	_abrir()
+	_clic(_en_pantalla(2))
+	_clic(_en_pantalla(3), MOUSE_BUTTON_LEFT, true)
+	_tecla(KEY_4, true)
+	_juego.simulacion.unidad(2).vida = 0.0
+	_avanzar(0.1)
+	verificar_igual(_elegidas(), [3], "sale de la selección")
+	_clic(_suelo(Vector2(30, 112)))
+	_tecla(KEY_4)
+	verificar_igual(_elegidas(), [3], "sale del grupo")
+	verificar(_juego.get_node("VistaUnidades").modelo_de(2) == null, "ya no se actualiza")
+	_avanzar(1.0)
+	_juego.free()
+
+
+func prueba_la_niebla_sigue_a_los_soldados() -> void:
+	_abrir()
+	var niebla: NieblaGuerra = _juego.get_node("Niebla")
+	var esperar := func() -> void:
+		for i in 3:
+			_avanzar(0.25)
+			niebla.terminar_calculo()
+	esperar.call()
+	var base := Vector2(22, 106)
+	verificar(niebla.se_ve(base), "se ve alrededor de los soldados")
+	verificar(not niebla.se_exploro(Vector2(105, 21)), "la base enemiga está sin explorar")
+	for unidad: Unidad in _juego.simulacion.unidades.duplicate():
+		if unidad.bando == 0:
+			unidad.posicion = Vector2(104, 60)
+			unidad.puesto = unidad.posicion
+	esperar.call()
+	verificar(not niebla.se_ve(base), "al irse deja de verse")
+	verificar(niebla.se_exploro(base), "pero queda explorada")
+	_juego.free()
+
+
+func prueba_los_disparos_se_dibujan() -> void:
+	_abrir()
+	_enemigo(Vector2(30, 104))
+	var maximo := 0
+	for i in 120:
+		_avanzar(DT)
+		maximo = maxi(maximo, _juego.get_node("VistaCombate").balas_visibles())
+	verificar(maximo > 0, "se ven balas")
 	_juego.free()

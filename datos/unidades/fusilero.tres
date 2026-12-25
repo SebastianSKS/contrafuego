@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://datos/unidades/datos_unidad.gd" id="1"]
 [ext_resource type="PackedScene" path="res://vista/unidades/fusilero.tscn" id="2"]
+[ext_resource type="Resource" path="res://datos/armas/fusil.tres" id="3"]
 
 [resource]
 script = ExtResource("1")
@@ -9,3 +10,5 @@ nombre = "Fusilero"
 nombre_plural = "Fusileros"
 velocidad = 4.0
 modelo = ExtResource("2")
+vida = 100.0
+arma = ExtResource("3")

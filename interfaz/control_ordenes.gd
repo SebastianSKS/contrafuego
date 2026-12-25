@@ -3,6 +3,7 @@ extends Control
 ## Convierte clics y teclas en selección y órdenes. También dibuja la caja.
 
 const BANDO := 0
+const RIVAL := 1
 ## Menos movimiento que esto es un clic, aunque la mano tiemble un poco.
 const ARRASTRE_MINIMO := 6.0
 const RADIO_CLIC_MINIMO := 12.0
@@ -26,6 +27,8 @@ var _inicio_suelo := Vector2.ZERO
 var _raton := Vector2.ZERO
 var _ultimo_grupo := 0
 var _momento_grupo := 0
+## Se pulsó A: el siguiente clic izquierdo ordena avanzar atacando.
+var _eligiendo_avance := false
 
 
 func preparar(simulacion: Simulacion, seleccion: Seleccion, camara: CamaraRts,
@@ -38,6 +41,11 @@ func preparar(simulacion: Simulacion, seleccion: Seleccion, camara: CamaraRts,
 
 func actualizar(fraccion: float) -> void:
 	_fraccion = fraccion
+	if _seleccion.esta_vacia():
+		_eligiendo_avance = false
+	var sobre_enemigo := not _seleccion.esta_vacia() and unidad_en(_raton, RIVAL) != 0
+	Input.set_default_cursor_shape(
+		Input.CURSOR_CROSS if _eligiendo_avance or sobre_enemigo else Input.CURSOR_ARROW)
 	if _es_caja:
 		queue_redraw()
 
@@ -52,7 +60,10 @@ func _unhandled_input(evento: InputEvent) -> void:
 			elif _presionado:
 				_terminar(boton)
 		elif boton.button_index == MOUSE_BUTTON_RIGHT and boton.pressed:
-			_mover_a(boton.position, boton.shift_pressed)
+			if _eligiendo_avance:
+				_eligiendo_avance = false
+			else:
+				_ordenar_en(boton.position, Orden.Tipo.MOVER, boton.shift_pressed)
 	elif evento is InputEventMouseMotion:
 		_raton = evento.position
 		if _presionado and _raton.distance_to(_inicio_pantalla) > ARRASTRE_MINIMO:
@@ -60,6 +71,10 @@ func _unhandled_input(evento: InputEvent) -> void:
 	elif evento.is_action_pressed(&"orden_alto"):
 		if not _seleccion.esta_vacia():
 			_simulacion.ordenar(Orden.alto(BANDO, _seleccion.ids()))
+	elif evento.is_action_pressed(&"orden_avanzar"):
+		_eligiendo_avance = not _seleccion.esta_vacia()
+	elif evento.is_action_pressed(&"cancelar"):
+		_eligiendo_avance = false
 	elif tecla and tecla.pressed and not tecla.echo:
 		var numero := tecla.physical_keycode - KEY_0
 		if numero >= 1 and numero <= 9:
@@ -73,6 +88,11 @@ func _notification(que: int) -> void:
 
 func _empezar(boton: InputEventMouseButton) -> void:
 	_raton = boton.position
+	if _eligiendo_avance:
+		# Con Mayús se pueden encadenar varios sin volver a pulsar A.
+		_eligiendo_avance = boton.shift_pressed
+		_ordenar_en(boton.position, Orden.Tipo.AVANZAR, boton.shift_pressed)
+		return
 	if boton.double_click:
 		_elegir_tipo(boton.position, boton.shift_pressed)
 		return
@@ -120,15 +140,29 @@ func _elegir_tipo(en_pantalla: Vector2, sumar: bool) -> void:
 		_seleccion.elegir(iguales)
 
 
-func _mover_a(en_pantalla: Vector2, encadenar: bool) -> void:
+## Sobre un enemigo siempre es atacar; en el suelo, lo que diga "tipo".
+func _ordenar_en(en_pantalla: Vector2, tipo: Orden.Tipo, encadenar: bool) -> void:
 	if _seleccion.esta_vacia():
 		return
+	var ids := _seleccion.ids()
+	var enemigo := unidad_en(en_pantalla, RIVAL)
+	if enemigo:
+		_simulacion.ordenar(Orden.atacar(BANDO, ids, enemigo, encadenar))
+		_vista_ordenes.marcar(_simulacion.unidad(enemigo).posicion, VistaOrdenes.COLOR_ATAQUE)
+		return
 	var punto := _camara.punto_en_suelo(en_pantalla)
-	_simulacion.ordenar(Orden.mover(BANDO, _seleccion.ids(), punto, encadenar))
+	var color := VistaOrdenes.COLOR_ORDEN
+	if tipo == Orden.Tipo.AVANZAR:
+		_simulacion.ordenar(Orden.avanzar(BANDO, ids, punto, encadenar))
+		color = VistaOrdenes.COLOR_ATAQUE
+	else:
+		_simulacion.ordenar(Orden.mover(BANDO, ids, punto, encadenar))
 	# Si ahí no se puede pisar, la marca aparece donde de verdad irán.
-	var posible := _simulacion.destino_posible(_seleccion.ids()[0], punto)
-	var desviada := posible.distance_to(punto) > 1.0
-	_vista_ordenes.marcar(posible if desviada else punto, desviada)
+	var posible := _simulacion.destino_posible(ids[0], punto)
+	if posible.distance_to(punto) > 1.0:
+		_vista_ordenes.marcar(posible, VistaOrdenes.COLOR_DESVIO)
+	else:
+		_vista_ordenes.marcar(punto, color)
 
 
 func _usar_grupo(numero: int, guardar: bool) -> void:
@@ -150,13 +184,13 @@ func _usar_grupo(numero: int, guardar: bool) -> void:
 	_momento_grupo = ahora
 
 
-## Unidad propia bajo el cursor, o 0. Si hay varias, la más cercana al cursor.
-func unidad_en(en_pantalla: Vector2) -> int:
+## Unidad visible de ese bando bajo el cursor, o 0. Si hay varias, la más cercana.
+func unidad_en(en_pantalla: Vector2, bando := BANDO) -> int:
 	var pixeles_por_metro := get_viewport_rect().size.y / _camara.size
 	var mejor := 0
 	var mejor_distancia := maxf(RADIO_CLIC_MINIMO, ANCHO_SOLDADO * pixeles_por_metro)
 	for unidad in _simulacion.unidades:
-		if unidad.bando != BANDO:
+		if unidad.bando != bando or not VistaUnidades.la_ve_el_jugador(_simulacion, unidad):
 			continue
 		var silueta := _silueta(unidad)
 		var cerca := Geometry2D.get_closest_point_to_segment(en_pantalla, silueta[0], silueta[1])

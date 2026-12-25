@@ -11,6 +11,8 @@ const TECLAS: Dictionary[StringName, Key] = {
 	&"camara_girar_derecha": KEY_E,
 	&"camara_inicio": KEY_HOME,
 	&"orden_alto": KEY_S,
+	&"orden_avanzar": KEY_A,
+	&"cancelar": KEY_ESCAPE,
 	&"pausa": KEY_SPACE,
 	&"ver_panel": KEY_F3,
 	&"pantalla_completa": KEY_F11,

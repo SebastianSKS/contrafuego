@@ -9,6 +9,8 @@ extends Node3D
 const COLOR_ORDEN := Color(0.45, 1.0, 0.6)
 ## Cuando el punto pedido no se puede pisar y se va al más cercano.
 const COLOR_DESVIO := Color(1.0, 0.72, 0.25)
+const COLOR_ATAQUE := Color(1.0, 0.36, 0.28)
+const COLOR_CAMINO_ATAQUE := Color(1.0, 0.5, 0.4, 0.45)
 const COLOR_CAMINO := Color(0.6, 1.0, 0.75, 0.4)
 const DURACION := 0.6
 const ALTURA := 0.06
@@ -31,8 +33,8 @@ func _ready() -> void:
 	_aros = _crear_grupo(_crear_aro())
 
 
-func marcar(punto: Vector2, desviada: bool) -> void:
-	_marcas.append({punto = punto, color = COLOR_DESVIO if desviada else COLOR_ORDEN, edad = 0.0})
+func marcar(punto: Vector2, color: Color) -> void:
+	_marcas.append({punto = punto, color = color, edad = 0.0})
 
 
 func marcas_activas() -> int:
@@ -48,15 +50,20 @@ func actualizar(simulacion: Simulacion, elegidas: Seleccion, fraccion: float, de
 	_lista_aros.clear()
 	for id in elegidas.ids():
 		var unidad := simulacion.unidad(id)
-		if unidad == null or not unidad.se_mueve():
+		if unidad == null or unidad.tarea == null:
 			continue
 		var anterior := VistaUnidades.lugar_visible(unidad, fraccion)
-		for punto in unidad.ruta + unidad.pendientes:
-			_franja(anterior, punto)
+		var color := _color_de(unidad.tarea)
+		for punto in unidad.ruta:
+			_franja(anterior, punto, color)
 			anterior = punto
-		_aro(unidad.ruta[-1], RADIO_DESTINO, COLOR_CAMINO)
-		for destino in unidad.pendientes:
-			_aro(destino, RADIO_DESTINO, COLOR_CAMINO)
+		if unidad.se_mueve():
+			_aro(anterior, RADIO_DESTINO, color)
+		for tarea in unidad.pendientes:
+			color = _color_de(tarea)
+			_franja(anterior, tarea.destino, color)
+			_aro(tarea.destino, RADIO_DESTINO, color)
+			anterior = tarea.destino
 	for marca in _marcas:
 		marca.edad += delta
 	_marcas = _marcas.filter(func(m: Dictionary) -> bool: return m.edad < DURACION)
@@ -68,12 +75,16 @@ func actualizar(simulacion: Simulacion, elegidas: Seleccion, fraccion: float, de
 	_volcar(_aros, _lista_aros)
 
 
-func _franja(desde: Vector2, hasta: Vector2) -> void:
+func _color_de(tarea: Tarea) -> Color:
+	return COLOR_CAMINO if tarea.tipo == Orden.Tipo.MOVER else COLOR_CAMINO_ATAQUE
+
+
+func _franja(desde: Vector2, hasta: Vector2, color: Color) -> void:
 	var tramo := hasta - desde
 	var centro := (desde + hasta) / 2.0
 	var forma := Basis(Vector3.UP, -tramo.angle()) \
 		* Basis.from_scale(Vector3(tramo.length(), 1.0, ANCHO_FRANJA))
-	_lista_franjas.append([Transform3D(forma, Vector3(centro.x, ALTURA, centro.y)), COLOR_CAMINO])
+	_lista_franjas.append([Transform3D(forma, Vector3(centro.x, ALTURA, centro.y)), color])
 
 
 func _aro(centro: Vector2, radio: float, color: Color) -> void:
@@ -98,6 +109,8 @@ func _crear_grupo(malla: Mesh) -> MultiMesh:
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	material.no_depth_test = true
+	# Encima de la niebla de guerra.
+	material.render_priority = 10
 	var grupo := MultiMesh.new()
 	grupo.transform_format = MultiMesh.TRANSFORM_3D
 	grupo.use_colors = true

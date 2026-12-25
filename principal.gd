@@ -2,6 +2,8 @@ extends Node3D
 ## Arranque y ritmo de la partida: avanza la simulación a pasos fijos y
 ## le pide a la vista que la dibuje en cada cuadro.
 
+## Godot no libera los guiones al salir si este se carga después que la vista.
+const _SOLDADO := preload("res://vista/unidades/modelo_soldado.gd")
 ## Si la PC se traba, se pierde tiempo de juego en vez de congelarse para alcanzarlo.
 const TICKS_MAXIMOS_POR_CUADRO := 5
 
@@ -9,6 +11,8 @@ const TICKS_MAXIMOS_POR_CUADRO := 5
 ## Una por bando. El bando 0 es el del jugador.
 @export var facciones: Array[DatosFaccion]
 @export var unidades_iniciales: Array[DatosUnidad]
+## Enemigos que solo defienden su sitio, hasta que la Entrega 5 traiga su comandante.
+@export var puestos_enemigos: PackedVector2Array
 
 var mapa: MapaSim
 var simulacion: Simulacion
@@ -22,6 +26,9 @@ var _acumulado := 0.0
 @onready var _vista_mapa: VistaMapa = $VistaMapa
 @onready var _vista_unidades: VistaUnidades = $VistaUnidades
 @onready var _vista_ordenes: VistaOrdenes = $VistaOrdenes
+@onready var _vista_combate: VistaCombate = $VistaCombate
+@onready var _niebla: NieblaGuerra = $Niebla
+@onready var _barras: Control = $Interfaz/BarrasVida
 @onready var _control: ControlOrdenes = $Interfaz/Control
 @onready var _panel_seleccion: PanelContainer = $Interfaz/PanelSeleccion
 @onready var _aviso_pausa: Label = $Interfaz/Pausa
@@ -40,14 +47,19 @@ func _ready() -> void:
 		set_process(false)
 		get_tree().quit(1)
 		return
-	simulacion = Simulacion.new(mapa)
+	# Cada partida es distinta, pero con la misma semilla se repite igual.
+	simulacion = Simulacion.new(mapa, randi())
 	_vista_mapa.dibujar(mapa)
+	_niebla.preparar(mapa)
 	_camara.preparar(Rect2(0, 0, mapa.ancho, mapa.alto), Vector2(mapa.inicio_jugador))
 	_control.preparar(simulacion, seleccion, _camara, _vista_ordenes)
 	for i in unidades_iniciales.size():
 		# En dos filas, con espacio para distinguirlos.
 		var lugar := Vector2(mapa.inicio_jugador) + Vector2(i % 4 - 1.5, floorf(i / 4.0)) * 2.0
 		simulacion.crear_unidad(unidades_iniciales[i], ControlOrdenes.BANDO, lugar)
+	for i in puestos_enemigos.size():
+		simulacion.crear_unidad(unidades_iniciales[i * 3 % unidades_iniciales.size()],
+			ControlOrdenes.RIVAL, puestos_enemigos[i])
 
 
 func _process(delta: float) -> void:
@@ -58,12 +70,25 @@ func _process(delta: float) -> void:
 	while _acumulado >= Simulacion.DURACION_TICK:
 		_acumulado -= Simulacion.DURACION_TICK
 		simulacion.avanzar()
+		_atender_eventos()
 	var fraccion := _acumulado / Simulacion.DURACION_TICK
 	var delta_vista := 0.0 if pausado else delta
 	_control.actualizar(fraccion)
 	_vista_unidades.actualizar(simulacion, facciones, seleccion, fraccion, delta_vista)
 	_vista_ordenes.actualizar(simulacion, seleccion, fraccion, delta)
+	_vista_combate.actualizar(delta_vista)
+	_niebla.actualizar(simulacion, delta)
+	_barras.actualizar(simulacion, seleccion, _camara, fraccion)
 	_panel_seleccion.actualizar(simulacion, seleccion)
+
+
+func _atender_eventos() -> void:
+	for evento in simulacion.eventos:
+		if evento.tipo == Simulacion.Evento.BAJA:
+			seleccion.olvidar(evento.id)
+			_vista_unidades.dar_de_baja(evento.id)
+		else:
+			_vista_combate.mostrar(evento, simulacion, _vista_unidades)
 
 
 func _unhandled_input(evento: InputEvent) -> void:

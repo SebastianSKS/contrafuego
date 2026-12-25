@@ -8,7 +8,7 @@ extends RefCounted
 ## contra sus aliados hasta pasar: la orden siempre se cumple.
 
 ## Rutas que se enderezan por tick. Repartirlas evita congelar el juego.
-const ENDEREZAR_POR_TICK := 10
+const ENDEREZAR_POR_TICK := 6
 ## Distancia desde la que se esquiva a otra unidad.
 const DISTANCIA_ESQUIVE := 1.5
 const FUERZA_ESQUIVE := 0.9
@@ -42,7 +42,6 @@ func ir_a(unidad: Unidad, destino: Vector2) -> void:
 
 func detener(unidad: Unidad) -> void:
 	unidad.ruta.clear()
-	unidad.pendientes.clear()
 	unidad.puesto = unidad.posicion
 	unidad.puesto_flexible = true
 	unidad.atasco = 0
@@ -56,9 +55,9 @@ func avanzar(unidades: Array[Unidad], tick: int) -> void:
 	for unidad in unidades:
 		if (tick + unidad.id) % TICKS_REVISION == 0:
 			_revisar_atasco(unidad)
-		if unidad.se_mueve():
+		if unidad.camina():
 			_caminar(unidad)
-		else:
+		elif not unidad.se_mueve():
 			_volver_al_puesto(unidad)
 	for vuelta in VUELTAS_DE_EMPUJE:
 		_ubicar(unidades)
@@ -104,10 +103,6 @@ func _llegar(unidad: Unidad) -> void:
 	unidad.puesto = unidad.posicion
 	unidad.ruta.clear()
 	unidad.atasco = 0
-	if not unidad.pendientes.is_empty():
-		var siguiente := unidad.pendientes[0]
-		unidad.pendientes.remove_at(0)
-		ir_a(unidad, siguiente)
 
 
 func _volver_al_puesto(unidad: Unidad) -> void:
@@ -116,7 +111,13 @@ func _volver_al_puesto(unidad: Unidad) -> void:
 	if largo < 0.01:
 		return
 	var paso := unidad.datos.velocidad * 0.5 * Simulacion.DURACION_TICK
-	_desplazar(unidad, tramo if largo <= paso else tramo / largo * paso)
+	if largo <= paso:
+		_desplazar(unidad, tramo)
+		return
+	var directo := tramo / largo
+	# Dos que regresan de frente se rodean en vez de empujarse para siempre.
+	_desplazar(unidad, paso * (directo if largo < 0.6
+		else _esquivar(unidad, directo, _cercanas(unidad.posicion))))
 
 
 ## Metros que puede avanzar sin meterse en la espalda de quien va delante.
@@ -124,7 +125,7 @@ func _espacio_delante(unidad: Unidad, vecinas: Array[Unidad]) -> float:
 	var espacio := INF
 	for otra in vecinas:
 		# Solo frena la fila que va en el mismo sentido; a los demás se les empuja.
-		if otra == unidad or not otra.se_mueve() or otra.mirando.dot(unidad.mirando) < 0.3:
+		if otra == unidad or not otra.camina() or otra.mirando.dot(unidad.mirando) < 0.3:
 			continue
 		var hacia := otra.posicion - unidad.posicion
 		var distancia := hacia.length()
@@ -147,8 +148,8 @@ func _esquivar(unidad: Unidad, directo: Vector2, vecinas: Array[Unidad]) -> Vect
 		var distancia := hacia.length()
 		if distancia > DISTANCIA_ESQUIVE or hacia.dot(directo) < distancia * 0.3:
 			continue
-		var viene_de_frente := otra.se_mueve() and otra.mirando.dot(directo) < -0.3
-		if otra.se_mueve() and not viene_de_frente and otra.datos.velocidad >= unidad.datos.velocidad:
+		var viene_de_frente := otra.camina() and otra.mirando.dot(directo) < -0.3
+		if otra.camina() and not viene_de_frente and otra.datos.velocidad >= unidad.datos.velocidad:
 			continue
 		var de_lado := hacia.dot(derecha)
 		var hacia_donde := 1.0 if viene_de_frente or absf(de_lado) < 0.05 else -signf(de_lado)
@@ -190,10 +191,18 @@ func _desplazar(unidad: Unidad, paso: Vector2) -> void:
 
 
 func _revisar_atasco(unidad: Unidad) -> void:
+	if unidad.plantada:
+		unidad.faltaba = INF
+		return
 	if not unidad.se_mueve():
 		# La empujaron detrás de un muro: vuelve caminando.
 		if not _rutas.paso_libre(unidad.posicion, unidad.puesto):
 			ir_a(unidad, unidad.puesto)
+			return
+		var lejos := unidad.posicion.distance_to(unidad.puesto)
+		unidad.atasco = 0 if lejos < 0.05 or unidad.faltaba - lejos >= AVANCE_MINIMO \
+			else unidad.atasco + 1
+		unidad.faltaba = lejos
 		return
 	var falta := unidad.posicion.distance_to(unidad.ruta[0])
 	for i in range(1, unidad.ruta.size()):

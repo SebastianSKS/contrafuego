@@ -8,5 +8,9 @@ extends Resource
 @export var velocidad := 4.0
 ## Espacio que ocupa, en metros desde su centro.
 @export var radio := 0.35
+@export var vida := 100.0
+## Metros a los que descubre enemigos, si nada los tapa.
+@export var vision := 42.0
+@export var arma: DatosArma
 ## Escena que la representa. Su raíz hereda de ModeloUnidad. La simulación no la usa.
 @export var modelo: PackedScene

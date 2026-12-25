@@ -7,7 +7,8 @@ const TOMAS: Array[Dictionary] = [
 	{nombre = "2_en_marcha", foco = Vector2(28, 100), pasos = 2, giro = 0},
 	{nombre = "3_tras_la_casa", foco = Vector2(39, 73), pasos = 4, giro = 0},
 	{nombre = "4_100_al_puente", foco = Vector2(58, 72), pasos = 0, giro = 0},
-	{nombre = "5_100_llegando", foco = Vector2(84, 54), pasos = 1, giro = 0},
+	{nombre = "5_niebla", foco = Vector2(62, 76), pasos = -5, giro = 0},
+	{nombre = "6_combate_50v50", foco = Vector2(68, 64), pasos = 2, giro = 0},
 ]
 
 
@@ -50,20 +51,30 @@ func _medir() -> void:
 	quit()
 
 
-## Costo de la simulación sola, con 100 soldados yendo y viniendo por el puente.
+## Costo de la simulación sola, sin dibujar.
 func _cronometrar_ticks(juego: Node3D) -> void:
-	var sim: Simulacion = juego.simulacion
-	var ids: PackedInt32Array = range(1, 101)
-	var tiempos: PackedFloat64Array = []
-	for i in 600:
-		if i % 200 == 0:
-			sim.ordenar(Orden.mover(0, ids, Vector2(52, 78) if i % 400 == 0 else Vector2(84, 54)))
-		var antes := Time.get_ticks_usec()
-		sim.avanzar()
-		tiempos.append((Time.get_ticks_usec() - antes) / 1000.0)
-	tiempos.sort()
-	print("Tick con %d soldados: mediana %.1f ms, 1%% peor %.1f ms, máximo %.1f ms"
-		% [sim.unidades.size(), tiempos[300], tiempos[594], tiempos[-1]])
+	var mapa: MapaSim = juego.mapa
+	for combate: bool in [false, true]:
+		var sim := Simulacion.new(mapa)
+		var bandos: Array[PackedInt32Array] = [[], []]
+		for i in 100:
+			var bando := i % 2 if combate else 0
+			var datos: DatosUnidad = juego.unidades_iniciales[i / 2 % 8].duplicate()
+			datos.vida *= 20.0
+			bandos[bando].append(sim.crear_unidad(datos, bando,
+				Vector2(52, 78) if bando == 0 else Vector2(80, 56)).id)
+		var tiempos: PackedFloat64Array = []
+		for i in 600:
+			if i % 200 == 0:
+				var ida := i % 400 == 0
+				sim.ordenar(Orden.avanzar(0, bandos[0], Vector2(80, 56) if ida else Vector2(52, 78)))
+				sim.ordenar(Orden.avanzar(1, bandos[1], Vector2(52, 78) if ida else Vector2(80, 56)))
+			var antes := Time.get_ticks_usec()
+			sim.avanzar()
+			tiempos.append((Time.get_ticks_usec() - antes) / 1000.0)
+		tiempos.sort()
+		print("Tick con 100 soldados %s: mediana %.1f ms, 1%% peor %.1f ms, máximo %.1f ms"
+			% ["en combate" if combate else "en marcha", tiempos[300], tiempos[594], tiempos[-1]])
 
 
 func _preparar_toma(juego: Node3D, nombre: String) -> void:
@@ -78,9 +89,37 @@ func _preparar_toma(juego: Node3D, nombre: String) -> void:
 			for i in 6:
 				sim.crear_unidad(juego.unidades_iniciales[i + 2], 0, Vector2(36.5 + i * 1.5, 70.5))
 		"4_100_al_puente":
-			while sim.unidades.size() < 100:
-				sim.crear_unidad(juego.unidades_iniciales[sim.unidades.size() % 8], 0, Vector2(52, 78))
-			juego.seleccion.elegir(range(9, 101))
-			sim.ordenar(Orden.mover(0, juego.seleccion.ids(), Vector2(84, 54)))
-		"5_100_llegando":
+			juego.seleccion.elegir(_poblar(juego, 0, 100, Vector2(52, 78)))
+			sim.ordenar(Orden.mover(0, juego.seleccion.ids(), Vector2(80, 56)))
+		"5_niebla":
+			_limpiar(juego)
+			juego.seleccion.elegir(_poblar(juego, 0, 8, Vector2(56, 76)))
+		"6_combate_50v50":
+			_limpiar(juego)
+			var propios := _poblar(juego, 0, 50, Vector2(58, 74))
+			var enemigos := _poblar(juego, 1, 50, Vector2(80, 56))
 			juego.seleccion.elegir([])
+			sim.ordenar(Orden.avanzar(0, propios, Vector2(80, 56)))
+			sim.ordenar(Orden.avanzar(1, enemigos, Vector2(58, 74)))
+
+
+func _poblar(juego: Node3D, bando: int, cuantos: int, lugar: Vector2) -> PackedInt32Array:
+	var ids: PackedInt32Array = []
+	var duros: Dictionary[DatosUnidad, DatosUnidad] = {}
+	for i in cuantos:
+		# Aguantan mucho para que el combate dure lo que dura la medición.
+		var normal: DatosUnidad = juego.unidades_iniciales[i % 8]
+		if not duros.has(normal):
+			duros[normal] = normal.duplicate()
+			duros[normal].vida *= 20.0
+		ids.append(juego.simulacion.crear_unidad(duros[normal], bando, lugar).id)
+	return ids
+
+
+func _limpiar(juego: Node3D) -> void:
+	for unidad: Unidad in juego.simulacion.unidades:
+		unidad.vida = 0.0
+		# Lo que no está a la vista no deja cuerpo.
+		juego.get_node("VistaUnidades").modelo_de(unidad.id).visible = false
+	juego.simulacion.avanzar()
+	juego._atender_eventos()

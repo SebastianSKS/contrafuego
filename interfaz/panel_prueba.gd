@@ -4,8 +4,10 @@ extends PanelContainer
 const CONTROLES := """Elegir: clic o arrastrar una caja
 Todos los del mismo tipo: doble clic
 Sumar o quitar: Mayús + clic
-Ordenar mover: clic derecho
-Encadenar destinos: Mayús + clic derecho
+Mover: clic derecho en el suelo
+Atacar: clic derecho en un enemigo
+Avanzar atacando: A y clic
+Encadenar órdenes: Mayús + clic derecho
 Alto: S     Pausa: Espacio
 Crear grupo: Ctrl + 1 a 9     Llamarlo: 1 a 9
 
