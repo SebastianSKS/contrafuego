@@ -12,3 +12,5 @@ velocidad = 3.6
 modelo = ExtResource("2")
 vida = 90.0
 arma = ExtResource("3")
+costo = 110
+duracion = 14.0

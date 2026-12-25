@@ -17,6 +17,13 @@ enum Tipo {
 	## Levantar un edificio. "objetivo" es su lugar en Simulacion.construibles
 	## y "destino" su primera celda.
 	CONSTRUIR,
+	## Pagar un soldado y ponerlo en la cola del edificio "objetivo".
+	## "destino.x" es su lugar en DatosEdificio.recluta.
+	RECLUTAR,
+	## Quitar al último de la cola y devolver lo que costó.
+	CANCELAR_RECLUTA,
+	## A dónde irán los soldados que salgan del edificio "objetivo".
+	REUNIR,
 }
 
 var tipo: Tipo
@@ -50,6 +57,18 @@ static func mantener(de_bando: int, ids: PackedInt32Array) -> Orden:
 
 static func construir(de_bando: int, cual: int, esquina: Vector2i) -> Orden:
 	return _crear(Tipo.CONSTRUIR, de_bando, [], Vector2(esquina), cual, false)
+
+
+static func reclutar(de_bando: int, edificio: int, cual: int) -> Orden:
+	return _crear(Tipo.RECLUTAR, de_bando, [], Vector2(cual, 0), edificio, false)
+
+
+static func cancelar_recluta(de_bando: int, edificio: int) -> Orden:
+	return _crear(Tipo.CANCELAR_RECLUTA, de_bando, [], Vector2.ZERO, edificio, false)
+
+
+static func reunir(de_bando: int, edificio: int, en: Vector2) -> Orden:
+	return _crear(Tipo.REUNIR, de_bando, [], en, edificio, false)
 
 
 func a_diccionario() -> Dictionary:

@@ -7,8 +7,6 @@
 [ext_resource type="Resource" path="res://datos/mapas/paso_de_varn.tres" id="5"]
 [ext_resource type="Resource" path="res://datos/facciones/guardia_litoral.tres" id="6"]
 [ext_resource type="Resource" path="res://datos/unidades/fusilero.tres" id="7"]
-[ext_resource type="Resource" path="res://datos/unidades/ametrallador.tres" id="8"]
-[ext_resource type="Resource" path="res://datos/unidades/antiblindaje.tres" id="9"]
 [ext_resource type="Script" path="res://vista/unidades/vista_unidades.gd" id="10"]
 [ext_resource type="Script" path="res://vista/ordenes/vista_ordenes.gd" id="11"]
 [ext_resource type="Script" path="res://interfaz/control_ordenes.gd" id="12"]
@@ -26,6 +24,7 @@
 [ext_resource type="Script" path="res://interfaz/pantalla_final.gd" id="24"]
 [ext_resource type="Script" path="res://vista/puntos/vista_puntos.gd" id="25"]
 [ext_resource type="Script" path="res://interfaz/panel_economia.gd" id="26"]
+[ext_resource type="Script" path="res://interfaz/panel_edificio.gd" id="27"]
 
 [sub_resource type="Environment" id="1"]
 background_mode = 1
@@ -44,8 +43,7 @@ script = ExtResource("1")
 datos_mapa = ExtResource("5")
 puesto_de_mando = ExtResource("21")
 facciones = Array[ExtResource("14")]([ExtResource("6"), ExtResource("16")])
-puestos_enemigos = PackedVector2Array(63.5, 54.5, 65.5, 54.5, 103.5, 55.5, 74.5, 55.5, 74.5, 54.5, 103.5, 56.5, 103.5, 26.5, 106.5, 26.5)
-unidades_iniciales = Array[ExtResource("15")]([ExtResource("7"), ExtResource("7"), ExtResource("7"), ExtResource("7"), ExtResource("8"), ExtResource("8"), ExtResource("9"), ExtResource("9")])
+unidades_iniciales = Array[ExtResource("15")]([ExtResource("7"), ExtResource("7"), ExtResource("7"), ExtResource("7")])
 
 [node name="Ambiente" type="WorldEnvironment" parent="."]
 environment = SubResource("1")
@@ -116,6 +114,17 @@ grow_horizontal = 2
 grow_vertical = 0
 mouse_filter = 2
 script = ExtResource("13")
+
+[node name="PanelEdificio" type="PanelContainer" parent="Interfaz"]
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_top = -20.0
+offset_bottom = -20.0
+grow_horizontal = 2
+grow_vertical = 0
+script = ExtResource("27")
 
 [node name="Pausa" type="Label" parent="Interfaz"]
 visible = false

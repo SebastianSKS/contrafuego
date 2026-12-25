@@ -1,6 +1,6 @@
 class_name Economia
 extends RefCounted
-## Suministros de cada bando, puntos que los dan y obras en marcha.
+## Suministros de cada bando, puntos que los dan, obras y reclutas en marcha.
 
 const INICIALES := 200
 ## Cada cuánto se cobra.
@@ -27,8 +27,12 @@ func avanzar(sim: Simulacion) -> void:
 	if sim.tick % TICKS_POR_REVISION == 0:
 		_revisar_puntos(sim)
 	for edificio in sim.edificios:
-		if edificio.vida > 0.0 and not edificio.terminado():
+		if edificio.vida <= 0.0:
+			continue
+		if not edificio.terminado():
 			_construir(sim, edificio)
+		elif not edificio.cola.is_empty():
+			_reclutar(sim, edificio)
 	if sim.tick % Simulacion.TICKS_POR_SEGUNDO == 0:
 		_reparar(sim)
 
@@ -86,6 +90,16 @@ func _construir(sim: Simulacion, edificio: Edificio) -> void:
 	if edificio.avance >= 0.9999:
 		edificio.avance = 1.0
 		sim.anotar({tipo = Simulacion.Evento.OBRA_TERMINADA, id = edificio.id})
+
+
+func _reclutar(sim: Simulacion, edificio: Edificio) -> void:
+	var datos := edificio.datos.recluta[edificio.cola[0]]
+	edificio.avance_recluta = minf(
+		edificio.avance_recluta + Simulacion.DURACION_TICK / datos.duracion, 1.0)
+	# Si no hubiera dónde ponerlo, espera ya listo y se vuelve a intentar.
+	if edificio.avance_recluta >= 0.9999 and sim.desplegar(datos, edificio):
+		edificio.cola.remove_at(0)
+		edificio.avance_recluta = 0.0
 
 
 func _reparar(sim: Simulacion) -> void:

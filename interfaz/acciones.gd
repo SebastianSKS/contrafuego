@@ -16,10 +16,15 @@ const TECLAS: Dictionary[StringName, Key] = {
 	&"orden_mantener": KEY_H,
 	&"construir_1": KEY_C,
 	&"construir_2": KEY_T,
+	&"reclutar_1": KEY_Z,
+	&"reclutar_2": KEY_X,
+	&"reclutar_3": KEY_V,
 	&"cancelar": KEY_ESCAPE,
 	&"pausa": KEY_SPACE,
 	&"ver_panel": KEY_F3,
 	&"ver_decisiones": KEY_F4,
+	&"guardar": KEY_F5,
+	&"cargar": KEY_F9,
 	&"pantalla_completa": KEY_F11,
 }
 

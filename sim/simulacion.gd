@@ -5,15 +5,16 @@ extends RefCounted
 
 ## Lo que pasó en un tick, para que la vista y el sonido lo muestren.
 enum Evento { DISPARO, IMPACTO, BAJA, DERRUMBE, CAPTURA, OBRA, OBRA_TERMINADA }
-## Por qué no se puede construir en un lugar.
-enum Impedimento { NINGUNO, SIN_SUMINISTROS, OCUPADO, LEJOS, HAY_SOLDADOS, EN_PUNTO }
-## Por qué terminó la partida.
-enum Final { PUESTO_DESTRUIDO, SIN_TROPAS }
+## Por qué no se puede construir en un lugar o reclutar en un edificio.
+enum Impedimento { NINGUNO, SIN_SUMINISTROS, OCUPADO, LEJOS, HAY_SOLDADOS, EN_PUNTO,
+	SIN_TERMINAR, COLA_LLENA, MUCHAS_TROPAS }
 
 ## Ganador cuando los dos bandos caen en el mismo tick.
 const EMPATE := -1
 ## Metros desde un edificio propio terminado hasta donde se puede construir.
 const RADIO_OBRA := 20.0
+## Soldados por bando, contando los que están en cola. Mantiene el juego fluido.
+const TROPAS_MAXIMAS := 50
 
 const TICKS_POR_SEGUNDO := 20
 const DURACION_TICK := 1.0 / TICKS_POR_SEGUNDO
@@ -30,7 +31,7 @@ var tick := 0
 var unidades: Array[Unidad] = []
 ## Incluye los destruidos, que ya no estorban, para que los ids no cambien.
 var edificios: Array[Edificio] = []
-## Vacío mientras se juega. Al terminar: {ganador, motivo, tick}.
+## Vacío mientras se juega. Al terminar: {ganador, tick}.
 var desenlace := {}
 ## Soldados que ha perdido cada bando.
 var bajas: PackedInt32Array = [0, 0]
@@ -99,6 +100,52 @@ func impedimento(datos: DatosEdificio, bando: int, esquina: Vector2i) -> Impedim
 	if economia.suministros[bando] < datos.costo:
 		return Impedimento.SIN_SUMINISTROS
 	return Impedimento.NINGUNO
+
+
+## Lo que impide reclutar ahí ese soldado ahora, o NINGUNO.
+func impedimento_recluta(en: Edificio, cual: int) -> Impedimento:
+	if not en.terminado():
+		return Impedimento.SIN_TERMINAR
+	if en.cola.size() >= Edificio.COLA_MAXIMA:
+		return Impedimento.COLA_LLENA
+	if tropas(en.bando) >= TROPAS_MAXIMAS:
+		return Impedimento.MUCHAS_TROPAS
+	if economia.suministros[en.bando] < en.datos.recluta[cual].costo:
+		return Impedimento.SIN_SUMINISTROS
+	return Impedimento.NINGUNO
+
+
+## Soldados de ese bando, contando los que se están reclutando.
+func tropas(bando: int) -> int:
+	var suma := 0
+	for actual in unidades:
+		suma += int(actual.bando == bando)
+	for actual in edificios:
+		if actual.bando == bando and actual.vida > 0.0:
+			suma += actual.cola.size()
+	return suma
+
+
+## Saca de ese edificio a un soldado nuevo, por el lado que da a su punto de
+## reunión. Devuelve si hubo lugar para él.
+func desplegar(datos: DatosUnidad, de: Edificio) -> bool:
+	var con_reunion := de.reunion != Vector2.INF
+	var hacia := de.reunion if con_reunion else Vector2(mapa.ancho, mapa.alto) / 2.0
+	var salida := Vector2.INF
+	var borde := de.zona.grow(1)
+	for y in range(borde.position.y, borde.end.y):
+		for x in range(borde.position.x, borde.end.x):
+			var puerta := Vector2(x + 0.5, y + 0.5)
+			if rutas.zona(Vector2i(x, y)) != 0 and (salida == Vector2.INF
+					or puerta.distance_squared_to(hacia) < salida.distance_squared_to(hacia)):
+				salida = puerta
+	var nuevo := crear_unidad(datos, de.bando, salida) if salida != Vector2.INF else null
+	if nuevo == null:
+		return false
+	nuevo.mirando = de.centro().direction_to(nuevo.posicion)
+	if con_reunion:
+		_aplicar(Orden.mover(de.bando, [nuevo.id], de.reunion))
+	return true
 
 
 func _hay_soldados(zona: Rect2i) -> bool:
@@ -277,7 +324,7 @@ func huella() -> int:
 	var estado: Array = [tick, combate.estado(), economia.estado(), bajas, desenlace]
 	for actual in edificios:
 		estado.append_array([actual.id, actual.bando, actual.vida, actual.zona, actual.atacado_en,
-			actual.avance, actual.descubierto])
+			actual.avance, actual.descubierto, actual.cola, actual.avance_recluta, actual.reunion])
 	for actual in unidades:
 		estado.append_array([actual.id, actual.bando, actual.vida, actual.posicion, actual.mirando,
 			actual.ruta, actual.puesto, actual.atasco, actual.plantada, actual.objetivo,
@@ -289,29 +336,17 @@ func huella() -> int:
 	return hash(estado)
 
 
-## Se pierde al caer el Puesto de Mando y también al quedarse sin soldados:
-## mientras no se pueda reclutar, ese bando ya no tiene cómo ganar.
+## Se pierde al caer el Puesto de Mando. Quedarse sin soldados no basta: mientras
+## siga en pie, el Puesto cobra y puede reclutar.
 func _revisar_final() -> void:
-	if not desenlace.is_empty() or edificios.is_empty():
+	if not desenlace.is_empty():
 		return
-	var quedan: PackedInt32Array = [0, 0]
-	for actual in unidades:
-		quedan[actual.bando] += 1
-	var sin_puesto: PackedInt32Array = []
-	var sin_tropas: PackedInt32Array = []
+	var pierden: PackedInt32Array = []
 	for actual in edificios:
-		if actual.datos.es_nucleo:
-			if actual.vida <= 0.0:
-				sin_puesto.append(actual.bando)
-			elif quedan[actual.bando] == 0:
-				sin_tropas.append(actual.bando)
-	# Destruir el Puesto pesa más que quedarse sin nadie al hacerlo.
-	for caso: Array in [[sin_puesto, Final.PUESTO_DESTRUIDO], [sin_tropas, Final.SIN_TROPAS]]:
-		var pierden: PackedInt32Array = caso[0]
-		if not pierden.is_empty():
-			desenlace = {ganador = EMPATE if pierden.size() > 1 else 1 - pierden[0],
-				motivo = caso[1], tick = tick}
-			return
+		if actual.datos.es_nucleo and actual.vida <= 0.0:
+			pierden.append(actual.bando)
+	if not pierden.is_empty():
+		desenlace = {ganador = EMPATE if pierden.size() > 1 else 1 - pierden[0], tick = tick}
 
 
 func _aplicar(orden: Orden) -> void:
@@ -324,6 +359,10 @@ func _aplicar(orden: Orden) -> void:
 	match orden.tipo:
 		Orden.Tipo.CONSTRUIR:
 			_construir(orden)
+		Orden.Tipo.RECLUTAR, Orden.Tipo.CANCELAR_RECLUTA, Orden.Tipo.REUNIR:
+			var suyo := edificio(orden.objetivo)
+			if suyo and suyo.bando == orden.bando:
+				_atender_cola(suyo, orden)
 		Orden.Tipo.ALTO, Orden.Tipo.MANTENER:
 			for actual in obedecen:
 				actual.pendientes.clear()
@@ -369,6 +408,26 @@ func _construir(orden: Orden) -> void:
 	obra.avance = 0.0
 	obra.vida = datos.vida * Economia.VIDA_DE_OBRA
 	anotar({tipo = Evento.OBRA, id = obra.id})
+
+
+func _atender_cola(en: Edificio, orden: Orden) -> void:
+	match orden.tipo:
+		Orden.Tipo.RECLUTAR:
+			var cual := int(orden.destino.x)
+			if cual >= 0 and cual < en.datos.recluta.size() \
+					and impedimento_recluta(en, cual) == Impedimento.NINGUNO:
+				economia.suministros[en.bando] -= en.datos.recluta[cual].costo
+				en.cola.append(cual)
+		Orden.Tipo.CANCELAR_RECLUTA:
+			if not en.cola.is_empty():
+				var ultimo := en.cola.size() - 1
+				economia.suministros[en.bando] += en.datos.recluta[en.cola[ultimo]].costo
+				en.cola.remove_at(ultimo)
+				if ultimo == 0:
+					en.avance_recluta = 0.0
+		Orden.Tipo.REUNIR:
+			if not en.datos.recluta.is_empty():
+				en.reunion = orden.destino
 
 
 func _asignar(actual: Unidad, tarea: Tarea, encadenar: bool) -> void:

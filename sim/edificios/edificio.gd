@@ -4,6 +4,7 @@ extends RefCounted
 
 ## Lo que sobresale el punto al que se apunta, para que caiga fuera de la pared.
 const FACHADA := 0.05
+const COLA_MAXIMA := 5
 
 ## Siempre negativo: así nunca se confunde con el de una unidad.
 var id: int
@@ -17,6 +18,12 @@ var atacado_en := -1000
 var avance := 1.0
 ## El rival ya lo vio alguna vez. Desde entonces sabe dónde está.
 var descubierto := false
+## Lo que falta reclutar, ya pagado: lugares en datos.recluta. Va primero el 0.
+var cola: PackedInt32Array = []
+## Parte lista del primero de la cola, de 0 a 1.
+var avance_recluta := 0.0
+## A dónde van los que salen de aquí. INF: se quedan junto a la puerta.
+var reunion := Vector2.INF
 
 
 func terminado() -> bool:

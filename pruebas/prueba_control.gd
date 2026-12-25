@@ -3,14 +3,25 @@ extends Caso
 
 const DT := 1.0 / 60.0
 
+const OCHO: PackedStringArray = ["fusilero", "fusilero", "fusilero", "fusilero",
+	"ametrallador", "ametrallador", "antiblindaje", "antiblindaje"]
+
 var _juego: Node3D
 var _camara: CamaraRts
 
 
-func _abrir() -> void:
+## Sin comandante, para que el rival no construya ni capture en medio de la prueba.
+func _abrir(con_comandante := false) -> void:
 	arbol.root.size = Vector2i(1600, 900)
 	_juego = load("res://principal.tscn").instantiate()
+	# Ocho por bando y de los tres tipos, para tener qué elegir.
+	var ocho: Array[DatosUnidad] = []
+	for nombre in OCHO:
+		ocho.append(load("res://datos/unidades/%s.tres" % nombre))
+	_juego.unidades_iniciales = ocho
 	arbol.root.add_child(_juego)
+	if not con_comandante:
+		_juego.comandante = null
 	_camara = _juego.get_node("Camara")
 	_camara.bordes_activos = false
 	_juego.set_process(false)
@@ -379,14 +390,20 @@ func prueba_se_ve_la_cobertura_bajo_el_cursor_y_en_el_soldado() -> void:
 	_juego.free()
 
 
-func prueba_los_defensores_del_puente_estan_a_cubierto() -> void:
-	_abrir()
-	var mapa: MapaSim = _juego.mapa
-	var cubiertos := 0
+func prueba_los_dos_bandos_empiezan_igual() -> void:
+	_juego = load("res://principal.tscn").instantiate()
+	arbol.root.add_child(_juego)
+	var tipos: Array[Array] = [[], []]
+	var lugares: Array[PackedVector2Array] = [[], []]
 	for unidad: Unidad in _juego.simulacion.unidades:
-		if unidad.bando == 1 and mapa.mejor_cobertura(Vector2i(unidad.posicion)):
-			cubiertos += 1
-	verificar_igual(cubiertos, 6, "enemigos junto a un muro")
+		tipos[unidad.bando].append(unidad.datos.nombre)
+		lugares[unidad.bando].append(unidad.posicion)
+	verificar_igual(tipos[0], ["Fusilero", "Fusilero", "Fusilero", "Fusilero"], "cuatro fusileros")
+	verificar_igual(tipos[1], tipos[0], "los mismos soldados")
+	var lado := Vector2(_juego.mapa.ancho, _juego.mapa.alto)
+	for i in 4:
+		verificar((lado - lugares[0][i]).distance_to(lugares[1][i]) < 1.5, "en lugares opuestos")
+	verificar_igual(_juego.simulacion.economia.suministros[0], _juego.simulacion.economia.suministros[1], "y el mismo dinero")
 	_juego.free()
 
 
@@ -533,7 +550,6 @@ func _raton_a(donde: Vector2) -> void:
 
 func prueba_capturar_se_ve_y_se_avisa() -> void:
 	_abrir()
-	_juego.comandante = null
 	var sim: Simulacion = _juego.simulacion
 	var avisos: Label = _juego.get_node("Interfaz/Avisos")
 	var lugar := sim.economia.puntos[0].lugar
@@ -559,9 +575,8 @@ func prueba_capturar_se_ve_y_se_avisa() -> void:
 
 func prueba_los_edificios_rivales_se_ocultan_hasta_verlos() -> void:
 	_abrir()
-	_juego.comandante = null
 	var sim: Simulacion = _juego.simulacion
-	var oculto := sim.crear_edificio(load("res://datos/edificios/cuartel.tres"), 1, Vector2i(99, 22))
+	var oculto := sim.crear_edificio(load("res://datos/edificios/cuartel.tres"), 1, Vector2i(96, 14))
 	_avanzar(0.1)
 	var vista: VistaEdificios = _juego.get_node("VistaEdificios")
 	verificar(not vista.modelo_de(oculto.id).visible, "no se ve")
@@ -574,3 +589,118 @@ func prueba_los_edificios_rivales_se_ocultan_hasta_verlos() -> void:
 	_avanzar(0.6)
 	verificar(vista.modelo_de(oculto.id).visible, "al descubrirlo aparece")
 	_juego.free()
+
+
+func prueba_reclutar_con_clics_y_teclas() -> void:
+	_abrir()
+	var sim: Simulacion = _juego.simulacion
+	var puesto := sim.nucleo(0)
+	var panel: Control = _juego.get_node("Interfaz/PanelEdificio")
+	var avisos: Label = _juego.get_node("Interfaz/Avisos")
+	var techo := _camara.unproject_position(Vector3(puesto.centro().x, 3.0, puesto.centro().y))
+	_clic(_en_pantalla(1))
+	_tecla(KEY_Z)
+	_clic(techo)
+	_avanzar(0.1)
+	verificar_igual(_juego.seleccion.edificio, puesto.id, "un clic elige el edificio")
+	verificar_igual(_elegidas(), [], "y suelta a los soldados")
+	verificar(panel.visible and puesto.cola.is_empty(), "aparece su panel; Z sin edificio no hacía nada")
+	verificar(_juego.get_node("VistaOrdenes").franjas_visibles() >= 4, "se marca en el suelo")
+	_tecla(KEY_Z)
+	_tecla(KEY_X)
+	_avanzar(0.1)
+	verificar_igual(puesto.cola.size(), 1, "Z recluta; X no existe en el Puesto")
+	await esperar_cuadros(2)
+	var botones := panel.find_children("", "Button", true, false)
+	_clic(botones[0].get_global_rect().get_center())
+	_avanzar(0.1)
+	verificar_igual(puesto.cola.size(), 2, "el botón también")
+	_clic(botones[1].get_global_rect().get_center())
+	_avanzar(0.1)
+	verificar_igual(puesto.cola.size(), 1, "y el otro cancela")
+	verificar_igual(_juego.seleccion.edificio, puesto.id, "pulsar botones no suelta el edificio")
+	var lugar := Vector2(28, 111)
+	_clic(_suelo(lugar), MOUSE_BUTTON_RIGHT)
+	_avanzar(0.1)
+	verificar(puesto.reunion.distance_to(lugar) < 0.5, "clic derecho pone el punto de reunión")
+	sim.economia.suministros[0] = 10
+	_tecla(KEY_Z)
+	verificar("Faltan" in avisos.text, "avisa si no alcanza")
+	_avanzar(16.0)
+	verificar_igual(sim.unidades.filter(func(u: Unidad) -> bool: return u.bando == 0).size(), 9, "sale el soldado")
+	verificar(sim.unidades[-1].posicion.distance_to(lugar) < 2.0, "y va a donde se le dijo")
+	_clic(_en_pantalla(1))
+	_avanzar(0.1)
+	verificar(not panel.visible and _juego.seleccion.edificio == 0, "elegir un soldado suelta el edificio")
+	_juego.free()
+
+
+func prueba_el_panel_sigue_a_cada_edificio() -> void:
+	_abrir()
+	var sim: Simulacion = _juego.simulacion
+	var panel: Control = _juego.get_node("Interfaz/PanelEdificio")
+	var cuartel := sim.crear_edificio(load("res://datos/edificios/cuartel.tres"), 0, Vector2i(19, 101))
+	var taller := sim.crear_edificio(load("res://datos/edificios/taller.tres"), 0, Vector2i(29, 104))
+	var visibles := func() -> int:
+		return panel.find_children("", "Button", true, false).filter(
+			func(b: Button) -> bool: return b.is_visible_in_tree() and not b.is_queued_for_deletion()).size()
+	_juego.seleccion.elegir_edificio(cuartel.id)
+	_avanzar(0.1)
+	verificar_igual(visibles.call(), 3, "el cuartel ofrece tres soldados")
+	cuartel.avance = 0.5
+	_avanzar(0.1)
+	verificar_igual(visibles.call(), 0, "en obra no ofrece nada")
+	_juego.seleccion.elegir_edificio(taller.id)
+	_avanzar(0.1)
+	verificar_igual(visibles.call(), 0, "el taller no tiene botones sin efecto")
+	verificar("Repara" in panel._estado.text, "y explica lo que hace")
+	taller.vida = 0.0
+	sim.eventos.clear()
+	_juego._atender_derrumbe(taller)
+	_avanzar(0.1)
+	verificar(not panel.visible, "si cae, se cierra")
+	_juego.free()
+
+
+func prueba_guardar_y_cargar_desde_el_juego() -> void:
+	var ruta := Guardado.ruta
+	Guardado.ruta = "user://prueba_control.guardado"
+	if Guardado.existe():
+		DirAccess.remove_absolute(Guardado.ruta)
+	_abrir(true)
+	arbol.current_scene = _juego
+	var avisos: Label = _juego.get_node("Interfaz/Avisos")
+	_tecla(KEY_F9)
+	verificar("No hay" in avisos.text, "sin partida guardada, avisa")
+	_clic(_en_pantalla(1))
+	_clic(_en_pantalla(5), MOUSE_BUTTON_LEFT, true)
+	_tecla(KEY_3, true)
+	_clic(_suelo(Vector2(28, 111)), MOUSE_BUTTON_RIGHT)
+	_avanzar(6.0)
+	_camara.ir_a(Vector2(40, 90))
+	_camara.girar(1)
+	_avanzar(1.0)
+	_tecla(KEY_F5)
+	verificar("guardada" in avisos.text, "F5 guarda")
+	var huella: int = _juego.simulacion.huella()
+	var explorado: PackedByteArray = _juego.get_node("Niebla").explorado().duplicate()
+	_avanzar(5.0)
+	var vieja := _juego.get_instance_id()
+	_tecla(KEY_F9)
+	await esperar_cuadros(4)
+	var nueva: Node3D = arbol.current_scene
+	verificar(nueva != null and nueva.get_instance_id() != vieja, "F9 abre la guardada")
+	if nueva:
+		verificar_igual(nueva.simulacion.huella(), huella, "tal como estaba")
+		verificar(nueva.pausado, "en pausa")
+		verificar_igual(Array(nueva.seleccion.ids()), [1, 5], "con la misma selección")
+		verificar_igual(Array(nueva.seleccion.grupo(3)), [1, 5], "y los grupos")
+		verificar(nueva.get_node("Camara").foco().distance_to(Vector2(40, 90)) < 0.5, "la cámara en su lugar")
+		var ahora: PackedByteArray = nueva.get_node("Niebla").explorado()
+		var perdidas := 0
+		for i in ahora.size():
+			perdidas += int(explorado[i] > 0 and ahora[i] == 0)
+		verificar_igual(perdidas, 0, "y lo explorado")
+		nueva.free()
+	DirAccess.remove_absolute(Guardado.ruta)
+	Guardado.ruta = ruta

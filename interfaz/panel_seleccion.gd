@@ -5,11 +5,7 @@ var _texto := Label.new()
 
 
 func _ready() -> void:
-	var fondo := StyleBoxFlat.new()
-	fondo.bg_color = Color(0.05, 0.07, 0.08, 0.78)
-	fondo.set_corner_radius_all(4)
-	fondo.set_content_margin_all(12)
-	add_theme_stylebox_override(&"panel", fondo)
+	add_theme_stylebox_override(&"panel", Estilo.fondo_panel())
 	_texto.add_theme_font_size_override(&"font_size", 18)
 	add_child(_texto)
 	hide()

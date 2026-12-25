@@ -12,10 +12,12 @@ const PAUSA_FINAL := 2.5
 @export var datos_mapa: DatosMapa
 ## Una por bando. El bando 0 es el del jugador.
 @export var facciones: Array[DatosFaccion]
+## Con lo que empieza cada bando. Los dos reciben lo mismo, en lugares opuestos.
 @export var unidades_iniciales: Array[DatosUnidad]
-## Dónde empieza cada soldado enemigo. Después los dirige su Comandante.
-@export var puestos_enemigos: PackedVector2Array
 @export var puesto_de_mando: DatosEdificio
+
+## Partida que debe continuar la próxima escena que se abra. Vacía: empieza una nueva.
+static var por_continuar := {}
 
 var mapa: MapaSim
 var simulacion: Simulacion
@@ -40,6 +42,7 @@ var _desde_el_final := 0.0
 @onready var _decisiones: Control = $Interfaz/Decisiones
 @onready var _control: ControlOrdenes = $Interfaz/Control
 @onready var _panel_seleccion: PanelContainer = $Interfaz/PanelSeleccion
+@onready var _panel_edificio: PanelContainer = $Interfaz/PanelEdificio
 @onready var _aviso_pausa: Label = $Interfaz/Pausa
 @onready var _panel_economia: PanelContainer = $Interfaz/PanelEconomia
 @onready var _avisos: Label = $Interfaz/Avisos
@@ -51,6 +54,10 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
+	var guardada := por_continuar
+	por_continuar = {}
+	if not guardada.is_empty():
+		datos_mapa = load(guardada.mapa)
 	mapa = MapaSim.desde_datos(datos_mapa)
 	if mapa == null:
 		var detalle := "\n".join(MapaSim.problemas_de(datos_mapa))
@@ -59,34 +66,52 @@ func _ready() -> void:
 		set_process(false)
 		get_tree().quit(1)
 		return
+	# Antes de poner edificios: los de la partida tienen su propio modelo.
+	_vista_mapa.dibujar(mapa)
+	_camara.preparar(Rect2(0, 0, mapa.ancho, mapa.alto), Vector2(mapa.inicio_jugador))
+	if guardada.is_empty():
+		_empezar_partida()
+	else:
+		simulacion = EstadoPartida.restaurar(guardada.simulacion, mapa)
+	for bando in 2:
+		simulacion.construibles[bando] = facciones[bando].edificios
+	comandante = Comandante.new(ControlOrdenes.RIVAL, mapa, randi())
+	_vista_puntos.preparar(simulacion.economia.puntos)
+	_panel_economia.preparar(facciones[ControlOrdenes.BANDO].edificios)
+	_panel_economia.construir.connect(_control.colocar)
+	_panel_edificio.reclutar.connect(_control.reclutar)
+	_panel_edificio.cancelar.connect(_control.cancelar_recluta)
+	_control.aviso.connect(_avisos.decir)
+	_niebla.preparar(mapa)
+	_control.preparar(simulacion, seleccion, _camara, _vista_ordenes, _vista_edificios)
+	if not guardada.is_empty():
+		comandante.restaurar(guardada.comandante)
+		seleccion.restaurar(guardada.seleccion)
+		_camara.restaurar(guardada.camara)
+		_niebla.restaurar(guardada.explorado)
+		# En pausa: da tiempo a recordar cómo iba.
+		_pausar(true)
+		_avisos.decir("Partida cargada. Espacio para continuar.")
+
+
+func _empezar_partida() -> void:
 	# Cada partida es distinta, pero con la misma semilla se repite igual.
 	simulacion = Simulacion.new(mapa, randi())
-	_vista_mapa.dibujar(mapa)
-	# Después de dibujar el terreno: los edificios de la partida tienen su propio modelo.
 	for bando in 2:
 		var esquina := mapa.puesto_jugador if bando == ControlOrdenes.BANDO else mapa.puesto_enemigo
 		var puesto := simulacion.crear_edificio(puesto_de_mando, bando, esquina)
 		assert(puesto, "El Puesto de Mando no cabe en %s" % esquina)
-		simulacion.construibles[bando] = facciones[bando].edificios
 	for lugar in datos_mapa.puntos_suministro:
 		var punto := PuntoSuministro.new()
 		punto.lugar = lugar
 		simulacion.economia.puntos.append(punto)
-	_vista_puntos.preparar(simulacion.economia.puntos)
-	_panel_economia.preparar(facciones[ControlOrdenes.BANDO].edificios)
-	_panel_economia.construir.connect(_control.colocar)
-	_control.aviso.connect(_avisos.decir)
-	comandante = Comandante.new(ControlOrdenes.RIVAL, mapa, randi())
-	_niebla.preparar(mapa)
-	_camara.preparar(Rect2(0, 0, mapa.ancho, mapa.alto), Vector2(mapa.inicio_jugador))
-	_control.preparar(simulacion, seleccion, _camara, _vista_ordenes, _vista_edificios)
-	for i in unidades_iniciales.size():
-		# En dos filas, con espacio para distinguirlos.
-		var lugar := Vector2(mapa.inicio_jugador) + Vector2(i % 4 - 1.5, floorf(i / 4.0)) * 2.0
-		simulacion.crear_unidad(unidades_iniciales[i], ControlOrdenes.BANDO, lugar)
-	for i in puestos_enemigos.size():
-		simulacion.crear_unidad(unidades_iniciales[i * 3 % unidades_iniciales.size()],
-			ControlOrdenes.RIVAL, puestos_enemigos[i])
+	for bando in 2:
+		for i in unidades_iniciales.size():
+			# En dos filas, con espacio para distinguirlos.
+			var lugar := Vector2(mapa.inicio_jugador) + Vector2(i % 4 - 1.5, floorf(i / 4.0)) * 2.0
+			if bando != ControlOrdenes.BANDO:
+				lugar = Vector2(mapa.ancho, mapa.alto) - lugar
+			simulacion.crear_unidad(unidades_iniciales[i], bando, lugar)
 
 
 func _process(delta: float) -> void:
@@ -121,8 +146,10 @@ func _process(delta: float) -> void:
 	_barras.actualizar(simulacion, facciones, seleccion, _camara, fraccion)
 	_decisiones.actualizar(simulacion, seleccion, _camara, fraccion)
 	_panel_seleccion.actualizar(simulacion, seleccion)
+	_panel_edificio.actualizar(simulacion, seleccion)
+	# En pausa también avanza: se sigue avisando de guardar o de lo que falta.
 	if simulacion.desenlace.is_empty():
-		_avisos.actualizar(simulacion, delta_vista)
+		_avisos.actualizar(simulacion, delta)
 
 
 func _atender_eventos() -> void:
@@ -147,6 +174,7 @@ func _atender_eventos() -> void:
 
 func _atender_derrumbe(edificio: Edificio) -> void:
 	_niebla.cambiar_edificio(edificio.zona, false)
+	seleccion.olvidar(edificio.id)
 	_vista_edificios.derrumbar(edificio.id)
 	if VistaEdificios.lo_conoce_el_jugador(edificio):
 		_vista_combate.derrumbe(edificio)
@@ -171,9 +199,49 @@ func _unhandled_input(evento: InputEvent) -> void:
 		if rival:
 			_camara.ir_a(rival.centro())
 	elif evento.is_action_pressed(&"pausa") and simulacion.desenlace.is_empty():
-		pausado = not pausado
-		_aviso_pausa.visible = pausado
+		_pausar(not pausado)
+	elif evento.is_action_pressed(&"guardar"):
+		guardar_partida()
+	elif evento.is_action_pressed(&"cargar"):
+		cargar_partida()
 	elif evento.is_action_pressed(&"pantalla_completa"):
 		var ventana := get_window()
 		ventana.mode = Window.MODE_MAXIMIZED if ventana.mode == Window.MODE_FULLSCREEN \
 			else Window.MODE_FULLSCREEN
+
+
+func _pausar(si: bool) -> void:
+	pausado = si
+	_aviso_pausa.visible = si
+
+
+func guardar_partida() -> void:
+	if not simulacion.desenlace.is_empty():
+		_avisos.decir("La partida ya terminó.")
+		return
+	var fallo := Guardado.escribir({
+		mapa = datos_mapa.resource_path,
+		simulacion = EstadoPartida.guardar(simulacion),
+		comandante = comandante.estado(),
+		seleccion = seleccion.estado(),
+		camara = _camara.estado(),
+		explorado = _niebla.explorado(),
+	})
+	_avisos.decir("No se pudo guardar: %s." % error_string(fallo) if fallo
+		else "Partida guardada. F9 para volver a este momento.")
+
+
+func cargar_partida() -> void:
+	var leida := Guardado.leer()
+	if leida.has("problema"):
+		_avisos.decir(leida.problema)
+		return
+	# Se comprueba antes de dejar la partida actual. El mapa de prueba se descarta.
+	var datos: Dictionary = leida.datos
+	if not String(datos.mapa).begins_with(EstadoPartida.CARPETA_DATOS) \
+			or not ResourceLoader.exists(datos.mapa) \
+			or EstadoPartida.restaurar(datos.simulacion, MapaSim.desde_datos(load(datos.mapa))) == null:
+		_avisos.decir("La partida usa datos que este juego no tiene.")
+		return
+	por_continuar = datos
+	get_tree().reload_current_scene()

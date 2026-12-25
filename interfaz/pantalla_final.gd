@@ -23,22 +23,18 @@ func _ready() -> void:
 func mostrar(simulacion: Simulacion) -> void:
 	var final := simulacion.desenlace
 	var gano: bool = final.ganador == ControlOrdenes.BANDO
-	var por_puesto: bool = final.motivo == Simulacion.Final.PUESTO_DESTRUIDO
 	if final.ganador == Simulacion.EMPATE:
 		_titulo.text = "EMPATE"
 		_titulo.modulate = COLOR_EMPATE
-		_motivo.text = "Cayeron los dos Puestos de Mando." if por_puesto \
-			else "Ningún bando conserva soldados."
+		_motivo.text = "Cayeron los dos Puestos de Mando."
 	elif gano:
 		_titulo.text = "VICTORIA"
 		_titulo.modulate = COLOR_VICTORIA
-		_motivo.text = "Destruiste el Puesto de Mando enemigo." if por_puesto \
-			else "El enemigo se quedó sin soldados."
+		_motivo.text = "Destruiste el Puesto de Mando enemigo."
 	else:
 		_titulo.text = "DERROTA"
 		_titulo.modulate = COLOR_DERROTA
-		_motivo.text = "El enemigo destruyó tu Puesto de Mando." if por_puesto \
-			else "Te quedaste sin soldados."
+		_motivo.text = "El enemigo destruyó tu Puesto de Mando."
 	var segundos: int = final.tick / Simulacion.TICKS_POR_SEGUNDO
 	_datos.text = "Duración: %d:%02d\nEnemigos eliminados: %d\nSoldados perdidos: %d" % [
 		segundos / 60, segundos % 60,

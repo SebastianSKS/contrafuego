@@ -19,6 +19,8 @@ const RADIO_COBERTURA := 3
 const DURACION := 0.6
 const ALTURA := 0.06
 const ANCHO_FRANJA := 0.08
+const ANCHO_MARCO := 0.16
+const RADIO_REUNION := 0.8
 const RADIO_DESTINO := 0.36
 const LADOS_ARO := 20
 
@@ -103,6 +105,9 @@ func actualizar(simulacion: Simulacion, elegidas: Seleccion, fraccion: float, de
 			_franja(anterior, tarea.destino, color)
 			_aro(tarea.destino, RADIO_DESTINO, color)
 			anterior = tarea.destino
+	var edificio := simulacion.edificio(elegidas.edificio)
+	if edificio:
+		_senalar_edificio(edificio)
 	for marca in _marcas:
 		marca.edad += delta
 	_marcas = _marcas.filter(func(m: Dictionary) -> bool: return m.edad < DURACION)
@@ -114,15 +119,27 @@ func actualizar(simulacion: Simulacion, elegidas: Seleccion, fraccion: float, de
 	_volcar(_aros, _lista_aros)
 
 
+## Un marco alrededor y, si lo tiene, el camino a su punto de reunión.
+func _senalar_edificio(edificio: Edificio) -> void:
+	var marco := Rect2(edificio.zona).grow(0.5)
+	var esquinas: PackedVector2Array = [marco.position, Vector2(marco.end.x, marco.position.y),
+		marco.end, Vector2(marco.position.x, marco.end.y)]
+	for i in 4:
+		_franja(esquinas[i], esquinas[(i + 1) % 4], Color(COLOR_ORDEN, 0.9), ANCHO_MARCO)
+	if edificio.reunion != Vector2.INF:
+		_franja(edificio.fachada(edificio.reunion), edificio.reunion, COLOR_CAMINO)
+		_aro(edificio.reunion, RADIO_REUNION, COLOR_ORDEN)
+
+
 func _color_de(tarea: Tarea) -> Color:
 	return COLOR_CAMINO if tarea.tipo == Orden.Tipo.MOVER else COLOR_CAMINO_ATAQUE
 
 
-func _franja(desde: Vector2, hasta: Vector2, color: Color) -> void:
+func _franja(desde: Vector2, hasta: Vector2, color: Color, ancho := ANCHO_FRANJA) -> void:
 	var tramo := hasta - desde
 	var centro := (desde + hasta) / 2.0
 	var forma := Basis(Vector3.UP, -tramo.angle()) \
-		* Basis.from_scale(Vector3(tramo.length(), 1.0, ANCHO_FRANJA))
+		* Basis.from_scale(Vector3(tramo.length(), 1.0, ancho))
 	_lista_franjas.append([Transform3D(forma, Vector3(centro.x, ALTURA, centro.y)), color])
 
 

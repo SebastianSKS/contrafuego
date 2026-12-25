@@ -152,3 +152,19 @@ func _colocar() -> void:
 	far = lejos * 2.5
 	basis = Basis.from_euler(Vector3(-INCLINACION, _giro, 0.0))
 	position = Vector3(_foco.x, 0.0, _foco.y) + basis.z * lejos
+
+
+## Para guardar la partida.
+func estado() -> Dictionary:
+	return {foco = _foco_meta, zoom = _zoom_meta, cuartos = _cuartos}
+
+
+## Aparece ya colocada, sin recorrer el camino.
+func restaurar(guardado: Dictionary) -> void:
+	_zoom_meta = clampf(guardado.zoom, ZOOM_CERCA, ZOOM_LEJOS)
+	size = _zoom_meta
+	_cuartos = guardado.cuartos
+	_giro = GIRO_INICIAL + _cuartos * PI / 2.0
+	_foco_meta = _acotar(guardado.foco)
+	_foco = _foco_meta
+	_colocar()

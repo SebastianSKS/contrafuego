@@ -13,3 +13,5 @@ modelo = ExtResource("2")
 vida = 100.0
 arma = ExtResource("3")
 captura = true
+costo = 50
+duracion = 8.0

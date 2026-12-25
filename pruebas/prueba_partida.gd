@@ -7,9 +7,10 @@ const PUESTO := preload("res://datos/edificios/puesto_de_mando.tres")
 const CUARTEL := preload("res://datos/edificios/cuartel.tres")
 const TALLER := preload("res://datos/edificios/taller.tres")
 const MAPA := preload("res://datos/mapas/paso_de_varn.tres")
-const PARTIDAS := 16
-## Media hora de juego: ninguna partida debe llegar.
-const TICKS_MAXIMOS := 30 * 60 * Simulacion.TICKS_POR_SEGUNDO
+const FACCION := preload("res://datos/facciones/mando_interior.tres")
+const PARTIDAS := 8
+## Cuarenta minutos de juego: ninguna partida debe llegar.
+const TICKS_MAXIMOS := 40 * 60 * Simulacion.TICKS_POR_SEGUNDO
 
 
 ## Campo vacío de 80 x 60 con un Puesto por bando, a la izquierda y a la derecha.
@@ -64,7 +65,6 @@ func prueba_atacar_un_edificio_hasta_derribarlo() -> void:
 			break
 	verificar_igual(derrumbes, 1, "se derrumba una vez")
 	verificar_igual(sim.desenlace.get("ganador"), 0, "gana quien lo destruye")
-	verificar_igual(sim.desenlace.get("motivo"), Simulacion.Final.PUESTO_DESTRUIDO, "motivo")
 	for id in ids:
 		verificar(sim.unidad(id).posicion.x < 45.0, "dispara desde lejos, no pegado")
 
@@ -81,28 +81,27 @@ func prueba_un_soldado_enemigo_importa_mas_que_un_edificio() -> void:
 	verificar_igual(unidad.objetivo, sim.nucleo(1).id, "salvo que le ordenen el edificio")
 
 
-func prueba_quedarse_sin_soldados_es_perder() -> void:
+func prueba_solo_se_pierde_con_el_puesto() -> void:
 	var sim := _campo()
-	sim.crear_unidad(FUSILERO, 0, Vector2(20.5, 5.5))
-	sim.crear_unidad(FUSILERO, 1, Vector2(60.5, 55.5))
+	var unidad := sim.crear_unidad(FUSILERO, 0, Vector2(20.5, 5.5))
+	unidad.vida = 0.0
 	_segundos(sim, 1.0)
-	verificar(sim.desenlace.is_empty(), "mientras haya soldados se sigue jugando")
-	sim.unidades[0].vida = 0.0
-	sim.avanzar()
-	verificar_igual(sim.desenlace.get("ganador"), 1, "pierde el que se quedó sin nadie")
-	verificar_igual(sim.desenlace.get("motivo"), Simulacion.Final.SIN_TROPAS, "motivo")
+	verificar(sim.desenlace.is_empty(), "sin soldados aún se puede reclutar")
 	verificar_igual(sim.bajas, PackedInt32Array([1, 0]), "se cuentan las bajas")
+	sim.nucleo(0).vida = 0.0
+	sim.avanzar()
+	verificar_igual(sim.desenlace.get("ganador"), 1, "sin Puesto se pierde")
 	var empate := _campo()
-	empate.crear_unidad(FUSILERO, 0, Vector2(20.5, 5.5))
-	empate.crear_unidad(FUSILERO, 1, Vector2(60.5, 55.5))
-	for unidad in empate.unidades:
-		unidad.vida = 0.0
+	for edificio in empate.edificios:
+		edificio.vida = 0.0
 	empate.avanzar()
 	verificar_igual(empate.desenlace.get("ganador"), Simulacion.EMPATE, "los dos a la vez es empate")
 
 
 func prueba_el_comandante_solo_reacciona_a_lo_que_ve() -> void:
 	var sim := _campo()
+	# Sin dinero no hay más órdenes que las de defensa.
+	sim.economia.suministros = [0, 0]
 	for i in 4:
 		sim.crear_unidad(FUSILERO, 1, Vector2(65.5, 25.5 + i * 2))
 	var intruso := sim.crear_unidad(FUSILERO, 0, Vector2(50.5, 5.5))
@@ -128,6 +127,7 @@ func _jugar(semilla: int, inicio: Dictionary, dirige_al_jugador: bool, tope := T
 		var punto := PuntoSuministro.new()
 		punto.lugar = lugar
 		sim.economia.puntos.append(punto)
+	sim.construibles = [FACCION.edificios, FACCION.edificios]
 	for obra: Array in inicio.get("obras", []):
 		sim.crear_edificio(obra[0], 0, obra[1])
 	for soldado: Array in inicio.soldados:

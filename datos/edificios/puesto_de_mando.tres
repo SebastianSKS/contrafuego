@@ -2,12 +2,16 @@
 
 [ext_resource type="Script" path="res://datos/edificios/datos_edificio.gd" id="1"]
 [ext_resource type="PackedScene" path="res://vista/edificios/puesto_de_mando.tscn" id="2"]
+[ext_resource type="Script" path="res://datos/unidades/datos_unidad.gd" id="3"]
+[ext_resource type="Resource" path="res://datos/unidades/fusilero.tres" id="4"]
 
 [resource]
 script = ExtResource("1")
 nombre = "Puesto de Mando"
+descripcion = "Recluta fusileros. Si cae, pierdes."
 vida = 2500.0
 tamano = Vector2i(5, 5)
 altura = 3.4
 es_nucleo = true
 modelo = ExtResource("2")
+recluta = Array[ExtResource("3")]([ExtResource("4")])

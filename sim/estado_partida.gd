@@ -1,0 +1,116 @@
+class_name EstadoPartida
+extends RefCounted
+## Convierte una partida en datos simples y la reconstruye exactamente igual.
+##
+## Las variables de cada objeto se copian por nombre: una nueva se guarda sola.
+## Las de los Resources no: de ellos solo se anota su ruta. Lo que se puede volver
+## a calcular (rutas, coberturas, terreno) no se guarda.
+
+## Solo se cargan datos del propio juego, diga lo que diga el archivo.
+const CARPETA_DATOS := "res://datos/"
+
+
+## No comparte nada con la partida: puede seguir jugándose mientras se escribe.
+static func guardar(sim: Simulacion) -> Dictionary:
+	var datos := {
+		tick = sim.tick,
+		siguiente_id = sim._siguiente_id,
+		bajas = sim.bajas,
+		desenlace = sim.desenlace,
+		azar = [sim.combate._azar.seed, sim.combate._azar.state],
+		en_vuelo = sim.combate._en_vuelo,
+		suministros = sim.economia.suministros,
+		puntos = sim.economia.puntos.map(campos),
+		edificios = sim.edificios.map(campos),
+		unidades = sim.unidades.map(campos),
+		# En pausa se pueden dar órdenes que aún no se aplican.
+		ordenes = sim._ordenes.map(func(o: Orden) -> Dictionary: return o.a_diccionario()),
+	}
+	return bytes_to_var(var_to_bytes(datos))
+
+
+## "mapa" es el terreno original, sin los edificios de la partida. Devuelve null
+## si los datos piden algo que el juego no tiene.
+static func restaurar(datos: Dictionary, mapa: MapaSim) -> Simulacion:
+	var edificios: Array[Edificio] = []
+	for guardado: Dictionary in datos.edificios:
+		var edificio := Edificio.new()
+		if not poner_campos(edificio, guardado) or not edificio.datos is DatosEdificio:
+			return null
+		edificios.append(edificio)
+		# También los destruidos: así el suelo queda como estaba.
+		mapa.edificar(edificio.zona)
+		if edificio.vida <= 0.0:
+			mapa.despejar(edificio.zona)
+	var sim := Simulacion.new(mapa)
+	sim.edificios = edificios
+	for guardada: Dictionary in datos.unidades:
+		var unidad := Unidad.new()
+		if not poner_campos(unidad, guardada) or not unidad.datos is DatosUnidad:
+			return null
+		sim.unidades.append(unidad)
+		sim._por_id[unidad.id] = unidad
+	for guardado: Dictionary in datos.puntos:
+		var punto := PuntoSuministro.new()
+		poner_campos(punto, guardado)
+		sim.economia.puntos.append(punto)
+	sim.economia.suministros.assign(datos.suministros)
+	for guardada: Dictionary in datos.ordenes:
+		sim.ordenar(Orden.desde_diccionario(guardada))
+	sim.tick = datos.tick
+	sim._siguiente_id = datos.siguiente_id
+	sim.bajas = datos.bajas
+	sim.desenlace = datos.desenlace
+	sim.combate._en_vuelo.assign(datos.en_vuelo)
+	sim.combate._azar.seed = datos.azar[0]
+	sim.combate._azar.state = datos.azar[1]
+	return sim
+
+
+## Las variables de un objeto, por nombre.
+static func campos(objeto: Object) -> Dictionary:
+	var copia := {}
+	for propiedad in objeto.get_property_list():
+		if propiedad.usage & PROPERTY_USAGE_SCRIPT_VARIABLE:
+			copia[String(propiedad.name)] = _a_simple(objeto.get(propiedad.name))
+	return copia
+
+
+## Lo que el archivo no traiga conserva su valor inicial. Devuelve si todo existe.
+static func poner_campos(objeto: Object, guardados: Dictionary) -> bool:
+	for nombre: String in guardados:
+		var valor: Variant = guardados[nombre]
+		match nombre:
+			"datos":
+				if not String(valor).begins_with(CARPETA_DATOS) or not ResourceLoader.exists(valor):
+					return false
+				objeto.set(nombre, load(valor))
+			"tarea":
+				objeto.set(nombre, _tarea(valor) if valor else null)
+			"pendientes":
+				(objeto as Unidad).pendientes.assign(valor.map(_tarea))
+			_:
+				var actual: Variant = objeto.get(nombre)
+				if actual is Array or actual is Dictionary:
+					actual.assign(valor)
+				else:
+					objeto.set(nombre, valor)
+	return true
+
+
+static func _a_simple(valor: Variant) -> Variant:
+	if valor is Resource:
+		return valor.resource_path
+	if valor is RandomNumberGenerator:
+		return [valor.seed, valor.state]
+	if valor is Object:
+		return campos(valor)
+	if valor is Array:
+		return valor.map(_a_simple)
+	return valor
+
+
+static func _tarea(guardada: Dictionary) -> Tarea:
+	var tarea := Tarea.new(guardada.tipo, guardada.destino)
+	poner_campos(tarea, guardada)
+	return tarea

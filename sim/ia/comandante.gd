@@ -4,16 +4,39 @@ extends RefCounted
 ## el jugador y solo sabe de los enemigos que sus soldados están viendo. Los dos
 ## bandos conocen el mapa y dónde está el Puesto de Mando rival.
 ##
-## Deja una guardia en casa y lanza asaltos: reúne al grupo junto a un paso del
-## río, cruza combatiendo y va por el Puesto. Si lo destrozan, se retira y prueba
-## por otro lado. Tras MAXIMO_RETIRADAS lo arriesga todo, guardia incluida:
-## así ninguna partida queda en espera para siempre.
+## Con lo que cobra construye y recluta, y manda parejas a tomar puntos. Cuando
+## junta tropas suficientes deja una guardia y lanza un asalto: reúne al grupo
+## junto a un paso del río, cruza combatiendo y va por el Puesto. Si lo destrozan,
+## se retira y prueba por otro lado. Tras MAXIMO_RETIRADAS lo arriesga todo,
+## guardia incluida: así ninguna partida queda en espera para siempre.
 
 enum Fase { ESPERA, REUNION, ASALTO }
 
 const TICKS_ENTRE_DECISIONES := 2 * Simulacion.TICKS_POR_SEGUNDO
 ## Tiempo para que el jugador se acomode antes del primer asalto.
-const PRIMER_ASALTO := 60 * Simulacion.TICKS_POR_SEGUNDO
+const PRIMER_ASALTO := 150 * Simulacion.TICKS_POR_SEGUNDO
+## Soldados que quiere tener antes de atacar: más en cada asalto, hasta un tope.
+const TROPAS_PRIMER_ASALTO := 8
+const TROPAS_MAS_POR_ASALTO := 3
+const TROPAS_PARA_ASALTAR := 24
+## Si no logra juntarlos, ataca con lo que tenga tras esperar esto.
+const PACIENCIA := 120 * Simulacion.TICKS_POR_SEGUNDO
+## Por debajo de esto recluta antes que ahorrar para un edificio.
+const TROPAS_MINIMAS := 4
+## Con tantos soldados ya se permite un taller.
+const TROPAS_PARA_TALLER := 10
+## Con esta cantidad de puntos le alcanza para reclutar en dos cuarteles.
+const PUNTOS_PARA_OTRO_CUARTEL := 3
+const CAPTORES_MINIMOS := 4
+## No paga por adelantado más de esto en cada edificio.
+const COLA := 2
+const PAREJA := 2
+const EQUIPOS_MAXIMOS := 2
+## Si perdió a la pareja que mandó a un punto, no insiste antes de esto.
+const EVITAR_PUNTO := 45 * Simulacion.TICKS_POR_SEGUNDO
+## Con menos soldados no se mete por puntos en la mitad del rival.
+const TROPAS_PARA_PUNTOS_LEJANOS := 12
+const DISTANCIA_OBRA := 24
 const DESCANSO := 25 * Simulacion.TICKS_POR_SEGUNDO
 ## Si alguien se retrasa, no se le espera más que esto.
 const ESPERA_MAXIMA := 40 * Simulacion.TICKS_POR_SEGUNDO
@@ -21,6 +44,7 @@ const PARTE_DE_GUARDIA := 0.3
 const MAXIMO_RETIRADAS := 2
 ## Metros desde el Puesto propio donde un enemigo cuenta como invasor.
 const RADIO_DEFENSA := 45.0
+const SIN_LUGAR := Vector2i(-1, -1)
 const RADIO_REUNION := 10.0
 ## Qué tan lejos del paso se reúnen y a dónde salen tras cruzarlo.
 const DISTANCIA_AL_PASO := 14.0
@@ -40,6 +64,12 @@ var _tamano_inicial := 0
 var _paso := -1
 var _defendiendo := false
 var _invasor := Vector2.INF
+## Por punto de suministro: quiénes van a tomarlo y hasta cuándo no volver a intentarlo.
+var _equipos: Dictionary[int, PackedInt32Array] = {}
+var _evitar_hasta: Dictionary[int, int] = {}
+## Soldado que decidió reclutar cuando le alcance, o -1. Sin esto siempre
+## acabaría comprando el más barato.
+var _deseo := -1
 ## Centro de cada puente.
 var _pasos: PackedVector2Array = []
 
@@ -67,16 +97,172 @@ func avanzar(sim: Simulacion) -> void:
 		if sim.unidad(id):
 			vivos.append(id)
 	_grupo = vivos
+	_administrar(sim, casa, tropas)
 	if tropas.is_empty() or _defender(sim, casa, tropas):
 		return
+	_capturar(sim, casa, meta, tropas)
 	match fase:
 		Fase.ESPERA:
-			if sim.tick >= _proximo_asalto:
+			var suficientes := mini(
+				TROPAS_PRIMER_ASALTO + TROPAS_MAS_POR_ASALTO * asaltos, TROPAS_PARA_ASALTAR)
+			if sim.tick >= _proximo_asalto and (tropas.size() >= suficientes
+					or sim.tick >= _proximo_asalto + PACIENCIA):
 				_reunir(sim, casa, tropas)
 		Fase.REUNION:
 			_esperar_al_grupo(sim, casa, meta)
 		Fase.ASALTO:
 			_asaltar(sim, casa, meta)
+
+
+## Para continuar una partida guardada.
+func estado() -> Dictionary:
+	return EstadoPartida.campos(self)
+
+
+func restaurar(guardado: Dictionary) -> void:
+	var resto := guardado.duplicate()
+	_azar.seed = resto._azar[0]
+	_azar.state = resto._azar[1]
+	resto.erase("_azar")
+	EstadoPartida.poner_campos(self, resto)
+
+
+## Gasta los suministros: primero los edificios que le faltan y luego soldados.
+func _administrar(sim: Simulacion, casa: Edificio, tropas: Array[Unidad]) -> void:
+	var dinero := sim.economia.suministros[bando]
+	var falta := _edificio_que_falta(sim, tropas.size())
+	var ahorra := falta != -1 and tropas.size() >= TROPAS_MINIMAS and not _defendiendo
+	if ahorra:
+		var datos: DatosEdificio = sim.construibles[bando][falta]
+		if dinero >= datos.costo:
+			var esquina := _lugar_para(sim, datos, casa)
+			if esquina == SIN_LUGAR:
+				ahorra = false
+			else:
+				sim.ordenar(Orden.construir(bando, falta, esquina))
+				dinero -= datos.costo
+	var captores := 0
+	for unidad in tropas:
+		captores += int(unidad.datos.captura)
+	for edificio in sim.edificios:
+		if edificio.bando != bando or edificio.vida <= 0.0 or edificio.datos.recluta.is_empty() \
+				or edificio.cola.size() >= COLA:
+			continue
+		var cual := _a_quien_reclutar(sim, edificio, captores + edificio.cola.size())
+		if cual == -1:
+			continue
+		var costo := edificio.datos.recluta[cual].costo
+		# Mientras ahorra para un edificio no toca esa parte.
+		var guardado: int = sim.construibles[bando][falta].costo if ahorra else 0
+		if dinero >= costo + guardado \
+				and sim.impedimento_recluta(edificio, cual) == Simulacion.Impedimento.NINGUNO:
+			sim.ordenar(Orden.reclutar(bando, edificio.id, cual))
+			dinero -= costo
+			if edificio.datos.recluta.size() > 1:
+				_deseo = -1
+
+
+## Lugar en el catálogo del edificio que quiere tener y aún no tiene, o -1.
+func _edificio_que_falta(sim: Simulacion, cuantas_tropas: int) -> int:
+	for i in sim.construibles[bando].size():
+		var datos: DatosEdificio = sim.construibles[bando][i]
+		var quiere := 0
+		if not datos.recluta.is_empty():
+			quiere = 2 if sim.economia.puntos_de(bando) >= PUNTOS_PARA_OTRO_CUARTEL else 1
+		elif datos.repara:
+			quiere = int(cuantas_tropas >= TROPAS_PARA_TALLER)
+		for edificio in sim.edificios:
+			quiere -= int(edificio.bando == bando and edificio.datos == datos and edificio.vida > 0.0)
+		if quiere > 0:
+			return i
+	return -1
+
+
+## Primera celda del sitio permitido más cercano a su Puesto.
+func _lugar_para(sim: Simulacion, datos: DatosEdificio, casa: Edificio) -> Vector2i:
+	var mejor := SIN_LUGAR
+	var cerca := INF
+	var centro := Vector2i(casa.centro())
+	for y in range(-DISTANCIA_OBRA, DISTANCIA_OBRA + 1, 2):
+		for x in range(-DISTANCIA_OBRA, DISTANCIA_OBRA + 1, 2):
+			var esquina := centro + Vector2i(x, y)
+			var lejos := (Vector2(esquina) + Vector2(datos.tamano) / 2.0) \
+				.distance_squared_to(casa.centro())
+			if lejos < cerca \
+					and sim.impedimento(datos, bando, esquina) == Simulacion.Impedimento.NINGUNO:
+				cerca = lejos
+				mejor = esquina
+	return mejor
+
+
+## Lugar en la lista de ese edificio, o -1 si prefiere no reclutar ahí.
+func _a_quien_reclutar(sim: Simulacion, edificio: Edificio, captores: int) -> int:
+	var opciones := edificio.datos.recluta
+	if captores < CAPTORES_MINIMOS or _defendiendo:
+		for i in opciones.size():
+			if opciones[i].captura:
+				return i
+	if opciones.size() == 1:
+		# Donde hay variedad se arma un ejército mejor.
+		var hay_variedad := sim.edificios.any(func(e: Edificio) -> bool: return e.bando == bando \
+			and e.vida > 0.0 and e.terminado() and e.datos.recluta.size() > 1)
+		return -1 if hay_variedad else 0
+	if _deseo < 0 or _deseo >= opciones.size():
+		_deseo = _azar.randi() % opciones.size()
+	return _deseo
+
+
+## Manda parejas a los puntos que no domina, del más cercano a casa al más lejano.
+## De quién es cada punto se ve siempre en el mapa: no es información secreta.
+func _capturar(sim: Simulacion, casa: Edificio, meta: Edificio, tropas: Array[Unidad]) -> void:
+	var puntos := sim.economia.puntos
+	for i: int in _equipos.keys():
+		var vivos: PackedInt32Array = []
+		for id in _equipos[i]:
+			if sim.unidad(id):
+				vivos.append(id)
+		_equipos[i] = vivos
+		if puntos[i].bando == bando:
+			_equipos.erase(i)
+		elif vivos.is_empty():
+			_equipos.erase(i)
+			_evitar_hasta[i] = sim.tick + EVITAR_PUNTO
+		else:
+			var perdidos: PackedInt32Array = []
+			for id in vivos:
+				var unidad := sim.unidad(id)
+				if unidad.tarea == null and not puntos[i].contiene(unidad.posicion):
+					perdidos.append(id)
+			if not perdidos.is_empty():
+				sim.ordenar(Orden.avanzar(bando, perdidos, puntos[i].lugar))
+	var orden: Array = range(puntos.size())
+	orden.sort_custom(func(a: int, b: int) -> bool:
+		return puntos[a].lugar.distance_squared_to(casa.centro()) \
+			< puntos[b].lugar.distance_squared_to(casa.centro()))
+	for i: int in orden:
+		var lugar := puntos[i].lugar
+		if _equipos.size() >= EQUIPOS_MAXIMOS:
+			return
+		if puntos[i].bando == bando or _equipos.has(i) or sim.tick < _evitar_hasta.get(i, 0) \
+				or (tropas.size() < TROPAS_PARA_PUNTOS_LEJANOS
+				and lugar.distance_to(casa.centro()) > lugar.distance_to(meta.centro())):
+			continue
+		var libres: Array[Unidad] = []
+		for unidad in tropas:
+			if unidad.datos.captura and not _grupo.has(unidad.id) and not _en_equipo(unidad.id):
+				libres.append(unidad)
+		if libres.size() < PAREJA:
+			return
+		libres.sort_custom(func(a: Unidad, b: Unidad) -> bool:
+			var lejos_a := a.posicion.distance_squared_to(lugar)
+			var lejos_b := b.posicion.distance_squared_to(lugar)
+			return a.id < b.id if lejos_a == lejos_b else lejos_a < lejos_b)
+		_equipos[i] = PackedInt32Array([libres[0].id, libres[1].id])
+		sim.ordenar(Orden.avanzar(bando, _equipos[i], lugar))
+
+
+func _en_equipo(id: int) -> bool:
+	return _equipos.values().any(func(equipo: PackedInt32Array) -> bool: return equipo.has(id))
 
 
 ## Si hay invasores, los que están en casa van contra el más cercano al Puesto.
@@ -101,6 +287,8 @@ func _defender(sim: Simulacion, casa: Edificio, tropas: Array[Unidad]) -> bool:
 		_invasor = invasor.posicion
 		if fase == Fase.REUNION:
 			_descansar(sim)
+		# Los que iban por puntos también vuelven a defender.
+		_equipos.clear()
 		var defensores := _sin_grupo(tropas)
 		if not defensores.is_empty():
 			sim.ordenar(Orden.avanzar(bando, defensores, invasor.posicion))
@@ -111,17 +299,20 @@ func _defender(sim: Simulacion, casa: Edificio, tropas: Array[Unidad]) -> bool:
 func _reunir(sim: Simulacion, casa: Edificio, tropas: Array[Unidad]) -> void:
 	var a_todo := retiradas >= MAXIMO_RETIRADAS
 	# Se quedan de guardia los que ya están más cerca de casa.
-	var por_cercania := tropas.duplicate()
+	var por_cercania := tropas.filter(func(u: Unidad) -> bool: return a_todo or not _en_equipo(u.id))
+	if a_todo:
+		_equipos.clear()
 	por_cercania.sort_custom(func(a: Unidad, b: Unidad) -> bool:
 		var lejos_a := a.posicion.distance_squared_to(casa.centro())
 		var lejos_b := b.posicion.distance_squared_to(casa.centro())
 		return a.id < b.id if lejos_a == lejos_b else lejos_a < lejos_b)
-	var guardia := 0 if a_todo else ceili(tropas.size() * PARTE_DE_GUARDIA)
+	var guardia := 0 if a_todo else ceili(por_cercania.size() * PARTE_DE_GUARDIA)
 	_grupo = []
 	for unidad: Unidad in por_cercania.slice(guardia):
 		_grupo.append(unidad.id)
 	if _grupo.is_empty():
 		# Queda uno solo: también va.
+		_equipos.clear()
 		_grupo = _sin_grupo(tropas)
 	_tamano_inicial = _grupo.size()
 	_elegir_paso()

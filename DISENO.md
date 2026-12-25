@@ -95,6 +95,9 @@ Reglas que se comprueban con pruebas automáticas:
 | Encadenar órdenes | Mayús + clic derecho |
 | Avanzar atacando | A + clic |
 | Construir Cuartel / Taller | C / T, o su botón, y clic |
+| Reclutar | Clic en el edificio y Z, X o V, o su botón |
+| Punto de reunión | Clic derecho con el edificio elegido |
+| Guardar / cargar | F5 / F9 |
 | Alto / mantener posición | S / H |
 | Crear y llamar grupo | Ctrl + 1–9 / 1–9 |
 | Mover cámara | Flechas, bordes o arrastrar con botón central |

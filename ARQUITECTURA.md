@@ -1,6 +1,6 @@
 # Arquitectura
 
-Estado: vigente. Hecho hasta la Entrega 6a: mapa, cámara, simulación (`sim/simulacion.gd`), órdenes, rutas, movimiento en grupo, combate, cobertura, supresión, IA del soldado, comandante enemigo, suministros, puntos de captura, construcción, Puestos de Mando, victoria y derrota, niebla de guerra, selección y soldados provisionales.
+Estado: vigente. Hecho hasta la Entrega 6b: mapa, cámara, simulación (`sim/simulacion.gd`), órdenes, rutas, movimiento en grupo, combate, cobertura, supresión, IA del soldado, comandante enemigo, suministros, puntos de captura, construcción, reclutamiento, guardado, Puestos de Mando, victoria y derrota, niebla de guerra, selección y soldados provisionales.
 
 ## 1. Regla central: dos mundos separados
 
@@ -24,6 +24,7 @@ De aquí salen casi gratis las pruebas sin ventana, el guardado, las repeticione
 ```
 sim/         mundo, tick, unidades, azar con semilla
   ordenes/   ia/   combate/   rutas/   economia/
+guardado/    archivo de partida: firma, versión y migraciones
 vista/       camara/  unidades/  mapa/  efectos/
 interfaz/    HUD, menús, tutorial
 audio/       reproduce sonidos a partir de eventos
@@ -73,7 +74,7 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 - `Edificio` es aparte de `Unidad`: no se mueve ni se empuja. Su id es negativo, así que `objetivo` puede ser cualquiera de los dos sin confundirse.
 - `Simulacion.crear_edificio` ocupa las celdas en `MapaSim`, y avisa a rutas e IA para que recalculen. Al destruirse, sus celdas quedan libres; la ruina es solo dibujo y se hunde a los pocos segundos.
 - Se le apunta al punto de la fachada más próximo al tirador. Los soldados prefieren a otros soldados, salvo que les ordenen el edificio.
-- `desenlace` queda vacío mientras se juega y guarda ganador, motivo y tick al terminar. Pierde quien pierde su núcleo o se queda sin soldados. `principal.gd` deja de avanzar la simulación.
+- `desenlace` queda vacío mientras se juega y guarda ganador y tick al terminar. Solo pierde quien pierde su núcleo: sin soldados todavía se puede reclutar. `principal.gd` deja de avanzar la simulación.
 
 ## 4e. Economía y construcción
 
@@ -83,6 +84,8 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 - Reglas del lugar: a 20 m o menos de un edificio propio terminado, fuera de los puntos, sin soldados encima y **con una celda libre alrededor**. Esa última garantiza que nadie quede encerrado, y permite actualizar solo las rutas de esas celdas (`BuscadorRutas.cambiar_bloque`) en vez de las del mapa entero.
 - La obra se paga al empezar, nace con el 10 % de la vida y la gana mientras avanza; el daño recibido no se perdona. Quien iba a pasar por ahí busca otro camino.
 - Un edificio rival se ve y se puede atacar desde que un soldado propio lo descubre (`Edificio.descubierto`).
+- **Reclutar** también es una `Orden`. Cada edificio tiene una cola de hasta 5, ya pagada; cancelar devuelve todo y perder el edificio pierde la cola. El soldado sale por el lado de su punto de reunión y recibe una orden de mover normal.
+- Hay un máximo de 50 soldados por bando, contando los que están en cola: son los 100 que se miden en la sección 8.
 - Agregar un edificio es crear su `.tres` con su modelo y sumarlo a la facción. Si es el tercero, también lleva su tecla en `ControlOrdenes.TECLAS_CONSTRUIR`.
 
 ## 5. IA en tres niveles
@@ -91,7 +94,7 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 |---|---|---|
 | Soldado (hecho) | Blanco y cobertura | Blanco 4 veces/s, cobertura 1 vez/s, escalonado |
 | Escuadra (sin hacer) | Quién cubre y quién avanza | 1 vez/s |
-| Comandante enemigo (hecho: atacar y defender; economía en la 6b) | Qué construir, capturar y atacar | cada 2 s |
+| Comandante enemigo (hecho) | Qué construir, capturar y atacar | cada 2 s |
 
 `IASoldado` (`sim/ia/`) elige cobertura por puntos: hasta 100 por protección contra los 4 enemigos visibles más próximos, 20 más si desde ahí puede disparar y 3 menos por cada metro. Solo se mueve si gana 12 puntos o más, para que no baile entre dos sitios. F4 muestra el motivo.
 
@@ -102,7 +105,14 @@ Cómo se garantiza la obediencia:
 - Al *avanzar* o *atacar* puede desviarse a una cobertura desde la que dispare (`Tarea.desviada`). Al quedarse sin blanco retoma la ruta. En ese caso el ancla es donde lo sorprendió el combate.
 - Sin enemigos a la vista solo busca cobertura una vez, al llegar, de preferencia hacia donde caminaba.
 
-`Comandante` (`sim/ia/`) va fuera de `Simulacion`: la lee y le manda `Orden`, igual que el jugador. Tiene tres fases, espera, reunión y asalto, y su propia semilla. Tras dos retiradas ataca con todo, para que ninguna partida quede en espera. Como sirve para cualquier bando, las pruebas enfrentan a dos.
+`Comandante` (`sim/ia/`) va fuera de `Simulacion`: la lee y le manda `Orden`, igual que el jugador. Tiene tres fases, espera, reunión y asalto, y su propia semilla. Aparte, en cada decisión:
+
+- **Gasta:** primero el cuartel, luego soldados; con 10 soldados quiere un taller y con 3 puntos, otro cuartel. No tiene nombres escritos: mira en los Resources qué recluta y qué repara cada edificio.
+- **Captura:** manda parejas de fusileros a los puntos que no domina, empezando por los cercanos. Si pierde una, espera 45 s antes de insistir.
+- **Espera a tener fuerza:** 8 soldados para el primer asalto y 3 más en cada uno, hasta 24. Si no los junta en 2 minutos, ataca con lo que haya.
+- Cobra y paga lo mismo que el jugador.
+
+ Tras dos retiradas ataca con todo, para que ninguna partida quede en espera. Como sirve para cualquier bando, las pruebas enfrentan a dos.
 
 El nivel de escuadra no lo exige ninguna regla de la base y se dejó sin hacer.
 
@@ -114,7 +124,11 @@ Se prepara: tick fijo, órdenes serializables, azar con semilla, IDs estables y 
 
 ## 7. Guardado
 
-Archivo con `version`, semilla, tick y estado de la simulación. Cada cambio de formato trae su función de migración y una prueba que abre un guardado de la versión anterior. El guardado entra en la Entrega 6, cuando ya hay partida que guardar.
+- `EstadoPartida` (`sim/`) convierte la simulación en datos simples y la reconstruye. Copia las variables de cada objeto por nombre, así que una nueva se guarda sola. De los Resources solo anota la ruta: un cambio de equilibrio también vale para las partidas viejas.
+- `Guardado` escribe el archivo: firma, versión, huella SHA-256 y contenido. Primero en un archivo aparte y al final lo reemplaza, para no perder el anterior si algo falla. Uno dañado, ajeno o de una versión más nueva se rechaza con una explicación.
+- También van el comandante, la selección, los grupos, la cámara y lo explorado. No se guardan los efectos ni los cuerpos.
+- Hay una sola ranura, `user://partida_rapida.guardado` (F5 y F9). Elegir entre varias partidas será parte de los menús (8c).
+- **Al cambiar el formato** (renombrar o quitar una variable, o cambiar lo que significa): subir `Guardado.VERSION`, agregar el paso a `MIGRACIONES` y guardar en `pruebas/partidas/` un archivo de la versión que se deja. Ahí ya está el de la versión 1, y una prueba lo abre.
 
 ## 8. Rendimiento medido
 
@@ -168,6 +182,10 @@ Combate de 50 contra 50: 411 FPS de media y 152 en el peor 1 %. Con 100 cruzando
 
 Combate de 50 contra 50: 408 FPS de media y 152 en el peor 1 %. Con 100 cruzando el puente: 373 y 123. Tick en combate: 2.9, 7.3 y 11.9 ms; en marcha: 3.4, 5.5 y 9.2 ms. Igual que antes. Empezar una obra con 100 soldados en camino costó entre 9 y 29 ms, una sola vez.
 
+### Entrega 6b (con reclutamiento y guardado)
+
+Combate de 50 contra 50: 407 FPS de media y 147 en el peor 1 %. Con 100 cruzando el puente: 383 y 135. Tick en combate: 2.9, 7.3 y 12.0 ms; en marcha: 3.4, 5.5 y 9.4 ms. Cargar una partida tarda 0.44 s.
+
 ## 9. Pruebas
 
 - `PROBAR.bat` corre todo sin ventana, en cerca de dos minutos. Para una parte: `godot --headless --path . -s pruebas/correr.gd -- rutas`. Un error del motor durante una prueba también cuenta como fallo.
@@ -210,3 +228,8 @@ Combate de 50 contra 50: 408 FPS de media y 152 en el peor 1 %. Con 100 cruzando
 | 30 | Los edificios se levantan solos, sin constructor | DISENO.md no incluye trabajadores |
 | 31 | No se puede cancelar una obra ni vender un edificio | No está en el diseño de la base |
 | 32 | El taller repara edificios a 8 de vida por segundo tras 6 s sin fuego | Le da utilidad antes de que exista el blindado |
+| 33 | Los dos bandos empiezan con 4 fusileros en lugares opuestos | Es lo que pide DISENO.md y ahora ya se puede reclutar |
+| 34 | Quedarse sin soldados ya no es perder (reemplaza a la 27) | El Puesto siempre cobra y puede reclutar |
+| 35 | Máximo de 50 soldados por bando | Mantiene la partida dentro de los 100 soldados medidos |
+| 36 | Una partida cargada empieza en pausa | Da tiempo a recordar cómo iba |
+| 37 | Se puede guardar en combate y en pausa | La partida cargada sigue exactamente igual, así que no hay motivo para impedirlo |

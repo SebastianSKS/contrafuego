@@ -13,6 +13,8 @@ extends Resource
 @export var costo := 0
 ## Segundos que tarda en construirse.
 @export var duracion := 20.0
+## Soldados que recluta, en el orden en que se muestran.
+@export var recluta: Array[DatosUnidad]
 ## Terminado, devuelve vida a los demás edificios de su bando y a sí mismo.
 @export var repara := false
 ## Si cae, su bando pierde la partida.

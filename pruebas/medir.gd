@@ -13,9 +13,10 @@ const TOMAS: Array[Dictionary] = [
 	{nombre = "7_se_cubren_solos", foco = Vector2(63, 56), pasos = 6, giro = 0},
 	{nombre = "8_captura", foco = Vector2(39, 90), pasos = 4, giro = 0},
 	{nombre = "9_construir", foco = Vector2(24, 101), pasos = 1, giro = 0},
-	{nombre = "10_combate_50v50", foco = Vector2(68, 64), pasos = 2, giro = 0},
-	{nombre = "11_base_atacada", foco = Vector2(19, 105), pasos = 3, giro = 0},
-	{nombre = "12_victoria", foco = Vector2(113, 21), pasos = 2, giro = 0},
+	{nombre = "10_reclutar", foco = Vector2(24, 103), pasos = 3, giro = 0},
+	{nombre = "11_combate_50v50", foco = Vector2(68, 64), pasos = 2, giro = 0},
+	{nombre = "12_base_atacada", foco = Vector2(19, 105), pasos = 3, giro = 0},
+	{nombre = "13_victoria", foco = Vector2(113, 21), pasos = 2, giro = 0},
 ]
 
 
@@ -32,6 +33,12 @@ func _medir() -> void:
 	DirAccess.make_dir_recursive_absolute(carpeta)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	var juego: Node3D = load("res://principal.tscn").instantiate()
+	# Ocho por bando y de los tres tipos, para que las tomas sean variadas.
+	var ocho: Array[DatosUnidad] = []
+	for tipo: String in ["fusilero", "fusilero", "fusilero", "fusilero", "ametrallador",
+			"ametrallador", "antiblindaje", "antiblindaje"]:
+		ocho.append(load("res://datos/unidades/%s.tres" % tipo))
+	juego.unidades_iniciales = ocho
 	root.add_child(juego)
 	# Los modelos se crean al dibujar el primer cuadro.
 	await process_frame
@@ -157,22 +164,34 @@ func _preparar_toma(juego: Node3D, nombre: String) -> void:
 			juego.get_node("Interfaz/Control").colocar(0)
 			juego.get_node("Interfaz/Control")._raton = juego.get_node("Camara") \
 				.unproject_position(Vector3(28.0, 0.0, 97.0))
-		"10_combate_50v50":
+		"10_reclutar":
 			_limpiar(juego)
 			juego.get_node("Interfaz/Control").dejar_de_colocar()
+			sim.economia.suministros[0] = 480
+			var cuartel := sim.edificios.filter(func(e: Edificio) -> bool:
+				return e.vida > 0.0 and e.bando == 0 and e.datos.recluta.size() > 1)
+			var de: Edificio = cuartel[0] if cuartel else sim.crear_edificio(
+				load("res://datos/edificios/cuartel.tres"), 0, Vector2i(19, 101))
+			_poblar(juego, 0, 5, Vector2(24, 109))
+			juego.seleccion.elegir_edificio(de.id)
+			for cual: int in [1, 0, 2]:
+				sim.ordenar(Orden.reclutar(0, de.id, cual))
+			sim.ordenar(Orden.reunir(0, de.id, Vector2(26, 109)))
+		"11_combate_50v50":
+			_limpiar(juego)
 			var propios := _poblar(juego, 0, 50, Vector2(58, 74))
 			var enemigos := _poblar(juego, 1, 50, Vector2(80, 56))
 			juego.seleccion.elegir([])
 			sim.ordenar(Orden.avanzar(0, propios, Vector2(80, 56)))
 			sim.ordenar(Orden.avanzar(1, enemigos, Vector2(58, 74)))
-		"11_base_atacada":
+		"12_base_atacada":
 			_limpiar(juego)
 			_poblar(juego, 1, 6, Vector2(27, 97))
 			_poblar(juego, 0, 4, Vector2(20, 109))
 			sim.edificios[0].datos.es_nucleo = true
 			sim.edificios[0].vida *= 0.55
 			sim.ordenar(Orden.atacar(1, _ids_de(sim, 1), sim.edificios[0].id))
-		"12_victoria":
+		"13_victoria":
 			_limpiar(juego)
 			_poblar(juego, 0, 5, Vector2(104, 27))
 			_poblar(juego, 1, 1, Vector2(120, 5))

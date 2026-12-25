@@ -1,7 +1,7 @@
 # Progreso
 
-**Ahora:** Entrega 6a terminada, esperando aprobación.
-**Sigue:** Entrega 6b, reclutar, enemigo con economía y guardar la partida. No requiere instalar ni descargar nada.
+**Ahora:** Entrega 6b terminada, esperando aprobación.
+**Sigue:** Entrega 7, el vehículo blindado. No requiere instalar ni descargar nada.
 
 ## Entregas
 
@@ -17,8 +17,8 @@ Las grandes van partidas. Cada parte se termina, se prueba y lleva su commit.
 | 4a | Cobertura con dirección y supresión | Flanquear cambia el resultado de forma medible | Aprobada |
 | 4b | Comportamiento automático y contrato de obediencia | Pasan todas las reglas de la sección 7 de DISENO.md | Aprobada |
 | 5 | Enemigo, victoria y derrota | La computadora ataca y la partida termina | Aprobada |
-| 6a | Suministros, puntos de captura y edificios | Se construye y se cobra | Por aprobar |
-| 6b | Reclutamiento, IA con economía y guardado | Partida completa, guardar y cargar da el mismo estado | Pendiente |
+| 6a | Suministros, puntos de captura y edificios | Se construye y se cobra | Aprobada |
+| 6b | Reclutamiento, IA con economía y guardado | Partida completa, guardar y cargar da el mismo estado | Por aprobar |
 | 7 | Vehículo | No se atora y los cohetes lo frenan | Pendiente |
 | 8a | Modelos y animaciones | Se distingue cada tipo desde lejos, 60 FPS | Pendiente |
 | 8b | Sonido y efectos | Cada acción importante se oye | Pendiente |
@@ -43,6 +43,14 @@ Las grandes van partidas. Cada parte se termina, se prueba y lleva su commit.
 | Disco C: con 92 GB libres | Alcanza de sobra; el proyecto será pequeño |
 
 ## Bitácora
+
+### 2026-12-25: Entrega 6b
+- El Puesto recluta fusileros y el Cuartel, los tres tipos. Hay cola, cancelación con devolución y punto de reunión.
+- El enemigo captura puntos, construye y recluta con las mismas reglas y el mismo dinero que el jugador.
+- Los dos bandos empiezan con 4 fusileros. Ya no se pierde por quedarse sin soldados, solo por perder el Puesto.
+- F5 guarda y F9 carga. En seis momentos distintos de una partida, la cargada seguía idéntica un minuto después.
+- 24 partidas entre dos comandantes: todas terminan, de 8 a 29 minutos, 14 a 10. Sin hacer nada, el jugador pierde en unos 5 a 7 minutos.
+- **Límites:** una sola partida guardada y sin niveles de dificultad. Los antiblindaje casi no lucen hasta que exista el blindado.
 
 ### 2026-12-25: Entrega 6a
 - Suministros: se empieza con 200 y se cobran 60 por minuto, más 60 por cada punto capturado. Hay cuatro puntos en el mapa.

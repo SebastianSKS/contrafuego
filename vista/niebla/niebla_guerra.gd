@@ -97,6 +97,17 @@ func actualizar(simulacion: Simulacion, delta: float) -> void:
 	_tarea = WorkerThreadPool.add_task(_calcular)
 
 
+## Lo ya explorado, para guardar la partida.
+func explorado() -> PackedByteArray:
+	terminar_calculo()
+	return _explorado
+
+
+func restaurar(guardado: PackedByteArray) -> void:
+	if guardado.size() == _explorado.size():
+		_explorado = guardado
+
+
 ## Si el jugador ve ese punto, según el último cálculo mostrado.
 func se_ve(punto: Vector2) -> bool:
 	return _leer(punto, 0)

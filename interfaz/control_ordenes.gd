@@ -16,12 +16,17 @@ const ANCHO_SOLDADO := 0.4
 const DOBLE_PULSACION := 350
 ## Tecla de cada edificio, en el orden del catálogo de la facción.
 const TECLAS_CONSTRUIR: Array[StringName] = [&"construir_1", &"construir_2"]
+## Tecla de cada soldado, en el orden de DatosEdificio.recluta.
+const TECLAS_RECLUTAR: Array[StringName] = [&"reclutar_1", &"reclutar_2", &"reclutar_3"]
 const MOTIVOS: Dictionary[Simulacion.Impedimento, String] = {
 	Simulacion.Impedimento.SIN_SUMINISTROS: "Faltan suministros.",
 	Simulacion.Impedimento.OCUPADO: "Ahí no cabe: hace falta un metro libre alrededor.",
 	Simulacion.Impedimento.LEJOS: "Muy lejos: construye cerca de tus edificios.",
 	Simulacion.Impedimento.HAY_SOLDADOS: "Hay soldados en ese lugar.",
 	Simulacion.Impedimento.EN_PUNTO: "No se construye sobre un punto de suministro.",
+	Simulacion.Impedimento.SIN_TERMINAR: "Primero hay que terminar el edificio.",
+	Simulacion.Impedimento.COLA_LLENA: "La cola está llena.",
+	Simulacion.Impedimento.MUCHAS_TROPAS: "Ya tienes el máximo de soldados.",
 }
 const COLOR_CAJA := Color(0.55, 1.0, 0.75)
 
@@ -84,6 +89,22 @@ func colocar(indice: int) -> void:
 	_cancelar_caja()
 	_eligiendo_avance = false
 	_colocando = indice
+
+
+## Recluta en el edificio elegido. Sin edificio, o si no tiene ese soldado, no hace nada.
+func reclutar(cual: int) -> void:
+	var edificio := _simulacion.edificio(_seleccion.edificio)
+	if edificio == null or cual >= edificio.datos.recluta.size():
+		return
+	var motivo := _simulacion.impedimento_recluta(edificio, cual)
+	if motivo != Simulacion.Impedimento.NINGUNO:
+		aviso.emit(MOTIVOS[motivo])
+		return
+	_simulacion.ordenar(Orden.reclutar(BANDO, edificio.id, cual))
+
+
+func cancelar_recluta() -> void:
+	_simulacion.ordenar(Orden.cancelar_recluta(BANDO, _seleccion.edificio))
 
 
 func dejar_de_colocar() -> void:
@@ -149,6 +170,9 @@ func _unhandled_input(evento: InputEvent) -> void:
 		colocar(0)
 	elif evento.is_action_pressed(TECLAS_CONSTRUIR[1]):
 		colocar(1)
+	elif TECLAS_RECLUTAR.any(func(accion: StringName) -> bool: return evento.is_action_pressed(accion)):
+		reclutar(TECLAS_RECLUTAR.find_custom(
+			func(accion: StringName) -> bool: return evento.is_action_pressed(accion)))
 	elif tecla and tecla.pressed and not tecla.echo:
 		var numero := tecla.physical_keycode - KEY_0
 		if numero >= 1 and numero <= 9:
@@ -191,8 +215,11 @@ func _terminar(boton: InputEventMouseButton) -> void:
 		if boton.shift_pressed:
 			if id:
 				_seleccion.alternar(id)
+		elif id:
+			_seleccion.elegir([id])
 		else:
-			_seleccion.elegir([id] if id else [])
+			var edificio := edificio_en(boton.position, BANDO)
+			_seleccion.elegir_edificio(edificio.id if edificio else 0)
 	_cancelar_caja()
 
 
@@ -219,6 +246,8 @@ func _elegir_tipo(en_pantalla: Vector2, sumar: bool) -> void:
 
 ## Sobre un enemigo siempre es atacar; en el suelo, lo que diga "tipo".
 func _ordenar_en(en_pantalla: Vector2, tipo: Orden.Tipo, encadenar: bool) -> void:
+	if _seleccion.edificio:
+		_reunir_en(en_pantalla)
 	if _seleccion.esta_vacia():
 		return
 	var ids := _seleccion.ids()
@@ -249,6 +278,14 @@ func _ordenar_en(en_pantalla: Vector2, tipo: Orden.Tipo, encadenar: bool) -> voi
 		_vista_ordenes.marcar(posible, VistaOrdenes.COLOR_DESVIO)
 	else:
 		_vista_ordenes.marcar(punto, color)
+
+
+func _reunir_en(en_pantalla: Vector2) -> void:
+	var edificio := _simulacion.edificio(_seleccion.edificio)
+	if edificio and not edificio.datos.recluta.is_empty():
+		var punto := _camara.punto_en_suelo(en_pantalla)
+		_simulacion.ordenar(Orden.reunir(BANDO, edificio.id, punto))
+		_vista_ordenes.marcar(punto, VistaOrdenes.COLOR_ORDEN)
 
 
 func _usar_grupo(numero: int, guardar: bool) -> void:

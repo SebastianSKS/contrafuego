@@ -9,6 +9,7 @@ Atacar: clic derecho en un enemigo o su base
 Avanzar atacando: A y clic
 Capturar: mover fusileros a una bandera
 Construir: C o T y clic
+Reclutar: clic en el edificio y Z, X o V
 Escudo: a cubierto. Rojo: lo flanquean
 Barra amarilla: suprimido
 Encadenar órdenes: Mayús + clic derecho
@@ -19,6 +20,7 @@ Crear grupo: Ctrl + 1 a 9     Llamarlo: 1 a 9
 Cámara: flechas, bordes o botón central
 Acercar: rueda     Girar: Q / E
 Volver a la base: Inicio     Base enemiga: Fin
+Guardar: F5     Cargar: F9
 Pantalla completa: F11     Ocultar esto: F3
 Ver por qué se mueve cada soldado: F4"""
 
@@ -26,11 +28,7 @@ var _texto := Label.new()
 
 
 func _ready() -> void:
-	var fondo := StyleBoxFlat.new()
-	fondo.bg_color = Color(0.05, 0.07, 0.08, 0.78)
-	fondo.set_corner_radius_all(4)
-	fondo.set_content_margin_all(12)
-	add_theme_stylebox_override(&"panel", fondo)
+	add_theme_stylebox_override(&"panel", Estilo.fondo_panel())
 	_texto.add_theme_font_size_override(&"font_size", 15)
 	_texto.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_texto)
