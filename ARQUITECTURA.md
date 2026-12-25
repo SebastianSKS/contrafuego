@@ -1,6 +1,6 @@
 # Arquitectura
 
-Estado: vigente. Hecho hasta la Entrega 2a: mapa, cámara, simulación (`sim/simulacion.gd`), órdenes, rutas, selección y soldados provisionales.
+Estado: vigente. Hecho hasta la Entrega 2b: mapa, cámara, simulación (`sim/simulacion.gd`), órdenes, rutas, movimiento en grupo, selección y soldados provisionales.
 
 ## 1. Regla central: dos mundos separados
 
@@ -39,13 +39,16 @@ pruebas/     se ejecutan sin ventana
 
 ## 4. Movimiento sin atascos
 
-1. El mapa es una rejilla de celdas de 1 m. Hay una rejilla para soldados y otra para el vehículo, con los obstáculos engordados según su ancho.
-2. Rutas con `AStarGrid2D`, el A* incluido en Godot y escrito en C++. Hay un máximo de rutas por tick, para que una orden a 100 soldados no congele el juego.
-3. Cada soldado de un grupo recibe un **destino distinto y reservado**. Es la causa número uno de atascos y se elimina de raíz.
-4. Separación suave entre vecinos usando una tabla espacial, sin motor de física.
-5. Detector de atasco: sin avance en 1 s, recalcula; si se repite, pide paso al aliado que estorba.
+1. El mapa es una rejilla de celdas de 1 m. El vehículo tendrá la suya, con obstáculos engordados (Entrega 7).
+2. `BuscadorRutas` usa el A* de Godot, que es rápido. La unidad sale de inmediato con la ruta celda por celda, y se enderezan hasta 10 rutas por tick.
+3. `Formacion` reparte **un lugar propio** a cada quien y procura conservar la forma del grupo.
+4. `Movimiento` hace que cada unidad esquive, haga fila y empuje a quien quedó encimado. De frente, cada quien se abre a su derecha.
+5. Quien está quieto cede el paso y regresa a su puesto.
+6. Una vez por segundo se revisa si la unidad avanza. Si se desvió, recalcula. Si lleva más de 5 s detenida, se aprieta contra sus aliados hasta pasar.
 
-No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar, de repetir igual y de escalar. Si algún día hay cientos de unidades por orden, se añadirá un campo de flujo detrás de la misma interfaz.
+**Costo de esa última regla:** en un atasco extremo dos aliados pueden encimarse un momento. Se prefiere a desobedecer. En la peor prueba, un hueco de 1 m con 100 soldados, hubo 0.76 casos por cada 100 revisiones de soldado.
+
+No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar, de repetir igual y de escalar.
 
 ## 5. IA en tres niveles
 
@@ -91,9 +94,15 @@ Mismas condiciones. Con 100 soldados caminando, todos seleccionados y con sus ru
 
 **Lección:** dibujar rutas con `ImmediateMesh` costaba 7.4 ms y bajaba a 97 FPS. Lo que se repite mucho se dibuja con `MultiMesh`.
 
+### Entrega 2b (100 soldados cruzando el puente en grupo)
+
+443 FPS de media y 164 en el peor 1 %. Tick: mediana 3.0 ms, peor 1 % 7.0 ms, máximo 11.8 ms. La mediana cumple el presupuesto de 4 ms; los picos no, aunque el cuadro sigue muy por debajo de 16.6 ms. **Hay que vigilarlo en la Entrega 3**, cuando se sume el combate.
+
+Una orden a 100 soldados al otro lado del mapa pasó de 290 a 19 ms.
+
 ## 9. Pruebas
 
-- `PROBAR.bat` corre todo sin ventana. Un error del motor durante una prueba también cuenta como fallo.
+- `PROBAR.bat` corre todo sin ventana, en cerca de un minuto. Para una parte: `godot --headless --path . -s pruebas/correr.gd -- rutas`. Un error del motor durante una prueba también cuenta como fallo.
 - `godot --path . -s pruebas/medir.gd -- carpeta` mide FPS y guarda capturas.
 - Una prueba nueva es un método `prueba_...` en un archivo `pruebas/prueba_*.gd` que hereda de `Caso`.
 
@@ -115,3 +124,5 @@ Mismas condiciones. Con 100 soldados caminando, todos seleccionados y con sus ru
 | 12 | El modelo de cada unidad es una escena que hereda de `ModeloUnidad` | En la Entrega 8 se cambia el arte sin tocar código |
 | 13 | Punto imposible: se va a la celda pisable más cercana y la marca sale ámbar | La orden siempre se cumple y se avisa |
 | 14 | Los soldados tapados se ven como silueta | No se pierde a nadie detrás de una casa |
+| 15 | Los aliados se empujan y, tras 5 s sin avanzar, se cuelan | Obedecer importa más que no rozarse |
+| 16 | En grupo cada quien va a su propia velocidad | Un ametrallador lento no frena a todos |

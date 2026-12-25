@@ -8,6 +8,7 @@ const DURACION_TICK := 1.0 / TICKS_POR_SEGUNDO
 
 var mapa: MapaSim
 var rutas: BuscadorRutas
+var movimiento: Movimiento
 var tick := 0
 var unidades: Array[Unidad] = []
 
@@ -19,6 +20,7 @@ var _ordenes: Array[Orden] = []
 func _init(mapa_de_partida: MapaSim) -> void:
 	mapa = mapa_de_partida
 	rutas = BuscadorRutas.new(mapa)
+	movimiento = Movimiento.new(rutas)
 
 
 ## Coloca una unidad en el lugar libre más cercano. Devuelve null si no hay ninguno.
@@ -35,6 +37,7 @@ func crear_unidad(datos: DatosUnidad, bando: int, cerca_de: Vector2) -> Unidad:
 	nueva.datos = datos
 	nueva.posicion = Vector2(celda) + Vector2(0.5, 0.5)
 	nueva.posicion_anterior = nueva.posicion
+	nueva.puesto = nueva.posicion
 	_siguiente_id += 1
 	unidades.append(nueva)
 	_por_id[nueva.id] = nueva
@@ -53,15 +56,15 @@ func ordenar(orden: Orden) -> void:
 
 ## Dónde terminaría la unidad si se le ordena ir a ese punto. No cambia nada.
 func destino_posible(id: int, punto: Vector2) -> Vector2:
-	return _destino_libre(_por_id[id], punto, {})
+	var ocupadas: Dictionary[Vector2i, bool] = {}
+	return Formacion.repartir([_por_id[id]], punto, rutas, ocupadas)[id]
 
 
 func avanzar() -> void:
 	for orden in _ordenes:
 		_aplicar(orden)
 	_ordenes.clear()
-	for actual in unidades:
-		_mover(actual)
+	movimiento.avanzar(unidades, tick)
 	tick += 1
 
 
@@ -70,7 +73,7 @@ func huella() -> int:
 	var estado: Array = [tick]
 	for actual in unidades:
 		estado.append_array([actual.id, actual.bando, actual.posicion, actual.mirando,
-			actual.ruta, actual.pendientes])
+			actual.ruta, actual.pendientes, actual.puesto, actual.atasco])
 	return hash(estado)
 
 
@@ -84,54 +87,28 @@ func _aplicar(orden: Orden) -> void:
 	match orden.tipo:
 		Orden.Tipo.ALTO:
 			for actual in obedecen:
-				actual.ruta.clear()
-				actual.pendientes.clear()
+				movimiento.detener(actual)
 		Orden.Tipo.MOVER:
 			_ordenar_mover(obedecen, orden.destino, orden.encadenar)
 
 
 ## Cada unidad recibe un lugar propio: dos nunca terminan encimadas.
 func _ordenar_mover(obedecen: Array[Unidad], punto: Vector2, encadenar: bool) -> void:
-	var ocupadas := _celdas_reservadas(obedecen)
+	var destinos := Formacion.repartir(obedecen, punto, rutas, _celdas_reservadas(obedecen))
 	for actual in obedecen:
-		var destino := _destino_libre(actual, punto, ocupadas)
-		ocupadas[Vector2i(destino.floor())] = true
 		if encadenar and actual.se_mueve():
-			actual.pendientes.append(destino)
+			actual.pendientes.append(destinos[actual.id])
 		else:
 			actual.pendientes.clear()
-			actual.ruta = rutas.ruta(actual.posicion, destino)
-
-
-func _destino_libre(para: Unidad, punto: Vector2, ocupadas: Dictionary[Vector2i, bool]) -> Vector2:
-	var zona := rutas.zona(Vector2i(para.posicion.floor()))
-	var celda := rutas.celda_cercana(punto, zona, ocupadas)
-	return para.posicion if celda == BuscadorRutas.NINGUNA else rutas.acomodar(punto, celda)
+			movimiento.ir_a(actual, destinos[actual.id])
 
 
 func _celdas_reservadas(excepto: Array[Unidad]) -> Dictionary[Vector2i, bool]:
+	var fuera: Dictionary[int, bool] = {}
+	for actual in excepto:
+		fuera[actual.id] = true
 	var reservadas: Dictionary[Vector2i, bool] = {}
 	for actual in unidades:
-		if not actual in excepto:
-			reservadas[Vector2i(actual.destino_final().floor())] = true
+		if not fuera.has(actual.id):
+			Formacion.reservar(actual.destino_final(), reservadas)
 	return reservadas
-
-
-func _mover(actual: Unidad) -> void:
-	actual.posicion_anterior = actual.posicion
-	var avance := actual.datos.velocidad * DURACION_TICK
-	while avance > 0.0 and actual.se_mueve():
-		var tramo := actual.ruta[0] - actual.posicion
-		var largo := tramo.length()
-		if largo > 0.001:
-			actual.mirando = tramo / largo
-		if largo > avance:
-			actual.posicion += actual.mirando * avance
-			return
-		actual.posicion = actual.ruta[0]
-		avance -= largo
-		actual.ruta.remove_at(0)
-		if not actual.se_mueve() and not actual.pendientes.is_empty():
-			var siguiente := actual.pendientes[0]
-			actual.pendientes.remove_at(0)
-			actual.ruta = rutas.ruta(actual.posicion, siguiente)

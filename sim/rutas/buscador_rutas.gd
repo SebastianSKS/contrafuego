@@ -12,6 +12,8 @@ var _mapa: MapaSim
 var _rejilla := AStarGrid2D.new()
 ## A qué zona conectada pertenece cada celda. 0 significa obstáculo.
 var _zonas: PackedInt32Array
+## 1 si la celda y sus ocho vecinas son transitables.
+var _despejadas: PackedByteArray
 
 
 func _init(mapa: MapaSim) -> void:
@@ -26,46 +28,59 @@ func _init(mapa: MapaSim) -> void:
 		for x in mapa.ancho:
 			_rejilla.set_point_solid(Vector2i(x, y), not mapa.es_transitable(Vector2i(x, y)))
 	_marcar_zonas()
+	_marcar_despejadas()
 
 
 ## Puntos desde "desde" (sin incluirlo) hasta "hasta". Vacía si no hay camino.
+## Sale celda por celda: enderezar() la mejora, pero cuesta más.
 func ruta(desde: Vector2, hasta: Vector2) -> PackedVector2Array:
 	var inicio := Vector2i(desde.floor())
 	var fin := Vector2i(hasta.floor())
 	if zona(inicio) == 0 or zona(inicio) != zona(fin):
 		return []
 	# El centro de la primera celda se conserva: ir directo al segundo punto podría rozar un muro.
-	var puntos: PackedVector2Array = [desde]
-	puntos.append_array(_sin_puntos_alineados(_rejilla.get_point_path(inicio, fin)))
+	var puntos := _rejilla.get_point_path(inicio, fin)
 	puntos.append(hasta)
-	return _enderezar(puntos)
+	return puntos
+
+
+## Endereza lo que queda de una ruta desde donde está la unidad.
+func enderezar(desde: Vector2, puntos: PackedVector2Array) -> PackedVector2Array:
+	var todos: PackedVector2Array = [desde]
+	todos.append_array(puntos)
+	return _enderezar(_sin_puntos_alineados(todos))
 
 
 ## La celda libre más cercana al punto dentro de la misma zona conectada.
 ## Así una orden sobre el agua o un edificio lleva al lugar más cercano posible.
 func celda_cercana(punto: Vector2, en_zona: int, ocupadas: Dictionary[Vector2i, bool]) -> Vector2i:
+	var halladas := celdas_cercanas(punto, en_zona, ocupadas, 1)
+	return halladas[0] if halladas else NINGUNA
+
+
+## Las celdas libres más cercanas al punto, de la más próxima a la más lejana.
+## Puede devolver menos de las pedidas si la zona no tiene suficientes.
+func celdas_cercanas(punto: Vector2, en_zona: int, ocupadas: Dictionary[Vector2i, bool],
+		cuantas: int) -> Array[Vector2i]:
 	var centro := Vector2i(punto.floor())
-	var mejor := NINGUNA
-	var mejor_distancia := INF
-	for radio in maxi(_mapa.ancho, _mapa.alto) + _distancia_al_mapa(centro):
-		# Un anillo a "radio" celdas no puede mejorar algo más cercano que radio - 1.
-		if mejor != NINGUNA and radio - 1.0 > mejor_distancia:
-			break
+	var halladas: Array[Vector2i] = []
+	var tope := maxi(_mapa.ancho, _mapa.alto) + _distancia_al_mapa(centro)
+	var radio := 0
+	while radio <= tope:
 		for celda in _anillo(centro, radio):
-			if zona(celda) != en_zona or ocupadas.has(celda):
-				continue
-			var distancia := punto.distance_to(Vector2(celda) + Vector2(0.5, 0.5))
-			if distancia < mejor_distancia:
-				mejor_distancia = distancia
-				mejor = celda
-	return mejor
-
-
-## El punto exacto si la unidad cabe ahí; si roza un muro, el centro de la celda.
-func acomodar(punto: Vector2, celda: Vector2i) -> Vector2:
-	if Vector2i(punto.floor()) == celda and _cabe(punto):
-		return punto
-	return Vector2(celda) + Vector2(0.5, 0.5)
+			if zona(celda) == en_zona and not ocupadas.has(celda):
+				halladas.append(celda)
+		if halladas.size() >= cuantas:
+			# Un anillo es cuadrado: sus esquinas quedan más lejos que el centro de
+			# un lado de los anillos siguientes. Se revisan también esos.
+			tope = mini(tope, ceili(radio * 1.42) + 1)
+		radio += 1
+	halladas.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
+		var lejos_a := punto.distance_squared_to(Vector2(a) + Vector2(0.5, 0.5))
+		var lejos_b := punto.distance_squared_to(Vector2(b) + Vector2(0.5, 0.5))
+		# El desempate por posición mantiene la partida repetible.
+		return a < b if lejos_a == lejos_b else lejos_a < lejos_b)
+	return halladas.slice(0, cuantas)
 
 
 func zona(celda: Vector2i) -> int:
@@ -75,17 +90,30 @@ func zona(celda: Vector2i) -> int:
 ## Si se puede caminar en línea recta sin rozar obstáculos.
 func paso_libre(desde: Vector2, hasta: Vector2) -> bool:
 	var pasos := ceili(desde.distance_to(hasta) / PASO)
-	for i in range(1, pasos + 1):
-		if not _cabe(desde.lerp(hasta, float(i) / pasos)):
+	var salto := (hasta - desde) / maxi(pasos, 1)
+	var punto := desde
+	for i in pasos:
+		punto += salto
+		if not cabe(punto):
 			return false
 	return true
 
 
-func _cabe(punto: Vector2) -> bool:
-	for esquina: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
-		if zona(Vector2i((punto + esquina * HOLGURA).floor())) == 0:
-			return false
-	return true
+## Si un soldado puede estar parado ahí sin tocar obstáculos.
+func cabe(punto: Vector2) -> bool:
+	var x := floori(punto.x)
+	var y := floori(punto.y)
+	if x < 0 or y < 0 or x >= _mapa.ancho or y >= _mapa.alto:
+		return false
+	var i := y * _mapa.ancho + x
+	# Casi todo el terreno está lejos de obstáculos y se resuelve aquí.
+	if _despejadas[i]:
+		return true
+	return _zonas[i] != 0 \
+		and zona(Vector2i(floori(punto.x - HOLGURA), floori(punto.y - HOLGURA))) != 0 \
+		and zona(Vector2i(floori(punto.x + HOLGURA), floori(punto.y - HOLGURA))) != 0 \
+		and zona(Vector2i(floori(punto.x - HOLGURA), floori(punto.y + HOLGURA))) != 0 \
+		and zona(Vector2i(floori(punto.x + HOLGURA), floori(punto.y + HOLGURA))) != 0
 
 
 func _sin_puntos_alineados(puntos: PackedVector2Array) -> PackedVector2Array:
@@ -129,6 +157,18 @@ func _marcar_zonas() -> void:
 					if _mapa.es_transitable(vecina) and zona(vecina) == 0:
 						_zonas[vecina.y * _mapa.ancho + vecina.x] = numero
 						por_ver.append(vecina)
+
+
+func _marcar_despejadas() -> void:
+	_despejadas.resize(_mapa.ancho * _mapa.alto)
+	for y in _mapa.alto:
+		for x in _mapa.ancho:
+			var libre := 1
+			for j in range(-1, 2):
+				for i in range(-1, 2):
+					if zona(Vector2i(x + i, y + j)) == 0:
+						libre = 0
+			_despejadas[y * _mapa.ancho + x] = libre
 
 
 func _anillo(centro: Vector2i, radio: int) -> Array[Vector2i]:

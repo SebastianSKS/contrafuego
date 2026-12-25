@@ -1,7 +1,7 @@
 # Progreso
 
-**Ahora:** Entrega 2a terminada, esperando aprobación.
-**Sigue:** Entrega 2b, movimiento en grupo: que no se atraviesen ni se atoren. No requiere instalar ni descargar nada.
+**Ahora:** Entrega 2b terminada, esperando aprobación.
+**Sigue:** Entrega 3, disparo, daño, línea de visión y niebla de guerra. No requiere instalar ni descargar nada.
 
 ## Entregas
 
@@ -11,8 +11,8 @@ Las grandes van partidas. Cada parte se termina, se prueba y lleva su commit.
 |---|---|---|---|
 | 0 | Revisión de PC, investigación, plan y diseño | Lo apruebas | Aprobada |
 | 1 | Proyecto, pruebas, cámara y mapa de prueba | La cámara se mueve, gira, acerca y no sale del mapa | Aprobada |
-| 2a | Simulación, selección y mover una unidad | Clic, caja, doble clic y grupos funcionan | Por aprobar |
-| 2b | Movimiento en grupo | 100 soldados cruzan un paso estrecho y llegan todos, en 20 semillas distintas | Pendiente |
+| 2a | Simulación, selección y mover una unidad | Clic, caja, doble clic y grupos funcionan | Aprobada |
+| 2b | Movimiento en grupo | 100 soldados cruzan un paso estrecho y llegan todos, en 20 semillas distintas | Por aprobar |
 | 3 | Disparo, daño, línea de visión y niebla de guerra | Nadie dispara a través de muros | Pendiente |
 | 4a | Cobertura con dirección y supresión | Flanquear cambia el resultado de forma medible | Pendiente |
 | 4b | Comportamiento automático y contrato de obediencia | Pasan todas las reglas de la sección 7 de DISENO.md | Pendiente |
@@ -43,6 +43,11 @@ Las grandes van partidas. Cada parte se termina, se prueba y lleva su commit.
 | Disco C: con 92 GB libres | Alcanza de sobra; el proyecto será pequeño |
 
 ## Bitácora
+
+### 2026-12-25: Entrega 2b
+- 100 soldados cruzan un hueco de 2 m en 20 de 20 semillas; la más lenta, 23 s. También uno de 1 m, dos grupos de frente, el mapa completo y órdenes caóticas.
+- Las pruebas encontraron y se corrigieron: un soldado que esquivaba contra un muro para siempre y soldados temblando tras un alto.
+- Pendiente de vigilar: picos de 7 a 12 ms en el tick (ver ARQUITECTURA.md).
 
 ### 2026-12-25: Entrega 2a
 - Selección con clic, caja, doble clic, Mayús y grupos 1 a 9. Mover, encadenar destinos, alto y pausa con órdenes.

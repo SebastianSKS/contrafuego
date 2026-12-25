@@ -1,6 +1,7 @@
 extends SceneTree
 ## Corre todas las pruebas sin abrir ventana:
 ##   godot --headless --path . -s pruebas/correr.gd
+## Con "-- texto" corre solo los archivos cuyo nombre contiene ese texto.
 ## Termina con código 1 si alguna falla.
 
 
@@ -13,8 +14,10 @@ func _correr() -> void:
 	OS.add_logger(vigia)
 	var total := 0
 	var fallidas := 0
+	var argumentos := OS.get_cmdline_user_args()
+	var filtro := argumentos[0] if argumentos else ""
 	for archivo in DirAccess.get_files_at("res://pruebas"):
-		if not (archivo.begins_with("prueba_") and archivo.ends_with(".gd")):
+		if not (archivo.begins_with("prueba_") and archivo.ends_with(".gd") and (filtro.is_empty() or filtro in archivo)):
 			continue
 		var guion: GDScript = load("res://pruebas/" + archivo)
 		if guion == null or not guion.can_instantiate():

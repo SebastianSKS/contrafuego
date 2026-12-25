@@ -6,5 +6,7 @@ extends Resource
 @export var nombre_plural: String
 ## Metros por segundo.
 @export var velocidad := 4.0
+## Espacio que ocupa, en metros desde su centro.
+@export var radio := 0.35
 ## Escena que la representa. Su raíz hereda de ModeloUnidad. La simulación no la usa.
 @export var modelo: PackedScene
