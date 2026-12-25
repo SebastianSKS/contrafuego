@@ -7,6 +7,8 @@ Sumar o quitar: Mayús + clic
 Mover: clic derecho en el suelo
 Atacar: clic derecho en un enemigo
 Avanzar atacando: A y clic
+Escudo: a cubierto. Rojo: lo flanquean
+Barra amarilla: suprimido
 Encadenar órdenes: Mayús + clic derecho
 Alto: S     Pausa: Espacio
 Crear grupo: Ctrl + 1 a 9     Llamarlo: 1 a 9

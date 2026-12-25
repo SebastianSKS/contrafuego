@@ -342,3 +342,46 @@ func prueba_los_disparos_se_dibujan() -> void:
 		maximo = maxi(maximo, _juego.get_node("VistaCombate").balas_visibles())
 	verificar(maximo > 0, "se ven balas")
 	_juego.free()
+
+
+func prueba_se_ve_la_cobertura_bajo_el_cursor_y_en_el_soldado() -> void:
+	_abrir()
+	var vista: VistaOrdenes = _juego.get_node("VistaOrdenes")
+	var barras: Control = _juego.get_node("Interfaz/BarrasVida")
+	var sim: Simulacion = _juego.simulacion
+	# Busca junto a la base un sitio con muro bajo al lado.
+	var sitio := BuscadorRutas.NINGUNA
+	for y in range(85, 120):
+		for x in range(8, 45):
+			if sitio == BuscadorRutas.NINGUNA and sim.mapa.es_transitable(Vector2i(x, y)) \
+					and sim.mapa.mejor_cobertura(Vector2i(x, y)) == MapaSim.Cobertura.BAJA:
+				sitio = Vector2i(x, y)
+	verificar(sitio != BuscadorRutas.NINGUNA, "hay cobertura cerca de la base")
+	var punto := Vector2(sitio) + Vector2(0.5, 0.5)
+	_camara.ir_a(punto)
+	_avanzar(1.5)
+	var mover := InputEventMouseMotion.new()
+	mover.position = _suelo(punto)
+	arbol.root.push_input(mover)
+	_avanzar(0.1)
+	verificar_igual(vista.coberturas_visibles(), 0, "sin selección no estorba")
+	_juego.seleccion.elegir([1])
+	_avanzar(0.1)
+	verificar(vista.coberturas_visibles() > 0, "con selección se señala")
+	verificar_igual(barras.escudos_visibles(), 0, "en campo abierto no lleva escudo")
+	_clic(_suelo(punto), MOUSE_BUTTON_RIGHT)
+	_avanzar(15.0)
+	verificar(sim.unidad(1).posicion.distance_to(punto) < 0.1, "llegó al muro")
+	verificar_igual(barras.escudos_visibles(), 1, "a cubierto lleva escudo")
+	_juego.free()
+
+
+func prueba_los_defensores_del_puente_estan_a_cubierto() -> void:
+	_abrir()
+	var mapa: MapaSim = _juego.mapa
+	var cubiertos := 0
+	for unidad: Unidad in _juego.simulacion.unidades:
+		if unidad.bando == 1 and mapa.mejor_cobertura(Vector2i(unidad.posicion)):
+			cubiertos += 1
+	verificar_igual(cubiertos, 6, "enemigos junto a un muro")
+	_juego.free()

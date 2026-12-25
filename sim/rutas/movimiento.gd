@@ -25,6 +25,7 @@ const TAMANO_CASILLA := 1.5
 
 var _rutas: BuscadorRutas
 var _vecindad: Dictionary[Vector2i, Array] = {}
+var _listas: Dictionary[Vector2i, Array] = {}
 
 
 func _init(rutas: BuscadorRutas) -> void:
@@ -77,7 +78,7 @@ func _enderezar_algunas(unidades: Array[Unidad]) -> void:
 
 
 func _caminar(unidad: Unidad) -> void:
-	var paso := unidad.datos.velocidad * Simulacion.DURACION_TICK
+	var paso := unidad.velocidad() * Simulacion.DURACION_TICK
 	# En grupo nadie pisa justo la esquina: basta con ver ya el punto que sigue.
 	while unidad.ruta.size() > 1 and (unidad.posicion.distance_to(unidad.ruta[0]) < 0.05
 			or (unidad.posicion.distance_to(unidad.ruta[0]) < CERCA
@@ -110,7 +111,7 @@ func _volver_al_puesto(unidad: Unidad) -> void:
 	var largo := tramo.length()
 	if largo < 0.01:
 		return
-	var paso := unidad.datos.velocidad * 0.5 * Simulacion.DURACION_TICK
+	var paso := unidad.velocidad() * 0.5 * Simulacion.DURACION_TICK
 	if largo <= paso:
 		_desplazar(unidad, tramo)
 		return
@@ -226,6 +227,7 @@ func _radio(unidad: Unidad) -> float:
 
 func _ubicar(unidades: Array[Unidad]) -> void:
 	_vecindad.clear()
+	_listas.clear()
 	for unidad in unidades:
 		var casilla := Vector2i((unidad.posicion / TAMANO_CASILLA).floor())
 		if _vecindad.has(casilla):
@@ -234,12 +236,17 @@ func _ubicar(unidades: Array[Unidad]) -> void:
 			_vecindad[casilla] = [unidad]
 
 
+## Las unidades de la casilla de "punto" y de las ocho de alrededor. No modificar
+## la lista: se comparte entre todas las que están en la misma casilla.
 func _cercanas(punto: Vector2) -> Array[Unidad]:
-	var cercanas: Array[Unidad] = []
 	var centro := Vector2i((punto / TAMANO_CASILLA).floor())
+	if _listas.has(centro):
+		return _listas[centro]
+	var cercanas: Array[Unidad] = []
 	for y in range(-1, 2):
 		for x in range(-1, 2):
 			var casilla: Variant = _vecindad.get(centro + Vector2i(x, y))
 			if casilla:
 				cercanas.append_array(casilla)
+	_listas[centro] = cercanas
 	return cercanas

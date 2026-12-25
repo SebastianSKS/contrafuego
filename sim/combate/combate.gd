@@ -14,10 +14,21 @@ const PUNTERIA_EN_MARCHA := 0.5
 const PERDIDA_POR_DISTANCIA := 0.5
 ## Metros que se desvía, como mucho, un disparo fallado.
 const DESVIO := 1.4
+## Puntería que se pierde con supresión completa.
+const PERDIDA_POR_SUPRESION := 0.6
+## Metros alrededor del impacto donde el disparo asusta.
+const RADIO_SUPRESION := 2.0
+## Tras este tiempo sin disparos cerca, empieza a reponerse.
+const TICKS_CLAVADA := Simulacion.TICKS_POR_SEGUNDO
+## Supresión que se quita por segundo.
+const REPOSICION := 0.3
+const TICKS_AVISO_FLANCO := 2 * Simulacion.TICKS_POR_SEGUNDO
 
 ## Solo tiene valor durante avanzar(). Guardarla siempre crearía un ciclo de
 ## referencias y la memoria de la partida nunca se liberaría.
 var _sim: Simulacion
+## Por bando, las unidades del otro. Se arma al empezar cada tick.
+var _enemigos: Array[Array] = []
 var _azar := RandomNumberGenerator.new()
 ## Proyectiles en vuelo: {llega, objetivo, dano, acierta, desde, hasta}.
 var _en_vuelo: Array[Dictionary] = []
@@ -33,16 +44,32 @@ func estado() -> Array:
 
 func avanzar(simulacion: Simulacion) -> void:
 	_sim = simulacion
+	_separar_bandos()
 	_resolver_vuelos()
 	for unidad in _sim.unidades:
 		if (_sim.tick + unidad.id) % TICKS_ENTRE_MIRADAS == 0:
 			_mirar(unidad)
 			_decidir(unidad)
 	for unidad in _sim.unidades:
+		if unidad.supresion > 0.0 and _sim.tick > unidad.bajo_fuego_en + TICKS_CLAVADA:
+			unidad.supresion = maxf(
+				unidad.supresion - REPOSICION * Simulacion.DURACION_TICK, 0.0)
 		if unidad.objetivo and _sim.tick >= unidad.listo_en:
 			_disparar(unidad)
 	_sim.retirar_bajas()
+	_enemigos.clear()
 	_sim = null
+
+
+func _separar_bandos() -> void:
+	var de_cero: Array[Unidad] = []
+	var de_uno: Array[Unidad] = []
+	for unidad in _sim.unidades:
+		if unidad.bando == 0:
+			de_cero.append(unidad)
+		else:
+			de_uno.append(unidad)
+	_enemigos = [de_uno, de_cero]
 
 
 ## Si puede acertarle desde donde está: a su alcance y sin nada en medio.
@@ -51,40 +78,44 @@ func _a_tiro(unidad: Unidad, blanco: Unidad) -> bool:
 		and _sim.mapa.vista_libre(unidad.posicion, blanco.posicion)
 
 
-## Descubre enemigos y elige a quién apuntar. "cerca" guarda distancia, enemigo
-## y si ya se comprobó que lo ve; a quien no ve ni lo anota.
+## Descubre enemigos y elige a quién apuntar.
 func _mirar(unidad: Unidad) -> void:
-	var cerca: Array[Array] = []
-	for otra in _sim.unidades:
-		if otra.bando == unidad.bando:
-			continue
-		var distancia := unidad.posicion.distance_to(otra.posicion)
-		if distancia > unidad.datos.vision:
+	var lugar := unidad.posicion
+	var alcance := unidad.datos.arma.alcance
+	var vision := unidad.datos.vision
+	var recien_visto := _sim.tick + TICKS_RECUERDO / 2
+	var enemigos: Array[Unidad] = _enemigos[unidad.bando]
+	# Un número por candidato, para ordenarlos rápido: distancia, puesto en la
+	# lista y, en el último bit, si ya se comprobó que lo ve.
+	var candidatos: PackedInt64Array = []
+	for i in enemigos.size():
+		var otra := enemigos[i]
+		var distancia := lugar.distance_to(otra.posicion)
+		if distancia > vision:
 			continue
 		# Si un compañero lo acaba de ver, no hace falta comprobarlo otra vez.
-		var descubierto := otra.visto_hasta >= _sim.tick + TICKS_RECUERDO / 2
-		if descubierto:
-			cerca.append([distancia, otra, false])
-		elif _sim.mapa.vista_libre(unidad.posicion, otra.posicion):
+		var comprobado := 0
+		if otra.visto_hasta < recien_visto:
+			if not _sim.mapa.vista_libre(lugar, otra.posicion):
+				continue
 			otra.visto_hasta = _sim.tick + TICKS_RECUERDO
-			cerca.append([distancia, otra, true])
-	unidad.objetivo = _elegir_blanco(unidad, cerca)
+			comprobado = 1
+		if distancia <= alcance:
+			candidatos.append((int(distancia * 1000000.0) << 17) | (i << 1) | comprobado)
+	unidad.objetivo = _elegir_blanco(unidad, enemigos, candidatos)
 
 
-func _elegir_blanco(unidad: Unidad, cerca: Array[Array]) -> int:
+func _elegir_blanco(unidad: Unidad, enemigos: Array[Unidad], candidatos: PackedInt64Array) -> int:
 	# Primero el que ordenaron, luego el que ya tenía y al final el más cercano.
 	var ordenado := unidad.tarea.objetivo if unidad.tarea else 0
 	for id: int in [ordenado, unidad.objetivo]:
 		var blanco := _sim.unidad(id)
 		if blanco and _a_tiro(unidad, blanco):
 			return id
-	cerca.sort_custom(func(a: Array, b: Array) -> bool:
-		return a[1].id < b[1].id if a[0] == b[0] else a[0] < b[0])
-	for candidato in cerca:
-		if candidato[0] > unidad.datos.arma.alcance:
-			break
-		var blanco: Unidad = candidato[1]
-		if candidato[2] or _a_tiro(unidad, blanco):
+	candidatos.sort()
+	for candidato in candidatos:
+		var blanco := enemigos[(candidato >> 1) & 0xFFFF]
+		if candidato & 1 or _a_tiro(unidad, blanco):
 			return blanco.id
 	return 0
 
@@ -138,11 +169,23 @@ func _disparar(unidad: Unidad) -> void:
 	var espera := arma.intervalo if unidad.disparos_restantes > 0 else arma.pausa
 	unidad.listo_en = _sim.tick + maxi(roundi(espera * Simulacion.TICKS_POR_SEGUNDO), 1)
 	var distancia := unidad.posicion.distance_to(blanco.posicion)
-	var acierta := _azar.randf() < probabilidad(unidad, distancia)
+	var proteccion := cubierta_contra(blanco, unidad.posicion)
+	if proteccion == 0.0 and not blanco.camina() \
+			and _sim.mapa.mejor_cobertura(Vector2i(blanco.posicion.floor())):
+		blanco.flanqueada_hasta = _sim.tick + TICKS_AVISO_FLANCO
+	var tirada := _azar.randf()
+	var habria_acertado := probabilidad(unidad, distancia)
+	var acierta := tirada < habria_acertado * (1.0 - proteccion)
 	var hasta := blanco.posicion
 	if not acierta:
-		hasta += Vector2.from_angle(_azar.randf() * TAU) * _azar.randf_range(0.4, DESVIO)
+		if tirada < habria_acertado:
+			# La bala que lo salva pega en su cobertura.
+			hasta += (unidad.posicion - blanco.posicion).normalized() * 0.6
+		else:
+			hasta += Vector2.from_angle(_azar.randf() * TAU) * _azar.randf_range(0.4, DESVIO)
 	var impacto := {objetivo = blanco.id, dano = arma.dano, acierta = acierta, hasta = hasta,
+		en_cobertura = not acierta and tirada < habria_acertado,
+		bando = unidad.bando, supresion = arma.supresion,
 		proyectil = arma.velocidad_proyectil > 0.0}
 	_sim.anotar({tipo = Simulacion.Evento.DISPARO, id = unidad.id, desde = unidad.posicion,
 		hasta = hasta, blanco = blanco.id, velocidad = arma.velocidad_proyectil})
@@ -158,7 +201,13 @@ func _disparar(unidad: Unidad) -> void:
 func probabilidad(unidad: Unidad, distancia: float) -> float:
 	var arma := unidad.datos.arma
 	var resultado := arma.precision * (1.0 - PERDIDA_POR_DISTANCIA * distancia / arma.alcance)
+	resultado *= 1.0 - PERDIDA_POR_SUPRESION * unidad.supresion
 	return resultado * PUNTERIA_EN_MARCHA if unidad.camina() else resultado
+
+
+## Lo que la cobertura protege a una unidad de ese tirador. Caminando no se cubre.
+func cubierta_contra(unidad: Unidad, tirador: Vector2) -> float:
+	return 0.0 if unidad.camina() else _sim.mapa.proteccion(unidad.posicion, tirador)
 
 
 func _resolver_vuelos() -> void:
@@ -173,7 +222,13 @@ func _resolver_vuelos() -> void:
 
 func _impactar(impacto: Dictionary) -> void:
 	_sim.anotar({tipo = Simulacion.Evento.IMPACTO, lugar = impacto.hasta,
-		acierta = impacto.acierta, proyectil = impacto.proyectil})
+		acierta = impacto.acierta, proyectil = impacto.proyectil,
+		en_cobertura = impacto.en_cobertura})
+	# Asusta a todos los enemigos del tirador que estén cerca, le dé a alguien o no.
+	for unidad: Unidad in _enemigos[impacto.bando]:
+		if unidad.posicion.distance_squared_to(impacto.hasta) <= RADIO_SUPRESION * RADIO_SUPRESION:
+			unidad.supresion = minf(unidad.supresion + impacto.supresion, 1.0)
+			unidad.bajo_fuego_en = _sim.tick
 	var blanco := _sim.unidad(impacto.objetivo)
 	if impacto.acierta and blanco:
 		blanco.vida -= impacto.dano

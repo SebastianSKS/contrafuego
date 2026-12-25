@@ -12,6 +12,10 @@ const COLOR_DESVIO := Color(1.0, 0.72, 0.25)
 const COLOR_ATAQUE := Color(1.0, 0.36, 0.28)
 const COLOR_CAMINO_ATAQUE := Color(1.0, 0.5, 0.4, 0.45)
 const COLOR_CAMINO := Color(0.6, 1.0, 0.75, 0.4)
+const COLOR_COBERTURA_BAJA := Color(0.6, 0.85, 1.0, 0.55)
+const COLOR_COBERTURA_ALTA := Color(0.35, 0.65, 1.0, 0.95)
+## Metros alrededor del cursor donde se enseña la cobertura.
+const RADIO_COBERTURA := 3
 const DURACION := 0.6
 const ALTURA := 0.06
 const ANCHO_FRANJA := 0.08
@@ -21,6 +25,9 @@ const LADOS_ARO := 20
 var _marcas: Array[Dictionary] = []
 var _franjas: MultiMesh
 var _aros: MultiMesh
+var _coberturas: MultiMesh
+## Celda alrededor de la que se señala la cobertura, o NINGUNA.
+var _celda_cobertura := BuscadorRutas.NINGUNA
 ## Lo que toca dibujar en este cuadro: [sitio, color].
 var _lista_franjas: Array[Array] = []
 var _lista_aros: Array[Array] = []
@@ -30,6 +37,7 @@ func _ready() -> void:
 	var franja := PlaneMesh.new()
 	franja.size = Vector2.ONE
 	_franjas = _crear_grupo(franja)
+	_coberturas = _crear_grupo(franja)
 	_aros = _crear_grupo(_crear_aro())
 
 
@@ -39,6 +47,37 @@ func marcar(punto: Vector2, color: Color) -> void:
 
 func marcas_activas() -> int:
 	return _marcas.size()
+
+
+func coberturas_visibles() -> int:
+	return _coberturas.visible_instance_count
+
+
+## Señala qué lados protegen cerca de esa celda. Con NINGUNA deja de hacerlo.
+func senalar_cobertura(mapa: MapaSim, celda: Vector2i) -> void:
+	if celda == _celda_cobertura:
+		return
+	_celda_cobertura = celda
+	var lista: Array[Array] = []
+	if celda != BuscadorRutas.NINGUNA:
+		for y in range(-RADIO_COBERTURA, RADIO_COBERTURA + 1):
+			for x in range(-RADIO_COBERTURA, RADIO_COBERTURA + 1):
+				if mapa.es_transitable(celda + Vector2i(x, y)):
+					_agregar_lados(mapa, celda + Vector2i(x, y), lista)
+	_volcar(_coberturas, lista)
+
+
+func _agregar_lados(mapa: MapaSim, celda: Vector2i, lista: Array[Array]) -> void:
+	for lado in 4:
+		var nivel := mapa.cobertura(celda, lado)
+		if nivel == MapaSim.Cobertura.NINGUNA:
+			continue
+		var hacia := Vector2(MapaSim.LADOS[lado])
+		var centro := Vector2(celda) + Vector2(0.5, 0.5) + hacia * 0.38
+		var forma := Basis(Vector3.UP, -hacia.orthogonal().angle()) \
+			* Basis.from_scale(Vector3(0.8, 1.0, 0.16))
+		lista.append([Transform3D(forma, Vector3(centro.x, ALTURA, centro.y)),
+			COLOR_COBERTURA_ALTA if nivel == MapaSim.Cobertura.ALTA else COLOR_COBERTURA_BAJA])
 
 
 func franjas_visibles() -> int:

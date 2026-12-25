@@ -12,6 +12,11 @@ func animar(_velocidad: float, _delta: float) -> void:
 	pass
 
 
+## Si se agacha para cubrirse. Lo aplica poco a poco animar().
+func agachar(_agachado: bool) -> void:
+	pass
+
+
 ## Murió: cae al suelo y ya no se actualiza más.
 func caer() -> void:
 	pass

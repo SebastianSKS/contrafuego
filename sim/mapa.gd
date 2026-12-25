@@ -17,6 +17,15 @@ const SIMBOLOS: Dictionary[String, Celda] = {
 }
 const TRANSITABLES: Array[Celda] = [Celda.SUELO, Celda.CAMINO, Celda.PUENTE]
 const OPACAS: Array[Celda] = [Celda.MURO_ALTO, Celda.EDIFICIO, Celda.ARBOL]
+enum Cobertura { NINGUNA, BAJA, ALTA }
+## Fracción de los impactos que evita cada cobertura.
+const PROTECCION: Array[float] = [0.0, 0.5, 0.75]
+## Los cuatro lados de una celda.
+const LADOS: Array[Vector2i] = [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP]
+## Coseno del ángulo máximo, 60°, entre la cobertura y el tirador.
+const ANGULO_CUBIERTO := 0.5
+## Desde más cerca que esto se dispara por encima del parapeto.
+const DISTANCIA_SIN_COBERTURA := 2.0
 
 var ancho: int
 var alto: int
@@ -25,6 +34,8 @@ var inicio_enemigo: Vector2i
 var _celdas: PackedByteArray
 ## 1 donde la celda tapa la vista y las balas.
 var _opacas: PackedByteArray
+## Cobertura que da cada lado de cada celda, en el orden de LADOS.
+var _coberturas: PackedByteArray
 
 
 ## Devuelve los problemas del mapa. Una lista vacía significa que es válido.
@@ -66,6 +77,10 @@ static func desde_datos(datos: DatosMapa) -> MapaSim:
 			var celda := SIMBOLOS[datos.filas[y][x]]
 			mapa._celdas[y * mapa.ancho + x] = celda
 			mapa._opacas[y * mapa.ancho + x] = 1 if celda in OPACAS else 0
+	for y in mapa.alto:
+		for x in mapa.ancho:
+			for lado in LADOS:
+				mapa._coberturas.append(mapa._cobertura_de(Vector2i(x, y) + lado))
 	return mapa
 
 
@@ -97,31 +112,72 @@ func vista_libre(desde: Vector2, hasta: Vector2) -> bool:
 	var cruce_y := INF if tramo.y == 0.0 else (y + maxi(paso_y, 0) - desde.y) / tramo.y
 	var salto_x := INF if tramo.x == 0.0 else absf(1.0 / tramo.x)
 	var salto_y := INF if tramo.y == 0.0 else absf(1.0 / tramo.y)
+	if _tapa(x, y) or _tapa(fin_x, fin_y):
+		return false
+	# Entre dos puntos del mapa la recta no se sale: aquí ya no hace falta revisarlo.
+	# Se llama miles de veces por segundo, por eso no usa funciones auxiliares.
+	var celda := y * ancho + x
+	var paso_fila := paso_y * ancho
 	var pasos := absi(fin_x - x) + absi(fin_y - y)
-	while true:
-		if _tapa(x, y):
-			return false
-		if pasos <= 0:
-			return true
+	while pasos > 0:
 		if pasos > 1 and absf(cruce_x - cruce_y) < 0.00001:
 			# Pasa justo por una esquina: cuentan las dos celdas vecinas, para que
 			# el resultado sea el mismo mirando desde cualquiera de los dos lados.
-			if _tapa(x + paso_x, y) or _tapa(x, y + paso_y):
+			if _opacas[celda + paso_x] or _opacas[celda + paso_fila]:
 				return false
-			x += paso_x
-			y += paso_y
+			celda += paso_x + paso_fila
 			cruce_x += salto_x
 			cruce_y += salto_y
 			pasos -= 2
 		elif cruce_x < cruce_y:
-			x += paso_x
+			celda += paso_x
 			cruce_x += salto_x
 			pasos -= 1
 		else:
-			y += paso_y
+			celda += paso_fila
 			cruce_y += salto_y
 			pasos -= 1
+		if _opacas[celda]:
+			return false
 	return true
+
+
+## Lo que da estar parado junto a esa celda.
+func _cobertura_de(celda: Vector2i) -> Cobertura:
+	if not contiene(celda):
+		return Cobertura.NINGUNA
+	if tapa_vista(celda):
+		return Cobertura.ALTA
+	return Cobertura.BAJA if tipo(celda) == Celda.MURO_BAJO else Cobertura.NINGUNA
+
+
+## Cobertura que hay en un lado de la celda. "lado" es un índice de LADOS.
+func cobertura(celda: Vector2i, lado: int) -> Cobertura:
+	return _coberturas[(celda.y * ancho + celda.x) * 4 + lado] as Cobertura
+
+
+## La mejor cobertura de la celda, sin importar hacia dónde protege.
+func mejor_cobertura(celda: Vector2i) -> Cobertura:
+	var mejor := Cobertura.NINGUNA
+	for lado in 4:
+		mejor = maxi(mejor, cobertura(celda, lado)) as Cobertura
+	return mejor
+
+
+## Fracción de impactos que evita la cobertura contra ese tirador. Solo protege
+## el lado que tapa: quien dispara de costado o por detrás la anula.
+func proteccion(lugar: Vector2, tirador: Vector2) -> float:
+	var hacia := tirador - lugar
+	var distancia := hacia.length()
+	if distancia < DISTANCIA_SIN_COBERTURA:
+		return 0.0
+	hacia /= distancia
+	var celda := Vector2i(lugar.floor())
+	var mejor := 0
+	for lado in 4:
+		if hacia.dot(LADOS[lado]) >= ANGULO_CUBIERTO:
+			mejor = maxi(mejor, cobertura(celda, lado))
+	return PROTECCION[mejor]
 
 
 func tapa_vista(celda: Vector2i) -> bool:

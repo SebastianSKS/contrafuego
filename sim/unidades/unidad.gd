@@ -2,6 +2,11 @@ class_name Unidad
 extends RefCounted
 ## Estado de una unidad. No decide nada: eso lo hacen Simulacion, Movimiento y Combate.
 
+## Velocidad que pierde con supresión completa. Frena, pero nunca detiene.
+const FRENO_POR_SUPRESION := 0.4
+## Desde aquí se agacha y se avisa en pantalla.
+const SUPRIMIDA := 0.5
+
 var id: int
 var bando: int
 var datos: DatosUnidad
@@ -39,8 +44,23 @@ var objetivo := 0
 var disparos_restantes := 0
 ## Tick a partir del cual puede volver a disparar.
 var listo_en := 0
+## De 0 a 1: cuánto la tiene clavada el fuego enemigo.
+var supresion := 0.0
+## Último tick en que le pasó un disparo cerca.
+var bajo_fuego_en := -1000
+## Hasta este tick se avisa que le tiran por un lado que su cobertura no tapa.
+var flanqueada_hasta := -1
 ## Hasta este tick el bando rival sabe dónde está.
 var visto_hasta := -1
+
+
+## Metros por segundo a los que puede ir ahora.
+func velocidad() -> float:
+	return datos.velocidad * (1.0 - FRENO_POR_SUPRESION * supresion)
+
+
+func esta_suprimida() -> bool:
+	return supresion >= SUPRIMIDA
 
 
 func se_mueve() -> bool:

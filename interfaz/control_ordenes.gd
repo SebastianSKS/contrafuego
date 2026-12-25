@@ -46,6 +46,10 @@ func actualizar(fraccion: float) -> void:
 	var sobre_enemigo := not _seleccion.esta_vacia() and unidad_en(_raton, RIVAL) != 0
 	Input.set_default_cursor_shape(
 		Input.CURSOR_CROSS if _eligiendo_avance or sobre_enemigo else Input.CURSOR_ARROW)
+	# Con soldados elegidos, el cursor enseña dónde quedarían a cubierto.
+	_vista_ordenes.senalar_cobertura(_simulacion.mapa,
+		BuscadorRutas.NINGUNA if _seleccion.esta_vacia() or _es_caja
+		else Vector2i(_camara.punto_en_suelo(_raton).floor()))
 	if _es_caja:
 		queue_redraw()
 

@@ -154,13 +154,23 @@ func prueba_mover_se_obedece_bajo_fuego_sin_detenerse() -> void:
 		var tiempo := unidad.posicion.distance_to(destino) / datos.velocidad
 		sim.ordenar(Orden.mover(0, [unidad.id], destino))
 		var disparos := 0
-		for i in ceili(tiempo * Simulacion.TICKS_POR_SEGUNDO) + 2:
+		var detenida := 0
+		var tardo := 0
+		while unidad.se_mueve() or tardo < 2:
 			sim.avanzar()
+			tardo += 1
+			if tardo > 60 * Simulacion.TICKS_POR_SEGUNDO:
+				break
 			# Al llegar ya puede disparar parado: solo cuentan los del camino.
 			if unidad.se_mueve():
+				detenida += int(unidad.posicion.distance_to(unidad.posicion_anterior) < 0.05)
 				for evento in sim.eventos:
 					disparos += int(evento.tipo == DISPARO and evento.id == unidad.id)
-		verificar_igual(unidad.posicion, destino, "%s llega sin retraso" % datos.nombre)
+		verificar_igual(unidad.posicion, destino, "%s llega" % datos.nombre)
+		verificar_igual(detenida, 0, "%s: ticks parado en el camino" % datos.nombre)
+		# La supresión frena hasta un 40 %, nunca más.
+		verificar(tardo / 20.0 <= tiempo / 0.6 + 0.2,
+			"%s tarda %.1f s de %.1f posibles" % [datos.nombre, tardo / 20.0, tiempo / 0.6])
 		if datos.arma.dispara_en_marcha:
 			verificar(disparos > 0, "%s dispara mientras camina" % datos.nombre)
 		else:
@@ -274,7 +284,11 @@ func prueba_el_cohete_tarda_en_llegar() -> void:
 func prueba_la_punteria_es_la_que_dicen_los_datos() -> void:
 	var sim := _campo()
 	var tirador := sim.crear_unidad(_duro(FUSILERO), 0, Vector2(20, 15))
-	var blanco := sim.crear_unidad(_duro(FUSILERO), 1, Vector2(35, 15))
+	# El blanco no alcanza a responder: el fuego enemigo quita puntería.
+	var manso := _duro(FUSILERO)
+	manso.arma = manso.arma.duplicate()
+	manso.arma.alcance = 1.0
+	var blanco := sim.crear_unidad(manso, 1, Vector2(35, 15))
 	var disparos := _disparos_de(sim, tirador.id, 600.0)
 	var aciertos := (blanco.datos.vida - blanco.vida) / FUSILERO.arma.dano
 	var esperada := FUSILERO.arma.precision * (1.0 - 0.5 * 15.0 / FUSILERO.arma.alcance)

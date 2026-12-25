@@ -10,6 +10,9 @@ const COLOR_ARMA := Color("23262a")
 const ALTO_CADERA := 0.78
 ## Radianes de vaivén por metro recorrido: los pies acompañan al avance.
 const PASO_POR_METRO := 3.4
+## Metros que baja la cadera al agacharse.
+const BAJADA := 0.36
+const APERTURA_AGACHADO := 0.3
 
 @export var arma := Vector3(0.07, 0.11, 0.85)
 @export var arma_al_hombro := false
@@ -21,6 +24,9 @@ var _cuerpo := MeshInstance3D.new()
 var _piernas: Array[MeshInstance3D] = [MeshInstance3D.new(), MeshInstance3D.new()]
 var _fase := 0.0
 var _marcha := 0.0
+var _quiere_agacharse := false
+## De 0, de pie, a 1, agachado.
+var _agachado := 0.0
 
 
 func _init() -> void:
@@ -43,10 +49,21 @@ func pintar(color_bando: Color) -> void:
 func animar(velocidad: float, delta: float) -> void:
 	_marcha = move_toward(_marcha, 1.0 if velocidad > 0.1 else 0.0, delta * 6.0)
 	_fase = fmod(_fase + velocidad * PASO_POR_METRO * delta, TAU)
-	_piernas[0].rotation.x = sin(_fase) * 0.65 * _marcha
-	_piernas[1].rotation.x = -sin(_fase) * 0.65 * _marcha
-	_cuerpo.position.y = absf(cos(_fase)) * 0.05 * _marcha
+	_agachado = move_toward(_agachado, 1.0 if _quiere_agacharse else 0.0, delta * 5.0)
+	# Al bajar la cadera las piernas se encogen, para que los pies sigan en el suelo.
+	var apertura := APERTURA_AGACHADO * _agachado
+	var largo := (ALTO_CADERA - BAJADA * _agachado) / ALTO_CADERA
+	_piernas[0].rotation.x = sin(_fase) * 0.65 * _marcha + apertura
+	_piernas[1].rotation.x = -sin(_fase) * 0.65 * _marcha - apertura
+	for pierna in _piernas:
+		pierna.position.y = ALTO_CADERA * largo
+		pierna.scale.y = largo
+	_cuerpo.position.y = absf(cos(_fase)) * 0.05 * _marcha - BAJADA * _agachado
 	_cuerpo.rotation.x = -0.1 * _marcha
+
+
+func agachar(agachado: bool) -> void:
+	_quiere_agacharse = agachado
 
 
 func caer() -> void:
@@ -60,7 +77,7 @@ func caer() -> void:
 
 
 func boca_del_arma() -> Vector3:
-	return to_global(_sitio_arma() + Vector3(0.0, 0.0, -arma.z / 2.0))
+	return to_global(_sitio_arma() + Vector3(0.0, -BAJADA * _agachado, -arma.z / 2.0))
 
 
 func _sitio_arma() -> Vector3:

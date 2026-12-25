@@ -1,6 +1,6 @@
 # Arquitectura
 
-Estado: vigente. Hecho hasta la Entrega 3: mapa, cámara, simulación (`sim/simulacion.gd`), órdenes, rutas, movimiento en grupo, combate, niebla de guerra, selección y soldados provisionales.
+Estado: vigente. Hecho hasta la Entrega 4a: mapa, cámara, simulación (`sim/simulacion.gd`), órdenes, rutas, movimiento en grupo, combate, cobertura, supresión, niebla de guerra, selección y soldados provisionales.
 
 ## 1. Regla central: dos mundos separados
 
@@ -60,6 +60,14 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 - La simulación anota eventos (disparo, impacto, baja) y la vista los dibuja.
 - La niebla (`vista/niebla/`) es solo dibujo y se calcula en otro hilo cada 0.2 s. Los enemigos se ocultan según la simulación, no según la niebla.
 
+## 4c. Cobertura y supresión
+
+- **Cobertura:** cada celda guarda qué da cada uno de sus cuatro lados. El muro bajo evita el 50 % de los impactos; el muro alto, edificio o árbol, el 75 %. Solo protege si el tirador está a menos de 60° de ese lado y a 2 m o más.
+- Hay que estar en la celda pegada al muro y quieto. Caminando no hay cobertura.
+- **Flanquear** no es una regla aparte: es dispararle desde un lado que su cobertura no tapa.
+- **Supresión:** de 0 a 1. Cada disparo enemigo que cae a menos de 2 m la sube. Completa, quita 60 % de puntería y 40 % de velocidad. Se repone tras 1 segundo sin disparos. Nunca detiene ni cancela una orden.
+- Los números están en `MapaSim`, `Combate` y `Unidad`; cuánto suprime cada arma, en `DatosArma`.
+
 ## 5. IA en tres niveles
 
 | Nivel | Decide | Frecuencia |
@@ -114,6 +122,12 @@ Una orden a 100 soldados al otro lado del mapa pasó de 290 a 19 ms.
 
 404 FPS de media y 135 en el peor 1 %. Con 100 cruzando el puente y sus rutas a la vista: 382 y 110. Tick en combate: mediana 3.8 ms, peor 1 % 10.8 ms, máximo 16.6 ms. El máximo ocurre cuando 100 soldados reciben orden y empiezan a verse en el mismo tick. La mediana ya roza el presupuesto de 4 ms: **la Entrega 4 debe ganar margen antes de sumar cobertura.**
 
+### Entrega 4a (con cobertura y supresión)
+
+Combate de 50 contra 50: 412 FPS de media y 164 en el peor 1 %. Tick en combate: mediana 2.7 ms, peor 1 % 6.9 ms, máximo 12.0 ms. En marcha: mediana 3.4 ms y peor 1 % 5.6 ms.
+
+El margen salió de tres cambios que no alteran la partida (misma huella en tres semillas): el rayo de visión no llama funciones por celda, los blancos se ordenan como números y los vecinos se guardan por casilla.
+
 ## 9. Pruebas
 
 - `PROBAR.bat` corre todo sin ventana, en poco más de un minuto. Para una parte: `godot --headless --path . -s pruebas/correr.gd -- rutas`. Un error del motor durante una prueba también cuenta como fallo.
@@ -144,3 +158,5 @@ Una orden a 100 soldados al otro lado del mapa pasó de 290 a 19 ms.
 | 18 | No hay fuego amigo en la base | Con 100 soldados juntos sería frustrante y costoso |
 | 19 | Diez enemigos quietos defienden su lado hasta la Entrega 5 | Hacen falta para probar el combate |
 | 20 | `principal.gd` precarga el modelo del soldado | Sin eso, Godot avisa de memoria sin liberar al cerrar |
+| 21 | Moverse o estar a un paso del muro anula la cobertura | Regla simple de ver y de explicar |
+| 22 | El escudo se pinta de rojo cuando lo flanquean | El jugador entiende por qué está perdiendo |

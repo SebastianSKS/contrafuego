@@ -8,8 +8,12 @@ const TOMAS: Array[Dictionary] = [
 	{nombre = "3_tras_la_casa", foco = Vector2(39, 73), pasos = 4, giro = 0},
 	{nombre = "4_100_al_puente", foco = Vector2(58, 72), pasos = 0, giro = 0},
 	{nombre = "5_niebla", foco = Vector2(62, 76), pasos = -5, giro = 0},
-	{nombre = "6_combate_50v50", foco = Vector2(68, 64), pasos = 2, giro = 0},
+	{nombre = "6_cobertura", foco = Vector2(63, 58), pasos = 6, giro = 0},
+	{nombre = "7_combate_50v50", foco = Vector2(68, 64), pasos = 2, giro = 0},
 ]
+
+
+var _duros: Dictionary[DatosUnidad, DatosUnidad] = {}
 
 
 func _initialize() -> void:
@@ -94,7 +98,17 @@ func _preparar_toma(juego: Node3D, nombre: String) -> void:
 		"5_niebla":
 			_limpiar(juego)
 			juego.seleccion.elegir(_poblar(juego, 0, 8, Vector2(56, 76)))
-		"6_combate_50v50":
+		"6_cobertura":
+			_limpiar(juego)
+			var defensores := PackedInt32Array()
+			for x in 4:
+				defensores.append_array(_poblar(juego, 0, 1, Vector2(62.5 + x, 54.5)))
+			_poblar(juego, 1, 5, Vector2(61, 64))
+			juego.seleccion.elegir(defensores)
+			# Como si el cursor estuviera sobre el muro.
+			juego.get_node("Interfaz/Control")._raton = juego.get_node("Camara") \
+				.unproject_position(Vector3(63.5, 0.0, 54.5))
+		"7_combate_50v50":
 			_limpiar(juego)
 			var propios := _poblar(juego, 0, 50, Vector2(58, 74))
 			var enemigos := _poblar(juego, 1, 50, Vector2(80, 56))
@@ -105,14 +119,13 @@ func _preparar_toma(juego: Node3D, nombre: String) -> void:
 
 func _poblar(juego: Node3D, bando: int, cuantos: int, lugar: Vector2) -> PackedInt32Array:
 	var ids: PackedInt32Array = []
-	var duros: Dictionary[DatosUnidad, DatosUnidad] = {}
 	for i in cuantos:
 		# Aguantan mucho para que el combate dure lo que dura la medición.
 		var normal: DatosUnidad = juego.unidades_iniciales[i % 8]
-		if not duros.has(normal):
-			duros[normal] = normal.duplicate()
-			duros[normal].vida *= 20.0
-		ids.append(juego.simulacion.crear_unidad(duros[normal], bando, lugar).id)
+		if not _duros.has(normal):
+			_duros[normal] = normal.duplicate()
+			_duros[normal].vida *= 20.0
+		ids.append(juego.simulacion.crear_unidad(_duros[normal], bando, lugar).id)
 	return ids
 
 

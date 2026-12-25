@@ -122,6 +122,7 @@ func huella() -> int:
 		estado.append_array([actual.id, actual.bando, actual.vida, actual.posicion, actual.mirando,
 			actual.ruta, actual.puesto, actual.atasco, actual.plantada, actual.objetivo,
 			actual.disparos_restantes, actual.listo_en, actual.visto_hasta,
+			actual.supresion, actual.bajo_fuego_en, actual.flanqueada_hasta,
 			actual.tarea.resumen() if actual.tarea else [],
 			actual.pendientes.map(func(t: Tarea) -> Array: return t.resumen())])
 	return hash(estado)

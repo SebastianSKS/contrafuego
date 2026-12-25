@@ -1,7 +1,7 @@
 # Progreso
 
-**Ahora:** Entrega 3 terminada, esperando aprobación.
-**Sigue:** Entrega 4a, cobertura con dirección y supresión. No requiere instalar ni descargar nada.
+**Ahora:** Entrega 4a terminada, esperando aprobación.
+**Sigue:** Entrega 4b, comportamiento automático y contrato de obediencia. No requiere instalar ni descargar nada.
 
 ## Entregas
 
@@ -13,8 +13,8 @@ Las grandes van partidas. Cada parte se termina, se prueba y lleva su commit.
 | 1 | Proyecto, pruebas, cámara y mapa de prueba | La cámara se mueve, gira, acerca y no sale del mapa | Aprobada |
 | 2a | Simulación, selección y mover una unidad | Clic, caja, doble clic y grupos funcionan | Aprobada |
 | 2b | Movimiento en grupo | 100 soldados cruzan un paso estrecho y llegan todos, en 20 semillas distintas | Aprobada |
-| 3 | Disparo, daño, línea de visión y niebla de guerra | Nadie dispara a través de muros | Por aprobar |
-| 4a | Cobertura con dirección y supresión | Flanquear cambia el resultado de forma medible | Pendiente |
+| 3 | Disparo, daño, línea de visión y niebla de guerra | Nadie dispara a través de muros | Aprobada |
+| 4a | Cobertura con dirección y supresión | Flanquear cambia el resultado de forma medible | Por aprobar |
 | 4b | Comportamiento automático y contrato de obediencia | Pasan todas las reglas de la sección 7 de DISENO.md | Pendiente |
 | 5 | Enemigo, victoria y derrota | La computadora ataca y la partida termina | Pendiente |
 | 6a | Suministros, puntos de captura y edificios | Se construye y se cobra | Pendiente |
@@ -43,6 +43,13 @@ Las grandes van partidas. Cada parte se termina, se prueba y lleva su commit.
 | Disco C: con 92 GB libres | Alcanza de sobra; el proyecto será pequeño |
 
 ## Bitácora
+
+### 2026-12-25: Entrega 4a
+- Cobertura baja y alta con dirección, supresión, soldados que se agachan y avisos en pantalla.
+- Medido en 160 asaltos de 5 contra 4 tras un muro: de frente se gana el 15 %; por el flanco, el 100 %.
+- El tick en combate bajó de 3.9 a 2.7 ms de mediana.
+- Seis de los diez enemigos ya defienden desde un muro.
+- **Límite:** los soldados no buscan cobertura solos; hay que mandarlos a ella. Eso es la 4b.
 
 ### 2026-12-25: Entrega 3
 - Disparo, daño, bajas, línea de visión y niebla de guerra. Órdenes nuevas: atacar (clic derecho en un enemigo) y avanzar atacando (A y clic).

@@ -8,6 +8,7 @@ const COLOR_BALA := Color(1.0, 0.86, 0.5, 0.95)
 const COLOR_COHETE := Color(1.0, 0.7, 0.4, 1.0)
 const COLOR_FOGONAZO := Color(1.0, 0.8, 0.4, 0.95)
 const COLOR_POLVO := Color(0.62, 0.54, 0.4, 0.7)
+const COLOR_ESQUIRLA := Color(0.85, 0.8, 0.68, 0.85)
 const COLOR_HERIDA := Color(0.55, 0.1, 0.08, 0.85)
 const COLOR_EXPLOSION := Color(1.0, 0.55, 0.2, 0.9)
 const COLOR_HUMO := Color(0.25, 0.24, 0.23, 0.6)
@@ -40,6 +41,8 @@ func mostrar(evento: Dictionary, simulacion: Simulacion, unidades: VistaUnidades
 			if evento.proyectil:
 				_bola(lugar + Vector3.UP * 0.4, 0.35, COLOR_EXPLOSION, 0.4, 1.7)
 				_bola(lugar + Vector3.UP * 0.9, 1.1, COLOR_HUMO, 0.6, 2.2)
+			elif evento.en_cobertura:
+				_bola(lugar + Vector3.UP * 0.8, 0.35, COLOR_ESQUIRLA, 0.08, 0.4)
 			elif evento.acierta:
 				_bola(lugar + Vector3.UP * ALTURA_BLANCO, 0.18, COLOR_HERIDA, 0.08, 0.28)
 			else:

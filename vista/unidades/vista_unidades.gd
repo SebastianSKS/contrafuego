@@ -40,6 +40,7 @@ func actualizar(simulacion: Simulacion, facciones: Array[DatosFaccion], elegidas
 		var frente := _frente(simulacion, unidad)
 		var giro := atan2(-frente.x, -frente.y)
 		modelo.rotation.y = lerp_angle(modelo.rotation.y, giro, 1.0 - exp(-RAPIDEZ_GIRO * delta))
+		modelo.agachar(_se_agacha(simulacion, unidad))
 		modelo.animar(unidad.posicion.distance_to(unidad.posicion_anterior)
 			* Simulacion.TICKS_POR_SEGUNDO, delta)
 		_anillos[unidad.id].visible = elegidas.contiene(unidad.id)
@@ -66,6 +67,12 @@ func modelo_de(id: int) -> ModeloUnidad:
 
 static func la_ve_el_jugador(simulacion: Simulacion, unidad: Unidad) -> bool:
 	return unidad.bando == 0 or simulacion.es_visible(unidad)
+
+
+## Quieto tras un muro bajo o clavado por el fuego. Tras una casa sigue de pie.
+func _se_agacha(simulacion: Simulacion, unidad: Unidad) -> bool:
+	return not unidad.camina() and (unidad.esta_suprimida() or simulacion.mapa.mejor_cobertura(
+		Vector2i(unidad.posicion.floor())) == MapaSim.Cobertura.BAJA)
 
 
 ## Mira a quien le dispara; si no dispara, hacia donde camina.

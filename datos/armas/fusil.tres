@@ -11,3 +11,4 @@ precision = 0.45
 disparos_por_rafaga = 3
 intervalo = 0.15
 pausa = 1.2
+supresion = 0.03

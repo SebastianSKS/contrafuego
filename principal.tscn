@@ -36,7 +36,7 @@ ssao_intensity = 1.6
 script = ExtResource("1")
 datos_mapa = ExtResource("5")
 facciones = Array[ExtResource("14")]([ExtResource("6"), ExtResource("16")])
-puestos_enemigos = PackedVector2Array(72, 57, 72, 60, 78, 55, 80, 59, 98, 50, 100, 47, 103, 26, 106, 26, 103, 23, 107, 23)
+puestos_enemigos = PackedVector2Array(63.5, 54.5, 65.5, 54.5, 103.5, 55.5, 74.5, 55.5, 74.5, 54.5, 103.5, 56.5, 103.5, 26.5, 106.5, 26.5, 103.5, 23.5, 107.5, 23.5)
 unidades_iniciales = Array[ExtResource("15")]([ExtResource("7"), ExtResource("7"), ExtResource("7"), ExtResource("7"), ExtResource("8"), ExtResource("8"), ExtResource("9"), ExtResource("9")])
 
 [node name="Ambiente" type="WorldEnvironment" parent="."]
