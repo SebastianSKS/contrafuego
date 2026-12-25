@@ -36,6 +36,17 @@ func revisar_mapa() -> void:
 	_marcar_despejadas()
 
 
+## Pone o quita un obstáculo rodeado de celdas libres. Como siempre se puede pasar
+## alrededor, las zonas conectadas no cambian y basta con revisar esas celdas.
+func cambiar_bloque(bloque: Rect2i, ocupado: bool) -> void:
+	var numero := 0 if ocupado else zona(bloque.position + Vector2i(-1, 0))
+	for y in range(bloque.position.y, bloque.end.y):
+		for x in range(bloque.position.x, bloque.end.x):
+			_rejilla.set_point_solid(Vector2i(x, y), ocupado)
+			_zonas[y * _mapa.ancho + x] = numero
+	_revisar_despejadas(bloque.grow(1).intersection(Rect2i(0, 0, _mapa.ancho, _mapa.alto)))
+
+
 ## Puntos desde "desde" (sin incluirlo) hasta "hasta". Vacía si no hay camino.
 ## Sale celda por celda: enderezar() la mejora, pero cuesta más.
 func ruta(desde: Vector2, hasta: Vector2) -> PackedVector2Array:
@@ -167,8 +178,12 @@ func _marcar_zonas() -> void:
 
 func _marcar_despejadas() -> void:
 	_despejadas.resize(_mapa.ancho * _mapa.alto)
-	for y in _mapa.alto:
-		for x in _mapa.ancho:
+	_revisar_despejadas(Rect2i(0, 0, _mapa.ancho, _mapa.alto))
+
+
+func _revisar_despejadas(region: Rect2i) -> void:
+	for y in range(region.position.y, region.end.y):
+		for x in range(region.position.x, region.end.x):
 			var libre := 1
 			for j in range(-1, 2):
 				for i in range(-1, 2):

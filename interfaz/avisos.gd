@@ -5,7 +5,8 @@ const COLOR_AVISO := Color.WHITE
 const COLOR_ALARMA := Color(1.0, 0.45, 0.35)
 const DURACION_OBJETIVO := 14.0
 const DURACION_ALARMA := 5.0
-const OBJETIVO := "Destruye el Puesto de Mando enemigo y defiende el tuyo.\nPara verlos: Fin, el suyo. Inicio, el tuyo."
+const DURACION_AVISO := 4.0
+const OBJETIVO := "Destruye el Puesto de Mando enemigo y defiende el tuyo.\nPara verlos: Fin, el suyo. Inicio, el tuyo.\nLos fusileros capturan las banderas, que dan suministros para construir."
 const ALARMA := "¡Atacan tu Puesto de Mando!   (Inicio: ir a verlo)"
 
 var _restante := 0.0
@@ -21,6 +22,12 @@ func actualizar(simulacion: Simulacion, delta: float) -> void:
 		_mostrar(ALARMA, COLOR_ALARMA, DURACION_ALARMA)
 	_restante -= delta
 	visible = _restante > 0.0
+
+
+## No tapa una alarma que siga en pantalla.
+func decir(que: String) -> void:
+	if text != ALARMA or _restante <= 0.0:
+		_mostrar(que, COLOR_AVISO, DURACION_AVISO)
 
 
 func _mostrar(que: String, color: Color, segundos: float) -> void:

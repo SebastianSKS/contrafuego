@@ -14,6 +14,8 @@ const TECLAS: Dictionary[StringName, Key] = {
 	&"orden_alto": KEY_S,
 	&"orden_avanzar": KEY_A,
 	&"orden_mantener": KEY_H,
+	&"construir_1": KEY_C,
+	&"construir_2": KEY_T,
 	&"cancelar": KEY_ESCAPE,
 	&"pausa": KEY_SPACE,
 	&"ver_panel": KEY_F3,

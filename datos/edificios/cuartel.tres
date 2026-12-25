@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="DatosEdificio" format=3]
+
+[ext_resource type="Script" path="res://datos/edificios/datos_edificio.gd" id="1"]
+[ext_resource type="PackedScene" path="res://vista/edificios/cuartel.tscn" id="2"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Cuartel"
+descripcion = "Aquí se reclutarán los soldados."
+vida = 900.0
+tamano = Vector2i(6, 4)
+altura = 3.0
+costo = 150
+duracion = 20.0
+modelo = ExtResource("2")

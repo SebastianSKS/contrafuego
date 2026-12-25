@@ -12,3 +12,4 @@ velocidad = 4.0
 modelo = ExtResource("2")
 vida = 100.0
 arma = ExtResource("3")
+captura = true

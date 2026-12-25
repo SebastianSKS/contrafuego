@@ -12,6 +12,8 @@ const INTERVALO := 0.2
 const RECUERDOS_MAXIMOS := 3000
 
 var _mapa: MapaSim
+## Copia de lo que tapa la vista: el otro hilo no debe leer un mapa que cambia.
+var _tapa: PackedByteArray
 var _ancho: int
 var _alto: int
 ## Zonas que se descubren enteras: si ves la fachada, ves la casa.
@@ -33,15 +35,11 @@ func preparar(mapa: MapaSim) -> void:
 	_ancho = ceili(float(mapa.ancho) / ESCALA)
 	_alto = ceili(float(mapa.alto) / ESCALA)
 	_explorado.resize(_ancho * _alto)
+	for y in mapa.alto:
+		for x in mapa.ancho:
+			_tapa.append(int(mapa.tapa_vista(Vector2i(x, y))))
 	for zona in VistaMapa.rectangulos(mapa, MapaSim.Celda.EDIFICIO):
-		var pixeles: PackedInt32Array = []
-		for y in range(zona.position.y / ESCALA, (zona.end.y - 1) / ESCALA + 1):
-			for x in range(zona.position.x / ESCALA, (zona.end.x - 1) / ESCALA + 1):
-				pixeles.append(y * _ancho + x)
-		for y in range(zona.position.y, zona.end.y):
-			for x in range(zona.position.x, zona.end.x):
-				_bloque_de[y * mapa.ancho + x] = _bloques.size()
-		_bloques.append(pixeles)
+		_agregar_bloque(zona)
 	var cuadro := QuadMesh.new()
 	cuadro.size = Vector2(2, 2)
 	mesh = cuadro
@@ -56,6 +54,29 @@ func preparar(mapa: MapaSim) -> void:
 	var textura := _crear_textura(vacia)
 	_material.set_shader_parameter(&"antes", textura)
 	_material.set_shader_parameter(&"ahora", textura)
+
+
+## Un edificio se levantó o cayó en esas celdas: cambia lo que se ve alrededor.
+func cambiar_edificio(zona: Rect2i, en_pie: bool) -> void:
+	terminar_calculo()
+	for y in range(zona.position.y, zona.end.y):
+		for x in range(zona.position.x, zona.end.x):
+			_tapa[y * _mapa.ancho + x] = int(en_pie)
+			_bloque_de.erase(y * _mapa.ancho + x)
+	if en_pie:
+		_agregar_bloque(zona)
+	_campos.clear()
+
+
+func _agregar_bloque(zona: Rect2i) -> void:
+	var pixeles: PackedInt32Array = []
+	for y in range(zona.position.y / ESCALA, (zona.end.y - 1) / ESCALA + 1):
+		for x in range(zona.position.x / ESCALA, (zona.end.x - 1) / ESCALA + 1):
+			pixeles.append(y * _ancho + x)
+	for y in range(zona.position.y, zona.end.y):
+		for x in range(zona.position.x, zona.end.x):
+			_bloque_de[y * _mapa.ancho + x] = _bloques.size()
+	_bloques.append(pixeles)
 
 
 func actualizar(simulacion: Simulacion, delta: float) -> void:
@@ -151,7 +172,7 @@ func _campo_de_vision(clave: Vector3i) -> PackedInt32Array:
 			if not _mapa.contiene(celda):
 				break
 			pixeles[(celda.y / ESCALA) * _ancho + celda.x / ESCALA] = true
-			if _mapa.tapa_vista(celda):
+			if _tapa[celda.y * _mapa.ancho + celda.x]:
 				var bloque: int = _bloque_de.get(celda.y * _mapa.ancho + celda.x, -1)
 				if bloque != -1:
 					for pixel in _bloques[bloque]:

@@ -183,8 +183,10 @@ func _libres(sim: Simulacion, unidad: Unidad) -> PackedVector2Array:
 	if not _sitios.has(celda):
 		_sitios[celda] = _buscar_sitios(sim.mapa, celda)
 	var libres: PackedVector2Array = []
+	# Si lo mandaron a un punto de suministro, cubrirse no debe sacarlo de él.
+	var punto := sim.economia.punto_en(unidad.ancla)
 	for sitio in _sitios[celda]:
-		if sitio.distance_to(unidad.ancla) <= RADIO \
+		if sitio.distance_to(unidad.ancla) <= RADIO and (punto == null or punto.contiene(sitio)) \
 				and _apartadas.get(Vector2i(sitio), unidad.id) == unidad.id:
 			libres.append(sitio)
 	return libres

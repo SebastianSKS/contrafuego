@@ -24,6 +24,8 @@
 [ext_resource type="Script" path="res://vista/edificios/vista_edificios.gd" id="22"]
 [ext_resource type="Script" path="res://interfaz/avisos.gd" id="23"]
 [ext_resource type="Script" path="res://interfaz/pantalla_final.gd" id="24"]
+[ext_resource type="Script" path="res://vista/puntos/vista_puntos.gd" id="25"]
+[ext_resource type="Script" path="res://interfaz/panel_economia.gd" id="26"]
 
 [sub_resource type="Environment" id="1"]
 background_mode = 1
@@ -57,6 +59,9 @@ shadow_opacity = 0.85
 
 [node name="VistaMapa" type="Node3D" parent="."]
 script = ExtResource("3")
+
+[node name="VistaPuntos" type="Node3D" parent="."]
+script = ExtResource("25")
 
 [node name="VistaEdificios" type="Node3D" parent="."]
 script = ExtResource("22")
@@ -139,6 +144,15 @@ offset_left = 16.0
 offset_top = 16.0
 mouse_filter = 2
 script = ExtResource("4")
+
+[node name="PanelEconomia" type="PanelContainer" parent="Interfaz"]
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -16.0
+offset_top = 16.0
+offset_right = -16.0
+grow_horizontal = 0
+script = ExtResource("26")
 
 [node name="Final" type="PanelContainer" parent="Interfaz"]
 visible = false

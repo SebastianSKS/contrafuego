@@ -86,12 +86,21 @@ static func desde_datos(datos: DatosMapa) -> MapaSim:
 	return mapa
 
 
+## Quita un edificio destruido: sus celdas vuelven a ser suelo.
+func despejar(zona: Rect2i) -> void:
+	_llenar(zona, Celda.SUELO)
+
+
 ## Levanta un edificio en esas celdas. Quien lo llame debe comprobar que estén libres.
 func edificar(zona: Rect2i) -> void:
+	_llenar(zona, Celda.EDIFICIO)
+
+
+func _llenar(zona: Rect2i, celda: Celda) -> void:
 	for y in range(zona.position.y, zona.end.y):
 		for x in range(zona.position.x, zona.end.x):
-			_celdas[y * ancho + x] = Celda.EDIFICIO
-			_opacas[y * ancho + x] = 1
+			_celdas[y * ancho + x] = celda
+			_opacas[y * ancho + x] = 1 if celda in OPACAS else 0
 	_marcar_coberturas(zona.grow(1).intersection(Rect2i(0, 0, ancho, alto)))
 
 
@@ -101,6 +110,15 @@ func contiene(celda: Vector2i) -> bool:
 
 func tipo(celda: Vector2i) -> Celda:
 	return _celdas[celda.y * ancho + celda.x] as Celda
+
+
+## Si se puede pisar en todas las celdas de esa zona.
+func esta_despejado(zona: Rect2i) -> bool:
+	for y in range(zona.position.y, zona.end.y):
+		for x in range(zona.position.x, zona.end.x):
+			if not es_transitable(Vector2i(x, y)):
+				return false
+	return true
 
 
 ## Fuera del mapa nada es transitable.

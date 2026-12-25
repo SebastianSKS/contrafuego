@@ -1,7 +1,7 @@
 # Progreso
 
-**Ahora:** Entrega 5 terminada, esperando aprobación.
-**Sigue:** Entrega 6a, suministros, puntos de captura y edificios. No requiere instalar ni descargar nada.
+**Ahora:** Entrega 6a terminada, esperando aprobación.
+**Sigue:** Entrega 6b, reclutar, enemigo con economía y guardar la partida. No requiere instalar ni descargar nada.
 
 ## Entregas
 
@@ -16,8 +16,8 @@ Las grandes van partidas. Cada parte se termina, se prueba y lleva su commit.
 | 3 | Disparo, daño, línea de visión y niebla de guerra | Nadie dispara a través de muros | Aprobada |
 | 4a | Cobertura con dirección y supresión | Flanquear cambia el resultado de forma medible | Aprobada |
 | 4b | Comportamiento automático y contrato de obediencia | Pasan todas las reglas de la sección 7 de DISENO.md | Aprobada |
-| 5 | Enemigo, victoria y derrota | La computadora ataca y la partida termina | Por aprobar |
-| 6a | Suministros, puntos de captura y edificios | Se construye y se cobra | Pendiente |
+| 5 | Enemigo, victoria y derrota | La computadora ataca y la partida termina | Aprobada |
+| 6a | Suministros, puntos de captura y edificios | Se construye y se cobra | Por aprobar |
 | 6b | Reclutamiento, IA con economía y guardado | Partida completa, guardar y cargar da el mismo estado | Pendiente |
 | 7 | Vehículo | No se atora y los cohetes lo frenan | Pendiente |
 | 8a | Modelos y animaciones | Se distingue cada tipo desde lejos, 60 FPS | Pendiente |
@@ -43,6 +43,13 @@ Las grandes van partidas. Cada parte se termina, se prueba y lleva su commit.
 | Disco C: con 92 GB libres | Alcanza de sobra; el proyecto será pequeño |
 
 ## Bitácora
+
+### 2026-12-25: Entrega 6a
+- Suministros: se empieza con 200 y se cobran 60 por minuto, más 60 por cada punto capturado. Hay cuatro puntos en el mapa.
+- Los fusileros capturan con solo estar dentro del círculo. Los demás no capturan, pero estorban al rival.
+- Cuartel (150) y Taller (250), con C, T o su botón. Una silueta verde o roja dice si se puede y un aviso explica por qué no.
+- El Taller ya repara los edificios propios. Los edificios destruidos dejan libre el paso.
+- **Límites:** el Cuartel todavía no recluta y el enemigo no captura ni construye; las dos cosas son la 6b. Mientras tanto, los suministros solo sirven para construir.
 
 ### 2026-12-25: Entrega 5
 - Cada bando tiene un Puesto de Mando que se puede atacar. Se gana al destruir el del rival.

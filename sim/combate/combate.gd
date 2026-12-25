@@ -108,6 +108,11 @@ func _mirar(unidad: Unidad) -> void:
 			comprobado = 1
 		if distancia <= alcance:
 			candidatos.append((int(distancia * 1000000.0) << 17) | (i << 1) | comprobado)
+	for edificio in _sim.edificios:
+		if not edificio.descubierto and edificio.bando != unidad.bando:
+			var fachada := edificio.fachada(lugar)
+			edificio.descubierto = lugar.distance_to(fachada) <= vision \
+				and _sim.mapa.vista_libre(lugar, fachada)
 	unidad.objetivo = _elegir_blanco(unidad, enemigos, candidatos)
 
 

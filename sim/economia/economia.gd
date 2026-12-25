@@ -1,0 +1,100 @@
+class_name Economia
+extends RefCounted
+## Suministros de cada bando, puntos que los dan y obras en marcha.
+
+const INICIALES := 200
+## Cada cuánto se cobra.
+const TICKS_POR_PAGO := 4 * Simulacion.TICKS_POR_SEGUNDO
+const PAGO_BASE := 4
+const PAGO_POR_PUNTO := 4
+const TICKS_POR_REVISION := 5
+## Vida que un taller devuelve cada segundo a los edificios propios dañados.
+const REPARACION := 8.0
+## Lo que recibió fuego hace menos que esto no se repara.
+const TICKS_SIN_FUEGO := 6 * Simulacion.TICKS_POR_SEGUNDO
+## Fracción de su vida con la que empieza una obra.
+const VIDA_DE_OBRA := 0.1
+
+var suministros: Array[int] = [INICIALES, INICIALES]
+var puntos: Array[PuntoSuministro] = []
+
+
+func avanzar(sim: Simulacion) -> void:
+	if (sim.tick + 1) % TICKS_POR_PAGO == 0:
+		for bando in 2:
+			if sim.nucleo(bando):
+				suministros[bando] += pago(bando)
+	if sim.tick % TICKS_POR_REVISION == 0:
+		_revisar_puntos(sim)
+	for edificio in sim.edificios:
+		if edificio.vida > 0.0 and not edificio.terminado():
+			_construir(sim, edificio)
+	if sim.tick % Simulacion.TICKS_POR_SEGUNDO == 0:
+		_reparar(sim)
+
+
+## Lo que cobra ese bando cada vez.
+func pago(bando: int) -> int:
+	return PAGO_BASE + PAGO_POR_PUNTO * puntos_de(bando)
+
+
+func pago_por_minuto(bando: int) -> int:
+	return pago(bando) * 60 * Simulacion.TICKS_POR_SEGUNDO / TICKS_POR_PAGO
+
+
+func puntos_de(bando: int) -> int:
+	var suyos := 0
+	for punto in puntos:
+		suyos += int(punto.bando == bando)
+	return suyos
+
+
+## El punto que abarca ese lugar, o null.
+func punto_en(lugar: Vector2) -> PuntoSuministro:
+	for punto in puntos:
+		if punto.contiene(lugar):
+			return punto
+	return null
+
+
+func estado() -> Array:
+	var datos: Array = [suministros]
+	for punto in puntos:
+		datos.append_array([punto.lugar, punto.bando, punto.dominio, punto.disputado])
+	return datos
+
+
+func _revisar_puntos(sim: Simulacion) -> void:
+	for i in puntos.size():
+		var punto := puntos[i]
+		var capturan: Array[int] = [0, 0]
+		var presentes: Array[int] = [0, 0]
+		for unidad in sim.unidades:
+			if punto.contiene(unidad.posicion):
+				presentes[unidad.bando] += 1
+				capturan[unidad.bando] += int(unidad.datos.captura)
+		if punto.avanzar(capturan, presentes, TICKS_POR_REVISION * Simulacion.DURACION_TICK):
+			sim.anotar({tipo = Simulacion.Evento.CAPTURA, punto = i, bando = punto.bando})
+
+
+## La vida crece con la obra, pero el daño recibido no se perdona.
+func _construir(sim: Simulacion, edificio: Edificio) -> void:
+	var datos := edificio.datos
+	var avance := minf(Simulacion.DURACION_TICK / datos.duracion, 1.0 - edificio.avance)
+	edificio.vida += datos.vida * (1.0 - VIDA_DE_OBRA) * avance
+	edificio.avance += avance
+	if edificio.avance >= 0.9999:
+		edificio.avance = 1.0
+		sim.anotar({tipo = Simulacion.Evento.OBRA_TERMINADA, id = edificio.id})
+
+
+func _reparar(sim: Simulacion) -> void:
+	var talleres: Array[int] = [0, 0]
+	for edificio in sim.edificios:
+		if edificio.datos.repara and edificio.vida > 0.0 and edificio.terminado():
+			talleres[edificio.bando] += 1
+	for edificio in sim.edificios:
+		if edificio.vida > 0.0 and edificio.terminado() \
+				and sim.tick - edificio.atacado_en >= TICKS_SIN_FUEGO:
+			edificio.vida = minf(edificio.vida + REPARACION * talleres[edificio.bando],
+				edificio.datos.vida)

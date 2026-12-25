@@ -14,6 +14,9 @@ enum Tipo {
 	ATACAR,
 	## Alto, y además no moverse ni para cubrirse.
 	MANTENER,
+	## Levantar un edificio. "objetivo" es su lugar en Simulacion.construibles
+	## y "destino" su primera celda.
+	CONSTRUIR,
 }
 
 var tipo: Tipo
@@ -43,6 +46,10 @@ static func alto(de_bando: int, ids: PackedInt32Array) -> Orden:
 
 static func mantener(de_bando: int, ids: PackedInt32Array) -> Orden:
 	return _crear(Tipo.MANTENER, de_bando, ids, Vector2.ZERO, 0, false)
+
+
+static func construir(de_bando: int, cual: int, esquina: Vector2i) -> Orden:
+	return _crear(Tipo.CONSTRUIR, de_bando, [], Vector2(esquina), cual, false)
 
 
 func a_diccionario() -> Dictionary:

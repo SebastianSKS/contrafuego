@@ -4,6 +4,8 @@ extends Caso
 const FUSILERO := preload("res://datos/unidades/fusilero.tres")
 const ANTIBLINDAJE := preload("res://datos/unidades/antiblindaje.tres")
 const PUESTO := preload("res://datos/edificios/puesto_de_mando.tres")
+const CUARTEL := preload("res://datos/edificios/cuartel.tres")
+const TALLER := preload("res://datos/edificios/taller.tres")
 const MAPA := preload("res://datos/mapas/paso_de_varn.tres")
 const PARTIDAS := 16
 ## Media hora de juego: ninguna partida debe llegar.
@@ -122,6 +124,12 @@ func _jugar(semilla: int, inicio: Dictionary, dirige_al_jugador: bool, tope := T
 	var sim := Simulacion.new(mapa, semilla)
 	sim.crear_edificio(PUESTO, 0, mapa.puesto_jugador)
 	sim.crear_edificio(PUESTO, 1, mapa.puesto_enemigo)
+	for lugar in MAPA.puntos_suministro:
+		var punto := PuntoSuministro.new()
+		punto.lugar = lugar
+		sim.economia.puntos.append(punto)
+	for obra: Array in inicio.get("obras", []):
+		sim.crear_edificio(obra[0], 0, obra[1])
 	for soldado: Array in inicio.soldados:
 		sim.crear_unidad(soldado[0], soldado[1], soldado[2])
 	var enemigo := Comandante.new(1, mapa, semilla + 100)
@@ -146,8 +154,9 @@ func _inicio_del_juego() -> Dictionary:
 	return {soldados = soldados}
 
 
-func _jugar_muchas(dirige_al_jugador: bool) -> Array[Dictionary]:
+func _jugar_muchas(dirige_al_jugador: bool, obras: Array[Array] = []) -> Array[Dictionary]:
 	var inicio := _inicio_del_juego()
+	inicio.obras = obras
 	var resultados: Array[Dictionary] = []
 	resultados.resize(PARTIDAS)
 	var tarea := WorkerThreadPool.add_group_task(func(i: int) -> void:
@@ -163,6 +172,16 @@ func prueba_si_el_jugador_no_hace_nada_pierde() -> void:
 		verificar(r.asaltos > 0, "porque atacó")
 		largas = maxi(largas, r.tick)
 	print("         %d partidas sin jugar: la más larga, %.1f min" % [PARTIDAS, largas / 1200.0])
+
+
+func prueba_rodearse_de_edificios_no_detiene_al_enemigo() -> void:
+	var obras: Array[Array] = [[CUARTEL, Vector2i(19, 101)], [CUARTEL, Vector2i(25, 95)],
+		[TALLER, Vector2i(29, 104)]]
+	var largas := 0
+	for r in _jugar_muchas(false, obras):
+		verificar_igual(r.ganador, 1, "la computadora llega y gana igual")
+		largas = maxi(largas, r.tick)
+	print("         %d partidas tras tres edificios: la más larga, %.1f min" % [PARTIDAS, largas / 1200.0])
 
 
 func prueba_dos_comandantes_siempre_terminan_y_cualquiera_gana() -> void:

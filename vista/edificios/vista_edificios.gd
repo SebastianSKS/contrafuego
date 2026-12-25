@@ -1,18 +1,116 @@
 class_name VistaEdificios
 extends Node3D
-## Dibuja los edificios de la simulación. Se ven siempre, aunque los cubra la
-## niebla: los dos bandos conocen el mapa y dónde está la base rival.
+## Dibuja los edificios de la simulación y la silueta del que se va a colocar.
+## Los del rival aparecen al descubrirlos y desde entonces se ven siempre.
+
+const COLOR_PERMITIDO := Color(0.45, 1.0, 0.6, 0.4)
+const COLOR_IMPEDIDO := Color(1.0, 0.35, 0.28, 0.4)
+const COLOR_ALCANCE := Color(0.6, 1.0, 0.75, 0.35)
+## Altura visible de una obra recién empezada.
+const ALTURA_INICIAL := 0.12
 
 var _modelos: Dictionary[int, ModeloEdificio] = {}
+var _silueta := MeshInstance3D.new()
+var _material_silueta := _translucido(COLOR_PERMITIDO)
+var _alcances: Array[MeshInstance3D] = []
 
 
-func dibujar(edificio: Edificio, color: Color) -> void:
+func _ready() -> void:
+	var malla := BoxMesh.new()
+	malla.material = _material_silueta
+	_silueta.mesh = malla
+	_silueta.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_silueta.hide()
+	add_child(_silueta)
+
+
+func actualizar(simulacion: Simulacion, facciones: Array[DatosFaccion]) -> void:
+	for edificio in simulacion.edificios:
+		if edificio.vida <= 0.0:
+			continue
+		if not _modelos.has(edificio.id):
+			_crear(edificio, facciones[edificio.bando].color)
+		var modelo := _modelos[edificio.id]
+		modelo.visible = lo_conoce_el_jugador(edificio)
+		modelo.scale.y = lerpf(ALTURA_INICIAL, 1.0, edificio.avance)
+
+
+func derrumbar(id: int) -> void:
+	var modelo: ModeloEdificio = _modelos.get(id)
+	if modelo == null:
+		return
+	_modelos.erase(id)
+	if modelo.visible:
+		modelo.derrumbar()
+	else:
+		modelo.queue_free()
+
+
+func modelo_de(id: int) -> ModeloEdificio:
+	return _modelos.get(id)
+
+
+static func lo_conoce_el_jugador(edificio: Edificio) -> bool:
+	return edificio.bando == ControlOrdenes.BANDO or edificio.descubierto
+
+
+## Enseña dónde quedaría el edificio y hasta dónde se puede construir.
+func mostrar_silueta(simulacion: Simulacion, datos: DatosEdificio, esquina: Vector2i, permitido: bool) -> void:
+	var tamano := Vector3(datos.tamano.x, datos.altura, datos.tamano.y)
+	(_silueta.mesh as BoxMesh).size = tamano
+	_silueta.position = Vector3(esquina.x, 0.05, esquina.y) + tamano / 2.0
+	_material_silueta.albedo_color = COLOR_PERMITIDO if permitido else COLOR_IMPEDIDO
+	_silueta.show()
+	var usados := 0
+	for edificio in simulacion.edificios:
+		if edificio.bando != ControlOrdenes.BANDO or edificio.vida <= 0.0 or not edificio.terminado():
+			continue
+		if usados == _alcances.size():
+			_alcances.append(_crear_alcance())
+		_alcances[usados].position = Vector3(edificio.centro().x, 0.06, edificio.centro().y)
+		_alcances[usados].show()
+		usados += 1
+	for i in range(usados, _alcances.size()):
+		_alcances[i].hide()
+
+
+func ocultar_silueta() -> void:
+	_silueta.hide()
+	for alcance in _alcances:
+		alcance.hide()
+
+
+func silueta_visible() -> bool:
+	return _silueta.visible
+
+
+func _crear(edificio: Edificio, color: Color) -> void:
 	var modelo: ModeloEdificio = edificio.datos.modelo.instantiate()
-	modelo.pintar(color)
+	modelo.color_bando = color
 	modelo.position = Vector3(edificio.centro().x, 0.0, edificio.centro().y)
 	add_child(modelo)
 	_modelos[edificio.id] = modelo
 
 
-func derrumbar(id: int) -> void:
-	_modelos[id].derrumbar()
+func _crear_alcance() -> MeshInstance3D:
+	var malla := TorusMesh.new()
+	malla.outer_radius = Simulacion.RADIO_OBRA + 2.0
+	malla.inner_radius = malla.outer_radius - 0.25
+	malla.rings = 72
+	malla.ring_segments = 4
+	malla.material = _translucido(COLOR_ALCANCE)
+	var nodo := MeshInstance3D.new()
+	nodo.mesh = malla
+	nodo.scale.y = 0.1
+	nodo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(nodo)
+	return nodo
+
+
+static func _translucido(color: Color) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.albedo_color = color
+	material.render_priority = 6
+	return material

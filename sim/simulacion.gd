@@ -4,12 +4,16 @@ extends RefCounted
 ## con el mismo mapa, semilla y órdenes, el resultado es siempre igual.
 
 ## Lo que pasó en un tick, para que la vista y el sonido lo muestren.
-enum Evento { DISPARO, IMPACTO, BAJA, DERRUMBE }
+enum Evento { DISPARO, IMPACTO, BAJA, DERRUMBE, CAPTURA, OBRA, OBRA_TERMINADA }
+## Por qué no se puede construir en un lugar.
+enum Impedimento { NINGUNO, SIN_SUMINISTROS, OCUPADO, LEJOS, HAY_SOLDADOS, EN_PUNTO }
 ## Por qué terminó la partida.
 enum Final { PUESTO_DESTRUIDO, SIN_TROPAS }
 
 ## Ganador cuando los dos bandos caen en el mismo tick.
 const EMPATE := -1
+## Metros desde un edificio propio terminado hasta donde se puede construir.
+const RADIO_OBRA := 20.0
 
 const TICKS_POR_SEGUNDO := 20
 const DURACION_TICK := 1.0 / TICKS_POR_SEGUNDO
@@ -19,9 +23,12 @@ var rutas: BuscadorRutas
 var movimiento: Movimiento
 var combate: Combate
 var ia_soldado := IASoldado.new()
+var economia := Economia.new()
+## Por bando, los edificios que puede levantar.
+var construibles: Array[Array] = [[], []]
 var tick := 0
 var unidades: Array[Unidad] = []
-## Incluye los destruidos, que quedan como ruina y siguen estorbando.
+## Incluye los destruidos, que ya no estorban, para que los ids no cambien.
 var edificios: Array[Edificio] = []
 ## Vacío mientras se juega. Al terminar: {ganador, motivo, tick}.
 var desenlace := {}
@@ -65,26 +72,97 @@ func crear_unidad(datos: DatosUnidad, bando: int, cerca_de: Vector2) -> Unidad:
 	return nueva
 
 
-## Levanta un edificio con su primera celda en "esquina". Devuelve null si ahí no cabe.
+## Pone un edificio ya terminado, para preparar la partida. Devuelve null si ahí no cabe.
 func crear_edificio(datos: DatosEdificio, bando: int, esquina: Vector2i) -> Edificio:
 	var zona := Rect2i(esquina, datos.tamano)
-	for y in range(zona.position.y, zona.end.y):
-		for x in range(zona.position.x, zona.end.x):
-			if not mapa.es_transitable(Vector2i(x, y)):
-				return null
-	if unidades.any(func(u: Unidad) -> bool: return Rect2(zona).grow(0.5).has_point(u.posicion)):
+	if not mapa.esta_despejado(zona) or _hay_soldados(zona):
 		return null
+	return _levantar(datos, bando, zona)
+
+
+## Lo que impide a ese bando construir ahí ahora, o NINGUNO.
+func impedimento(datos: DatosEdificio, bando: int, esquina: Vector2i) -> Impedimento:
+	var zona := Rect2i(esquina, datos.tamano)
+	var centro := Vector2(zona.position) + Vector2(zona.size) / 2.0
+	if not edificios.any(func(e: Edificio) -> bool: return e.bando == bando and e.vida > 0.0 \
+			and e.terminado() and e.fachada(centro).distance_to(centro) <= RADIO_OBRA):
+		return Impedimento.LEJOS
+	# Con un paso libre alrededor, ningún edificio puede encerrar a nadie.
+	if not mapa.esta_despejado(zona.grow(1)):
+		return Impedimento.OCUPADO
+	for punto in economia.puntos:
+		var cerca := punto.lugar.clamp(Vector2(zona.position), Vector2(zona.end))
+		if punto.contiene(cerca):
+			return Impedimento.EN_PUNTO
+	if _hay_soldados(zona):
+		return Impedimento.HAY_SOLDADOS
+	if economia.suministros[bando] < datos.costo:
+		return Impedimento.SIN_SUMINISTROS
+	return Impedimento.NINGUNO
+
+
+func _hay_soldados(zona: Rect2i) -> bool:
+	var ocupado := Rect2(zona).grow(0.5)
+	return unidades.any(func(u: Unidad) -> bool: return ocupado.has_point(u.posicion))
+
+
+func _levantar(datos: DatosEdificio, bando: int, zona: Rect2i) -> Edificio:
+	var rodeable := mapa.esta_despejado(zona.grow(1))
 	mapa.edificar(zona)
-	rutas.revisar_mapa()
+	if rodeable:
+		rutas.cambiar_bloque(zona, true)
+	else:
+		rutas.revisar_mapa()
 	ia_soldado.olvidar_sitios()
+	_apartar_destinos()
 	var nuevo := Edificio.new()
 	nuevo.id = -edificios.size() - 1
 	nuevo.bando = bando
 	nuevo.datos = datos
 	nuevo.vida = datos.vida
 	nuevo.zona = zona
+	nuevo.descubierto = datos.es_nucleo
 	edificios.append(nuevo)
 	return nuevo
+
+
+## Quien iba a un lugar que ahora es un edificio va al más cercano, y quien
+## pasaba por ahí busca otro camino.
+func _apartar_destinos() -> void:
+	for actual in unidades:
+		var zona := rutas.zona(Vector2i(actual.posicion.floor()))
+		for tarea: Tarea in [actual.tarea] + actual.pendientes:
+			if tarea and tarea.tipo != Orden.Tipo.ATACAR:
+				tarea.destino = _fuera_de_muros(tarea.destino, zona)
+		actual.ancla = _fuera_de_muros(actual.ancla, zona)
+		if not actual.se_mueve():
+			actual.puesto = _fuera_de_muros(actual.puesto, zona)
+			continue
+		var anterior := actual.posicion
+		for punto in actual.ruta:
+			if not rutas.paso_libre(anterior, punto):
+				movimiento.ir_a(actual, _fuera_de_muros(actual.ruta[-1], zona))
+				break
+			anterior = punto
+
+
+func _fuera_de_muros(punto: Vector2, zona: int) -> Vector2:
+	if rutas.cabe(punto):
+		return punto
+	return Vector2(rutas.celda_cercana(punto, zona, {})) + Vector2(0.5, 0.5)
+
+
+## Deja libres las celdas de los edificios que cayeron en este tick.
+func _retirar_ruinas() -> void:
+	for evento in eventos:
+		if evento.tipo == Evento.DERRUMBE:
+			var zona := edificios[-evento.id - 1].zona
+			mapa.despejar(zona)
+			if mapa.esta_despejado(zona.grow(1)):
+				rutas.cambiar_bloque(zona, false)
+			else:
+				rutas.revisar_mapa()
+			ia_soldado.olvidar_sitios()
 
 
 ## Devuelve null si no existe o ya fue destruido.
@@ -144,6 +222,8 @@ func avanzar() -> void:
 				and not actual.se_mueve() and not actual.tarea.desviada:
 			terminar_tarea(actual)
 	combate.avanzar(self)
+	_retirar_ruinas()
+	economia.avanzar(self)
 	ia_soldado.avanzar(self)
 	_revisar_final()
 	tick += 1
@@ -194,9 +274,10 @@ func retirar_bajas() -> void:
 
 ## Número que resume el estado. Dos partidas iguales dan la misma huella.
 func huella() -> int:
-	var estado: Array = [tick, combate.estado(), bajas, desenlace]
+	var estado: Array = [tick, combate.estado(), economia.estado(), bajas, desenlace]
 	for actual in edificios:
-		estado.append_array([actual.id, actual.bando, actual.vida, actual.zona, actual.atacado_en])
+		estado.append_array([actual.id, actual.bando, actual.vida, actual.zona, actual.atacado_en,
+			actual.avance, actual.descubierto])
 	for actual in unidades:
 		estado.append_array([actual.id, actual.bando, actual.vida, actual.posicion, actual.mirando,
 			actual.ruta, actual.puesto, actual.atasco, actual.plantada, actual.objetivo,
@@ -241,6 +322,8 @@ func _aplicar(orden: Orden) -> void:
 		if candidata and candidata.bando == orden.bando:
 			obedecen.append(candidata)
 	match orden.tipo:
+		Orden.Tipo.CONSTRUIR:
+			_construir(orden)
 		Orden.Tipo.ALTO, Orden.Tipo.MANTENER:
 			for actual in obedecen:
 				actual.pendientes.clear()
@@ -259,8 +342,8 @@ func _aplicar(orden: Orden) -> void:
 		Orden.Tipo.ATACAR:
 			var construido := edificio(orden.objetivo)
 			if construido:
-				# No se mueve: no hace falta estar viéndolo para ir por él.
-				if construido.bando != orden.bando:
+				# No se mueve: basta con haberlo visto una vez para ir por él.
+				if construido.bando != orden.bando and construido.descubierto:
 					for actual in obedecen:
 						_asignar(actual, Tarea.new(orden.tipo,
 							construido.fachada(actual.posicion), construido.id), orden.encadenar)
@@ -271,6 +354,21 @@ func _aplicar(orden: Orden) -> void:
 				return
 			for actual in obedecen:
 				_asignar(actual, Tarea.new(orden.tipo, blanco.posicion, blanco.id), orden.encadenar)
+
+
+func _construir(orden: Orden) -> void:
+	var catalogo := construibles[orden.bando]
+	if orden.objetivo < 0 or orden.objetivo >= catalogo.size():
+		return
+	var datos: DatosEdificio = catalogo[orden.objetivo]
+	# Pudo cambiar algo desde que se dio la orden.
+	if impedimento(datos, orden.bando, Vector2i(orden.destino)) != Impedimento.NINGUNO:
+		return
+	economia.suministros[orden.bando] -= datos.costo
+	var obra := _levantar(datos, orden.bando, Rect2i(Vector2i(orden.destino), datos.tamano))
+	obra.avance = 0.0
+	obra.vida = datos.vida * Economia.VIDA_DE_OBRA
+	anotar({tipo = Evento.OBRA, id = obra.id})
 
 
 func _asignar(actual: Unidad, tarea: Tarea, encadenar: bool) -> void:

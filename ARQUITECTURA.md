@@ -1,6 +1,6 @@
 # Arquitectura
 
-Estado: vigente. Hecho hasta la Entrega 5: mapa, cámara, simulación (`sim/simulacion.gd`), órdenes, rutas, movimiento en grupo, combate, cobertura, supresión, IA del soldado, comandante enemigo, Puestos de Mando, victoria y derrota, niebla de guerra, selección y soldados provisionales.
+Estado: vigente. Hecho hasta la Entrega 6a: mapa, cámara, simulación (`sim/simulacion.gd`), órdenes, rutas, movimiento en grupo, combate, cobertura, supresión, IA del soldado, comandante enemigo, suministros, puntos de captura, construcción, Puestos de Mando, victoria y derrota, niebla de guerra, selección y soldados provisionales.
 
 ## 1. Regla central: dos mundos separados
 
@@ -71,9 +71,19 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 ## 4d. Edificios y final de la partida
 
 - `Edificio` es aparte de `Unidad`: no se mueve ni se empuja. Su id es negativo, así que `objetivo` puede ser cualquiera de los dos sin confundirse.
-- `Simulacion.crear_edificio` ocupa las celdas en `MapaSim`, y avisa a rutas e IA para que recalculen. Destruido queda como ruina y sigue estorbando.
+- `Simulacion.crear_edificio` ocupa las celdas en `MapaSim`, y avisa a rutas e IA para que recalculen. Al destruirse, sus celdas quedan libres; la ruina es solo dibujo y se hunde a los pocos segundos.
 - Se le apunta al punto de la fachada más próximo al tirador. Los soldados prefieren a otros soldados, salvo que les ordenen el edificio.
 - `desenlace` queda vacío mientras se juega y guarda ganador, motivo y tick al terminar. Pierde quien pierde su núcleo o se queda sin soldados. `principal.gd` deja de avanzar la simulación.
+
+## 4e. Economía y construcción
+
+- `Economia` (`sim/economia/`) guarda los suministros de cada bando, los `PuntoSuministro` y las obras. Se paga cada 4 s: 4 por el Puesto y 4 más por punto, es decir, 60 por minuto cada uno.
+- **Capturar:** `dominio` va de -1 a 1. Un fusilero tarda 12 s en tomar un punto libre; tres, la mitad. Uno ajeno cuesta el doble porque primero hay que quitárselo al rival. Con soldados de los dos bandos dentro, nadie avanza. Si se van a medias, el avance se pierde poco a poco.
+- **Construir** es una `Orden` más, con el edificio (índice en `Simulacion.construibles`) y su celda. La simulación la comprueba con `impedimento()`, la misma función que colorea la silueta, así que lo que se ve en verde es lo que se acepta.
+- Reglas del lugar: a 20 m o menos de un edificio propio terminado, fuera de los puntos, sin soldados encima y **con una celda libre alrededor**. Esa última garantiza que nadie quede encerrado, y permite actualizar solo las rutas de esas celdas (`BuscadorRutas.cambiar_bloque`) en vez de las del mapa entero.
+- La obra se paga al empezar, nace con el 10 % de la vida y la gana mientras avanza; el daño recibido no se perdona. Quien iba a pasar por ahí busca otro camino.
+- Un edificio rival se ve y se puede atacar desde que un soldado propio lo descubre (`Edificio.descubierto`).
+- Agregar un edificio es crear su `.tres` con su modelo y sumarlo a la facción. Si es el tercero, también lleva su tecla en `ControlOrdenes.TECLAS_CONSTRUIR`.
 
 ## 5. IA en tres niveles
 
@@ -154,10 +164,14 @@ Combate de 50 contra 50: 389 FPS de media y 140 en el peor 1 %. Con 100 cruzando
 
 Combate de 50 contra 50: 411 FPS de media y 152 en el peor 1 %. Con 100 cruzando el puente: 372 y 123. Tick en combate: mediana 2.9 ms, peor 1 % 7.3 ms, máximo 11.9 ms. En marcha: 3.4, 5.5 y 9.4 ms.
 
+### Entrega 6a (con economía y construcción)
+
+Combate de 50 contra 50: 408 FPS de media y 152 en el peor 1 %. Con 100 cruzando el puente: 373 y 123. Tick en combate: 2.9, 7.3 y 11.9 ms; en marcha: 3.4, 5.5 y 9.2 ms. Igual que antes. Empezar una obra con 100 soldados en camino costó entre 9 y 29 ms, una sola vez.
+
 ## 9. Pruebas
 
-- `PROBAR.bat` corre todo sin ventana, en poco más de un minuto. Para una parte: `godot --headless --path . -s pruebas/correr.gd -- rutas`. Un error del motor durante una prueba también cuenta como fallo.
-- `godot --path . -s pruebas/medir.gd -- carpeta` mide FPS y guarda capturas. Con el nombre de una toma al final, hace solo esa.
+- `PROBAR.bat` corre todo sin ventana, en cerca de dos minutos. Para una parte: `godot --headless --path . -s pruebas/correr.gd -- rutas`. Un error del motor durante una prueba también cuenta como fallo.
+- `godot --path . -s pruebas/medir.gd -- carpeta` mide FPS y guarda capturas. Con el nombre de una toma al final, hace solo esa; varias, separadas con comas.
 - Una prueba nueva es un método `prueba_...` en un archivo `pruebas/prueba_*.gd` que hereda de `Caso`.
 
 ## 10. Decisiones
@@ -192,3 +206,7 @@ Combate de 50 contra 50: 411 FPS de media y 152 en el peor 1 %. Con 100 cruzando
 | 26 | Las bases se ven siempre, aunque las cubra la niebla | El jugador sabe a dónde ir; el comandante también lo sabe |
 | 27 | Quedarse sin soldados es perder, hasta que se pueda reclutar | Si no, la partida quedaría viva sin que nadie pueda ganar |
 | 28 | Todas las armas dañan edificios; el cohete, mucho más | Nadie queda sin forma de ganar si pierde a sus antiblindaje |
+| 29 | Cuatro puntos: uno cerca de cada base y uno junto a cada puente lateral | El propio es fácil; los otros obligan a salir a pelear |
+| 30 | Los edificios se levantan solos, sin constructor | DISENO.md no incluye trabajadores |
+| 31 | No se puede cancelar una obra ni vender un edificio | No está en el diseño de la base |
+| 32 | El taller repara edificios a 8 de vida por segundo tras 6 s sin fuego | Le da utilidad antes de que exista el blindado |

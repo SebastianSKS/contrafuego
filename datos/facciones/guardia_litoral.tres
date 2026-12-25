@@ -1,8 +1,12 @@
 [gd_resource type="Resource" script_class="DatosFaccion" format=3]
 
 [ext_resource type="Script" path="res://datos/facciones/datos_faccion.gd" id="1"]
+[ext_resource type="Script" path="res://datos/edificios/datos_edificio.gd" id="2"]
+[ext_resource type="Resource" path="res://datos/edificios/cuartel.tres" id="3"]
+[ext_resource type="Resource" path="res://datos/edificios/taller.tres" id="4"]
 
 [resource]
 script = ExtResource("1")
+edificios = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4")])
 nombre = "Guardia del Litoral"
 color = Color(0.1, 0.52, 0.56, 1)

@@ -2,6 +2,9 @@ class_name ControlOrdenes
 extends Control
 ## Convierte clics y teclas en selección y órdenes. También dibuja la caja.
 
+## Lo que hay que decirle al jugador en palabras.
+signal aviso(texto: String)
+
 const BANDO := 0
 const RIVAL := 1
 ## Menos movimiento que esto es un clic, aunque la mano tiemble un poco.
@@ -11,12 +14,22 @@ const ALTO_SOLDADO := 1.75
 const ANCHO_SOLDADO := 0.4
 ## Milisegundos para que dos pulsaciones del mismo número centren la cámara.
 const DOBLE_PULSACION := 350
+## Tecla de cada edificio, en el orden del catálogo de la facción.
+const TECLAS_CONSTRUIR: Array[StringName] = [&"construir_1", &"construir_2"]
+const MOTIVOS: Dictionary[Simulacion.Impedimento, String] = {
+	Simulacion.Impedimento.SIN_SUMINISTROS: "Faltan suministros.",
+	Simulacion.Impedimento.OCUPADO: "Ahí no cabe: hace falta un metro libre alrededor.",
+	Simulacion.Impedimento.LEJOS: "Muy lejos: construye cerca de tus edificios.",
+	Simulacion.Impedimento.HAY_SOLDADOS: "Hay soldados en ese lugar.",
+	Simulacion.Impedimento.EN_PUNTO: "No se construye sobre un punto de suministro.",
+}
 const COLOR_CAJA := Color(0.55, 1.0, 0.75)
 
 var _simulacion: Simulacion
 var _seleccion: Seleccion
 var _camara: CamaraRts
 var _vista_ordenes: VistaOrdenes
+var _vista_edificios: VistaEdificios
 var _fraccion := 1.0
 
 var _presionado := false
@@ -29,14 +42,17 @@ var _ultimo_grupo := 0
 var _momento_grupo := 0
 ## Se pulsó A: el siguiente clic izquierdo ordena avanzar atacando.
 var _eligiendo_avance := false
+## Edificio que se está colocando, según el catálogo. -1 si ninguno.
+var _colocando := -1
 
 
 func preparar(simulacion: Simulacion, seleccion: Seleccion, camara: CamaraRts,
-		vista_ordenes: VistaOrdenes) -> void:
+		vista_ordenes: VistaOrdenes, vista_edificios: VistaEdificios) -> void:
 	_simulacion = simulacion
 	_seleccion = seleccion
 	_camara = camara
 	_vista_ordenes = vista_ordenes
+	_vista_edificios = vista_edificios
 
 
 func actualizar(fraccion: float) -> void:
@@ -51,8 +67,50 @@ func actualizar(fraccion: float) -> void:
 	_vista_ordenes.senalar_cobertura(_simulacion.mapa,
 		BuscadorRutas.NINGUNA if _seleccion.esta_vacia() or _es_caja
 		else Vector2i(_camara.punto_en_suelo(_raton).floor()))
+	if _colocando != -1:
+		var datos := _por_colocar()
+		var esquina := _esquina_en(_raton)
+		_vista_edificios.mostrar_silueta(_simulacion, datos, esquina,
+			_simulacion.impedimento(datos, BANDO, esquina) == Simulacion.Impedimento.NINGUNO)
 	if _es_caja:
 		queue_redraw()
+
+
+## Empieza a colocar un edificio del catálogo: el siguiente clic lo construye.
+func colocar(indice: int) -> void:
+	if _simulacion.economia.suministros[BANDO] < _simulacion.construibles[BANDO][indice].costo:
+		aviso.emit(MOTIVOS[Simulacion.Impedimento.SIN_SUMINISTROS])
+		return
+	_cancelar_caja()
+	_eligiendo_avance = false
+	_colocando = indice
+
+
+func dejar_de_colocar() -> void:
+	_colocando = -1
+	_vista_edificios.ocultar_silueta()
+
+
+func _por_colocar() -> DatosEdificio:
+	return _simulacion.construibles[BANDO][_colocando]
+
+
+## Primera celda del edificio para que quede centrado bajo el cursor.
+func _esquina_en(en_pantalla: Vector2) -> Vector2i:
+	return Vector2i((_camara.punto_en_suelo(en_pantalla) - Vector2(_por_colocar().tamano) / 2.0).round())
+
+
+func _construir_en(en_pantalla: Vector2, seguir: bool) -> void:
+	var datos := _por_colocar()
+	var esquina := _esquina_en(en_pantalla)
+	var motivo := _simulacion.impedimento(datos, BANDO, esquina)
+	if motivo != Simulacion.Impedimento.NINGUNO:
+		aviso.emit(MOTIVOS[motivo])
+		return
+	_simulacion.ordenar(Orden.construir(BANDO, _colocando, esquina))
+	_vista_ordenes.marcar(Vector2(esquina) + Vector2(datos.tamano) / 2.0, VistaOrdenes.COLOR_ORDEN)
+	if not seguir:
+		dejar_de_colocar()
 
 
 func _unhandled_input(evento: InputEvent) -> void:
@@ -65,7 +123,9 @@ func _unhandled_input(evento: InputEvent) -> void:
 			elif _presionado:
 				_terminar(boton)
 		elif boton.button_index == MOUSE_BUTTON_RIGHT and boton.pressed:
-			if _eligiendo_avance:
+			if _colocando != -1:
+				dejar_de_colocar()
+			elif _eligiendo_avance:
 				_eligiendo_avance = false
 			else:
 				_ordenar_en(boton.position, Orden.Tipo.MOVER, boton.shift_pressed)
@@ -80,9 +140,15 @@ func _unhandled_input(evento: InputEvent) -> void:
 		if not _seleccion.esta_vacia():
 			_simulacion.ordenar(Orden.mantener(BANDO, _seleccion.ids()))
 	elif evento.is_action_pressed(&"orden_avanzar"):
+		dejar_de_colocar()
 		_eligiendo_avance = not _seleccion.esta_vacia()
 	elif evento.is_action_pressed(&"cancelar"):
 		_eligiendo_avance = false
+		dejar_de_colocar()
+	elif evento.is_action_pressed(TECLAS_CONSTRUIR[0]):
+		colocar(0)
+	elif evento.is_action_pressed(TECLAS_CONSTRUIR[1]):
+		colocar(1)
 	elif tecla and tecla.pressed and not tecla.echo:
 		var numero := tecla.physical_keycode - KEY_0
 		if numero >= 1 and numero <= 9:
@@ -96,6 +162,9 @@ func _notification(que: int) -> void:
 
 func _empezar(boton: InputEventMouseButton) -> void:
 	_raton = boton.position
+	if _colocando != -1:
+		_construir_en(boton.position, boton.shift_pressed)
+		return
 	if _eligiendo_avance:
 		# Con Mayús se pueden encadenar varios sin volver a pulsar A.
 		_eligiendo_avance = boton.shift_pressed
@@ -165,6 +234,9 @@ func _ordenar_en(en_pantalla: Vector2, tipo: Orden.Tipo, encadenar: bool) -> voi
 			VistaOrdenes.COLOR_ATAQUE)
 		return
 	var punto := _camara.punto_en_suelo(en_pantalla)
+	if _simulacion.economia.punto_en(punto) and not Array(ids).any(func(id: int) -> bool:
+			return _simulacion.unidad(id).datos.captura):
+		aviso.emit("Solo los fusileros capturan puntos.")
 	var color := VistaOrdenes.COLOR_ORDEN
 	if tipo == Orden.Tipo.AVANZAR:
 		_simulacion.ordenar(Orden.avanzar(BANDO, ids, punto, encadenar))
@@ -224,6 +296,7 @@ func edificio_en(en_pantalla: Vector2, bando: int) -> Edificio:
 		var bulto := AABB(Vector3(zona.position.x, 0.0, zona.position.y),
 			Vector3(zona.size.x, edificio.datos.altura, zona.size.y))
 		if edificio.bando == bando and edificio.vida > 0.0 \
+				and (bando == BANDO or edificio.descubierto) \
 				and bulto.intersects_ray(origen, direccion) != null:
 			return edificio
 	return null

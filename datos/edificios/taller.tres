@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="DatosEdificio" format=3]
+
+[ext_resource type="Script" path="res://datos/edificios/datos_edificio.gd" id="1"]
+[ext_resource type="PackedScene" path="res://vista/edificios/taller.tscn" id="2"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Taller"
+descripcion = "Repara tus edificios cuando no los atacan."
+vida = 1100.0
+tamano = Vector2i(6, 6)
+altura = 3.6
+costo = 250
+duracion = 30.0
+repara = true
+modelo = ExtResource("2")

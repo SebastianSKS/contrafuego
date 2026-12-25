@@ -1,7 +1,7 @@
 extends SceneTree
 ## Abre el juego, mide los FPS sin límite y guarda capturas:
 ##   godot --path . -s pruebas/medir.gd -- carpeta_de_capturas [toma]
-## Con el nombre de una toma, o parte de él, hace solo esa.
+## Con el nombre de una toma, o parte de él, hace solo esa. Varias, con comas.
 
 const TOMAS: Array[Dictionary] = [
 	{nombre = "1_seleccion", foco = Vector2(24, 107), pasos = 5, giro = 0},
@@ -11,9 +11,11 @@ const TOMAS: Array[Dictionary] = [
 	{nombre = "5_niebla", foco = Vector2(62, 76), pasos = -5, giro = 0},
 	{nombre = "6_cobertura", foco = Vector2(63, 58), pasos = 6, giro = 0},
 	{nombre = "7_se_cubren_solos", foco = Vector2(63, 56), pasos = 6, giro = 0},
-	{nombre = "8_combate_50v50", foco = Vector2(68, 64), pasos = 2, giro = 0},
-	{nombre = "9_base_atacada", foco = Vector2(19, 105), pasos = 3, giro = 0},
-	{nombre = "10_victoria", foco = Vector2(113, 21), pasos = 2, giro = 0},
+	{nombre = "8_captura", foco = Vector2(39, 90), pasos = 4, giro = 0},
+	{nombre = "9_construir", foco = Vector2(24, 101), pasos = 1, giro = 0},
+	{nombre = "10_combate_50v50", foco = Vector2(68, 64), pasos = 2, giro = 0},
+	{nombre = "11_base_atacada", foco = Vector2(19, 105), pasos = 3, giro = 0},
+	{nombre = "12_victoria", foco = Vector2(113, 21), pasos = 2, giro = 0},
 ]
 
 
@@ -44,7 +46,7 @@ func _medir() -> void:
 	print("GPU: %s, ventana %s" % [RenderingServer.get_video_adapter_name(), root.size])
 	var solo := argumentos[1] if argumentos.size() > 1 else ""
 	for toma in TOMAS:
-		if solo and not solo in toma.nombre:
+		if solo and not Array(solo.split(",")).any(func(parte: String) -> bool: return parte in toma.nombre):
 			continue
 		camara.preparar(Rect2(0, 0, juego.mapa.ancho, juego.mapa.alto), toma.foco)
 		camara.acercar(-100.0, root.size / 2.0)
@@ -132,22 +134,45 @@ func _preparar_toma(juego: Node3D, nombre: String) -> void:
 			_poblar(juego, 1, 4, Vector2(62, 66))
 			juego.seleccion.elegir(sueltos)
 			juego.get_node("Interfaz/Decisiones").visible = true
-		"8_combate_50v50":
+		"8_captura":
 			_limpiar(juego)
 			juego.get_node("Interfaz/Decisiones").visible = false
+			sim.economia.puntos[0].dominio = -0.9
+			sim.economia.puntos[0].bando = 1
+			juego.seleccion.elegir(_poblar(juego, 0, 3, Vector2(41, 90)))
+		"9_construir":
+			_limpiar(juego)
+			_poblar(juego, 0, 4, Vector2(22, 110))
+			sim.economia.suministros[0] = 900
+			sim.ordenar(Orden.construir(0, 0, Vector2i(19, 101)))
+			sim.avanzar()
+			juego._atender_eventos()
+			sim.edificios[-1].avance = 0.999
+			sim.edificios[-1].vida = sim.edificios[-1].datos.vida
+			sim.ordenar(Orden.construir(0, 1, Vector2i(29, 104)))
+			sim.avanzar()
+			juego._atender_eventos()
+			sim.edificios[-1].avance = 0.5
+			sim.edificios[-1].vida = sim.edificios[-1].datos.vida * 0.55
+			juego.get_node("Interfaz/Control").colocar(0)
+			juego.get_node("Interfaz/Control")._raton = juego.get_node("Camara") \
+				.unproject_position(Vector3(28.0, 0.0, 97.0))
+		"10_combate_50v50":
+			_limpiar(juego)
+			juego.get_node("Interfaz/Control").dejar_de_colocar()
 			var propios := _poblar(juego, 0, 50, Vector2(58, 74))
 			var enemigos := _poblar(juego, 1, 50, Vector2(80, 56))
 			juego.seleccion.elegir([])
 			sim.ordenar(Orden.avanzar(0, propios, Vector2(80, 56)))
 			sim.ordenar(Orden.avanzar(1, enemigos, Vector2(58, 74)))
-		"9_base_atacada":
+		"11_base_atacada":
 			_limpiar(juego)
 			_poblar(juego, 1, 6, Vector2(27, 97))
 			_poblar(juego, 0, 4, Vector2(20, 109))
 			sim.edificios[0].datos.es_nucleo = true
 			sim.edificios[0].vida *= 0.55
 			sim.ordenar(Orden.atacar(1, _ids_de(sim, 1), sim.edificios[0].id))
-		"10_victoria":
+		"12_victoria":
 			_limpiar(juego)
 			_poblar(juego, 0, 5, Vector2(104, 27))
 			_poblar(juego, 1, 1, Vector2(120, 5))

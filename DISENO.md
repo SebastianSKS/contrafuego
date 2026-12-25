@@ -94,6 +94,7 @@ Reglas que se comprueban con pruebas automáticas:
 | Orden según contexto (mover, atacar, capturar) | Clic derecho |
 | Encadenar órdenes | Mayús + clic derecho |
 | Avanzar atacando | A + clic |
+| Construir Cuartel / Taller | C / T, o su botón, y clic |
 | Alto / mantener posición | S / H |
 | Crear y llamar grupo | Ctrl + 1–9 / 1–9 |
 | Mover cámara | Flechas, bordes o arrastrar con botón central |

@@ -13,6 +13,14 @@ var vida: float
 var zona: Rect2i
 ## Último tick en que recibió daño.
 var atacado_en := -1000
+## Parte construida, de 0 a 1.
+var avance := 1.0
+## El rival ya lo vio alguna vez. Desde entonces sabe dónde está.
+var descubierto := false
+
+
+func terminado() -> bool:
+	return avance >= 1.0
 
 
 func centro() -> Vector2:

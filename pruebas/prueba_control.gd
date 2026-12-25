@@ -476,3 +476,101 @@ func prueba_la_partida_termina_y_se_puede_jugar_otra() -> void:
 		if nueva:
 			verificar(nueva.simulacion.desenlace.is_empty(), "y está por jugarse")
 			nueva.free()
+
+
+func prueba_construir_con_tecla_y_con_boton() -> void:
+	_abrir()
+	var sim: Simulacion = _juego.simulacion
+	var vista: VistaEdificios = _juego.get_node("VistaEdificios")
+	var avisos: Label = _juego.get_node("Interfaz/Avisos")
+	var lugar := Vector2(28, 97)
+	_clic(_en_pantalla(1))
+	_tecla(KEY_C)
+	_raton_a(_suelo(lugar))
+	_avanzar(0.1)
+	verificar(vista.silueta_visible(), "C enseña la silueta")
+	_clic(_suelo(lugar), MOUSE_BUTTON_RIGHT)
+	_avanzar(0.1)
+	verificar(not vista.silueta_visible() and sim.unidad(1).tarea == null, "clic derecho solo cancela")
+	_tecla(KEY_C)
+	_clic(_suelo(Vector2(45, 90)))
+	_avanzar(0.1)
+	verificar("lejos" in avisos.text.to_lower(), "explica por qué no: %s" % avisos.text)
+	verificar_igual(sim.edificios.size(), 2, "y no construye")
+	_clic(_suelo(lugar))
+	_avanzar(0.2)
+	verificar_igual(sim.edificios.size(), 3, "en buen lugar sí")
+	verificar(not vista.silueta_visible(), "y deja de colocar")
+	verificar_igual(Array(_elegidas()), [1], "sin perder la selección")
+	verificar(vista.modelo_de(-3).scale.y < 0.3, "la obra se ve baja")
+	verificar_igual(_juego.get_node("Interfaz/BarrasVida").barras_de_edificios(), 1, "con su barra")
+	_tecla(KEY_T)
+	_avanzar(0.1)
+	verificar("Faltan" in avisos.text, "avisa si no alcanza")
+	_avanzar(21.0)
+	verificar_igual(vista.modelo_de(-3).scale.y, 1.0, "al terminar se ve entera")
+	verificar("Cuartel terminado" in avisos.text, "y lo avisa")
+	sim.economia.suministros[0] = 1000
+	_avanzar(0.1)
+	# El panel se acomoda en los cuadros reales del motor.
+	await esperar_cuadros(2)
+	var boton: Button = _juego.get_node("Interfaz/PanelEconomia").find_children("", "Button", true, false)[1]
+	_clic(boton.get_global_rect().get_center())
+	_raton_a(_suelo(lugar))
+	_avanzar(0.1)
+	verificar(vista.silueta_visible(), "el botón también empieza a colocar")
+	_tecla(KEY_ESCAPE)
+	_avanzar(0.1)
+	verificar(not vista.silueta_visible(), "Esc cancela")
+	_juego.free()
+
+
+func _raton_a(donde: Vector2) -> void:
+	var evento := InputEventMouseMotion.new()
+	evento.position = donde
+	arbol.root.push_input(evento)
+
+
+func prueba_capturar_se_ve_y_se_avisa() -> void:
+	_abrir()
+	_juego.comandante = null
+	var sim: Simulacion = _juego.simulacion
+	var avisos: Label = _juego.get_node("Interfaz/Avisos")
+	var lugar := sim.economia.puntos[0].lugar
+	_camara.ir_a(lugar)
+	_avanzar(1.0)
+	_juego.seleccion.elegir([5])
+	_clic(_suelo(lugar), MOUSE_BUTTON_RIGHT)
+	verificar("fusileros" in avisos.text, "avisa que un ametrallador no captura")
+	_juego.seleccion.elegir([1, 2, 3])
+	_clic(_suelo(lugar), MOUSE_BUTTON_RIGHT)
+	var barras := 0
+	for i in 40:
+		_avanzar(0.5)
+		barras = maxi(barras, _juego.get_node("Interfaz/BarrasVida").barras_de_puntos())
+		if sim.economia.puntos[0].bando == 0:
+			break
+	_avanzar(0.1)
+	verificar_igual(sim.economia.puntos[0].bando, 0, "lo capturan")
+	verificar_igual(barras, 1, "se ve el avance")
+	verificar("capturado" in avisos.text, "y se avisa")
+	_juego.free()
+
+
+func prueba_los_edificios_rivales_se_ocultan_hasta_verlos() -> void:
+	_abrir()
+	_juego.comandante = null
+	var sim: Simulacion = _juego.simulacion
+	var oculto := sim.crear_edificio(load("res://datos/edificios/cuartel.tres"), 1, Vector2i(99, 22))
+	_avanzar(0.1)
+	var vista: VistaEdificios = _juego.get_node("VistaEdificios")
+	verificar(not vista.modelo_de(oculto.id).visible, "no se ve")
+	verificar(vista.modelo_de(sim.nucleo(1).id).visible, "la base sí, siempre")
+	_camara.ir_a(oculto.centro())
+	_avanzar(1.5)
+	verificar(_juego.get_node("Interfaz/Control").edificio_en(_suelo(oculto.centro()), 1) == null,
+		"ni responde al cursor")
+	sim.crear_unidad(_juego.unidades_iniciales[0], 0, Vector2(98.5, 20.5))
+	_avanzar(0.6)
+	verificar(vista.modelo_de(oculto.id).visible, "al descubrirlo aparece")
+	_juego.free()

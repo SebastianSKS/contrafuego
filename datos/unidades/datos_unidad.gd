@@ -12,5 +12,7 @@ extends Resource
 ## Metros a los que descubre enemigos, si nada los tapa.
 @export var vision := 42.0
 @export var arma: DatosArma
+## Si puede tomar puntos de suministro. Los demás solo estorban al rival.
+@export var captura := false
 ## Escena que la representa. Su raíz hereda de ModeloUnidad. La simulación no la usa.
 @export var modelo: PackedScene

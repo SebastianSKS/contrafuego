@@ -7,6 +7,9 @@ const ALTO := 5.0
 const ALTURA := 2.15
 ## La barra de los edificios, más larga y alta que la de un soldado.
 const TAMANO_EDIFICIO := Vector2(110.0, 9.0)
+const COLOR_OBRA := Color(0.55, 0.8, 1.0)
+const COLOR_DISPUTA := Color(1.0, 0.72, 0.25)
+const TAMANO_PUNTO := Vector2(80.0, 8.0)
 const COLOR_FONDO := Color(0.03, 0.04, 0.04, 0.85)
 const COLOR_SANO := Color(0.42, 0.86, 0.45)
 const COLOR_HERIDO := Color(0.95, 0.75, 0.25)
@@ -18,11 +21,14 @@ const ESCUDO: PackedVector2Array = [Vector2(-5, -6), Vector2(5, -6), Vector2(5, 
 
 ## Lo que toca dibujar: {lugar, vida, supresion, cobertura, flanqueada}.
 var _barras: Array[Dictionary] = []
-## De los edificios dañados: {lugar, vida}.
+## De edificios dañados o en obra: {lugar, vida, avance}.
 var _de_edificios: Array[Dictionary] = []
+## De puntos que se están capturando: {lugar, dominio, color}.
+var _de_puntos: Array[Dictionary] = []
 
 
-func actualizar(simulacion: Simulacion, elegidas: Seleccion, camara: Camera3D, fraccion: float) -> void:
+func actualizar(simulacion: Simulacion, facciones: Array[DatosFaccion], elegidas: Seleccion,
+		camara: Camera3D, fraccion: float) -> void:
 	_barras.clear()
 	for unidad in simulacion.unidades:
 		var llena := unidad.vida / unidad.datos.vida
@@ -42,12 +48,24 @@ func actualizar(simulacion: Simulacion, elegidas: Seleccion, camara: Camera3D, f
 		})
 	_de_edificios.clear()
 	for edificio in simulacion.edificios:
-		if edificio.vida > 0.0 and edificio.vida < edificio.datos.vida:
+		if edificio.vida > 0.0 and edificio.vida < edificio.datos.vida \
+				and VistaEdificios.lo_conoce_el_jugador(edificio):
 			var centro := edificio.centro()
 			_de_edificios.append({
 				lugar = camara.unproject_position(
 					Vector3(centro.x, edificio.datos.altura + 2.0, centro.y)),
 				vida = edificio.vida / edificio.datos.vida,
+				avance = edificio.avance,
+			})
+	_de_puntos.clear()
+	for punto in simulacion.economia.puntos:
+		# Solo mientras cambia de manos.
+		if punto.disputado or absf(punto.dominio) != (0.0 if punto.bando == PuntoSuministro.NADIE else 1.0):
+			_de_puntos.append({
+				lugar = camara.unproject_position(Vector3(punto.lugar.x, 4.8, punto.lugar.y)),
+				dominio = absf(punto.dominio),
+				color = COLOR_DISPUTA if punto.disputado
+					else facciones[0 if punto.dominio > 0.0 else 1].color,
 			})
 	queue_redraw()
 
@@ -58,6 +76,10 @@ func barras_visibles() -> int:
 
 func barras_de_edificios() -> int:
 	return _de_edificios.size()
+
+
+func barras_de_puntos() -> int:
+	return _de_puntos.size()
 
 
 func escudos_visibles() -> int:
@@ -81,11 +103,20 @@ func _draw() -> void:
 
 
 	for barra in _de_edificios:
-		_barra((barra.lugar - TAMANO_EDIFICIO / 2.0).round(), TAMANO_EDIFICIO, barra.vida)
+		var esquina: Vector2 = (barra.lugar - TAMANO_EDIFICIO / 2.0).round()
+		_barra(esquina, TAMANO_EDIFICIO, barra.vida)
+		if barra.avance < 1.0:
+			_llenar(esquina + Vector2(0.0, TAMANO_EDIFICIO.y), Vector2(TAMANO_EDIFICIO.x, 6.0), barra.avance, COLOR_OBRA)
+	for barra in _de_puntos:
+		_llenar((barra.lugar - TAMANO_PUNTO / 2.0).round(), TAMANO_PUNTO, barra.dominio, barra.color)
 
 
 func _barra(esquina: Vector2, tamano: Vector2, llena: float) -> void:
-	var color := COLOR_SANO if llena > 0.6 else COLOR_HERIDO if llena > 0.3 else COLOR_GRAVE
+	_llenar(esquina, tamano, llena,
+		COLOR_SANO if llena > 0.6 else COLOR_HERIDO if llena > 0.3 else COLOR_GRAVE)
+
+
+func _llenar(esquina: Vector2, tamano: Vector2, llena: float, color: Color) -> void:
 	draw_rect(Rect2(esquina, tamano), COLOR_FONDO)
 	draw_rect(Rect2(esquina + Vector2.ONE, Vector2((tamano.x - 2.0) * llena, tamano.y - 2.0)), color)
 
