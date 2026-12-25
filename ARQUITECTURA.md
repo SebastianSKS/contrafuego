@@ -81,7 +81,7 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 - `Economia` (`sim/economia/`) guarda los suministros de cada bando, los `PuntoSuministro` y las obras. Se paga cada 4 s: 4 por el Puesto y 4 más por punto, es decir, 60 por minuto cada uno.
 - **Capturar:** `dominio` va de -1 a 1. Un fusilero tarda 12 s en tomar un punto libre; tres, la mitad. Uno ajeno cuesta el doble porque primero hay que quitárselo al rival. Con soldados de los dos bandos dentro, nadie avanza. Si se van a medias, el avance se pierde poco a poco.
 - **Construir** es una `Orden` más, con el edificio (índice en `Simulacion.construibles`) y su celda. La simulación la comprueba con `impedimento()`, la misma función que colorea la silueta, así que lo que se ve en verde es lo que se acepta.
-- Reglas del lugar: a 20 m o menos de un edificio propio terminado, fuera de los puntos, sin soldados encima y **con una celda libre alrededor**. Esa última garantiza que nadie quede encerrado, y permite actualizar solo las rutas de esas celdas (`BuscadorRutas.cambiar_bloque`) en vez de las del mapa entero.
+- Reglas del lugar: a 20 m o menos de un edificio propio terminado, fuera de los puntos, sin soldados encima y **con una celda libre alrededor**. Esa última garantiza que nadie quede encerrado, y permite actualizar solo las rutas de esas celdas (`BuscadorRutas.cerrar_bloque`) en vez de las del mapa entero.
 - La obra se paga al empezar, nace con el 10 % de la vida y la gana mientras avanza; el daño recibido no se perdona. Quien iba a pasar por ahí busca otro camino.
 - Un edificio rival se ve y se puede atacar desde que un soldado propio lo descubre (`Edificio.descubierto`).
 - **Reclutar** también es una `Orden`. Cada edificio tiene una cola de hasta 5, ya pagada; cancelar devuelve todo y perder el edificio pierde la cola. El soldado sale por el lado de su punto de reunión y recibe una orden de mover normal.
@@ -112,6 +112,16 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 - **Blindado:** casco, torreta y rueda por separado. La vista gira la torreta y las ruedas.
 - **Edificios:** cada archivo trae `base` y `alto`; el segundo es lo que sube durante la obra. Una prueba comprueba que quepan en sus celdas.
 - **Pueblo:** `VistaMapa` arma las casas con piezas de `entorno.glb` en `MultiMesh`. Los daños salen de la posición, siempre iguales, y cada comercio lleva la marca del bando con la base más próxima. Es solo dibujo.
+
+## 4h. Casas que se derrumban
+
+- `Construccion` es la base común de `Edificio` y `Casa`: id, vida, zona y fachada. Combate dispara a cualquiera de las dos sin distinguirlas.
+- Las casas salen del mapa: cada rectángulo de `B` es una. Sus ids van de -100000 hacia abajo, para no chocar con los edificios. `Simulacion.construccion(id)` busca en ambos.
+- Derribar es la orden `ATACAR` con el id de una casa. Nadie apunta a una casa sin esa orden. Cuánto daño hace cada arma está en `DatosArma.contra_casas`.
+- Al caer, sus celdas pasan a `ESCOMBRO`: se pisa, no tapa y da cobertura baja. Los vehículos no caben en él ni en las celdas que lo tocan (`MapaSim.estorba_a_vehiculos`), así que sus rutas no cambian.
+- `BuscadorRutas.abrir_bloque` suma el hueco a la zona vecina. Solo revisa el mapa entero si une dos zonas. Una prueba exige que dé lo mismo que revisarlo todo.
+- Se guarda el estado de cada casa. Las partidas anteriores no lo traen y se abren con el pueblo entero.
+- **Dibujo:** las casas enteras comparten `MultiMesh`. Al dañarse, `VistaCasas` esconde sus piezas y le da un nodo propio. La vista compara estados en cada cuadro, por eso sirve igual al jugar que al cargar.
 
 ## 5. IA en tres niveles
 
@@ -231,6 +241,19 @@ Tick en combate con 14 blindados: 3.5 ms de mediana, 7.2 en el peor 1 % y 17.7 d
 
 Los modelos cuestan cerca de un tercio de los FPS de media y bastante menos en el peor 1 %, que sigue muy por encima de 60. Cada soldado tiene unos 2000 triángulos. El tick no cambia: en combate con 14 blindados, 3.4 ms de mediana, 7.0 en el peor 1 % y 17.5 de máximo.
 
+### Entrega 8d (con casas que se derrumban)
+
+| Escena | FPS de media | Peor 1 % |
+|---|---|---|
+| 50 contra 50 con todo el pueblo dañado o en ruinas | 221 | 119 |
+| 50 contra 50, 12 de ellos blindados | 261 | 109 |
+| 50 contra 50, solo soldados | 276 | 123 |
+| 100 cruzando el puente | 231 | 111 |
+
+Tick en combate: 2.9 ms de mediana, 7.2 en el peor 1 % y 12.0 de máximo. Con 14 blindados: 3.4, 6.9 y 17.6 ms.
+
+**Lección:** quitar un obstáculo pegado a otro recalculaba las rutas de todo el mapa y costaba 121 ms. También pasaba al caer cualquier edificio. Ahora se actualiza solo el hueco: 1.2 ms la peor casa y 1.0 ms el Puesto de Mando.
+
 ## 9. Pruebas
 
 - `PROBAR.bat` corre todo sin ventana, en cerca de dos minutos. Para una parte: `godot --headless --path . -s pruebas/correr.gd -- rutas`. Un error del motor durante una prueba también cuenta como fallo.
@@ -287,3 +310,7 @@ Los modelos cuestan cerca de un tercio de los FPS de media y bastante menos en e
 | 44 | El hospital es un edificio que se construye | Lo pidió el usuario; no viene con la base |
 | 45 | Marcas inventadas, no IMSS ni otras reales | Son marcas registradas y el juego se piensa vender |
 | 46 | La cruz del hospital es blanca sobre el color de su marca | La cruz roja sobre blanco es un emblema protegido |
+| 47 | Un cohete no falla contra una casa | Es enorme; fallarla se vería absurdo |
+| 48 | Todos ven caer una casa, aunque la tape la niebla | Es terreno, como los puntos de suministro; recordar cómo estaba complicaría la vista |
+| 49 | La computadora no usa blindados para tirar casas | Tardan dos minutos: le conviene más rodearla |
+| 50 | No se construye sobre el escombro | Limpiarlo pediría otra orden y no está en el diseño |

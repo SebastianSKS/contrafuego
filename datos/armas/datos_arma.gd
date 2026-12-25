@@ -7,6 +7,8 @@ extends Resource
 @export var dano := 10.0
 ## Por cuánto se multiplica el daño contra edificios.
 @export var contra_edificios := 0.5
+## Por cuánto se multiplica el daño contra las casas del pueblo. Con 0 no les hace nada.
+@export var contra_casas := 0.0
 ## Por cuánto se multiplica el daño contra vehículos. Con más de 1 los prefiere como
 ## blanco; con menos, solo les tira si no hay soldados.
 @export var contra_vehiculos := 0.1

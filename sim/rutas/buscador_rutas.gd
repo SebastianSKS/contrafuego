@@ -14,7 +14,7 @@ const RODEO := 12
 
 var _mapa: MapaSim
 ## Para vehículos: las rutas de los soldados. Un vehículo cabe donde la celda y sus
-## ocho vecinas están libres. Con null son las rutas de los soldados.
+## ocho vecinas están libres y sin escombro. Con null son las rutas de los soldados.
 var _base: BuscadorRutas
 var _rejilla := AStarGrid2D.new()
 ## A qué zona conectada pertenece cada celda. 0 significa obstáculo.
@@ -45,15 +45,55 @@ func revisar_mapa() -> void:
 	_marcar_despejadas()
 
 
-## Pone o quita un obstáculo rodeado de celdas libres. Como siempre se puede pasar
+## Pone un obstáculo rodeado de celdas libres. Como siempre se puede pasar
 ## alrededor, las zonas conectadas no cambian y basta con revisar esas celdas.
-func cambiar_bloque(bloque: Rect2i, ocupado: bool) -> void:
-	var numero := 0 if ocupado else zona(bloque.position + Vector2i(-1, 0))
+func cerrar_bloque(bloque: Rect2i) -> void:
 	for y in range(bloque.position.y, bloque.end.y):
 		for x in range(bloque.position.x, bloque.end.x):
-			_rejilla.set_point_solid(Vector2i(x, y), ocupado)
-			_zonas[y * _mapa.ancho + x] = numero
+			_rejilla.set_point_solid(Vector2i(x, y), true)
+			_zonas[y * _mapa.ancho + x] = 0
 	_revisar_despejadas(bloque.grow(1).intersection(Rect2i(0, 0, _mapa.ancho, _mapa.alto)))
+
+
+## Se quitó un obstáculo: suma a la zona vecina lo que ahora se puede pisar, también
+## los rincones que habían quedado aislados. Revisar el mapa entero tarda más de
+## 100 ms, así que solo se hace si el hueco une dos zonas o crea una nueva.
+func abrir_bloque(bloque: Rect2i) -> void:
+	var region := bloque.grow(1).intersection(Rect2i(0, 0, _mapa.ancho, _mapa.alto))
+	var tocada := region
+	var vistas: Dictionary[Vector2i, bool] = {}
+	for y in range(region.position.y, region.end.y):
+		for x in range(region.position.x, region.end.x):
+			var origen := Vector2i(x, y)
+			if vistas.has(origen) or zona(origen) != 0 or not _se_pisa(origen):
+				continue
+			vistas[origen] = true
+			var parte: Array[Vector2i] = [origen]
+			var numero := 0
+			var i := 0
+			while i < parte.size():
+				for lado in MapaSim.LADOS:
+					var vecina := parte[i] + lado
+					var suya := zona(vecina)
+					if suya != 0 and numero != 0 and suya != numero:
+						revisar_mapa()
+						return
+					if suya != 0:
+						numero = suya
+					elif not vistas.has(vecina) and _se_pisa(vecina):
+						vistas[vecina] = true
+						parte.append(vecina)
+				i += 1
+			if numero == 0:
+				if _base and parte.size() < RINCON:
+					continue
+				revisar_mapa()
+				return
+			for celda in parte:
+				_zonas[celda.y * _mapa.ancho + celda.x] = numero
+				_rejilla.set_point_solid(celda, false)
+				tocada = tocada.merge(Rect2i(celda, Vector2i.ONE))
+	_revisar_despejadas(tocada.grow(1).intersection(Rect2i(0, 0, _mapa.ancho, _mapa.alto)))
 
 
 ## Lo mismo para vehículos, que necesitan un metro más. Los rincones que quedan
@@ -268,7 +308,8 @@ func _marcar_zonas() -> void:
 
 func _se_pisa(celda: Vector2i) -> bool:
 	if _base:
-		return _mapa.contiene(celda) and _base._despejadas[celda.y * _mapa.ancho + celda.x] == 1
+		return _mapa.contiene(celda) and _base._despejadas[celda.y * _mapa.ancho + celda.x] == 1 \
+			and not _mapa.estorba_a_vehiculos(celda)
 	return _mapa.es_transitable(celda)
 
 

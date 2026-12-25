@@ -7,6 +7,7 @@ script = ExtResource("1")
 nombre = "Ametralladora pesada"
 alcance = 34.0
 dano = 14.0
+contra_casas = 0.2
 contra_vehiculos = 0.4
 precision = 0.36
 disparos_por_rafaga = 6

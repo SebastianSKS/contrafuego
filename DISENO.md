@@ -78,13 +78,13 @@ Los números son el punto de partida y viven en Resources. Se ajustarán jugando
 - **Línea de visión** real: no se dispara a través de muros.
 - **Niebla de guerra**: solo ves lo que ven tus unidades.
 
-### Casas que se derrumban (Entrega 8d, propuesta)
+### Casas que se derrumban (Entrega 8d)
 
-- Cada casa del pueblo tiene vida y tres aspectos: entera, dañada y escombro. Los cohetes la dañan mucho, el cañón del blindado poco y las balas nada.
+- Cada casa del pueblo tiene vida y tres aspectos: entera, dañada y escombro. Los cohetes la dañan mucho, el arma del blindado poco y las balas nada. Una casa mediana cae en unos 43 s con un antiblindaje, en 13 s con tres y en unos 130 s con un blindado.
 - **Escombro:** ya no tapa la vista. Los soldados lo cruzan y les da cobertura baja; los vehículos no pasan.
-- Se ordena con Ctrl + clic derecho sobre la casa. El clic derecho normal sigue siendo mover. Un cohete que falla y pega en una casa también la daña.
+- Se ordena con Ctrl + clic derecho sobre la casa. Van solo los que pueden dañarla; los demás siguen con lo suyo y un aviso lo dice. El clic derecho normal sigue siendo mover. Un cohete que falla y pega en una casa también la daña.
 - Quien esté pegado a la casa al caer recibe daño, pero no muere solo por eso.
-- La computadora derriba una casa solo si le tapa el paso de sus tiros al objetivo.
+- La computadora derriba una casa solo si le tapa el Puesto rival a dos o más antiblindaje que ya lo tienen a su alcance.
 - Todo se guarda con la partida.
 - **Queda fuera:** meter soldados en las casas, derribar cuarto por cuarto, tirar árboles y romper muros o puentes.
 
@@ -112,6 +112,7 @@ Reglas que se comprueban con pruebas automáticas:
 | Todos los de un tipo en pantalla | Doble clic |
 | Orden según contexto (mover, atacar, capturar) | Clic derecho |
 | Encadenar órdenes | Mayús + clic derecho |
+| Derribar una casa | Ctrl + clic derecho |
 | Avanzar atacando | A + clic |
 | Construir Cuartel / Taller | C / T, o su botón, y clic |
 | Reclutar | Clic en el edificio y Z, X o V, o su botón |

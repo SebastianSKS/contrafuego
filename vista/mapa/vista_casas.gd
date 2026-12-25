@@ -1,0 +1,337 @@
+class_name VistaCasas
+extends Node3D
+## Las casas del pueblo: enteras, destrozadas o hechas escombro. Las enteras se
+## dibujan todas juntas; al dañarse, una casa se esconde de ahí y pasa a tener
+## su propio nodo. Todo sale de su posición: se ve igual cada vez que se abre.
+
+const COLORES_FACHADA: Array[Color] = [Color("cf8494"), Color("d9b45c"), Color("e0d6be"), Color("7f9cbb"),
+	Color("b8675a"), Color("92ad7e"), Color("a98fb6"), Color("d8cdb4")]
+const COLORES_GUARDAPOLVO: Array[Color] = [Color("8a3b36"), Color("3f5876"), Color("6b5a48"), Color("55703f")]
+const COLORES_POSTIGO: Array[Color] = [Color("5c7a86"), Color("7a4a3a"), Color("5f7350")]
+const COLOR_INTERIOR := Color("8f8574")
+const COLOR_LOSA := Color("6f6b62")
+## Cada bando tiene sus marcas, y llenan el lado de la ciudad más cercano a su base.
+const MARCAS: Array[String] = ["comercio_litoral_%d", "comercio_interior_%d"]
+const MARCAS_POR_BANDO := 4
+const ALTURA_PISO := 2.9
+const HOLLIN := 0.24
+## Parte del largo de la casa que ya se vino abajo cuando está dañada.
+const PARTE_CAIDA := 0.4
+const DURACION_DERRUMBE := 1.3
+
+var _casas: Array[Rect2i] = []
+var _marcas_de: Array[String] = []
+var _estados: Array[Casa.Estado] = []
+## Dónde quedaron las piezas de cada casa entera: pieza -> [primera, cuántas].
+var _lugares: Array[Dictionary] = []
+var _grupos: Dictionary[String, MultiMesh] = {}
+## El nodo propio de cada casa dañada o caída.
+var _nodos: Dictionary[int, Node3D] = {}
+
+
+## Variación fija por posición.
+static func variante_de(celda: Vector2i) -> int:
+	return absi(hash(celda))
+
+
+static func altura_de(zona: Rect2i) -> float:
+	return _pisos_de(zona) * ALTURA_PISO + 0.3
+
+
+static func _pisos_de(zona: Rect2i) -> int:
+	return 1 + variante_de(zona.position) % 2
+
+
+## El bando cuya base queda más cerca.
+static func lado_de(mapa: MapaSim, zona: Rect2i) -> int:
+	var centro := zona.get_center()
+	return int(centro.distance_squared_to(mapa.inicio_enemigo) < centro.distance_squared_to(mapa.inicio_jugador))
+
+
+func preparar(mapa: MapaSim) -> void:
+	_casas = mapa.casas
+	var piezas := PiezasMapa.new()
+	for zona in _casas:
+		var antes := piezas.cuentas()
+		_marcas_de.append(MARCAS[lado_de(mapa, zona)])
+		_estados.append(Casa.Estado.ENTERA)
+		_levantar(piezas, zona, _marcas_de[-1], false)
+		var suyas := {}
+		var ahora := piezas.cuentas()
+		for pieza in ahora:
+			var primera: int = antes.get(pieza, 0)
+			if ahora[pieza] > primera:
+				suyas[pieza] = [primera, ahora[pieza] - primera]
+		_lugares.append(suyas)
+	_grupos = piezas.volcar(self)
+
+
+## Cambia el aspecto de las que cambiaron de estado. Devuelve las que cayeron.
+## Sin "animar" aparecen ya caídas, como al cargar una partida.
+func actualizar(casas: Array[Casa], animar := true) -> Array[Casa]:
+	var caidas: Array[Casa] = []
+	for i in casas.size():
+		var estado := casas[i].estado()
+		if estado == _estados[i]:
+			continue
+		if _estados[i] == Casa.Estado.ENTERA:
+			_esconder_entera(i)
+		_estados[i] = estado
+		var anterior: Node3D = _nodos.get(i)
+		_nodos[i] = _crear_nodo(i, estado)
+		if estado == Casa.Estado.ESCOMBRO:
+			caidas.append(casas[i])
+			if animar:
+				# De un golpe pudo pasar de entera a caída: se derrumba ya destrozada.
+				_derrumbar(anterior if anterior else _crear_nodo(i, Casa.Estado.DANADA), _nodos[i], i)
+				continue
+		if anterior:
+			anterior.queue_free()
+	return caidas
+
+
+func nodo_de(indice: int) -> Node3D:
+	return _nodos.get(indice)
+
+
+func _esconder_entera(indice: int) -> void:
+	for pieza: String in _lugares[indice]:
+		var lugar: Array = _lugares[indice][pieza]
+		for i in range(lugar[0], lugar[0] + lugar[1]):
+			_grupos[pieza].set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), Vector3(0, -50, 0)))
+
+
+func _crear_nodo(indice: int, estado: Casa.Estado) -> Node3D:
+	var nodo := Node3D.new()
+	var piezas := PiezasMapa.new()
+	if estado == Casa.Estado.ESCOMBRO:
+		_escombro(piezas, _casas[indice])
+	else:
+		_levantar(piezas, _casas[indice], _marcas_de[indice], true)
+	add_child(nodo)
+	piezas.volcar(nodo)
+	return nodo
+
+
+## La casa se hunde y se ladea mientras asoma el escombro.
+func _derrumbar(vieja: Node3D, escombro: Node3D, indice: int) -> void:
+	var altura := altura_de(_casas[indice])
+	var centro := Rect2(_casas[indice]).get_center()
+	var ladeo := 0.1 if variante_de(_casas[indice].position) % 2 else -0.1
+	escombro.position.y = -1.3
+	var caida := create_tween().set_parallel().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	caida.tween_method(func(avance: float) -> void:
+		# Gira alrededor del centro de la casa y no del origen del mapa.
+		var giro := Basis(Vector3(0.6, 0.0, 1.0).normalized(), ladeo * avance)
+		var eje := Vector3(centro.x, 0.0, centro.y)
+		vieja.transform = Transform3D(giro, eje - giro * eje + Vector3.DOWN * (altura + 1.5) * avance),
+		0.0, 1.0, DURACION_DERRUMBE)
+	caida.tween_property(escombro, ^"position:y", 0.0, DURACION_DERRUMBE * 0.6).set_delay(DURACION_DERRUMBE * 0.4)
+	caida.chain().tween_callback(vieja.queue_free)
+
+
+## Casas de pueblo con las marcas de la guerra. A la dañada se le vino abajo un extremo.
+func _levantar(piezas: PiezasMapa, zona: Rect2i, marcas: String, danada: bool) -> void:
+	var variante := variante_de(zona.position)
+	var pisos := _pisos_de(zona)
+	var altura := altura_de(zona)
+	var fachada := COLORES_FACHADA[variante / 11 % COLORES_FACHADA.size()]
+	var zocalo := COLORES_GUARDAPOLVO[variante / 5 % COLORES_GUARDAPOLVO.size()]
+	var en_pie := zona
+	var caido := Rect2i()
+	var alto_caido := altura
+	if danada:
+		fachada = fachada.darkened(HOLLIN)
+		zocalo = zocalo.darkened(HOLLIN)
+		caido = _parte_caida(zona, variante)
+		en_pie = _sin_parte(zona, caido)
+		alto_caido = (pisos - 1) * ALTURA_PISO + 0.9
+		_parte_rota(piezas, zona, en_pie, caido, alto_caido, altura, fachada)
+	piezas.poner("casa_muro", _estirado(Rect2(en_pie), 0.0, altura), fachada)
+	# El guardapolvo: la franja baja pintada de otro color.
+	piezas.poner("casa_zocalo", _estirado(Rect2(zona).grow(0.05), 0.0, minf(0.95, alto_caido)), zocalo)
+	_fachadas(piezas, zona, pisos, variante, marcas, Rect2(caido), alto_caido)
+	if variante / 3 % 4 == 0:
+		_techo(piezas, en_pie, altura, fachada, variante)
+	else:
+		_azotea(piezas, en_pie, altura, fachada, variante)
+
+
+static func _parte_caida(zona: Rect2i, variante: int) -> Rect2i:
+	var a_lo_ancho := zona.size.x >= zona.size.y
+	var largo := roundi(maxi(zona.size.x, zona.size.y) * PARTE_CAIDA)
+	var tamano := Vector2i(largo, zona.size.y) if a_lo_ancho else Vector2i(zona.size.x, largo)
+	# Al principio o al final de la casa.
+	return Rect2i(zona.position if variante / 17 % 2 else zona.end - tamano, tamano)
+
+
+static func _sin_parte(zona: Rect2i, parte: Rect2i) -> Rect2i:
+	var resto := zona
+	if parte.size.y == zona.size.y:
+		resto.size.x -= parte.size.x
+		if parte.position == zona.position:
+			resto.position.x += parte.size.x
+	else:
+		resto.size.y -= parte.size.y
+		if parte.position == zona.position:
+			resto.position.y += parte.size.y
+	return resto
+
+
+## El extremo caído: lo que quedó del muro, el corte por dentro y los cascotes.
+func _parte_rota(piezas: PiezasMapa, zona: Rect2i, en_pie: Rect2i, caido: Rect2i, alto: float, altura: float,
+		fachada: Color) -> void:
+	piezas.poner("casa_muro", _estirado(Rect2(caido), 0.0, alto), fachada)
+	# Por el corte se ve el interior, con el borde de cada losa.
+	var corte := Rect2(en_pie).grow(0.04).intersection(Rect2(zona).grow(-0.22))
+	piezas.poner("casa_muro", _estirado(corte, 0.0, altura - 0.12), COLOR_INTERIOR)
+	piezas.poner("casa_muro", _estirado(corte.grow(0.05).intersection(Rect2(zona).grow(-0.1)), altura - 0.32, 0.22), COLOR_LOSA)
+	for lado in 4:
+		for i in _ancho_de(zona, lado):
+			var sitio := _en_pared(zona, lado, i - (_ancho_de(zona, lado) - 1) / 2.0)
+			var adentro := sitio * Vector3(0.0, 0.0, -0.5)
+			if not Rect2(caido).has_point(Vector2(adentro.x, adentro.z)):
+				continue
+			var suerte := absi(hash([zona.position, lado, i, 3])) % 100
+			sitio.origin.y = alto
+			piezas.poner("muro_roto_%d" % (suerte % 2 + 1), sitio.scaled_local(Vector3(1.0, 0.6 + suerte / 80.0, 1.0)), fachada)
+			if suerte < 45:
+				sitio.origin.y = 0.0
+				piezas.poner("escombro", sitio)
+	_montones(piezas, Rect2(caido).grow(-0.3), alto - 0.02, 0.85)
+	var centro := Rect2(caido).get_center()
+	piezas.poner("losa_caida", Transform3D(Basis(Vector3.UP, variante_de(zona.position) % 6), Vector3(centro.x, alto + 0.15, centro.y)))
+
+
+## Lo que queda al final: cascajo parejo, muros a la rodilla y losas caídas.
+func _escombro(piezas: PiezasMapa, zona: Rect2i) -> void:
+	var variante := variante_de(zona.position)
+	var fachada := COLORES_FACHADA[variante / 11 % COLORES_FACHADA.size()].darkened(HOLLIN)
+	_montones(piezas, Rect2(zona).grow(-0.4), 0.0, 1.0)
+	for lado in 4:
+		var ancho := _ancho_de(zona, lado)
+		for i in ancho:
+			var suerte := absi(hash([zona.position, lado, i, 5])) % 100
+			var es_esquina := i == 0 or i == ancho - 1
+			var sitio := _en_pared(zona, lado, i - (ancho - 1) / 2.0)
+			if es_esquina or suerte < 40:
+				piezas.poner("muro_roto_%d" % (suerte % 2 + 1),
+					sitio.scaled_local(Vector3(1.0, 1.15 if es_esquina else 0.45 + suerte / 80.0, 1.0)), fachada)
+			elif suerte < 70:
+				piezas.poner("escombro", sitio)
+	for i in 3:
+		var suerte := absi(hash([zona.position, i, 7]))
+		var lugar := Rect2(zona).grow(-1.6)
+		var punto := lugar.position + lugar.size * Vector2(suerte % 100 / 100.0, suerte / 100 % 100 / 100.0)
+		piezas.poner("losa_caida" if i < 2 else "vigas_caidas",
+			Transform3D(Basis(Vector3.UP, suerte % 628 / 100.0), Vector3(punto.x, 0.1, punto.y)))
+
+
+## Cascajo cada dos metros, revuelto para que no se note la cuadrícula.
+func _montones(piezas: PiezasMapa, zona: Rect2, base: float, tamano: float) -> void:
+	var columnas := maxi(roundi(zona.size.x / 1.9), 1)
+	var filas := maxi(roundi(zona.size.y / 1.9), 1)
+	for y in filas:
+		for x in columnas:
+			var suerte := absi(hash([zona.position, x, y]))
+			var punto := zona.position + zona.size * Vector2((x + 0.5) / columnas, (y + 0.5) / filas)
+			var escala := tamano * (0.8 + suerte % 50 / 100.0)
+			piezas.poner("cascajo_%d" % (suerte % 3 + 1), Transform3D(
+				Basis(Vector3.UP, suerte / 7 % 628 / 100.0).scaled(Vector3(tamano, escala, tamano)),
+				Vector3(punto.x, base, punto.y)), Color.WHITE.darkened(suerte / 50 % 12 / 100.0))
+
+
+## Un hueco cada dos metros en las cuatro caras. En medio de las dos largas,
+## la puerta o un comercio. En la parte caída, solo hasta donde queda muro.
+func _fachadas(piezas: PiezasMapa, zona: Rect2i, pisos: int, variante: int, marcas: String, caido: Rect2,
+		alto_caido: float) -> void:
+	var postigo := COLORES_POSTIGO[variante / 7 % COLORES_POSTIGO.size()]
+	for lado in 4:
+		var ancho := _ancho_de(zona, lado)
+		var es_larga := (ancho == maxi(zona.size.x, zona.size.y))
+		var huecos := ancho / 2
+		for piso in pisos:
+			for i in huecos:
+				var sitio := _en_pared(zona, lado, (i - (huecos - 1) / 2.0) * 2.0)
+				var suerte := absi(hash([zona.position, lado, piso, i])) % 100
+				# Lo que mide un hueco de ancho no debe asomarse a la parte caída.
+				var adentro := sitio * Vector3(0.0, 0.0, -0.5)
+				if caido.has_area() and (piso + 1) * ALTURA_PISO > alto_caido + 0.1 \
+						and caido.grow(0.6).has_point(Vector2(adentro.x, adentro.z)):
+					continue
+				if piso == 0 and es_larga and i == huecos / 2:
+					piezas.poner("casa_puerta" if suerte < 35 else marcas % (suerte % MARCAS_POR_BANDO + 1), sitio)
+					continue
+				var al_suelo := sitio
+				sitio.origin.y = piso * ALTURA_PISO + 1.75
+				if suerte < 9 or (caido.has_area() and suerte > 80):
+					piezas.poner("boquete", sitio)
+					piezas.poner("escombro", al_suelo)
+				elif suerte < 24:
+					piezas.poner("ventana_tapiada", sitio)
+				elif suerte < 38 or caido.has_area():
+					piezas.poner("ventana_quemada", sitio)
+				else:
+					piezas.poner("casa_ventana", sitio)
+					if piso == 0:
+						piezas.poner("casa_reja", sitio)
+					elif suerte < 75:
+						piezas.poner("casa_postigos", sitio, postigo)
+				if suerte % 3 == 0 and i < huecos - 1 and not caido.has_area():
+					piezas.poner("esquirlas", sitio.translated_local(Vector3(1.0, 0.5 - suerte % 7 * 0.15, 0.0)))
+
+
+func _techo(piezas: PiezasMapa, zona: Rect2i, altura: float, fachada: Color, variante: int) -> void:
+	var a_lo_ancho := zona.size.x > zona.size.y or (zona.size.x == zona.size.y and variante % 5 < 3)
+	var largo := maxf(zona.size.x, zona.size.y)
+	var corto := minf(zona.size.x, zona.size.y)
+	var alto := corto * 0.3
+	var centro := Rect2(zona).get_center()
+	var forma := Basis(Vector3.UP, 0.0 if a_lo_ancho else PI / 2.0) \
+		* Basis.from_scale(Vector3(largo + 0.7, alto, corto + 0.9))
+	var sitio := Transform3D(forma, Vector3(centro.x, altura, centro.y))
+	piezas.poner("casa_techo", sitio)
+	piezas.poner("casa_hastial", sitio, fachada)
+	var chimenea := sitio * Vector3(0.28 if variante % 2 else -0.28, 0.0, 0.2)
+	piezas.poner("casa_chimenea", Transform3D(Basis(), Vector3(chimenea.x, altura + alto * 0.45, chimenea.z)))
+
+
+func _azotea(piezas: PiezasMapa, zona: Rect2i, altura: float, fachada: Color, variante: int) -> void:
+	piezas.poner("azotea_piso", _estirado(Rect2(zona).grow(-0.1), altura, 1.0))
+	for lado in 4:
+		var ancho := _ancho_de(zona, lado)
+		for i in ancho:
+			var sitio := _en_pared(zona, lado, i - (ancho - 1) / 2.0)
+			sitio.origin.y = altura
+			piezas.poner("azotea_pretil_roto" if absi(hash([zona.position, lado, i])) % 6 == 0 else "azotea_pretil",
+				sitio, fachada)
+	var centro := Rect2(zona).get_center()
+	var arriba := altura + 0.1
+	var esquina := Vector2(zona.size) / 2.0 - Vector2(0.9, 0.9)
+	piezas.poner("azotea_tinaco", Transform3D(Basis(), Vector3(centro.x - esquina.x, arriba, centro.y - esquina.y)))
+	for lado: Vector2 in [Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		var lugar := centro + (esquina + Vector2(0.5, 0.5)) * lado
+		piezas.poner("azotea_varillas", Transform3D(Basis(), Vector3(lugar.x, arriba, lugar.y)))
+	if variante / 13 % 3 == 0:
+		piezas.poner("azotea_reventada", Transform3D(Basis(Vector3.UP, variante % 6), Vector3(centro.x + 0.6, arriba, centro.y + 0.3)))
+	else:
+		piezas.poner("azotea_tendedero", Transform3D(Basis(Vector3.UP, 0.3), Vector3(centro.x, arriba, centro.y + 0.9)))
+
+
+static func _ancho_de(zona: Rect2i, lado: int) -> int:
+	return zona.size.x if lado % 2 == 0 else zona.size.y
+
+
+## Un punto de la pared, a "corrido" metros de su centro, mirando hacia afuera.
+static func _en_pared(zona: Rect2i, lado: int, corrido: float) -> Transform3D:
+	var giro := Basis(Vector3.UP, lado * PI / 2.0)
+	var centro := Rect2(zona).get_center()
+	var hondo := (zona.size.y if lado % 2 == 0 else zona.size.x) / 2.0
+	return Transform3D(giro, Vector3(centro.x, 0.0, centro.y) + giro * Vector3(corrido, 0.0, hondo))
+
+
+## Una pieza de 1 x 1 x 1 estirada sobre una zona.
+static func _estirado(zona: Rect2, base: float, altura: float) -> Transform3D:
+	var centro := zona.get_center()
+	return Transform3D(Basis.from_scale(Vector3(zona.size.x, altura, zona.size.y)),
+		Vector3(centro.x, base, centro.y))

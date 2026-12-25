@@ -67,7 +67,7 @@ func _ready() -> void:
 		set_process(false)
 		get_tree().quit(1)
 		return
-	# Antes de poner edificios: los de la partida tienen su propio modelo.
+	# Antes de poner edificios y de cargar: aquí el pueblo está entero.
 	_vista_mapa.dibujar(mapa)
 	_camara.preparar(Rect2(0, 0, mapa.ancho, mapa.alto), Vector2(mapa.inicio_jugador))
 	if guardada.is_empty():
@@ -77,6 +77,7 @@ func _ready() -> void:
 	for bando in 2:
 		simulacion.construibles[bando] = facciones[bando].edificios
 	comandante = Comandante.new(ControlOrdenes.RIVAL, mapa, randi())
+	_vista_mapa.casas.actualizar(simulacion.casas, false)
 	_vista_puntos.preparar(simulacion.economia.puntos)
 	_panel_economia.preparar(facciones[ControlOrdenes.BANDO].edificios)
 	_panel_economia.construir.connect(_control.colocar)
@@ -139,6 +140,7 @@ func _process(delta: float) -> void:
 	_control.actualizar(fraccion)
 	_vista_unidades.actualizar(simulacion, facciones, seleccion, fraccion, delta_vista)
 	_vista_edificios.actualizar(simulacion, facciones)
+	_vista_mapa.casas.actualizar(simulacion.casas)
 	_vista_puntos.actualizar(simulacion.economia.puntos, facciones)
 	_panel_economia.actualizar(simulacion)
 	_vista_ordenes.actualizar(simulacion, seleccion, fraccion, delta)
@@ -163,6 +165,10 @@ func _atender_eventos() -> void:
 				_vista_unidades.dar_de_baja(evento.id)
 			Simulacion.Evento.DERRUMBE:
 				_atender_derrumbe(simulacion.edificios[-evento.id - 1])
+			Simulacion.Evento.DERRUMBE_CASA:
+				var casa := simulacion.casa(evento.id)
+				_niebla.cambiar_edificio(casa.zona, false)
+				_vista_combate.derrumbe_casa(casa.zona, VistaCasas.altura_de(casa.zona))
 			Simulacion.Evento.OBRA:
 				_niebla.cambiar_edificio(simulacion.edificios[-evento.id - 1].zona, true)
 			Simulacion.Evento.OBRA_TERMINADA:

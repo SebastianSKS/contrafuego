@@ -1,6 +1,6 @@
 # Progreso
 
-**Ahora:** Entrega 8a aprobada. Investigación de Defilade terminada (DISENO.md, sección 2).
+**Ahora:** Entrega 8d terminada; espera tu aprobación. El usuario la pidió antes que la 8b.
 **Sigue:** Entrega 8b, sonido y efectos, con humo y fuego en los edificios dañados. Ya hay permiso para descargar sonidos CC0.
 
 ## Entregas
@@ -23,7 +23,7 @@ Las grandes van partidas. Cada parte se termina, se prueba y lleva su commit.
 | 8a | Modelos y animaciones | Se distingue cada tipo desde lejos, 60 FPS | Aprobada |
 | 8b | Sonido y efectos, con daño visible en los edificios de las bases | Cada acción importante se oye | Pendiente |
 | 8c | Menús y tutorial | Alguien que no conoce el juego lo termina sin ayuda | Pendiente |
-| 8d | Casas que se derrumban (la pidió el usuario) | Una casa cae, abre paso y tiros, y la partida guardada la recuerda | Pendiente |
+| 8d | Casas que se derrumban (la pidió el usuario) | Una casa cae, abre paso y tiros, y la partida guardada la recuerda | Por aprobar |
 | 9 | Ejecutable para Windows | Abre y se juega fuera del editor | Pendiente |
 
 ## Qué falta instalar (con tu permiso, cuando toque)
@@ -43,6 +43,15 @@ Las grandes van partidas. Cada parte se termina, se prueba y lleva su commit.
 | Disco C: con 92 GB libres | Alcanza de sobra; el proyecto será pequeño |
 
 ## Bitácora
+
+### 2026-12-25: Entrega 8d
+- Las 22 casas del pueblo tienen vida y tres aspectos. Se derriban con Ctrl + clic derecho, con cohetes o con el blindado.
+- El escombro abre paso a soldados y tiros, da cobertura baja y frena a los vehículos. Quien estaba pegado sale herido, pero vivo.
+- La partida guardada recuerda cada casa, y las partidas viejas se siguen abriendo.
+- Se probó derribar cada una de las 22 casas, con antiblindaje y con blindado, saliendo de la base del jugador.
+- **Encontrado y corregido:** la caída de una casa o de un edificio podía detener el juego unos 120 ms. Ahora cuesta cerca de 1 ms.
+- FPS con 100 soldados y el pueblo dañado o en ruinas: 221 de media y 119 en el peor 1 %.
+- **Límites:** en 10 partidas entre dos comandantes la computadora no derribó ninguna casa; solo dañó algunas con cohetes perdidos. Su regla funciona en la prueba, pero en este mapa casi nunca se da el caso.
 
 ### 2026-12-25: Investigación de Defilade
 - Leídas su página de Steam, sus noticias oficiales principales, la página del autor y las reseñas más votadas. Resumen en DISENO.md, sección 2.

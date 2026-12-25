@@ -18,7 +18,7 @@ RTS isométrico de guerra moderna. Godot 4.7.2, GDScript, Blender. Solo PC, un j
 7. Al cerrar: qué quedó, cómo probarlo, capturas, FPS y qué sigue. Actualiza PROGRESO.md.
 
 ## Alcance de la base (no agregar nada más hasta aprobarla)
-1 mapa, 2 bandos, 3 soldados, 1 vehículo, 4 edificios (el Hospital lo pidió el usuario el 2026-12-25). Low-poly cuidado. Campaña y mundo reactivo van después.
+1 mapa, 2 bandos, 3 soldados, 1 vehículo, 4 edificios (el Hospital y las casas que se derrumban los pidió el usuario el 2026-12-25). Low-poly cuidado. Campaña y mundo reactivo van después.
 
 ## La base se aprueba si
 - Las órdenes se obedecen siempre.

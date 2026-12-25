@@ -327,6 +327,59 @@ def punto():
     m.objeto("punto_bandera")
 
 
+def piezas_derrumbe():
+    """Lo que queda de una casa: muros quebrados, montones de cascajo y losas vencidas."""
+    azar = random.Random(23)
+    polvo = color("9a917f")
+    for n, alturas in enumerate(((0.35, 0.8, 0.62, 1.05, 0.7, 0.9), (1.1, 0.95, 0.5, 0.62, 0.3, 0.42)), 1):
+        # Un metro de muro. La cara de afuera va en z = 0 y toma el color de la fachada.
+        m = Malla()
+        for z0, z1, tinte, baja in ((-0.03, 0.0, BLANCO, 0.0), (-0.24, -0.03, LADRILLO, 0.06)):
+            pts = [(-0.5, 0.0), (0.5, 0.0)] + [(0.5 - k * 0.2, a - baja) for k, a in enumerate(alturas)]
+            m.perfil(pts, z0, z1, tinte)
+        for k, a in enumerate(alturas[1:5]):
+            m.caja((0.17, 0.09, 0.2), (0.3 - k * 0.2, a - 0.03, -0.13), tono(LADRILLO, azar.uniform(0.75, 1.1)), 0,
+                   girar(azar.uniform(-0.3, 0.3), azar.uniform(-0.5, 0.5), azar.uniform(-0.3, 0.3)))
+        m.objeto("muro_roto_%d" % n)
+    for n in range(1, 4):
+        m = Malla()
+        # Montículo de polvo y encima los pedazos.
+        lados = 9
+        anillos = []
+        for r, h in ((1.45, -0.05), (0.95, 0.2), (0.4, 0.36)):
+            anillos.append([(r * azar.uniform(0.82, 1.15) * math.cos(k * math.tau / lados), h * azar.uniform(0.8, 1.25),
+                             r * azar.uniform(0.82, 1.15) * math.sin(k * math.tau / lados)) for k in range(lados)])
+        for abajo, arriba, t in ((0, 1, 0.92), (1, 2, 1.0)):
+            for k in range(lados):
+                j = (k + 1) % lados
+                a, b, c, d = anillos[abajo][k], anillos[abajo][j], anillos[arriba][j], anillos[arriba][k]
+                m.pieza([a, b, c, d, (0, -0.3, 0)], [[0, 1, 2], [0, 2, 3], [0, 1, 4], [1, 2, 4], [2, 3, 4], [3, 0, 4]],
+                        tono(polvo, t * azar.uniform(0.92, 1.08)))
+        m.pieza(anillos[2] + [(0, 0.44, 0), (0, -0.3, 0)], [[k, (k + 1) % lados, lados + c] for k in range(lados) for c in (0, 1)], polvo)
+        for k in range(20):
+            a, r = azar.uniform(0, math.tau), 1.35 * azar.uniform(0, 1) ** 0.6
+            t = azar.uniform(0.16, 0.46) * (1.1 - r * 0.3)
+            m.caja((t, t * 0.55, t * 0.8), (r * math.cos(a), 0.4 * (1 - r / 1.45) + t * 0.12, r * math.sin(a)),
+                   tono((BLOCK, LADRILLO, BLOCK, LADRILLO, MARCO)[k % 5], azar.uniform(0.7, 1.05)), 0,
+                   girar(azar.uniform(-0.7, 0.7), azar.uniform(0, 3), azar.uniform(-0.7, 0.7)))
+        m.objeto("cascajo_%d" % n)
+    m = Malla()
+    # Losa de azotea caída, apoyada en una orilla y con las varillas de fuera.
+    contorno = [(-1.2, -0.8), (0.9, -0.9), (1.25, -0.2), (0.95, 0.35), (1.1, 0.8), (-0.6, 0.9), (-0.95, 0.4), (-1.3, 0.1)]
+    m.marco = mover(0, 0.36, 0) @ girar(x=0.24, z=0.12) @ girar(x=math.pi / 2)
+    m.perfil(contorno, -0.09, 0.09, BLOCK)
+    m.perfil([(x * 0.93, y * 0.93) for x, y in contorno], -0.1, 0.1, tono(BLOCK, 0.86))
+    for k in range(5):
+        y = -0.7 + k * 0.3
+        m.tubo((1.0, y, 0), (1.55 + azar.uniform(-0.1, 0.2), y + azar.uniform(-0.1, 0.1), azar.uniform(-0.3, 0.1)), 0.02, 0.02, OXIDO, 4)
+    m.objeto("losa_caida")
+    m = Malla()
+    for k in range(4):
+        m.caja((azar.uniform(1.6, 2.4), 0.12, 0.14), (azar.uniform(-0.3, 0.3), 0.16 + k * 0.12, azar.uniform(-0.35, 0.35)),
+               tono(MADERA, azar.uniform(0.45, 0.8)), 0, girar(azar.uniform(-0.1, 0.1), azar.uniform(-0.7, 0.7), azar.uniform(-0.12, 0.12)))
+    m.objeto("vigas_caidas")
+
+
 def crear():
     limpiar()
     muro_casa()
@@ -334,6 +387,7 @@ def crear():
     piezas_casa()
     piezas_calle()
     piezas_guerra()
+    piezas_derrumbe()
     piezas_azotea()
     muros()
     arboles()

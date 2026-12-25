@@ -4,6 +4,9 @@ extends Node3D
 
 const RAPIDEZ_GIRO := 12.0
 const DURACION_CUERPO := 25.0
+## Sobre el escombro se camina un poco más arriba, para no hundirse en él.
+const ALTURA_ESCOMBRO := 0.38
+const RAPIDEZ_SUBIDA := 9.0
 const COLOR_ANILLO := Color(0.55, 1.0, 0.75, 0.9)
 
 var _modelos: Dictionary[int, ModeloUnidad] = {}
@@ -34,7 +37,9 @@ func actualizar(simulacion: Simulacion, facciones: Array[DatosFaccion], elegidas
 		var modelo := _modelos[unidad.id]
 		modelo.visible = la_ve_el_jugador(simulacion, unidad)
 		var lugar := lugar_visible(unidad, fraccion)
-		modelo.position = Vector3(lugar.x, 0.0, lugar.y)
+		var piso := ALTURA_ESCOMBRO if simulacion.mapa.tipo(Vector2i(lugar.floor())) == MapaSim.Celda.ESCOMBRO else 0.0
+		modelo.position = Vector3(lugar.x,
+			lerpf(modelo.position.y, piso, 1.0 - exp(-RAPIDEZ_SUBIDA * delta)), lugar.y)
 		var frente := _frente(simulacion, unidad)
 		var mira := atan2(-frente.x, -frente.y)
 		# El casco de un vehículo va por su lado: su espalda es la de la simulación.

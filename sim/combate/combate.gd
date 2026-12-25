@@ -36,7 +36,7 @@ var _sim: Simulacion
 ## Por bando, las unidades del otro. Se arma al empezar cada tick.
 var _enemigos: Array[Array] = []
 var _azar := RandomNumberGenerator.new()
-## Proyectiles en vuelo: {llega, objetivo, dano, acierta, desde, hasta}.
+## Proyectiles en vuelo: {llega, objetivo, dano, dano_casa, acierta, hasta...}.
 var _en_vuelo: Array[Dictionary] = []
 
 
@@ -86,8 +86,8 @@ func _a_tiro(unidad: Unidad, blanco: Unidad) -> bool:
 		and _sim.mapa.vista_libre(unidad.posicion, blanco.posicion)
 
 
-func _edificio_a_tiro(unidad: Unidad, edificio: Edificio) -> bool:
-	var fachada := edificio.fachada(unidad.posicion)
+func _pared_a_tiro(unidad: Unidad, pared: Construccion) -> bool:
+	var fachada := pared.fachada(unidad.posicion)
 	return unidad.posicion.distance_to(fachada) <= unidad.datos.arma.alcance \
 		and _sim.mapa.vista_libre(unidad.posicion, fachada)
 
@@ -129,8 +129,8 @@ func _elegir_blanco(unidad: Unidad, enemigos: Array[Unidad], candidatos: PackedI
 	# Primero el que ordenaron, luego el que ya tenía y al final el más cercano.
 	# Los edificios, solo si no queda nadie que pueda devolver el fuego.
 	var ordenado := unidad.tarea.objetivo if unidad.tarea else 0
-	var pedido := _sim.edificio(ordenado)
-	if pedido and _edificio_a_tiro(unidad, pedido):
+	var pedido := _sim.construccion(ordenado)
+	if pedido and _pared_a_tiro(unidad, pedido):
 		return ordenado
 	candidatos.sort()
 	for id: int in [ordenado, unidad.objetivo]:
@@ -147,7 +147,7 @@ func _elegir_blanco(unidad: Unidad, enemigos: Array[Unidad], candidatos: PackedI
 			return blanco.id
 	for edificio in _sim.edificios:
 		if edificio.bando != unidad.bando and edificio.vida > 0.0 \
-				and _edificio_a_tiro(unidad, edificio):
+				and _pared_a_tiro(unidad, edificio):
 			return edificio.id
 	return 0
 
@@ -196,18 +196,18 @@ func _decidir(unidad: Unidad) -> void:
 				_perseguir(unidad)
 
 
-## Se acerca al edificio hasta tenerlo a tiro y se queda disparándole.
+## Se acerca al edificio o casa hasta tenerlo a tiro y se queda disparándole.
 func _asediar(unidad: Unidad) -> void:
-	var edificio := _sim.edificio(unidad.tarea.objetivo)
-	if edificio == null:
+	var pared := _sim.construccion(unidad.tarea.objetivo)
+	if pared == null:
 		_sim.terminar_tarea(unidad)
 	elif unidad.tarea.desviada and unidad.se_mueve():
 		return
-	elif unidad.objetivo == edificio.id:
+	elif unidad.objetivo == pared.id:
 		if unidad.se_mueve():
 			_sim.movimiento.detener(unidad)
 	elif not unidad.se_mueve():
-		_sim.acercar(unidad, edificio.fachada(unidad.posicion))
+		_sim.acercar(unidad, pared.fachada(unidad.posicion))
 
 
 func _perseguir(unidad: Unidad) -> void:
@@ -240,7 +240,7 @@ func _disparar(unidad: Unidad) -> void:
 	if unidad.camina() and not arma.dispara_en_marcha:
 		return
 	if unidad.objetivo < 0:
-		_disparar_a_edificio(unidad)
+		_disparar_a_pared(unidad)
 		return
 	var blanco := _sim.unidad(unidad.objetivo)
 	# Pudo morir o esconderse desde la última mirada.
@@ -272,26 +272,31 @@ func _disparar(unidad: Unidad) -> void:
 		# De un vehículo saltan chispas, no sangre.
 		en_cobertura = tirada < habria_acertado and (not acierta or blanco.datos.es_vehiculo),
 		bando = unidad.bando, supresion = arma.supresion,
+		dano_casa = arma.dano * arma.contra_casas,
 		proyectil = arma.velocidad_proyectil > 0.0}
 	_lanzar(unidad, impacto, distancia)
 
 
-## Un edificio no se cubre ni esquiva: solo cuenta la puntería.
-func _disparar_a_edificio(unidad: Unidad) -> void:
-	var edificio := _sim.edificio(unidad.objetivo)
-	if edificio == null or not _edificio_a_tiro(unidad, edificio):
+## Una pared no se cubre ni esquiva: solo cuenta la puntería. Una casa es tan
+## grande y está tan a la mano que no se falla.
+func _disparar_a_pared(unidad: Unidad) -> void:
+	var pared := _sim.construccion(unidad.objetivo)
+	if pared == null or not _pared_a_tiro(unidad, pared):
 		unidad.objetivo = 0
 		return
 	_gastar_disparo(unidad)
 	var arma := unidad.datos.arma
-	var hasta := edificio.fachada(unidad.posicion)
+	var hasta := pared.fachada(unidad.posicion)
 	var distancia := unidad.posicion.distance_to(hasta)
-	var acierta := _azar.randf() < probabilidad(unidad, distancia)
+	var acierta := _azar.randf() < probabilidad(unidad, distancia) or pared is Casa
 	hasta += Vector2.from_angle(_azar.randf() * TAU) * _azar.randf_range(0.0, DESVIO)
+	var dano_casa := arma.dano * arma.contra_casas
 	# Dé donde dé, lo que salta es pared y no sangre: se dibuja como cobertura.
-	_lanzar(unidad, {objetivo = edificio.id, dano = arma.dano * arma.contra_edificios,
-		acierta = acierta, hasta = hasta, en_cobertura = true, bando = unidad.bando,
-		supresion = arma.supresion, proyectil = arma.velocidad_proyectil > 0.0}, distancia)
+	_lanzar(unidad, {objetivo = pared.id,
+		dano = dano_casa if pared is Casa else arma.dano * arma.contra_edificios,
+		dano_casa = dano_casa, acierta = acierta, hasta = hasta, en_cobertura = true,
+		bando = unidad.bando, supresion = arma.supresion,
+		proyectil = arma.velocidad_proyectil > 0.0}, distancia)
 
 
 func _gastar_disparo(unidad: Unidad) -> void:
@@ -349,12 +354,22 @@ func _impactar(impacto: Dictionary) -> void:
 			if impacto.proyectil or not unidad.datos.es_vehiculo:
 				unidad.supresion = minf(unidad.supresion + impacto.supresion, 1.0)
 			unidad.bajo_fuego_en = _sim.tick
-	var blanco := _sim.unidad(impacto.objetivo)
-	if impacto.acierta and blanco:
-		blanco.vida -= impacto.dano
-	var edificio := _sim.edificio(impacto.objetivo)
-	if impacto.acierta and edificio:
-		edificio.vida = maxf(edificio.vida - impacto.dano, 0.0)
-		edificio.atacado_en = _sim.tick
-		if edificio.vida == 0.0:
-			_sim.anotar({tipo = Simulacion.Evento.DERRUMBE, id = edificio.id})
+	if impacto.acierta:
+		var blanco := _sim.unidad(impacto.objetivo)
+		if blanco:
+			blanco.vida -= impacto.dano
+		_danar(_sim.construccion(impacto.objetivo), impacto.dano)
+	elif impacto.proyectil:
+		# El cohete perdido estalla donde cae. Las partidas viejas no traen este dato.
+		_danar(_sim.casa_en(impacto.hasta), impacto.get("dano_casa", 0.0))
+
+
+## Con null no hace nada.
+func _danar(pared: Construccion, dano: float) -> void:
+	if pared == null or dano <= 0.0:
+		return
+	pared.vida = maxf(pared.vida - dano, 0.0)
+	pared.atacado_en = _sim.tick
+	if pared.vida == 0.0:
+		_sim.anotar({id = pared.id, tipo = Simulacion.Evento.DERRUMBE_CASA if pared is Casa
+			else Simulacion.Evento.DERRUMBE})

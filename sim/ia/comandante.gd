@@ -53,6 +53,8 @@ const MAXIMO_RETIRADAS := 2
 const RADIO_DEFENSA := 45.0
 const SIN_LUGAR := Vector2i(-1, -1)
 const RADIO_REUNION := 10.0
+## Cohetes que deben tener la misma casa enfrente para que valga la pena tirarla.
+const DERRIBADORES := 2
 ## Qué tan lejos del paso se reúnen y a dónde salen tras cruzarlo.
 const DISTANCIA_AL_PASO := 14.0
 ## Un invasor debe moverse esto para que la defensa cambie de rumbo.
@@ -434,6 +436,32 @@ func _asaltar(sim: Simulacion, casa: Edificio, meta: Edificio) -> void:
 			libres.append(id)
 	if not libres.is_empty():
 		sim.ordenar(Orden.avanzar(bando, libres, meta.centro()))
+	_abrir_tiro(sim, meta)
+
+
+## Si una casa tapa el Puesto a quienes ya lo tienen a su alcance, la tiran y
+## siguen con el asalto. Solo una a la vez y solo los que llevan cohetes.
+func _abrir_tiro(sim: Simulacion, meta: Edificio) -> void:
+	var estorban: Dictionary[int, PackedInt32Array] = {}
+	for id in _grupo:
+		var unidad := sim.unidad(id)
+		if unidad.tarea and sim.casa(unidad.tarea.objetivo):
+			return
+		var fachada := meta.fachada(unidad.posicion)
+		if unidad.datos.arma.contra_casas < 1.0 or unidad.objetivo != 0 \
+				or unidad.posicion.distance_to(fachada) > unidad.datos.arma.alcance \
+				or sim.mapa.vista_libre(unidad.posicion, fachada):
+			continue
+		var tapa := sim.casa_en(Vector2(sim.mapa.primer_obstaculo(unidad.posicion, fachada)) + Vector2(0.5, 0.5))
+		if tapa:
+			var suyos: PackedInt32Array = estorban.get(tapa.id, PackedInt32Array())
+			suyos.append(id)
+			estorban[tapa.id] = suyos
+	for casa: int in estorban:
+		if estorban[casa].size() >= DERRIBADORES:
+			sim.ordenar(Orden.atacar(bando, estorban[casa], casa))
+			sim.ordenar(Orden.avanzar(bando, estorban[casa], meta.centro(), true))
+			return
 
 
 func _descansar(sim: Simulacion) -> void:

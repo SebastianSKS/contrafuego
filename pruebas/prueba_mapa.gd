@@ -74,7 +74,7 @@ func prueba_los_rectangulos_cubren_sin_solaparse() -> void:
 	for tipo: Celda in [Celda.EDIFICIO, Celda.MURO_ALTO, Celda.MURO_BAJO]:
 		var cubiertas: Dictionary[Vector2i, bool] = {}
 		var area := 0
-		for zona in VistaMapa.rectangulos(mapa, tipo):
+		for zona in mapa.rectangulos(tipo):
 			area += zona.get_area()
 			for y in range(zona.position.y, zona.end.y):
 				for x in range(zona.position.x, zona.end.x):

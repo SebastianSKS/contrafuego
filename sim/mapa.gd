@@ -3,7 +3,7 @@ extends RefCounted
 ## Terreno de la partida: una rejilla de celdas de 1 metro. Solo datos.
 ## La celda (x, y) ocupa el cuadrado que va de (x, y) a (x + 1, y + 1).
 
-enum Celda { SUELO, CAMINO, PUENTE, AGUA, MURO_BAJO, MURO_ALTO, EDIFICIO, ARBOL }
+enum Celda { SUELO, CAMINO, PUENTE, AGUA, MURO_BAJO, MURO_ALTO, EDIFICIO, ARBOL, ESCOMBRO }
 
 const SIMBOLOS: Dictionary[String, Celda] = {
 	".": Celda.SUELO,
@@ -15,7 +15,7 @@ const SIMBOLOS: Dictionary[String, Celda] = {
 	"B": Celda.EDIFICIO,
 	"T": Celda.ARBOL,
 }
-const TRANSITABLES: Array[Celda] = [Celda.SUELO, Celda.CAMINO, Celda.PUENTE]
+const TRANSITABLES: Array[Celda] = [Celda.SUELO, Celda.CAMINO, Celda.PUENTE, Celda.ESCOMBRO]
 const OPACAS: Array[Celda] = [Celda.MURO_ALTO, Celda.EDIFICIO, Celda.ARBOL]
 enum Cobertura { NINGUNA, BAJA, ALTA }
 ## Fracción de los impactos que evita cada cobertura.
@@ -33,11 +33,15 @@ var inicio_jugador: Vector2i
 var inicio_enemigo: Vector2i
 var puesto_jugador: Vector2i
 var puesto_enemigo: Vector2i
+## Las casas del pueblo, tal como venían en el mapa.
+var casas: Array[Rect2i] = []
 var _celdas: PackedByteArray
 ## 1 donde la celda tapa la vista y las balas.
 var _opacas: PackedByteArray
 ## Cobertura que da cada lado de cada celda, en el orden de LADOS.
 var _coberturas: PackedByteArray
+## 1 en el escombro y en las celdas que lo tocan: ahí no cabe un vehículo.
+var _junto_a_escombro: PackedByteArray
 
 
 ## Devuelve los problemas del mapa. Una lista vacía significa que es válido.
@@ -83,7 +87,33 @@ static func desde_datos(datos: DatosMapa) -> MapaSim:
 			mapa._opacas[y * mapa.ancho + x] = 1 if celda in OPACAS else 0
 	mapa._coberturas.resize(mapa.ancho * mapa.alto * 4)
 	mapa._marcar_coberturas(Rect2i(0, 0, mapa.ancho, mapa.alto))
+	mapa._junto_a_escombro.resize(mapa.ancho * mapa.alto)
+	mapa.casas = mapa.rectangulos(Celda.EDIFICIO)
 	return mapa
+
+
+## Junta las celdas de un tipo en rectángulos sin solaparse. Así una casa es una
+## sola cosa y no decenas de celdas.
+func rectangulos(de_tipo: Celda) -> Array[Rect2i]:
+	var usadas: Dictionary[Vector2i, bool] = {}
+	var libre := func(celda: Vector2i) -> bool:
+		return contiene(celda) and tipo(celda) == de_tipo and not usadas.has(celda)
+	var resultado: Array[Rect2i] = []
+	for y in alto:
+		for x in ancho:
+			if not libre.call(Vector2i(x, y)):
+				continue
+			var largo := 1
+			while libre.call(Vector2i(x + largo, y)):
+				largo += 1
+			var fondo := 1
+			while range(largo).all(func(i: int) -> bool: return libre.call(Vector2i(x + i, y + fondo))):
+				fondo += 1
+			for j in fondo:
+				for i in largo:
+					usadas[Vector2i(x + i, y + j)] = true
+			resultado.append(Rect2i(x, y, largo, fondo))
+	return resultado
 
 
 ## Quita un edificio destruido: sus celdas vuelven a ser suelo.
@@ -94,6 +124,20 @@ func despejar(zona: Rect2i) -> void:
 ## Levanta un edificio en esas celdas. Quien lo llame debe comprobar que estén libres.
 func edificar(zona: Rect2i) -> void:
 	_llenar(zona, Celda.EDIFICIO)
+
+
+## Una casa se cae: ya no tapa nada y se puede pisar.
+func derrumbar(zona: Rect2i) -> void:
+	_llenar(zona, Celda.ESCOMBRO)
+	var alrededor := zona.grow(1).intersection(Rect2i(0, 0, ancho, alto))
+	for y in range(alrededor.position.y, alrededor.end.y):
+		for x in range(alrededor.position.x, alrededor.end.x):
+			_junto_a_escombro[y * ancho + x] = 1
+
+
+## Si el escombro impide que un vehículo pase por esa celda.
+func estorba_a_vehiculos(celda: Vector2i) -> bool:
+	return _junto_a_escombro[celda.y * ancho + celda.x] == 1
 
 
 func _llenar(zona: Rect2i, celda: Celda) -> void:
@@ -112,11 +156,11 @@ func tipo(celda: Vector2i) -> Celda:
 	return _celdas[celda.y * ancho + celda.x] as Celda
 
 
-## Si se puede pisar en todas las celdas de esa zona.
+## Si esa zona es terreno firme y libre: se puede pisar y no hay escombro.
 func esta_despejado(zona: Rect2i) -> bool:
 	for y in range(zona.position.y, zona.end.y):
 		for x in range(zona.position.x, zona.end.x):
-			if not es_transitable(Vector2i(x, y)):
+			if not es_transitable(Vector2i(x, y)) or tipo(Vector2i(x, y)) == Celda.ESCOMBRO:
 				return false
 	return true
 
@@ -171,6 +215,17 @@ func vista_libre(desde: Vector2, hasta: Vector2) -> bool:
 	return true
 
 
+## La primera celda que tapa la recta, o "hasta" si no hay ninguna. Más lenta que
+## vista_libre(): es para preguntas sueltas.
+func primer_obstaculo(desde: Vector2, hasta: Vector2) -> Vector2i:
+	var pasos := ceili(desde.distance_to(hasta) / 0.1)
+	for i in pasos:
+		var celda := Vector2i(desde.lerp(hasta, float(i) / pasos).floor())
+		if tapa_vista(celda):
+			return celda
+	return Vector2i(hasta.floor())
+
+
 func _marcar_coberturas(zona: Rect2i) -> void:
 	for y in range(zona.position.y, zona.end.y):
 		for x in range(zona.position.x, zona.end.x):
@@ -184,7 +239,7 @@ func _cobertura_de(celda: Vector2i) -> Cobertura:
 		return Cobertura.NINGUNA
 	if tapa_vista(celda):
 		return Cobertura.ALTA
-	return Cobertura.BAJA if tipo(celda) == Celda.MURO_BAJO else Cobertura.NINGUNA
+	return Cobertura.BAJA if tipo(celda) in [Celda.MURO_BAJO, Celda.ESCOMBRO] else Cobertura.NINGUNA
 
 
 ## Cobertura que hay en un lado de la celda. "lado" es un índice de LADOS.

@@ -677,6 +677,10 @@ func prueba_guardar_y_cargar_desde_el_juego() -> void:
 	_tecla(KEY_3, true)
 	_clic(_suelo(Vector2(28, 111)), MOUSE_BUTTON_RIGHT)
 	_avanzar(6.0)
+	var caida: Casa = _juego.simulacion.casas[13]
+	caida.vida = 0.0
+	_juego.simulacion.mapa.derrumbar(caida.zona)
+	_juego.simulacion.rutas.revisar_mapa()
 	_camara.ir_a(Vector2(40, 90))
 	_camara.girar(1)
 	_avanzar(1.0)
@@ -693,6 +697,8 @@ func prueba_guardar_y_cargar_desde_el_juego() -> void:
 	if nueva:
 		verificar_igual(nueva.simulacion.huella(), huella, "tal como estaba")
 		verificar(nueva.pausado, "en pausa")
+		verificar(nueva.get_node("VistaMapa").casas.nodo_de(13) != null
+			and nueva.get_node("VistaMapa").casas.nodo_de(12) == null, "la casa caída sigue caída")
 		verificar_igual(Array(nueva.seleccion.ids()), [1, 5], "con la misma selección")
 		verificar_igual(Array(nueva.seleccion.grupo(3)), [1, 5], "y los grupos")
 		verificar(nueva.get_node("Camara").foco().distance_to(Vector2(40, 90)) < 0.5, "la cámara en su lugar")
@@ -732,3 +738,58 @@ func prueba_el_blindado_se_elige_se_dibuja_y_estalla() -> void:
 	verificar_igual(_elegidas(), [], "y deja de estar elegido")
 	verificar(_juego.get_node("VistaCombate")._bolas.size() >= 8, "con explosión")
 	_juego.free()
+
+
+func prueba_ctrl_y_clic_derecho_derriba_una_casa() -> void:
+	_abrir()
+	var sim: Simulacion = _juego.simulacion
+	var casa := sim.casas[13]
+	var fusilero := sim.crear_unidad(load("res://datos/unidades/fusilero.tres"), 0, Vector2(36.5, 70.5))
+	var cohetes := sim.crear_unidad(load("res://datos/unidades/antiblindaje.tres"), 0, Vector2(38.5, 70.5))
+	_camara.ir_a(casa.centro())
+	_avanzar(1.0)
+	var control: ControlOrdenes = _juego.get_node("Interfaz/Control")
+	var sobre_la_casa := _suelo(casa.centro())
+	verificar(control.casa_en(sobre_la_casa) == casa, "la casa está bajo el cursor")
+	_juego.seleccion.elegir([cohetes.id])
+	_clic(sobre_la_casa, MOUSE_BUTTON_RIGHT)
+	_avanzar(0.2)
+	verificar(cohetes.tarea.tipo == Orden.Tipo.MOVER, "el clic normal sigue siendo mover")
+	var avisos: PackedStringArray = []
+	control.aviso.connect(func(texto: String) -> void: avisos.append(texto))
+	_juego.seleccion.elegir([fusilero.id])
+	_ctrl_derecho(sobre_la_casa)
+	_avanzar(0.2)
+	verificar(avisos.size() == 1 and fusilero.tarea == null, "avisa que las balas no sirven")
+	_juego.seleccion.elegir([fusilero.id, cohetes.id])
+	_ctrl_derecho(sobre_la_casa)
+	_avanzar(0.2)
+	verificar_igual(cohetes.tarea.objetivo, casa.id, "va por la casa")
+	verificar(fusilero.tarea == null and avisos.size() == 2, "el fusilero se queda y se avisa")
+	var vista: VistaCasas = _juego.get_node("VistaMapa").casas
+	verificar(vista.nodo_de(13) == null, "se ve entera")
+	casa.vida = casa.vida_maxima() * 0.5
+	casa.atacado_en = sim.tick
+	_avanzar(0.1)
+	var danada := vista.nodo_de(13)
+	verificar(danada != null, "se ve dañada")
+	verificar(_juego.get_node("Interfaz/BarrasVida").barras_de_edificios() > 0, "con su barra")
+	casa.vida = 1.0
+	for i in 40:
+		_avanzar(0.5)
+		if casa.vida == 0.0:
+			break
+	_avanzar(0.1)
+	verificar(vista.nodo_de(13) != danada, "se ve el escombro")
+	verificar(control.casa_en(sobre_la_casa) == null, "ya no se le puede apuntar")
+	_juego.free()
+
+
+func _ctrl_derecho(donde: Vector2) -> void:
+	for pulsado: bool in [true, false]:
+		var evento := InputEventMouseButton.new()
+		evento.button_index = MOUSE_BUTTON_RIGHT
+		evento.position = donde
+		evento.pressed = pulsado
+		evento.ctrl_pressed = true
+		arbol.root.push_input(evento)

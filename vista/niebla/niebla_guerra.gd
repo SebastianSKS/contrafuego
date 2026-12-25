@@ -38,7 +38,7 @@ func preparar(mapa: MapaSim) -> void:
 	for y in mapa.alto:
 		for x in mapa.ancho:
 			_tapa.append(int(mapa.tapa_vista(Vector2i(x, y))))
-	for zona in VistaMapa.rectangulos(mapa, MapaSim.Celda.EDIFICIO):
+	for zona in mapa.rectangulos(MapaSim.Celda.EDIFICIO):
 		_agregar_bloque(zona)
 	var cuadro := QuadMesh.new()
 	cuadro.size = Vector2(2, 2)

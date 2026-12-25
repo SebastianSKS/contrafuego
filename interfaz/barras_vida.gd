@@ -9,6 +9,8 @@ const MARGEN := 0.4
 const ANCHO_VEHICULO := 64.0
 ## La barra de los edificios, más larga y alta que la de un soldado.
 const TAMANO_EDIFICIO := Vector2(110.0, 9.0)
+## Cuánto se ve la barra de una casa desde el último golpe.
+const TICKS_BARRA_CASA := 8 * Simulacion.TICKS_POR_SEGUNDO
 const COLOR_OBRA := Color(0.55, 0.8, 1.0)
 const COLOR_DISPUTA := Color(1.0, 0.72, 0.25)
 const TAMANO_PUNTO := Vector2(80.0, 8.0)
@@ -23,7 +25,7 @@ const ESCUDO: PackedVector2Array = [Vector2(-5, -6), Vector2(5, -6), Vector2(5, 
 
 ## Lo que toca dibujar por unidad.
 var _barras: Array[Dictionary] = []
-## De edificios dañados o en obra: {lugar, vida, avance}.
+## De edificios dañados o en obra y de casas bajo fuego: {lugar, vida, avance}.
 var _de_edificios: Array[Dictionary] = []
 ## De puntos que se están capturando: {lugar, dominio, color}.
 var _de_puntos: Array[Dictionary] = []
@@ -60,6 +62,15 @@ func actualizar(simulacion: Simulacion, facciones: Array[DatosFaccion], elegidas
 					Vector3(centro.x, edificio.datos.altura + 2.0, centro.y)),
 				vida = edificio.vida / edificio.datos.vida,
 				avance = edificio.avance,
+			})
+	for casa in simulacion.casas:
+		if casa.vida > 0.0 and simulacion.tick < casa.atacado_en + TICKS_BARRA_CASA:
+			var centro := casa.centro()
+			_de_edificios.append({
+				lugar = camara.unproject_position(
+					Vector3(centro.x, VistaCasas.altura_de(casa.zona) + 2.0, centro.y)),
+				vida = casa.vida / casa.vida_maxima(),
+				avance = 1.0,
 			})
 	_de_puntos.clear()
 	for punto in simulacion.economia.puntos:

@@ -22,6 +22,7 @@ static func guardar(sim: Simulacion) -> Dictionary:
 		suministros = sim.economia.suministros,
 		puntos = sim.economia.puntos.map(campos),
 		edificios = sim.edificios.map(campos),
+		casas = sim.casas.map(campos),
 		unidades = sim.unidades.map(campos),
 		# En pausa se pueden dar órdenes que aún no se aplican.
 		ordenes = sim._ordenes.map(func(o: Orden) -> Dictionary: return o.a_diccionario()),
@@ -42,7 +43,19 @@ static func restaurar(datos: Dictionary, mapa: MapaSim) -> Simulacion:
 		mapa.edificar(edificio.zona)
 		if edificio.vida <= 0.0:
 			mapa.despejar(edificio.zona)
+	# Las partidas anteriores a las casas destruibles no las traen: siguen enteras.
+	var casas := Casa.de_mapa(mapa)
+	var guardadas: Array = datos.get("casas", [])
+	if not guardadas.is_empty() and guardadas.size() != casas.size():
+		return null
+	for i in guardadas.size():
+		if guardadas[i].zona != casas[i].zona:
+			return null
+		poner_campos(casas[i], guardadas[i])
+		if casas[i].vida <= 0.0:
+			mapa.derrumbar(casas[i].zona)
 	var sim := Simulacion.new(mapa)
+	sim.casas = casas
 	sim.edificios = edificios
 	for guardada: Dictionary in datos.unidades:
 		var unidad := Unidad.new()

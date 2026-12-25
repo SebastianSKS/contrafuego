@@ -17,6 +17,9 @@ const TOMAS: Array[Dictionary] = [
 	{nombre = "11_combate_50v50", foco = Vector2(68, 64), pasos = 2, giro = 0},
 	{nombre = "12_blindado", foco = Vector2(28, 98), pasos = 6, giro = 0},
 	{nombre = "13_50v50_con_blindados", foco = Vector2(68, 64), pasos = 2, giro = 0},
+	{nombre = "16_casa_danada", foco = Vector2(41, 77), pasos = 5, giro = 0},
+	{nombre = "17_escombro", foco = Vector2(41, 77), pasos = 5, giro = 0},
+	{nombre = "18_pueblo_en_ruinas", foco = Vector2(64, 60), pasos = -3, giro = 0},
 	{nombre = "14_base_atacada", foco = Vector2(19, 105), pasos = 3, giro = 0},
 	{nombre = "15_victoria", foco = Vector2(113, 21), pasos = 2, giro = 0},
 ]
@@ -86,9 +89,13 @@ func _medir() -> void:
 
 ## Costo de la simulación sola, sin dibujar.
 func _cronometrar_ticks(juego: Node3D) -> void:
-	var mapa: MapaSim = juego.mapa
 	for caso: Array in [[false, false, "en marcha"], [true, false, "en combate"],
-			[true, true, "en combate, 14 de ellos blindados"]]:
+			[true, true, "en combate, 14 de ellos blindados"],
+			[true, false, "en combate, con el pueblo en ruinas"]]:
+		var mapa := MapaSim.desde_datos(juego.datos_mapa)
+		if "ruinas" in caso[2]:
+			for zona in mapa.casas:
+				mapa.derrumbar(zona)
 		var combate: bool = caso[0]
 		var con_blindados: bool = caso[1]
 		var sim := Simulacion.new(mapa)
@@ -214,6 +221,31 @@ func _preparar_toma(juego: Node3D, nombre: String) -> void:
 					ids.append(sim.crear_unidad(_duro(load(BLINDADO)), bando, lugar).id)
 				sim.ordenar(Orden.avanzar(bando, ids, Vector2(138, 130) - lugar))
 			juego.seleccion.elegir([])
+		"16_casa_danada":
+			_limpiar(juego)
+			var casa := _casa_de_muestra(sim)
+			casa.vida = casa.vida_maxima() * 0.55
+			casa.atacado_en = sim.tick
+			juego.seleccion.elegir(PackedInt32Array([
+				sim.crear_unidad(load("res://datos/unidades/antiblindaje.tres"), 0, Vector2(29.5, 82)).id,
+				sim.crear_unidad(load("res://datos/unidades/antiblindaje.tres"), 0, Vector2(31.5, 84)).id]))
+			sim.ordenar(Orden.atacar(0, juego.seleccion.ids(), casa.id))
+		"17_escombro":
+			_limpiar(juego)
+			_dejar_caer(juego, _casa_de_muestra(sim))
+			juego.seleccion.elegir(_poblar(juego, 0, 6, Vector2(42, 76)))
+			_poblar(juego, 1, 4, Vector2(52, 62))
+		"18_pueblo_en_ruinas":
+			_limpiar(juego)
+			for i in sim.casas.size():
+				if i % 3 == 2:
+					sim.casas[i].vida = sim.casas[i].vida_maxima() * 0.4
+				elif sim.casas[i].vida > 0.0:
+					_dejar_caer(juego, sim.casas[i])
+			for bando in 2:
+				var lugar := Vector2(58, 74) if bando == 0 else Vector2(80, 56)
+				sim.ordenar(Orden.avanzar(bando, _poblar(juego, bando, 50, lugar), Vector2(138, 130) - lugar))
+			juego.seleccion.elegir([])
 		"14_base_atacada":
 			_limpiar(juego)
 			_poblar(juego, 1, 6, Vector2(27, 97))
@@ -228,6 +260,19 @@ func _preparar_toma(juego: Node3D, nombre: String) -> void:
 			sim.edificios[1].datos.es_nucleo = true
 			sim.edificios[1].vida = 1.0
 			sim.ordenar(Orden.atacar(0, _ids_de(sim, 0), sim.edificios[1].id))
+
+
+## La casa junto a la que se toman las capturas.
+func _casa_de_muestra(sim: Simulacion) -> Casa:
+	return sim.casa_en(Vector2(41, 75))
+
+
+func _dejar_caer(juego: Node3D, casa: Casa) -> void:
+	casa.vida = 0.0
+	juego.simulacion.eventos.clear()
+	juego.simulacion.anotar({tipo = Simulacion.Evento.DERRUMBE_CASA, id = casa.id})
+	juego.simulacion._retirar_ruinas()
+	juego._atender_eventos()
 
 
 func _ids_de(sim: Simulacion, bando: int) -> PackedInt32Array:

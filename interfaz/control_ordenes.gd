@@ -66,7 +66,8 @@ func actualizar(fraccion: float) -> void:
 	if _seleccion.esta_vacia():
 		_eligiendo_avance = false
 	var sobre_enemigo := not _seleccion.esta_vacia() \
-		and (unidad_en(_raton, RIVAL) != 0 or edificio_en(_raton, RIVAL) != null)
+		and (unidad_en(_raton, RIVAL) != 0 or edificio_en(_raton, RIVAL) != null
+		or (Input.is_key_pressed(KEY_CTRL) and casa_en(_raton) != null))
 	Input.set_default_cursor_shape(
 		Input.CURSOR_CROSS if _eligiendo_avance or sobre_enemigo else Input.CURSOR_ARROW)
 	# Con soldados elegidos, el cursor enseña dónde quedarían a cubierto.
@@ -149,6 +150,8 @@ func _unhandled_input(evento: InputEvent) -> void:
 				dejar_de_colocar()
 			elif _eligiendo_avance:
 				_eligiendo_avance = false
+			elif boton.ctrl_pressed:
+				_derribar_en(boton.position, boton.shift_pressed)
 			else:
 				_ordenar_en(boton.position, Orden.Tipo.MOVER, boton.shift_pressed)
 	elif evento is InputEventMouseMotion:
@@ -280,6 +283,28 @@ func _ordenar_en(en_pantalla: Vector2, tipo: Orden.Tipo, encadenar: bool) -> voi
 		_vista_ordenes.marcar(punto, color)
 
 
+## Tirar una casa se pide aparte: con el clic normal se camina junto a ella.
+func _derribar_en(en_pantalla: Vector2, encadenar: bool) -> void:
+	if _seleccion.esta_vacia():
+		return
+	var casa := casa_en(en_pantalla)
+	if casa == null:
+		aviso.emit("Ahí no hay ninguna casa que derribar.")
+		return
+	var ids := _seleccion.ids()
+	var pueden: PackedInt32Array = []
+	for id in ids:
+		if _simulacion.unidad(id).datos.arma.contra_casas > 0.0:
+			pueden.append(id)
+	if pueden.is_empty():
+		aviso.emit("Las balas no derriban casas: hacen falta cohetes o un blindado.")
+		return
+	if pueden.size() < ids.size():
+		aviso.emit("Van solo los que pueden derribarla: cohetes y blindados.")
+	_simulacion.ordenar(Orden.atacar(BANDO, pueden, casa.id, encadenar))
+	_vista_ordenes.marcar(casa.fachada(_simulacion.unidad(pueden[0]).posicion), VistaOrdenes.COLOR_ATAQUE)
+
+
 func _reunir_en(en_pantalla: Vector2) -> void:
 	var edificio := _simulacion.edificio(_seleccion.edificio)
 	if edificio and not edificio.datos.recluta.is_empty():
@@ -340,6 +365,24 @@ func edificio_en(en_pantalla: Vector2, bando: int) -> Edificio:
 				and bulto.intersects_ray(origen, direccion) != null:
 			return edificio
 	return null
+
+
+## La casa en pie bajo el cursor, contando toda su altura, o null.
+func casa_en(en_pantalla: Vector2) -> Casa:
+	var origen := _camara.project_ray_origin(en_pantalla)
+	var direccion := _camara.project_ray_normal(en_pantalla)
+	var mejor: Casa = null
+	var cerca := INF
+	for casa in _simulacion.casas:
+		if casa.vida <= 0.0:
+			continue
+		var bulto := AABB(Vector3(casa.zona.position.x, 0.0, casa.zona.position.y),
+			Vector3(casa.zona.size.x, VistaCasas.altura_de(casa.zona), casa.zona.size.y))
+		var toque: Variant = bulto.intersects_ray(origen, direccion)
+		if toque != null and origen.distance_to(toque) < cerca:
+			cerca = origen.distance_to(toque)
+			mejor = casa
+	return mejor
 
 
 ## Unidades propias que tocan el rectángulo de pantalla, aunque sea en parte.

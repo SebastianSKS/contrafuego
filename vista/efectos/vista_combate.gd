@@ -11,6 +11,7 @@ const COLOR_POLVO := Color(0.62, 0.54, 0.4, 0.7)
 const COLOR_ESQUIRLA := Color(0.85, 0.8, 0.68, 0.85)
 const COLOR_HERIDA := Color(0.55, 0.1, 0.08, 0.85)
 const COLOR_EXPLOSION := Color(1.0, 0.55, 0.2, 0.9)
+const COLOR_POLVAREDA := Color(0.66, 0.6, 0.5, 0.55)
 const COLOR_HUMO := Color(0.25, 0.24, 0.23, 0.6)
 const ALTURA_BLANCO := 1.1
 
@@ -56,6 +57,16 @@ func derrumbe(edificio: Edificio) -> void:
 		var lugar := centro + Vector3(i % 3 - 1, i % 2 * 0.8, i / 3 - 1) * 1.7
 		_bola(lugar, 0.4 + 0.08 * i, COLOR_EXPLOSION, 0.5, 2.4)
 		_bola(lugar + Vector3.UP * 1.5, 2.2 + 0.2 * i, COLOR_HUMO, 0.9, 3.4)
+
+
+## La polvareda de una casa que se viene abajo: sale por los cuatro costados.
+func derrumbe_casa(zona: Rect2i, altura: float) -> void:
+	for celda in BuscadorRutas.contorno(zona):
+		var suerte := absi(hash(celda)) % 100 / 100.0
+		var lugar := Vector3(celda.x + 0.5, 0.5 + suerte * 0.8, celda.y + 0.5)
+		_bola(lugar, 1.6 + suerte * 1.4, COLOR_POLVAREDA, 0.5, 1.8 + suerte * 1.4)
+		if suerte > 0.6:
+			_bola(lugar + Vector3.UP * altura * 0.6, 1.2 + suerte, COLOR_POLVAREDA, 0.6, 2.6)
 
 
 ## Un vehículo que estalla.

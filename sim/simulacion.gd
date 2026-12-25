@@ -4,7 +4,7 @@ extends RefCounted
 ## con el mismo mapa, semilla y órdenes, el resultado es siempre igual.
 
 ## Lo que pasó en un tick, para que la vista y el sonido lo muestren.
-enum Evento { DISPARO, IMPACTO, BAJA, DERRUMBE, CAPTURA, OBRA, OBRA_TERMINADA }
+enum Evento { DISPARO, IMPACTO, BAJA, DERRUMBE, CAPTURA, OBRA, OBRA_TERMINADA, DERRUMBE_CASA }
 ## Por qué no se puede construir en un lugar o reclutar en un edificio.
 enum Impedimento { NINGUNO, SIN_SUMINISTROS, OCUPADO, LEJOS, HAY_SOLDADOS, EN_PUNTO,
 	SIN_TERMINAR, COLA_LLENA, MUCHAS_TROPAS, CIERRA_PASO, SIN_SALIDA }
@@ -33,6 +33,8 @@ var tick := 0
 var unidades: Array[Unidad] = []
 ## Incluye los destruidos, que ya no estorban, para que los ids no cambien.
 var edificios: Array[Edificio] = []
+## Las del pueblo, también las caídas. No son de ningún bando.
+var casas: Array[Casa] = []
 ## Vacío mientras se juega. Al terminar: {ganador, tick}.
 var desenlace := {}
 ## Soldados que ha perdido cada bando.
@@ -51,6 +53,7 @@ func _init(mapa_de_partida: MapaSim, semilla := 1) -> void:
 	rutas_vehiculo = BuscadorRutas.new(mapa, rutas)
 	movimiento = Movimiento.new(rutas, rutas_vehiculo)
 	combate = Combate.new(semilla)
+	casas = Casa.de_mapa(mapa)
 
 
 ## Coloca una unidad en el lugar libre más cercano. Devuelve null si no hay ninguno.
@@ -188,7 +191,7 @@ func _levantar(datos: DatosEdificio, bando: int, zona: Rect2i) -> Edificio:
 	var rodeable := mapa.esta_despejado(zona.grow(1))
 	mapa.edificar(zona)
 	if rodeable:
-		rutas.cambiar_bloque(zona, true)
+		rutas.cerrar_bloque(zona)
 		rutas_vehiculo.bloquear_vehiculos(zona)
 	else:
 		rutas.revisar_mapa()
@@ -239,12 +242,23 @@ func _retirar_ruinas() -> void:
 		if evento.tipo == Evento.DERRUMBE:
 			var zona := edificios[-evento.id - 1].zona
 			mapa.despejar(zona)
-			if mapa.esta_despejado(zona.grow(1)):
-				rutas.cambiar_bloque(zona, false)
-			else:
-				rutas.revisar_mapa()
-			rutas_vehiculo.revisar_mapa()
+			rutas.abrir_bloque(zona)
+			rutas_vehiculo.abrir_bloque(zona.grow(1))
 			ia_soldado.olvidar_sitios()
+		elif evento.tipo == Evento.DERRUMBE_CASA:
+			_caer(casa(evento.id))
+
+
+## La casa queda en escombro y hiere, sin matar, a quien estaba pegado a ella.
+func _caer(caida: Casa) -> void:
+	mapa.derrumbar(caida.zona)
+	# Para los vehículos sigue siendo un obstáculo: sus rutas no cambian.
+	rutas.abrir_bloque(caida.zona)
+	ia_soldado.olvidar_sitios()
+	for actual in unidades:
+		if caida.fachada(actual.posicion).distance_to(actual.posicion) \
+				<= Casa.RADIO_CASCOTES + actual.datos.radio:
+			actual.vida = maxf(actual.vida - Casa.DANO_CASCOTES, minf(actual.vida, 1.0))
 
 
 ## Devuelve null si no existe o ya fue destruido.
@@ -255,6 +269,28 @@ func edificio(id: int) -> Edificio:
 	return hallado if hallado.vida > 0.0 else null
 
 
+## La casa con ese id, en pie o caída. Null si no hay.
+func casa(id: int) -> Casa:
+	var lugar := Casa.PRIMER_ID - id
+	return casas[lugar] if lugar >= 0 and lugar < casas.size() else null
+
+
+## La casa en pie que ocupa ese punto, o null.
+func casa_en(punto: Vector2) -> Casa:
+	for actual in casas:
+		if actual.vida > 0.0 and actual.alcanzada_en(punto):
+			return actual
+	return null
+
+
+## El edificio o la casa en pie con ese id, o null.
+func construccion(id: int) -> Construccion:
+	var pedida := casa(id)
+	if pedida:
+		return pedida if pedida.vida > 0.0 else null
+	return edificio(id)
+
+
 ## El edificio que ese bando no puede perder, o null si no lo tiene en pie.
 func nucleo(de_bando: int) -> Edificio:
 	for actual in edificios:
@@ -263,12 +299,12 @@ func nucleo(de_bando: int) -> Edificio:
 	return null
 
 
-## A dónde se apunta para darle a una unidad o edificio. INF si ya no existe.
+## A dónde se apunta para darle a una unidad, edificio o casa. INF si ya no existe.
 func punto_de_mira(id: int, desde: Vector2) -> Vector2:
 	if id > 0:
 		var viva := unidad(id)
 		return viva.posicion if viva else Vector2.INF
-	var en_pie := edificio(id)
+	var en_pie := construccion(id)
 	return en_pie.fachada(desde) if en_pie else Vector2.INF
 
 
@@ -362,6 +398,8 @@ func huella() -> int:
 	for actual in edificios:
 		estado.append_array([actual.id, actual.bando, actual.vida, actual.zona, actual.atacado_en,
 			actual.avance, actual.descubierto, actual.cola, actual.avance_recluta, actual.reunion])
+	for actual in casas:
+		estado.append_array([actual.vida, actual.atacado_en])
 	for actual in unidades:
 		estado.append_array([actual.id, actual.bando, actual.vida, actual.posicion, actual.mirando,
 			actual.ruta, actual.puesto, actual.atasco, actual.plantada, actual.objetivo,
@@ -423,6 +461,14 @@ func _aplicar(orden: Orden) -> void:
 					for actual in obedecen:
 						_asignar(actual, Tarea.new(orden.tipo,
 							construido.fachada(actual.posicion), construido.id), orden.encadenar)
+				return
+			var casa_pedida := construccion(orden.objetivo)
+			if casa_pedida:
+				# A quien no puede dañarla no se le manda: seguiría con lo suyo para siempre.
+				for actual in obedecen:
+					if actual.datos.arma.contra_casas > 0.0:
+						_asignar(actual, Tarea.new(orden.tipo,
+							casa_pedida.fachada(actual.posicion), casa_pedida.id), orden.encadenar)
 				return
 			var blanco := unidad(orden.objetivo)
 			# Solo se ataca a enemigos que el bando está viendo.
