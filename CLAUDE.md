@@ -26,6 +26,10 @@ RTS isométrico de guerra moderna. Godot 4.7.2, GDScript, Blender. Solo PC, un j
 - 60 FPS con 100 soldados en la PC del usuario.
 - Una partida completa sin errores.
 
+## Comandos
+- Jugar: `JUGAR.bat`. Probar: `PROBAR.bat`. Medir FPS y capturar: ver ARQUITECTURA.md, sección 9.
+- Tras crear una clase nueva (`class_name`), correr `godot --headless --import` antes de las pruebas.
+
 ## Reglas técnicas
 - `sim/` no conoce nodos, física, `Input`, reloj ni azar global. La vista lee y nunca escribe.
 - Todo cambio en la simulación entra como `Orden`, también los de la IA enemiga.

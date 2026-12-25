@@ -1,0 +1,30 @@
+extends PanelContainer
+## Panel con los FPS y los controles disponibles. F3 lo muestra u oculta.
+
+const CONTROLES := """Mover: flechas, bordes o botón central
+Acercar: rueda     Girar: Q / E
+Volver a la base: Inicio
+Pantalla completa: F11     Ocultar esto: F3"""
+
+var _texto := Label.new()
+
+
+func _ready() -> void:
+	var fondo := StyleBoxFlat.new()
+	fondo.bg_color = Color(0.05, 0.07, 0.08, 0.78)
+	fondo.set_corner_radius_all(4)
+	fondo.set_content_margin_all(12)
+	add_theme_stylebox_override(&"panel", fondo)
+	_texto.add_theme_font_size_override(&"font_size", 15)
+	_texto.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_texto)
+
+
+func _process(_delta: float) -> void:
+	if visible:
+		_texto.text = "%d FPS\n%s" % [Engine.get_frames_per_second(), CONTROLES]
+
+
+func _unhandled_input(evento: InputEvent) -> void:
+	if evento.is_action_pressed(&"ver_panel"):
+		visible = not visible

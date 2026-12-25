@@ -1,7 +1,7 @@
 # Progreso
 
-**Ahora:** Entrega 0 terminada, esperando aprobación del plan.
-**Sigue:** Entrega 1. No requiere instalar ni descargar nada.
+**Ahora:** Entrega 1 terminada, esperando aprobación.
+**Sigue:** Entrega 2a, selección y mover una unidad. No requiere instalar ni descargar nada.
 
 ## Entregas
 
@@ -9,8 +9,8 @@ Las grandes van partidas. Cada parte se termina, se prueba y lleva su commit.
 
 | # | Contenido | Se da por buena si | Estado |
 |---|---|---|---|
-| 0 | Revisión de PC, investigación, plan y diseño | Lo apruebas | Por aprobar |
-| 1 | Proyecto, pruebas, cámara y mapa de prueba | La cámara se mueve, gira, acerca y no sale del mapa | Pendiente |
+| 0 | Revisión de PC, investigación, plan y diseño | Lo apruebas | Aprobada |
+| 1 | Proyecto, pruebas, cámara y mapa de prueba | La cámara se mueve, gira, acerca y no sale del mapa | Por aprobar |
 | 2a | Simulación, selección y mover una unidad | Clic, caja, doble clic y grupos funcionan | Pendiente |
 | 2b | Movimiento en grupo | 100 soldados cruzan un paso estrecho y llegan todos, en 20 semillas distintas | Pendiente |
 | 3 | Disparo, daño, línea de visión y niebla de guerra | Nadie dispara a través de muros | Pendiente |
@@ -43,6 +43,12 @@ Las grandes van partidas. Cada parte se termina, se prueba y lleva su commit.
 | Disco C: con 92 GB libres | Alcanza de sobra; el proyecto será pequeño |
 
 ## Bitácora
+
+### 2026-12-25: Entrega 1
+- Mapa "Paso de Varn": río con tres puentes, pueblos, bosques, muros altos y bajos.
+- Cámara con flechas, bordes, arrastre, zoom hacia el cursor, giro y volver a la base.
+- 16 pruebas automáticas. Encontraron que la cámara se movía sola al abrir; corregido.
+- `JUGAR.bat` y `PROBAR.bat` comprobados en una copia limpia del proyecto.
 
 ### 2026-12-25: Entrega 0
 - PC: Ryzen 7 7840HS (8 núcleos), 15.2 GB de RAM, RTX 4060 Laptop de 8 GB, pantalla 1920×1200 a 144 Hz.

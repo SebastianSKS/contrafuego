@@ -1,6 +1,6 @@
 # Arquitectura
 
-Estado: **propuesta de la Entrega 0**. Todavía no hay código del juego.
+Estado: vigente. Hecho hasta la Entrega 1: mapa (`sim/mapa.gd`), su dibujo (`vista/mapa/`), cámara (`vista/camara/`) y pruebas.
 
 ## 1. Regla central: dos mundos separados
 
@@ -81,7 +81,17 @@ Prueba desechable del 2026-12-25 en esta PC: RTX 4060 Laptop, Godot 4.7.2, 1920�
 
 **Presupuesto con 100 soldados:** tick ≤ 4 ms y cuadro ≤ 16.6 ms en el 1 % peor.
 
-## 9. Decisiones
+### Entrega 1 (mapa y cámara, sin unidades)
+
+Ventana de 1920×1171, sin límite de FPS, 3 segundos por toma: entre 494 y 544 FPS de media, y 407 en el peor 1 % de la peor toma (mapa alejado).
+
+## 9. Pruebas
+
+- `PROBAR.bat` corre todo sin ventana. Un error del motor durante una prueba también cuenta como fallo.
+- `godot --path . -s pruebas/medir.gd -- carpeta` mide FPS y guarda capturas.
+- Una prueba nueva es un método `prueba_...` en un archivo `pruebas/prueba_*.gd` que hereda de `Caso`.
+
+## 10. Decisiones
 
 | # | Decisión | Motivo |
 |---|---|---|
@@ -91,3 +101,7 @@ Prueba desechable del 2026-12-25 en esta PC: RTX 4060 Laptop, Godot 4.7.2, 1920�
 | 4 | Terreno plano para la simulación en la base | Las alturas complican visión, rutas y cobertura a la vez |
 | 5 | Pruebas propias, sin complementos | Menos dependencias; se corren con un comando |
 | 6 | Código y comentarios en español | Es el idioma del equipo |
+| 7 | El mapa es texto dentro de un `.tres`, un carácter por celda | Se edita a mano y Git muestra los cambios |
+| 8 | Mapa de 128×128 m con simetría de 180° | Ambos bandos tienen el mismo terreno; una prueba lo exige |
+| 9 | La cámara limita su centro, no toda la pantalla | Así las bases, cerca de las esquinas, se pueden centrar |
+| 10 | El terreno se dibuja por código hasta la Entrega 8 | Basta para jugar y no depende de assets |
