@@ -61,7 +61,7 @@ static func descripcion(edificio: Edificio) -> String:
 	var nombres: PackedStringArray = []
 	for cual in edificio.cola:
 		nombres.append(edificio.datos.recluta[cual].nombre)
-	return "Reclutando: " + ", ".join(nombres)
+	return "Preparando: " + ", ".join(nombres)
 
 
 func _poner_botones(datos: DatosEdificio) -> void:

@@ -2,15 +2,18 @@
 
 [ext_resource type="Script" path="res://datos/edificios/datos_edificio.gd" id="1"]
 [ext_resource type="PackedScene" path="res://vista/edificios/taller.tscn" id="2"]
+[ext_resource type="Script" path="res://datos/unidades/datos_unidad.gd" id="3"]
+[ext_resource type="Resource" path="res://datos/unidades/blindado.tres" id="4"]
 
 [resource]
 script = ExtResource("1")
 nombre = "Taller"
-descripcion = "Repara tus edificios cuando no los atacan."
+descripcion = "Fabrica blindados. Repara edificios, y vehículos que estén cerca."
 vida = 1100.0
 tamano = Vector2i(6, 6)
 altura = 3.6
 costo = 250
 duracion = 30.0
 repara = true
+recluta = Array[ExtResource("3")]([ExtResource("4")])
 modelo = ExtResource("2")

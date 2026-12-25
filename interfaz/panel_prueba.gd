@@ -12,6 +12,7 @@ Construir: C o T y clic
 Reclutar: clic en el edificio y Z, X o V
 Escudo: a cubierto. Rojo: lo flanquean
 Barra amarilla: suprimido
+Blindado: atácalo con cohetes y por detrás
 Encadenar órdenes: Mayús + clic derecho
 Alto: S     Pausa: Espacio
 Mantener posición, sin cubrirse: H

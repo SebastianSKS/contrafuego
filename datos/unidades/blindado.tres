@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="DatosUnidad" format=3]
+
+[ext_resource type="Script" path="res://datos/unidades/datos_unidad.gd" id="1"]
+[ext_resource type="PackedScene" path="res://vista/unidades/blindado.tscn" id="2"]
+[ext_resource type="Resource" path="res://datos/armas/ametralladora_pesada.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Blindado"
+nombre_plural = "Blindados"
+velocidad = 5.0
+radio = 1.3
+altura = 2.2
+vida = 600.0
+es_vehiculo = true
+arma = ExtResource("3")
+costo = 300
+duracion = 25.0
+modelo = ExtResource("2")

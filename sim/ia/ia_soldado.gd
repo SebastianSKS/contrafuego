@@ -44,7 +44,7 @@ func olvidar_sitios() -> void:
 
 
 func _puede_elegir(unidad: Unidad) -> bool:
-	if unidad.mantener:
+	if unidad.mantener or unidad.datos.es_vehiculo:
 		return false
 	var tarea := unidad.tarea
 	if tarea == null:
@@ -179,6 +179,11 @@ func _libres(sim: Simulacion, unidad: Unidad) -> PackedVector2Array:
 		for otra in sim.unidades:
 			_apartadas[Vector2i(otra.posicion.floor())] = otra.id
 			_apartadas[Vector2i(otra.destino_final().floor())] = otra.id
+			if otra.datos.es_vehiculo:
+				var bajo_el: Dictionary[Vector2i, bool] = {}
+				Formacion.reservar(otra.destino_final(), bajo_el, otra.datos.radio)
+				for celda_ocupada in bajo_el:
+					_apartadas[celda_ocupada] = otra.id
 	var celda := Vector2i(unidad.ancla.floor())
 	if not _sitios.has(celda):
 		_sitios[celda] = _buscar_sitios(sim.mapa, celda)

@@ -1,6 +1,6 @@
 # Arquitectura
 
-Estado: vigente. Hecho hasta la Entrega 6b: mapa, cámara, simulación (`sim/simulacion.gd`), órdenes, rutas, movimiento en grupo, combate, cobertura, supresión, IA del soldado, comandante enemigo, suministros, puntos de captura, construcción, reclutamiento, guardado, Puestos de Mando, victoria y derrota, niebla de guerra, selección y soldados provisionales.
+Estado: vigente. Hecho hasta la Entrega 7: mapa, cámara, simulación (`sim/simulacion.gd`), órdenes, rutas, movimiento en grupo, combate, cobertura, supresión, IA del soldado, comandante enemigo, suministros, puntos de captura, construcción, reclutamiento, guardado, vehículo blindado, Puestos de Mando, victoria y derrota, niebla de guerra, selección y soldados provisionales.
 
 ## 1. Regla central: dos mundos separados
 
@@ -40,7 +40,7 @@ pruebas/     se ejecutan sin ventana
 
 ## 4. Movimiento sin atascos
 
-1. El mapa es una rejilla de celdas de 1 m. El vehículo tendrá la suya, con obstáculos engordados (Entrega 7).
+1. El mapa es una rejilla de celdas de 1 m. Los vehículos tienen la suya, un metro más estrecha por lado (sección 4f).
 2. `BuscadorRutas` usa el A* de Godot, que es rápido. La unidad sale de inmediato con la ruta celda por celda, y se enderezan hasta 6 rutas por tick.
 3. `Formacion` reparte **un lugar propio** a cada quien y procura conservar la forma del grupo.
 4. `Movimiento` hace que cada unidad esquive, haga fila y empuje a quien quedó encimado. De frente, cada quien se abre a su derecha.
@@ -87,6 +87,19 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 - **Reclutar** también es una `Orden`. Cada edificio tiene una cola de hasta 5, ya pagada; cancelar devuelve todo y perder el edificio pierde la cola. El soldado sale por el lado de su punto de reunión y recibe una orden de mover normal.
 - Hay un máximo de 50 soldados por bando, contando los que están en cola: son los 100 que se miden en la sección 8.
 - Agregar un edificio es crear su `.tres` con su modelo y sumarlo a la facción. Si es el tercero, también lleva su tecla en `ControlOrdenes.TECLAS_CONSTRUIR`.
+
+## 4f. Vehículos
+
+- `DatosUnidad.es_vehiculo` activa todo lo de esta sección. Otro vehículo es otro `.tres`.
+- **Rutas:** `rutas_vehiculo` es otro `BuscadorRutas`, donde una celda sirve solo si sus ocho vecinas están libres. Pasa por huecos de 3 m o más.
+- **Construir nunca encierra a un vehículo:** si un edificio partiría su terreno en dos, no se permite. Los rincones de menos de 60 celdas que queden aislados se le cierran.
+- **Movimiento:** gira el casco poco a poco y aparta a los soldados. Entre dos vehículos tiene la preferencia el más antiguo.
+- **Garantía de llegada:** quien lleve 7 s sin avanzar deja de chocar con los vehículos que toca hasta dejarlos atrás.
+- **Blindaje:** el daño se multiplica por `DatosArma.contra_vehiculos` (balas 0.1, cohete 3) y por 2 si entra por los 120° de atrás. Parado, encara a su blanco.
+- **Cohetes:** solo ellos lo suprimen, y eso lo hace más lento y menos certero. No usa cobertura.
+- **Blancos:** quien lleva cohetes prefiere vehículos; los demás, soldados. La orden del jugador siempre gana.
+- **Reparación:** 12 de vida por segundo a menos de 9 m de un taller propio, tras 6 s sin fuego.
+- **Comandante:** con taller, ahorra para un vehículo por cada 8 soldados, hasta 4. Recluta dos antiblindaje por cada vehículo que ha visto.
 
 ## 5. IA en tres niveles
 
@@ -186,6 +199,16 @@ Combate de 50 contra 50: 408 FPS de media y 152 en el peor 1 %. Con 100 cruzando
 
 Combate de 50 contra 50: 407 FPS de media y 147 en el peor 1 %. Con 100 cruzando el puente: 383 y 135. Tick en combate: 2.9, 7.3 y 12.0 ms; en marcha: 3.4, 5.5 y 9.4 ms. Cargar una partida tarda 0.44 s.
 
+### Entrega 7 (con blindados)
+
+| Escena | FPS de media | Peor 1 % |
+|---|---|---|
+| 50 contra 50, 12 de ellos blindados | 382 | 129 |
+| 50 contra 50, solo soldados | 396 | 139 |
+| 100 cruzando el puente | 375 | 132 |
+
+Tick en combate con 14 blindados: 3.5 ms de mediana, 7.2 en el peor 1 % y 17.7 de máximo. Sin blindados: 3.0, 7.5 y 12.4 ms.
+
 ## 9. Pruebas
 
 - `PROBAR.bat` corre todo sin ventana, en cerca de dos minutos. Para una parte: `godot --headless --path . -s pruebas/correr.gd -- rutas`. Un error del motor durante una prueba también cuenta como fallo.
@@ -233,3 +256,7 @@ Combate de 50 contra 50: 407 FPS de media y 147 en el peor 1 %. Con 100 cruzando
 | 35 | Máximo de 50 soldados por bando | Mantiene la partida dentro de los 100 soldados medidos |
 | 36 | Una partida cargada empieza en pausa | Da tiempo a recordar cómo iba |
 | 37 | Se puede guardar en combate y en pausa | La partida cargada sigue exactamente igual, así que no hay motivo para impedirlo |
+| 38 | El blindado aparta a la infantería, también a la enemiga, pero no la atropella | Atropellar pediría reglas nuevas y castigaría errores de ruta |
+| 39 | Un vehículo atascado 7 s atraviesa a otro | Se ve menos mal que incumplir una orden |
+| 40 | El blindado cuenta como uno de los 50 | Un solo límite es más fácil de entender |
+| 41 | Los restos de un blindado no estorban | Un puente tapado para siempre arruinaría la partida |

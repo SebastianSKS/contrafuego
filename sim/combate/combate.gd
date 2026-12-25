@@ -22,6 +22,12 @@ const RADIO_SUPRESION := 2.0
 const TICKS_CLAVADA := Simulacion.TICKS_POR_SEGUNDO
 ## Supresión que se quita por segundo.
 const REPOSICION := 0.3
+## Un vehículo es un blanco grande.
+const PUNTERIA_A_VEHICULO := 1.8
+## Coseno desde el que un tiro entra por detrás: los 120 grados de la espalda.
+const POR_DETRAS := -0.5
+## Hace que un candidato quede después de todos los preferidos al ordenarlos.
+const ULTIMO := 1 << 60
 const TICKS_AVISO_FLANCO := 2 * Simulacion.TICKS_POR_SEGUNDO
 
 ## Solo tiene valor durante avanzar(). Guardarla siempre crearía un ciclo de
@@ -54,6 +60,8 @@ func avanzar(simulacion: Simulacion) -> void:
 		if unidad.supresion > 0.0 and _sim.tick > unidad.bajo_fuego_en + TICKS_CLAVADA:
 			unidad.supresion = maxf(
 				unidad.supresion - REPOSICION * Simulacion.DURACION_TICK, 0.0)
+		if unidad.datos.es_vehiculo and unidad.objetivo and not unidad.camina():
+			_encarar(unidad)
 		if unidad.objetivo and _sim.tick >= unidad.listo_en:
 			_disparar(unidad)
 	_sim.retirar_bajas()
@@ -107,7 +115,8 @@ func _mirar(unidad: Unidad) -> void:
 			otra.visto_hasta = _sim.tick + TICKS_RECUERDO
 			comprobado = 1
 		if distancia <= alcance:
-			candidatos.append((int(distancia * 1000000.0) << 17) | (i << 1) | comprobado)
+			candidatos.append((int(distancia * 1000000.0) << 17) | (i << 1) | comprobado
+				| (0 if _prefiere(unidad, otra) else ULTIMO))
 	for edificio in _sim.edificios:
 		if not edificio.descubierto and edificio.bando != unidad.bando:
 			var fachada := edificio.fachada(lugar)
@@ -123,11 +132,15 @@ func _elegir_blanco(unidad: Unidad, enemigos: Array[Unidad], candidatos: PackedI
 	var pedido := _sim.edificio(ordenado)
 	if pedido and _edificio_a_tiro(unidad, pedido):
 		return ordenado
+	candidatos.sort()
 	for id: int in [ordenado, unidad.objetivo]:
 		var blanco := _sim.unidad(id)
+		# Suelta al que tenía si aparece otro para el que su arma sí sirve.
+		if id != ordenado and blanco and not _prefiere(unidad, blanco) \
+				and not candidatos.is_empty() and candidatos[0] < ULTIMO:
+			continue
 		if blanco and _a_tiro(unidad, blanco):
 			return id
-	candidatos.sort()
 	for candidato in candidatos:
 		var blanco := enemigos[(candidato >> 1) & 0xFFFF]
 		if candidato & 1 or _a_tiro(unidad, blanco):
@@ -137,6 +150,32 @@ func _elegir_blanco(unidad: Unidad, enemigos: Array[Unidad], candidatos: PackedI
 				and _edificio_a_tiro(unidad, edificio):
 			return edificio.id
 	return 0
+
+
+## Los cohetes son para los vehículos y las balas, para los soldados.
+func _prefiere(unidad: Unidad, blanco: Unidad) -> bool:
+	return blanco.datos.es_vehiculo == (unidad.datos.arma.contra_vehiculos > 1.0)
+
+
+## Parado, un vehículo pone el frente hacia quien le dispara.
+func _encarar(vehiculo: Unidad) -> void:
+	var punto := _sim.punto_de_mira(vehiculo.objetivo, vehiculo.posicion)
+	if punto != Vector2.INF:
+		Movimiento.girar(vehiculo, vehiculo.posicion.direction_to(punto))
+
+
+## Si un tiro desde ahí le da en la espalda.
+static func por_detras(vehiculo: Unidad, tirador: Vector2) -> bool:
+	return vehiculo.posicion.direction_to(tirador).dot(vehiculo.mirando) < POR_DETRAS
+
+
+## Daño de un acierto de esa unidad a ese blanco, tal como están ahora.
+func dano_a(unidad: Unidad, blanco: Unidad) -> float:
+	var arma := unidad.datos.arma
+	if not blanco.datos.es_vehiculo:
+		return arma.dano
+	return arma.dano * arma.contra_vehiculos \
+		* (blanco.datos.dano_por_detras if por_detras(blanco, unidad.posicion) else 1.0)
 
 
 ## Si debe detenerse a disparar, seguir caminando o ir tras su objetivo.
@@ -211,11 +250,16 @@ func _disparar(unidad: Unidad) -> void:
 	_gastar_disparo(unidad)
 	var distancia := unidad.posicion.distance_to(blanco.posicion)
 	var proteccion := cubierta_contra(blanco, unidad.posicion)
-	if proteccion == 0.0 and not blanco.camina() \
+	if blanco.datos.es_vehiculo:
+		if por_detras(blanco, unidad.posicion):
+			blanco.flanqueada_hasta = _sim.tick + TICKS_AVISO_FLANCO
+	elif proteccion == 0.0 and not blanco.camina() \
 			and _sim.mapa.mejor_cobertura(Vector2i(blanco.posicion.floor())):
 		blanco.flanqueada_hasta = _sim.tick + TICKS_AVISO_FLANCO
 	var tirada := _azar.randf()
 	var habria_acertado := probabilidad(unidad, distancia)
+	if blanco.datos.es_vehiculo:
+		habria_acertado = minf(habria_acertado * PUNTERIA_A_VEHICULO, 1.0)
 	var acierta := tirada < habria_acertado * (1.0 - proteccion)
 	var hasta := blanco.posicion
 	if not acierta:
@@ -224,8 +268,9 @@ func _disparar(unidad: Unidad) -> void:
 			hasta += (unidad.posicion - blanco.posicion).normalized() * 0.6
 		else:
 			hasta += Vector2.from_angle(_azar.randf() * TAU) * _azar.randf_range(0.4, DESVIO)
-	var impacto := {objetivo = blanco.id, dano = arma.dano, acierta = acierta, hasta = hasta,
-		en_cobertura = not acierta and tirada < habria_acertado,
+	var impacto := {objetivo = blanco.id, dano = dano_a(unidad, blanco), acierta = acierta, hasta = hasta,
+		# De un vehículo saltan chispas, no sangre.
+		en_cobertura = tirada < habria_acertado and (not acierta or blanco.datos.es_vehiculo),
 		bando = unidad.bando, supresion = arma.supresion,
 		proyectil = arma.velocidad_proyectil > 0.0}
 	_lanzar(unidad, impacto, distancia)
@@ -281,7 +326,7 @@ func probabilidad(unidad: Unidad, distancia: float) -> float:
 
 ## Lo que la cobertura protege a una unidad de ese tirador. Caminando no se cubre.
 func cubierta_contra(unidad: Unidad, tirador: Vector2) -> float:
-	return 0.0 if unidad.camina() else _sim.mapa.proteccion(unidad.posicion, tirador)
+	return 0.0 if unidad.camina() or unidad.datos.es_vehiculo else _sim.mapa.proteccion(unidad.posicion, tirador)
 
 
 func _resolver_vuelos() -> void:
@@ -301,7 +346,8 @@ func _impactar(impacto: Dictionary) -> void:
 	# Asusta a todos los enemigos del tirador que estén cerca, le dé a alguien o no.
 	for unidad: Unidad in _enemigos[impacto.bando]:
 		if unidad.posicion.distance_squared_to(impacto.hasta) <= RADIO_SUPRESION * RADIO_SUPRESION:
-			unidad.supresion = minf(unidad.supresion + impacto.supresion, 1.0)
+			if impacto.proyectil or not unidad.datos.es_vehiculo:
+				unidad.supresion = minf(unidad.supresion + impacto.supresion, 1.0)
 			unidad.bajo_fuego_en = _sim.tick
 	var blanco := _sim.unidad(impacto.objetivo)
 	if impacto.acierta and blanco:

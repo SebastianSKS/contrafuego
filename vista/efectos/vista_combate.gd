@@ -58,6 +58,15 @@ func derrumbe(edificio: Edificio) -> void:
 		_bola(lugar + Vector3.UP * 1.5, 2.2 + 0.2 * i, COLOR_HUMO, 0.9, 3.4)
 
 
+## Un vehículo que estalla.
+func explotar(lugar: Vector2) -> void:
+	var centro := Vector3(lugar.x, 1.0, lugar.y)
+	for i in 4:
+		var parte := centro + Vector3(i % 2 - 0.5, i * 0.3, i / 2 - 0.5) * 1.2
+		_bola(parte, 0.35 + 0.08 * i, COLOR_EXPLOSION, 0.5, 2.1)
+		_bola(parte + Vector3.UP, 1.8 + 0.3 * i, COLOR_HUMO, 0.7, 2.6)
+
+
 func balas_visibles() -> int:
 	return _balas.size()
 

@@ -28,6 +28,9 @@ const TROPAS_PARA_TALLER := 10
 ## Con esta cantidad de puntos le alcanza para reclutar en dos cuarteles.
 const PUNTOS_PARA_OTRO_CUARTEL := 3
 const CAPTORES_MINIMOS := 4
+## Con un taller, quiere un vehículo por cada tantos soldados.
+const TROPAS_POR_VEHICULO := 8
+const VEHICULOS_MAXIMOS := 4
 ## No paga por adelantado más de esto en cada edificio.
 const COLA := 2
 const PAREJA := 2
@@ -70,6 +73,8 @@ var _evitar_hasta: Dictionary[int, int] = {}
 ## Soldado que decidió reclutar cuando le alcance, o -1. Sin esto siempre
 ## acabaría comprando el más barato.
 var _deseo := -1
+## Vehículos enemigos que ha llegado a ver a la vez. Recluta contra ellos.
+var _vehiculos_vistos := 0
 ## Centro de cada puente.
 var _pasos: PackedVector2Array = []
 
@@ -142,18 +147,33 @@ func _administrar(sim: Simulacion, casa: Edificio, tropas: Array[Unidad]) -> voi
 				sim.ordenar(Orden.construir(bando, falta, esquina))
 				dinero -= datos.costo
 	var captores := 0
+	var vehiculos := 0
+	var contra_vehiculos := 0
 	for unidad in tropas:
 		captores += int(unidad.datos.captura)
+		vehiculos += int(unidad.datos.es_vehiculo)
+		contra_vehiculos += int(unidad.datos.arma.contra_vehiculos > 1.0)
+	var a_la_vista := 0
+	for unidad in sim.unidades:
+		a_la_vista += int(unidad.bando != bando and unidad.datos.es_vehiculo and sim.es_visible(unidad))
+	_vehiculos_vistos = maxi(_vehiculos_vistos, a_la_vista)
+	# Mientras ahorra para algo grande no toca esa parte.
+	var guardado: int = sim.construibles[bando][falta].costo if ahorra else 0
+	if not ahorra and not _defendiendo:
+		guardado = _pedir_vehiculo(sim, dinero, tropas.size() - vehiculos, vehiculos)
+		if guardado < 0:
+			dinero += guardado
+			guardado = 0
 	for edificio in sim.edificios:
 		if edificio.bando != bando or edificio.vida <= 0.0 or edificio.datos.recluta.is_empty() \
+				or edificio.datos.recluta[0].es_vehiculo \
 				or edificio.cola.size() >= COLA:
 			continue
-		var cual := _a_quien_reclutar(sim, edificio, captores + edificio.cola.size())
+		var cual := _a_quien_reclutar(sim, edificio, captores + edificio.cola.size(),
+			contra_vehiculos)
 		if cual == -1:
 			continue
 		var costo := edificio.datos.recluta[cual].costo
-		# Mientras ahorra para un edificio no toca esa parte.
-		var guardado: int = sim.construibles[bando][falta].costo if ahorra else 0
 		if dinero >= costo + guardado \
 				and sim.impedimento_recluta(edificio, cual) == Simulacion.Impedimento.NINGUNO:
 			sim.ordenar(Orden.reclutar(bando, edificio.id, cual))
@@ -162,15 +182,37 @@ func _administrar(sim: Simulacion, casa: Edificio, tropas: Array[Unidad]) -> voi
 				_deseo = -1
 
 
+## Pide un vehículo si le toca tener otro. Devuelve lo que hay que ahorrar para
+## él o, en negativo, lo que acaba de gastar.
+func _pedir_vehiculo(sim: Simulacion, dinero: int, soldados: int, vehiculos: int) -> int:
+	for edificio in sim.edificios:
+		if edificio.bando != bando or edificio.vida <= 0.0 or not edificio.terminado() \
+				or edificio.datos.recluta.is_empty() or not edificio.datos.recluta[0].es_vehiculo:
+			continue
+		if not edificio.cola.is_empty() \
+				or vehiculos >= mini(soldados / TROPAS_POR_VEHICULO, VEHICULOS_MAXIMOS):
+			return 0
+		match sim.impedimento_recluta(edificio, 0):
+			Simulacion.Impedimento.NINGUNO:
+				var costo := edificio.datos.recluta[0].costo
+				if dinero < costo:
+					return costo
+				sim.ordenar(Orden.reclutar(bando, edificio.id, 0))
+				return -costo
+			Simulacion.Impedimento.SIN_SUMINISTROS:
+				return edificio.datos.recluta[0].costo
+	return 0
+
+
 ## Lugar en el catálogo del edificio que quiere tener y aún no tiene, o -1.
 func _edificio_que_falta(sim: Simulacion, cuantas_tropas: int) -> int:
 	for i in sim.construibles[bando].size():
 		var datos: DatosEdificio = sim.construibles[bando][i]
 		var quiere := 0
-		if not datos.recluta.is_empty():
-			quiere = 2 if sim.economia.puntos_de(bando) >= PUNTOS_PARA_OTRO_CUARTEL else 1
-		elif datos.repara:
+		if datos.repara:
 			quiere = int(cuantas_tropas >= TROPAS_PARA_TALLER)
+		elif not datos.recluta.is_empty():
+			quiere = 2 if sim.economia.puntos_de(bando) >= PUNTOS_PARA_OTRO_CUARTEL else 1
 		for edificio in sim.edificios:
 			quiere -= int(edificio.bando == bando and edificio.datos == datos and edificio.vida > 0.0)
 		if quiere > 0:
@@ -196,8 +238,14 @@ func _lugar_para(sim: Simulacion, datos: DatosEdificio, casa: Edificio) -> Vecto
 
 
 ## Lugar en la lista de ese edificio, o -1 si prefiere no reclutar ahí.
-func _a_quien_reclutar(sim: Simulacion, edificio: Edificio, captores: int) -> int:
+func _a_quien_reclutar(sim: Simulacion, edificio: Edificio, captores: int,
+		contra_vehiculos: int) -> int:
 	var opciones := edificio.datos.recluta
+	# Dos cohetes por cada vehículo que ha visto.
+	if contra_vehiculos + edificio.cola.size() < _vehiculos_vistos * 2:
+		for i in opciones.size():
+			if opciones[i].arma.contra_vehiculos > 1.0:
+				return i
 	if captores < CAPTORES_MINIMOS or _defendiendo:
 		for i in opciones.size():
 			if opciones[i].captura:

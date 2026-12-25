@@ -15,10 +15,14 @@ const TOMAS: Array[Dictionary] = [
 	{nombre = "9_construir", foco = Vector2(24, 101), pasos = 1, giro = 0},
 	{nombre = "10_reclutar", foco = Vector2(24, 103), pasos = 3, giro = 0},
 	{nombre = "11_combate_50v50", foco = Vector2(68, 64), pasos = 2, giro = 0},
-	{nombre = "12_base_atacada", foco = Vector2(19, 105), pasos = 3, giro = 0},
-	{nombre = "13_victoria", foco = Vector2(113, 21), pasos = 2, giro = 0},
+	{nombre = "12_blindado", foco = Vector2(28, 98), pasos = 6, giro = 0},
+	{nombre = "13_50v50_con_blindados", foco = Vector2(68, 64), pasos = 2, giro = 0},
+	{nombre = "14_base_atacada", foco = Vector2(19, 105), pasos = 3, giro = 0},
+	{nombre = "15_victoria", foco = Vector2(113, 21), pasos = 2, giro = 0},
 ]
 
+
+const BLINDADO := "res://datos/unidades/blindado.tres"
 
 var _duros: Dictionary[DatosUnidad, DatosUnidad] = {}
 
@@ -83,12 +87,17 @@ func _medir() -> void:
 ## Costo de la simulación sola, sin dibujar.
 func _cronometrar_ticks(juego: Node3D) -> void:
 	var mapa: MapaSim = juego.mapa
-	for combate: bool in [false, true]:
+	for caso: Array in [[false, false, "en marcha"], [true, false, "en combate"],
+			[true, true, "en combate, 14 de ellos blindados"]]:
+		var combate: bool = caso[0]
+		var con_blindados: bool = caso[1]
 		var sim := Simulacion.new(mapa)
 		var bandos: Array[PackedInt32Array] = [[], []]
 		for i in 100:
 			var bando := i % 2 if combate else 0
 			var datos: DatosUnidad = juego.unidades_iniciales[i / 2 % 8].duplicate()
+			if con_blindados and i / 2 % 8 == 0:
+				datos = load(BLINDADO).duplicate()
 			datos.vida *= 20.0
 			bandos[bando].append(sim.crear_unidad(datos, bando,
 				Vector2(52, 78) if bando == 0 else Vector2(80, 56)).id)
@@ -102,8 +111,8 @@ func _cronometrar_ticks(juego: Node3D) -> void:
 			sim.avanzar()
 			tiempos.append((Time.get_ticks_usec() - antes) / 1000.0)
 		tiempos.sort()
-		print("Tick con 100 soldados %s: mediana %.1f ms, 1%% peor %.1f ms, máximo %.1f ms"
-			% ["en combate" if combate else "en marcha", tiempos[300], tiempos[594], tiempos[-1]])
+		print("Tick con 100 unidades %s: mediana %.1f ms, 1%% peor %.1f ms, máximo %.1f ms"
+			% [caso[2], tiempos[300], tiempos[594], tiempos[-1]])
 
 
 func _preparar_toma(juego: Node3D, nombre: String) -> void:
@@ -184,14 +193,32 @@ func _preparar_toma(juego: Node3D, nombre: String) -> void:
 			juego.seleccion.elegir([])
 			sim.ordenar(Orden.avanzar(0, propios, Vector2(80, 56)))
 			sim.ordenar(Orden.avanzar(1, enemigos, Vector2(58, 74)))
-		"12_base_atacada":
+		"12_blindado":
+			_limpiar(juego)
+			var grupo := _poblar(juego, 0, 6, Vector2(26, 102))
+			var tanque := sim.crear_unidad(_duro(load(BLINDADO)), 0, Vector2(27, 99))
+			grupo.append(tanque.id)
+			tanque.vida *= 0.7
+			_poblar(juego, 1, 4, Vector2(36, 86))
+			juego.seleccion.elegir([tanque.id])
+			sim.ordenar(Orden.avanzar(0, grupo, Vector2(30, 97)))
+		"13_50v50_con_blindados":
+			_limpiar(juego)
+			for bando in 2:
+				var lugar := Vector2(58, 74) if bando == 0 else Vector2(80, 56)
+				var ids := _poblar(juego, bando, 44, lugar)
+				for i in 6:
+					ids.append(sim.crear_unidad(_duro(load(BLINDADO)), bando, lugar).id)
+				sim.ordenar(Orden.avanzar(bando, ids, Vector2(138, 130) - lugar))
+			juego.seleccion.elegir([])
+		"14_base_atacada":
 			_limpiar(juego)
 			_poblar(juego, 1, 6, Vector2(27, 97))
 			_poblar(juego, 0, 4, Vector2(20, 109))
 			sim.edificios[0].datos.es_nucleo = true
 			sim.edificios[0].vida *= 0.55
 			sim.ordenar(Orden.atacar(1, _ids_de(sim, 1), sim.edificios[0].id))
-		"13_victoria":
+		"15_victoria":
 			_limpiar(juego)
 			_poblar(juego, 0, 5, Vector2(104, 27))
 			_poblar(juego, 1, 1, Vector2(120, 5))
@@ -211,13 +238,17 @@ func _ids_de(sim: Simulacion, bando: int) -> PackedInt32Array:
 func _poblar(juego: Node3D, bando: int, cuantos: int, lugar: Vector2) -> PackedInt32Array:
 	var ids: PackedInt32Array = []
 	for i in cuantos:
-		# Aguantan mucho para que el combate dure lo que dura la medición.
-		var normal: DatosUnidad = juego.unidades_iniciales[i % 8]
-		if not _duros.has(normal):
-			_duros[normal] = normal.duplicate()
-			_duros[normal].vida *= 20.0
-		ids.append(juego.simulacion.crear_unidad(_duros[normal], bando, lugar).id)
+		var datos := _duro(juego.unidades_iniciales[i % 8])
+		ids.append(juego.simulacion.crear_unidad(datos, bando, lugar).id)
 	return ids
+
+
+## La misma unidad, pero aguanta mucho: así el combate dura lo que la medición.
+func _duro(normal: DatosUnidad) -> DatosUnidad:
+	if not _duros.has(normal):
+		_duros[normal] = normal.duplicate()
+		_duros[normal].vida *= 20.0
+	return _duros[normal]
 
 
 func _limpiar(juego: Node3D) -> void:

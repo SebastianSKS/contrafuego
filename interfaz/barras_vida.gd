@@ -4,7 +4,9 @@ extends Control
 
 const ANCHO := 34.0
 const ALTO := 5.0
-const ALTURA := 2.15
+## Metros sobre la cabeza.
+const MARGEN := 0.4
+const ANCHO_VEHICULO := 64.0
 ## La barra de los edificios, más larga y alta que la de un soldado.
 const TAMANO_EDIFICIO := Vector2(110.0, 9.0)
 const COLOR_OBRA := Color(0.55, 0.8, 1.0)
@@ -19,7 +21,7 @@ const COLOR_ESCUDO := Color(0.6, 0.85, 1.0)
 const ALTO_SUPRESION := 3.0
 const ESCUDO: PackedVector2Array = [Vector2(-5, -6), Vector2(5, -6), Vector2(5, 1), Vector2(0, 7), Vector2(-5, 1)]
 
-## Lo que toca dibujar: {lugar, vida, supresion, cobertura, flanqueada}.
+## Lo que toca dibujar por unidad.
 var _barras: Array[Dictionary] = []
 ## De edificios dañados o en obra: {lugar, vida, avance}.
 var _de_edificios: Array[Dictionary] = []
@@ -37,11 +39,13 @@ func actualizar(simulacion: Simulacion, facciones: Array[DatosFaccion], elegidas
 			continue
 		var lugar := VistaUnidades.lugar_visible(unidad, fraccion)
 		_barras.append({
-			lugar = camara.unproject_position(Vector3(lugar.x, ALTURA, lugar.y)),
+			lugar = camara.unproject_position(Vector3(lugar.x, unidad.datos.altura + MARGEN, lugar.y)),
 			vida = llena,
+			ancho = ANCHO_VEHICULO if unidad.datos.es_vehiculo else ANCHO,
+			herido_por_detras = unidad.datos.es_vehiculo and unidad.flanqueada_hasta >= simulacion.tick,
 			supresion = unidad.supresion,
 			# Caminando no se está a cubierto.
-			cobertura = MapaSim.Cobertura.NINGUNA if unidad.camina()
+			cobertura = MapaSim.Cobertura.NINGUNA if unidad.camina() or unidad.datos.es_vehiculo
 				else simulacion.mapa.mejor_cobertura(Vector2i(unidad.posicion.floor())),
 			mantiene = unidad.mantener and unidad.bando == 0,
 			flanqueada = unidad.flanqueada_hasta >= simulacion.tick,
@@ -89,15 +93,18 @@ func escudos_visibles() -> int:
 func _draw() -> void:
 	for barra in _barras:
 		var llena: float = barra.vida
-		var esquina: Vector2 = (barra.lugar - Vector2(ANCHO / 2.0, ALTO)).round()
-		_barra(esquina, Vector2(ANCHO, ALTO), llena)
+		var ancho: float = barra.ancho
+		var esquina: Vector2 = (barra.lugar - Vector2(ancho / 2.0, ALTO)).round()
+		_barra(esquina, Vector2(ancho, ALTO), llena)
 		if barra.supresion > 0.0:
 			var abajo := esquina + Vector2(0.0, ALTO)
-			draw_rect(Rect2(abajo, Vector2(ANCHO, ALTO_SUPRESION)), COLOR_FONDO)
+			draw_rect(Rect2(abajo, Vector2(ancho, ALTO_SUPRESION)), COLOR_FONDO)
 			draw_rect(Rect2(abajo + Vector2(1.0, 0.0),
-				Vector2((ANCHO - 2.0) * barra.supresion, ALTO_SUPRESION - 1.0)), COLOR_SUPRESION)
+				Vector2((ancho - 2.0) * barra.supresion, ALTO_SUPRESION - 1.0)), COLOR_SUPRESION)
+		if barra.herido_por_detras:
+			draw_rect(Rect2(esquina, Vector2(ancho, ALTO)).grow(2.0), COLOR_GRAVE, false, 2.0)
 		if barra.mantiene:
-			draw_rect(Rect2(esquina + Vector2(ANCHO + 4.0, -1.0), Vector2(7.0, 7.0)), Color.WHITE)
+			draw_rect(Rect2(esquina + Vector2(ancho + 4.0, -1.0), Vector2(7.0, 7.0)), Color.WHITE)
 		if barra.cobertura:
 			_escudo(esquina + Vector2(-9.0, ALTO / 2.0), barra.cobertura, barra.flanqueada)
 

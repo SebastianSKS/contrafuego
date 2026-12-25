@@ -7,8 +7,15 @@ extends RefCounted
 const HOLGURA := 0.32
 const PASO := 0.2
 const NINGUNA := Vector2i(-1, -1)
+## Un rincón de menos celdas que esto, aislado para los vehículos, no les sirve.
+const RINCON := 60
+## Hasta dónde se busca un rodeo antes de decir que un edificio cierra el paso.
+const RODEO := 12
 
 var _mapa: MapaSim
+## Para vehículos: las rutas de los soldados. Un vehículo cabe donde la celda y sus
+## ocho vecinas están libres. Con null son las rutas de los soldados.
+var _base: BuscadorRutas
 var _rejilla := AStarGrid2D.new()
 ## A qué zona conectada pertenece cada celda. 0 significa obstáculo.
 var _zonas: PackedInt32Array
@@ -16,8 +23,9 @@ var _zonas: PackedInt32Array
 var _despejadas: PackedByteArray
 
 
-func _init(mapa: MapaSim) -> void:
+func _init(mapa: MapaSim, base: BuscadorRutas = null) -> void:
 	_mapa = mapa
+	_base = base
 	_rejilla.region = Rect2i(0, 0, mapa.ancho, mapa.alto)
 	_rejilla.offset = Vector2(0.5, 0.5)
 	_rejilla.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
@@ -27,12 +35,13 @@ func _init(mapa: MapaSim) -> void:
 	revisar_mapa()
 
 
-## Vuelve a leer el mapa. Hay que llamarlo si cambió por dónde se puede pasar.
+## Vuelve a leer el mapa. Hay que llamarlo si cambió por dónde se puede pasar; en
+## las rutas de vehículos, después de actualizar las de los soldados.
 func revisar_mapa() -> void:
+	_marcar_zonas()
 	for y in _mapa.alto:
 		for x in _mapa.ancho:
-			_rejilla.set_point_solid(Vector2i(x, y), not _mapa.es_transitable(Vector2i(x, y)))
-	_marcar_zonas()
+			_rejilla.set_point_solid(Vector2i(x, y), _zonas[y * _mapa.ancho + x] == 0)
 	_marcar_despejadas()
 
 
@@ -45,6 +54,81 @@ func cambiar_bloque(bloque: Rect2i, ocupado: bool) -> void:
 			_rejilla.set_point_solid(Vector2i(x, y), ocupado)
 			_zonas[y * _mapa.ancho + x] = numero
 	_revisar_despejadas(bloque.grow(1).intersection(Rect2i(0, 0, _mapa.ancho, _mapa.alto)))
+
+
+## Lo mismo para vehículos, que necesitan un metro más. Los rincones que quedan
+## aislados dejan de contar como transitables.
+func bloquear_vehiculos(bloque: Rect2i) -> void:
+	var rincones: Variant = rincones_tras(bloque)
+	if rincones == null:
+		revisar_mapa()
+		return
+	var cerradas: Array[Vector2i] = rincones
+	var region := bloque.grow(1).intersection(Rect2i(0, 0, _mapa.ancho, _mapa.alto))
+	for y in range(region.position.y, region.end.y):
+		for x in range(region.position.x, region.end.x):
+			cerradas.append(Vector2i(x, y))
+	for celda in cerradas:
+		_rejilla.set_point_solid(celda, true)
+		_zonas[celda.y * _mapa.ancho + celda.x] = 0
+		region = region.merge(Rect2i(celda, Vector2i.ONE))
+	_revisar_despejadas(region.grow(1).intersection(Rect2i(0, 0, _mapa.ancho, _mapa.alto)))
+
+
+## Celdas que un edificio ahí dejaría aisladas para los vehículos, casi siempre
+## ninguna. Devuelve null si partiría en dos el terreno o el rodeo es muy largo.
+func rincones_tras(bloque: Rect2i) -> Variant:
+	var tapado := bloque.grow(1)
+	var tramos: Array[Vector2i] = []
+	var borde := contorno(bloque.grow(2))
+	for i in borde.size():
+		# Celdas seguidas del contorno se tocan: basta con la primera de cada tramo.
+		if zona(borde[i]) != 0 and zona(borde[i - 1]) == 0:
+			tramos.append(borde[i])
+	var rincones: Array[Vector2i] = []
+	if tramos.size() < 2:
+		return rincones
+	var hay_grande := false
+	var vistas: Dictionary[Vector2i, bool] = {}
+	for tramo in tramos:
+		if vistas.has(tramo):
+			continue
+		var parte: Array[Vector2i] = [tramo]
+		vistas[tramo] = true
+		# Si llega al límite de la búsqueda, sigue más allá: no es un rincón.
+		var sigue := false
+		var i := 0
+		while i < parte.size():
+			sigue = sigue or not bloque.grow(RODEO - 1).has_point(parte[i])
+			for lado in MapaSim.LADOS:
+				var vecina := parte[i] + lado
+				if zona(vecina) != 0 and not vistas.has(vecina) and not tapado.has_point(vecina) \
+						and bloque.grow(RODEO).has_point(vecina):
+					vistas[vecina] = true
+					parte.append(vecina)
+			i += 1
+		if parte.size() < RINCON and not sigue:
+			rincones.append_array(parte)
+		elif hay_grande:
+			return null
+		else:
+			hay_grande = true
+	return rincones
+
+
+## Las celdas del borde de un rectángulo, una tras otra.
+static func contorno(marco: Rect2i) -> Array[Vector2i]:
+	var celdas: Array[Vector2i] = []
+	var fin := marco.end - Vector2i.ONE
+	for x in range(marco.position.x, fin.x):
+		celdas.append(Vector2i(x, marco.position.y))
+	for y in range(marco.position.y, fin.y):
+		celdas.append(Vector2i(fin.x, y))
+	for x in range(fin.x, marco.position.x, -1):
+		celdas.append(Vector2i(x, fin.y))
+	for y in range(fin.y, marco.position.y, -1):
+		celdas.append(Vector2i(marco.position.x, y))
+	return celdas
 
 
 ## Puntos desde "desde" (sin incluirlo) hasta "hasta". Vacía si no hay camino.
@@ -115,7 +199,7 @@ func paso_libre(desde: Vector2, hasta: Vector2) -> bool:
 	return true
 
 
-## Si un soldado puede estar parado ahí sin tocar obstáculos.
+## Si la unidad puede estar parada ahí sin tocar obstáculos.
 func cabe(punto: Vector2) -> bool:
 	var x := floori(punto.x)
 	var y := floori(punto.y)
@@ -159,21 +243,33 @@ func _marcar_zonas() -> void:
 	_zonas.resize(_mapa.ancho * _mapa.alto)
 	_zonas.fill(0)
 	var numero := 0
+	var rincones: Array[Vector2i] = []
 	for y in _mapa.alto:
 		for x in _mapa.ancho:
 			var origen := Vector2i(x, y)
-			if not _mapa.es_transitable(origen) or zona(origen) != 0:
+			if not _se_pisa(origen) or zona(origen) != 0:
 				continue
 			numero += 1
 			_zonas[y * _mapa.ancho + x] = numero
 			var por_ver: Array[Vector2i] = [origen]
-			while not por_ver.is_empty():
-				var celda: Vector2i = por_ver.pop_back()
-				for lado: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
-					var vecina := celda + lado
-					if _mapa.es_transitable(vecina) and zona(vecina) == 0:
+			var vista := 0
+			while vista < por_ver.size():
+				for lado in MapaSim.LADOS:
+					var vecina := por_ver[vista] + lado
+					if _se_pisa(vecina) and zona(vecina) == 0:
 						_zonas[vecina.y * _mapa.ancho + vecina.x] = numero
 						por_ver.append(vecina)
+				vista += 1
+			if _base and por_ver.size() < RINCON:
+				rincones.append_array(por_ver)
+	for celda in rincones:
+		_zonas[celda.y * _mapa.ancho + celda.x] = 0
+
+
+func _se_pisa(celda: Vector2i) -> bool:
+	if _base:
+		return _mapa.contiene(celda) and _base._despejadas[celda.y * _mapa.ancho + celda.x] == 1
+	return _mapa.es_transitable(celda)
 
 
 func _marcar_despejadas() -> void:

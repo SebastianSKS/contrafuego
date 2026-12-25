@@ -36,7 +36,7 @@ func mostrar(simulacion: Simulacion) -> void:
 		_titulo.modulate = COLOR_DERROTA
 		_motivo.text = "El enemigo destruyó tu Puesto de Mando."
 	var segundos: int = final.tick / Simulacion.TICKS_POR_SEGUNDO
-	_datos.text = "Duración: %d:%02d\nEnemigos eliminados: %d\nSoldados perdidos: %d" % [
+	_datos.text = "Duración: %d:%02d\nEnemigos eliminados: %d\nTropas perdidas: %d" % [
 		segundos / 60, segundos % 60,
 		simulacion.bajas[ControlOrdenes.RIVAL], simulacion.bajas[ControlOrdenes.BANDO]]
 	show()

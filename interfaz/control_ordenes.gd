@@ -10,7 +10,6 @@ const RIVAL := 1
 ## Menos movimiento que esto es un clic, aunque la mano tiemble un poco.
 const ARRASTRE_MINIMO := 6.0
 const RADIO_CLIC_MINIMO := 12.0
-const ALTO_SOLDADO := 1.75
 const ANCHO_SOLDADO := 0.4
 ## Milisegundos para que dos pulsaciones del mismo número centren la cámara.
 const DOBLE_PULSACION := 350
@@ -22,11 +21,13 @@ const MOTIVOS: Dictionary[Simulacion.Impedimento, String] = {
 	Simulacion.Impedimento.SIN_SUMINISTROS: "Faltan suministros.",
 	Simulacion.Impedimento.OCUPADO: "Ahí no cabe: hace falta un metro libre alrededor.",
 	Simulacion.Impedimento.LEJOS: "Muy lejos: construye cerca de tus edificios.",
-	Simulacion.Impedimento.HAY_SOLDADOS: "Hay soldados en ese lugar.",
+	Simulacion.Impedimento.HAY_SOLDADOS: "Hay soldados o vehículos en ese lugar.",
 	Simulacion.Impedimento.EN_PUNTO: "No se construye sobre un punto de suministro.",
 	Simulacion.Impedimento.SIN_TERMINAR: "Primero hay que terminar el edificio.",
 	Simulacion.Impedimento.COLA_LLENA: "La cola está llena.",
-	Simulacion.Impedimento.MUCHAS_TROPAS: "Ya tienes el máximo de soldados.",
+	Simulacion.Impedimento.MUCHAS_TROPAS: "Ya tienes el máximo de tropas.",
+	Simulacion.Impedimento.CIERRA_PASO: "Ahí cerraría el paso a los vehículos.",
+	Simulacion.Impedimento.SIN_SALIDA: "No hay espacio para que salga un vehículo.",
 }
 const COLOR_CAJA := Color(0.55, 1.0, 0.75)
 
@@ -318,6 +319,9 @@ func unidad_en(en_pantalla: Vector2, bando := BANDO) -> int:
 		var silueta := _silueta(unidad)
 		var cerca := Geometry2D.get_closest_point_to_segment(en_pantalla, silueta[0], silueta[1])
 		var distancia := cerca.distance_to(en_pantalla)
+		if unidad.datos.es_vehiculo:
+			# Es más ancho: cuenta como soldado hasta el borde de su casco.
+			distancia *= ANCHO_SOLDADO / unidad.datos.radio
 		if distancia < mejor_distancia:
 			mejor_distancia = distancia
 			mejor = unidad.id
@@ -355,7 +359,7 @@ func unidades_en(zona: Rect2) -> PackedInt32Array:
 func _silueta(unidad: Unidad) -> PackedVector2Array:
 	var lugar := VistaUnidades.lugar_visible(unidad, _fraccion)
 	return [_camara.unproject_position(Vector3(lugar.x, 0.0, lugar.y)),
-		_camara.unproject_position(Vector3(lugar.x, ALTO_SOLDADO, lugar.y))]
+		_camara.unproject_position(Vector3(lugar.x, unidad.datos.altura, lugar.y))]
 
 
 func _caja() -> Rect2:

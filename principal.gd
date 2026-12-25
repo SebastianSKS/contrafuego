@@ -4,6 +4,7 @@ extends Node3D
 
 ## Godot no libera los guiones al salir si este se carga después que la vista.
 const _SOLDADO := preload("res://vista/unidades/modelo_soldado.gd")
+const _BLINDADO := preload("res://vista/unidades/modelo_blindado.gd")
 ## Si la PC se traba, se pierde tiempo de juego en vez de congelarse para alcanzarlo.
 const TICKS_MAXIMOS_POR_CUADRO := 5
 ## Segundos entre el final y su pantalla, para ver caer el edificio.
@@ -157,6 +158,8 @@ func _atender_eventos() -> void:
 		match evento.tipo:
 			Simulacion.Evento.BAJA:
 				seleccion.olvidar(evento.id)
+				if evento.vehiculo and _vista_unidades.modelo_de(evento.id).visible:
+					_vista_combate.explotar(evento.lugar)
 				_vista_unidades.dar_de_baja(evento.id)
 			Simulacion.Evento.DERRUMBE:
 				_atender_derrumbe(simulacion.edificios[-evento.id - 1])

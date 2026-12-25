@@ -36,7 +36,7 @@ func actualizar(simulacion: Simulacion) -> void:
 	var economia := simulacion.economia
 	var tengo := economia.suministros[ControlOrdenes.BANDO]
 	_suministros.text = "Suministros: %d" % tengo
-	_ingreso.text = "+%d por minuto     Puntos: %d de %d\nSoldados: %d de %d" % [
+	_ingreso.text = "+%d por minuto     Puntos: %d de %d\nTropas: %d de %d" % [
 		economia.pago_por_minuto(ControlOrdenes.BANDO),
 		economia.puntos_de(ControlOrdenes.BANDO), economia.puntos.size(),
 		simulacion.tropas(ControlOrdenes.BANDO), Simulacion.TROPAS_MAXIMAS]

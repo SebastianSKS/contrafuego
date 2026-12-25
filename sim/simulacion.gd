@@ -7,7 +7,7 @@ extends RefCounted
 enum Evento { DISPARO, IMPACTO, BAJA, DERRUMBE, CAPTURA, OBRA, OBRA_TERMINADA }
 ## Por qué no se puede construir en un lugar o reclutar en un edificio.
 enum Impedimento { NINGUNO, SIN_SUMINISTROS, OCUPADO, LEJOS, HAY_SOLDADOS, EN_PUNTO,
-	SIN_TERMINAR, COLA_LLENA, MUCHAS_TROPAS }
+	SIN_TERMINAR, COLA_LLENA, MUCHAS_TROPAS, CIERRA_PASO, SIN_SALIDA }
 
 ## Ganador cuando los dos bandos caen en el mismo tick.
 const EMPATE := -1
@@ -21,6 +21,8 @@ const DURACION_TICK := 1.0 / TICKS_POR_SEGUNDO
 
 var mapa: MapaSim
 var rutas: BuscadorRutas
+## Las de los vehículos, que no caben por donde pasa un soldado.
+var rutas_vehiculo: BuscadorRutas
 var movimiento: Movimiento
 var combate: Combate
 var ia_soldado := IASoldado.new()
@@ -46,16 +48,26 @@ var _ordenes: Array[Orden] = []
 func _init(mapa_de_partida: MapaSim, semilla := 1) -> void:
 	mapa = mapa_de_partida
 	rutas = BuscadorRutas.new(mapa)
-	movimiento = Movimiento.new(rutas)
+	rutas_vehiculo = BuscadorRutas.new(mapa, rutas)
+	movimiento = Movimiento.new(rutas, rutas_vehiculo)
 	combate = Combate.new(semilla)
 
 
 ## Coloca una unidad en el lugar libre más cercano. Devuelve null si no hay ninguno.
 func crear_unidad(datos: DatosUnidad, bando: int, cerca_de: Vector2) -> Unidad:
-	var zona := rutas.zona(Vector2i(cerca_de.floor()))
+	var suyas := rutas_de(datos)
+	var zona := suyas.zona(Vector2i(cerca_de.floor()))
+	if zona == 0 and datos.es_vehiculo:
+		# Ahí cabría un soldado pero no un vehículo: sirve lo más próximo donde quepa.
+		for radio in range(1, 9):
+			for vecina in BuscadorRutas.contorno(Rect2i(Vector2i(cerca_de.floor()), Vector2i.ONE).grow(radio)):
+				if zona == 0:
+					zona = suyas.zona(vecina)
 	if zona == 0:
 		return null
-	var celda := rutas.celda_cercana(cerca_de, zona, _celdas_reservadas([]))
+	var ocupadas := _celdas_reservadas([])
+	var celda := suyas.celda_cercana(cerca_de, zona,
+		Formacion.ensanchar(ocupadas) if datos.es_vehiculo else ocupadas)
 	if celda == BuscadorRutas.NINGUNA:
 		return null
 	var nueva := Unidad.new()
@@ -71,6 +83,10 @@ func crear_unidad(datos: DatosUnidad, bando: int, cerca_de: Vector2) -> Unidad:
 	unidades.append(nueva)
 	_por_id[nueva.id] = nueva
 	return nueva
+
+
+func rutas_de(datos: DatosUnidad) -> BuscadorRutas:
+	return rutas_vehiculo if datos.es_vehiculo else rutas
 
 
 ## Pone un edificio ya terminado, para preparar la partida. Devuelve null si ahí no cabe.
@@ -97,6 +113,14 @@ func impedimento(datos: DatosEdificio, bando: int, esquina: Vector2i) -> Impedim
 			return Impedimento.EN_PUNTO
 	if _hay_soldados(zona):
 		return Impedimento.HAY_SOLDADOS
+	# Lo mismo para los vehículos: que siempre quede por dónde rodearlo.
+	var rincones: Variant = rutas_vehiculo.rincones_tras(zona)
+	if rincones == null or unidades.any(func(u: Unidad) -> bool:
+			return u.datos.es_vehiculo and Vector2i(u.posicion.floor()) in rincones):
+		return Impedimento.CIERRA_PASO
+	for soldado in datos.recluta:
+		if soldado.es_vehiculo and _salida(soldado, zona, centro) == Vector2.INF:
+			return Impedimento.SIN_SALIDA
 	if economia.suministros[bando] < datos.costo:
 		return Impedimento.SIN_SUMINISTROS
 	return Impedimento.NINGUNO
@@ -110,6 +134,8 @@ func impedimento_recluta(en: Edificio, cual: int) -> Impedimento:
 		return Impedimento.COLA_LLENA
 	if tropas(en.bando) >= TROPAS_MAXIMAS:
 		return Impedimento.MUCHAS_TROPAS
+	if _salida(en.datos.recluta[cual], en.zona, en.centro()) == Vector2.INF:
+		return Impedimento.SIN_SALIDA
 	if economia.suministros[en.bando] < en.datos.recluta[cual].costo:
 		return Impedimento.SIN_SUMINISTROS
 	return Impedimento.NINGUNO
@@ -131,14 +157,7 @@ func tropas(bando: int) -> int:
 func desplegar(datos: DatosUnidad, de: Edificio) -> bool:
 	var con_reunion := de.reunion != Vector2.INF
 	var hacia := de.reunion if con_reunion else Vector2(mapa.ancho, mapa.alto) / 2.0
-	var salida := Vector2.INF
-	var borde := de.zona.grow(1)
-	for y in range(borde.position.y, borde.end.y):
-		for x in range(borde.position.x, borde.end.x):
-			var puerta := Vector2(x + 0.5, y + 0.5)
-			if rutas.zona(Vector2i(x, y)) != 0 and (salida == Vector2.INF
-					or puerta.distance_squared_to(hacia) < salida.distance_squared_to(hacia)):
-				salida = puerta
+	var salida := _salida(datos, de.zona, hacia)
 	var nuevo := crear_unidad(datos, de.bando, salida) if salida != Vector2.INF else null
 	if nuevo == null:
 		return false
@@ -148,9 +167,21 @@ func desplegar(datos: DatosUnidad, de: Edificio) -> bool:
 	return true
 
 
+## El lugar junto a esa zona, más cercano a "hacia", donde cabe la unidad. INF si no hay.
+func _salida(datos: DatosUnidad, zona: Rect2i, hacia: Vector2) -> Vector2:
+	var suyas := rutas_de(datos)
+	var salida := Vector2.INF
+	for celda in BuscadorRutas.contorno(zona.grow(2 if datos.es_vehiculo else 1)):
+		var puerta := Vector2(celda) + Vector2(0.5, 0.5)
+		if suyas.zona(celda) != 0 and (salida == Vector2.INF
+				or puerta.distance_squared_to(hacia) < salida.distance_squared_to(hacia)):
+			salida = puerta
+	return salida
+
+
 func _hay_soldados(zona: Rect2i) -> bool:
-	var ocupado := Rect2(zona).grow(0.5)
-	return unidades.any(func(u: Unidad) -> bool: return ocupado.has_point(u.posicion))
+	return unidades.any(func(u: Unidad) -> bool:
+		return Rect2(zona).grow(1.5 if u.datos.es_vehiculo else 0.5).has_point(u.posicion))
 
 
 func _levantar(datos: DatosEdificio, bando: int, zona: Rect2i) -> Edificio:
@@ -158,8 +189,10 @@ func _levantar(datos: DatosEdificio, bando: int, zona: Rect2i) -> Edificio:
 	mapa.edificar(zona)
 	if rodeable:
 		rutas.cambiar_bloque(zona, true)
+		rutas_vehiculo.bloquear_vehiculos(zona)
 	else:
 		rutas.revisar_mapa()
+		rutas_vehiculo.revisar_mapa()
 	ia_soldado.olvidar_sitios()
 	_apartar_destinos()
 	var nuevo := Edificio.new()
@@ -177,26 +210,27 @@ func _levantar(datos: DatosEdificio, bando: int, zona: Rect2i) -> Edificio:
 ## pasaba por ahí busca otro camino.
 func _apartar_destinos() -> void:
 	for actual in unidades:
-		var zona := rutas.zona(Vector2i(actual.posicion.floor()))
+		var suyas := rutas_de(actual.datos)
+		var zona := suyas.zona(Vector2i(actual.posicion.floor()))
 		for tarea: Tarea in [actual.tarea] + actual.pendientes:
 			if tarea and tarea.tipo != Orden.Tipo.ATACAR:
-				tarea.destino = _fuera_de_muros(tarea.destino, zona)
-		actual.ancla = _fuera_de_muros(actual.ancla, zona)
+				tarea.destino = _fuera_de_muros(tarea.destino, zona, suyas)
+		actual.ancla = _fuera_de_muros(actual.ancla, zona, suyas)
 		if not actual.se_mueve():
-			actual.puesto = _fuera_de_muros(actual.puesto, zona)
+			actual.puesto = _fuera_de_muros(actual.puesto, zona, suyas)
 			continue
 		var anterior := actual.posicion
 		for punto in actual.ruta:
-			if not rutas.paso_libre(anterior, punto):
-				movimiento.ir_a(actual, _fuera_de_muros(actual.ruta[-1], zona))
+			if not suyas.paso_libre(anterior, punto):
+				movimiento.ir_a(actual, _fuera_de_muros(actual.ruta[-1], zona, suyas))
 				break
 			anterior = punto
 
 
-func _fuera_de_muros(punto: Vector2, zona: int) -> Vector2:
-	if rutas.cabe(punto):
+func _fuera_de_muros(punto: Vector2, zona: int, suyas: BuscadorRutas) -> Vector2:
+	if suyas.cabe(punto):
 		return punto
-	return Vector2(rutas.celda_cercana(punto, zona, {})) + Vector2(0.5, 0.5)
+	return Vector2(suyas.celda_cercana(punto, zona, {})) + Vector2(0.5, 0.5)
 
 
 ## Deja libres las celdas de los edificios que cayeron en este tick.
@@ -209,6 +243,7 @@ func _retirar_ruinas() -> void:
 				rutas.cambiar_bloque(zona, false)
 			else:
 				rutas.revisar_mapa()
+			rutas_vehiculo.revisar_mapa()
 			ia_soldado.olvidar_sitios()
 
 
@@ -255,7 +290,7 @@ func ordenar(orden: Orden) -> void:
 ## Dónde terminaría la unidad si se le ordena ir a ese punto. No cambia nada.
 func destino_posible(id: int, punto: Vector2) -> Vector2:
 	var ocupadas: Dictionary[Vector2i, bool] = {}
-	return Formacion.repartir([_por_id[id]], punto, rutas, ocupadas)[id]
+	return Formacion.repartir([_por_id[id]], punto, rutas, rutas_vehiculo, ocupadas)[id]
 
 
 func avanzar() -> void:
@@ -302,7 +337,8 @@ func retomar_ruta(actual: Unidad) -> void:
 
 ## Camina hacia un punto que quizá esté ocupado, por ejemplo por un enemigo.
 func acercar(actual: Unidad, punto: Vector2) -> void:
-	var celda := rutas.celda_cercana(punto, rutas.zona(Vector2i(actual.posicion.floor())), {})
+	var suyas := rutas_de(actual.datos)
+	var celda := suyas.celda_cercana(punto, suyas.zona(Vector2i(actual.posicion.floor())), {})
 	if celda != BuscadorRutas.NINGUNA:
 		movimiento.ir_a(actual, Vector2(celda) + Vector2(0.5, 0.5))
 		actual.tarea.desviada = false
@@ -313,7 +349,8 @@ func retirar_bajas() -> void:
 		return
 	for actual in unidades:
 		if actual.vida <= 0.0:
-			anotar({tipo = Evento.BAJA, id = actual.id})
+			anotar({tipo = Evento.BAJA, id = actual.id, lugar = actual.posicion,
+				vehiculo = actual.datos.es_vehiculo})
 			_por_id.erase(actual.id)
 			bajas[actual.bando] += 1
 	unidades = unidades.filter(func(u: Unidad) -> bool: return u.vida > 0.0)
@@ -375,7 +412,7 @@ func _aplicar(orden: Orden) -> void:
 		Orden.Tipo.MOVER, Orden.Tipo.AVANZAR:
 			# Cada unidad recibe un lugar propio: dos nunca terminan encimadas.
 			var destinos := Formacion.repartir(
-				obedecen, orden.destino, rutas, _celdas_reservadas(obedecen))
+				obedecen, orden.destino, rutas, rutas_vehiculo, _celdas_reservadas(obedecen))
 			for actual in obedecen:
 				_asignar(actual, Tarea.new(orden.tipo, destinos[actual.id]), orden.encadenar)
 		Orden.Tipo.ATACAR:
@@ -460,5 +497,5 @@ func _celdas_reservadas(excepto: Array[Unidad]) -> Dictionary[Vector2i, bool]:
 	var reservadas: Dictionary[Vector2i, bool] = {}
 	for actual in unidades:
 		if not fuera.has(actual.id):
-			Formacion.reservar(actual.destino_final(), reservadas)
+			Formacion.reservar(actual.destino_final(), reservadas, actual.datos.radio)
 	return reservadas

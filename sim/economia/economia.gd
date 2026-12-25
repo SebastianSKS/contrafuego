@@ -10,6 +10,9 @@ const PAGO_POR_PUNTO := 4
 const TICKS_POR_REVISION := 5
 ## Vida que un taller devuelve cada segundo a los edificios propios dañados.
 const REPARACION := 8.0
+## Vida por segundo de un vehículo junto a un taller, y a cuántos metros cuenta.
+const REPARACION_VEHICULO := 12.0
+const RADIO_TALLER := 9.0
 ## Lo que recibió fuego hace menos que esto no se repara.
 const TICKS_SIN_FUEGO := 6 * Simulacion.TICKS_POR_SEGUNDO
 ## Fracción de su vida con la que empieza una obra.
@@ -112,3 +115,10 @@ func _reparar(sim: Simulacion) -> void:
 				and sim.tick - edificio.atacado_en >= TICKS_SIN_FUEGO:
 			edificio.vida = minf(edificio.vida + REPARACION * talleres[edificio.bando],
 				edificio.datos.vida)
+	for unidad in sim.unidades:
+		if unidad.datos.es_vehiculo and unidad.vida < unidad.datos.vida \
+				and sim.tick - unidad.bajo_fuego_en >= TICKS_SIN_FUEGO \
+				and sim.edificios.any(func(e: Edificio) -> bool: return e.datos.repara \
+				and e.bando == unidad.bando and e.vida > 0.0 and e.terminado() \
+				and e.fachada(unidad.posicion).distance_to(unidad.posicion) <= RADIO_TALLER):
+			unidad.vida = minf(unidad.vida + REPARACION_VEHICULO, unidad.datos.vida)

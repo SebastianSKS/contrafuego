@@ -652,7 +652,7 @@ func prueba_el_panel_sigue_a_cada_edificio() -> void:
 	verificar_igual(visibles.call(), 0, "en obra no ofrece nada")
 	_juego.seleccion.elegir_edificio(taller.id)
 	_avanzar(0.1)
-	verificar_igual(visibles.call(), 0, "el taller no tiene botones sin efecto")
+	verificar_igual(visibles.call(), 1, "el taller ofrece el blindado")
 	verificar("Repara" in panel._estado.text, "y explica lo que hace")
 	taller.vida = 0.0
 	sim.eventos.clear()
@@ -704,3 +704,31 @@ func prueba_guardar_y_cargar_desde_el_juego() -> void:
 		nueva.free()
 	DirAccess.remove_absolute(Guardado.ruta)
 	Guardado.ruta = ruta
+
+
+func prueba_el_blindado_se_elige_se_dibuja_y_estalla() -> void:
+	_abrir()
+	var sim: Simulacion = _juego.simulacion
+	var datos: DatosUnidad = load("res://datos/unidades/blindado.tres")
+	var tanque := sim.crear_unidad(datos, 0, Vector2(30.5, 110.5))
+	tanque.mirando = Vector2.RIGHT
+	_avanzar(0.3)
+	var vista: VistaUnidades = _juego.get_node("VistaUnidades")
+	# Cerca de la orilla del casco, donde un soldado no contaría.
+	_clic(_camara.unproject_position(Vector3(tanque.posicion.x + 0.9, 1.0, tanque.posicion.y)))
+	_avanzar(0.1)
+	verificar_igual(_elegidas(), [tanque.id], "se elige con un clic en el casco")
+	var panel: Control = _juego.get_node("Interfaz/PanelSeleccion")
+	verificar("1 Blindado" in panel._texto.text, "se nombra")
+	var enemigo := _enemigo(Vector2(30.5, 98.5))
+	_avanzar(1.0)
+	verificar_igual(tanque.objetivo, enemigo.id, "apunta")
+	var modelo := vista.modelo_de(tanque.id)
+	var canon := modelo.global_position.direction_to(modelo.boca_del_arma())
+	verificar(Vector2(canon.x, canon.z).normalized().dot(Vector2.UP) > 0.8, "la torreta mira al enemigo")
+	tanque.vida = 0.0
+	_avanzar(0.1)
+	verificar(sim.unidad(tanque.id) == null and vista.modelo_de(tanque.id) == null, "se destruye")
+	verificar_igual(_elegidas(), [], "y deja de estar elegido")
+	verificar(_juego.get_node("VistaCombate")._bolas.size() >= 8, "con explosión")
+	_juego.free()

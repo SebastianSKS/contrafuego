@@ -8,7 +8,16 @@ extends Resource
 @export var velocidad := 4.0
 ## Espacio que ocupa, en metros desde su centro.
 @export var radio := 0.35
+## Metros de alto. Solo se usa para dibujar y para saber dónde se hizo clic.
+@export var altura := 1.75
 @export var vida := 100.0
+## Va por pasos de 3 metros, aparta a los soldados, no se cubre y solo los
+## cohetes lo aturden. Le hace daño lo que diga DatosArma.contra_vehiculos.
+@export var es_vehiculo := false
+## Radianes por segundo a los que gira el casco. Solo para vehículos.
+@export var giro := 1.8
+## Por cuánto se multiplica el daño que recibe por detrás. Solo para vehículos.
+@export var dano_por_detras := 2.0
 ## Metros a los que descubre enemigos, si nada los tapa.
 @export var vision := 42.0
 @export var arma: DatosArma

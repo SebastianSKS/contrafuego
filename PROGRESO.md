@@ -1,7 +1,7 @@
 # Progreso
 
-**Ahora:** Entrega 6b terminada, esperando aprobación.
-**Sigue:** Entrega 7, el vehículo blindado. No requiere instalar ni descargar nada.
+**Ahora:** Entrega 7 terminada, esperando aprobación.
+**Sigue:** Entrega 8a, modelos propios en Blender y animaciones. Requiere permiso para instalar Blender.
 
 ## Entregas
 
@@ -18,8 +18,8 @@ Las grandes van partidas. Cada parte se termina, se prueba y lleva su commit.
 | 4b | Comportamiento automático y contrato de obediencia | Pasan todas las reglas de la sección 7 de DISENO.md | Aprobada |
 | 5 | Enemigo, victoria y derrota | La computadora ataca y la partida termina | Aprobada |
 | 6a | Suministros, puntos de captura y edificios | Se construye y se cobra | Aprobada |
-| 6b | Reclutamiento, IA con economía y guardado | Partida completa, guardar y cargar da el mismo estado | Por aprobar |
-| 7 | Vehículo | No se atora y los cohetes lo frenan | Pendiente |
+| 6b | Reclutamiento, IA con economía y guardado | Partida completa, guardar y cargar da el mismo estado | Aprobada |
+| 7 | Vehículo | No se atora y los cohetes lo frenan | Por aprobar |
 | 8a | Modelos y animaciones | Se distingue cada tipo desde lejos, 60 FPS | Pendiente |
 | 8b | Sonido y efectos | Cada acción importante se oye | Pendiente |
 | 8c | Menús y tutorial | Alguien que no conoce el juego lo termina sin ayuda | Pendiente |
@@ -43,6 +43,14 @@ Las grandes van partidas. Cada parte se termina, se prueba y lleva su commit.
 | Disco C: con 92 GB libres | Alcanza de sobra; el proyecto será pequeño |
 
 ## Bitácora
+
+### 2026-12-25: Entrega 7
+- El Taller fabrica el blindado: 600 de vida, casco que gira, torreta independiente y punto débil atrás.
+- No se atora: 48 batallas con órdenes caóticas y 24 cruces por pasos de 3 y 4 m, y siempre llegan todos.
+- Un blindado gana a 6 fusileros en todos los duelos, y solo el 17 % contra 3 antiblindaje.
+- El Taller también repara vehículos cercanos. El enemigo fabrica blindados y responde a los tuyos con cohetes.
+- El usuario prefiere que los modelos definitivos se hagan en Blender con estilo propio. Es el plan de la 8a.
+- **Límites:** en un paso donde no se puede rodear, un vehículo atraviesa a otro estacionado tras 7 s. La dificultad sigue sin comprobarse con una persona.
 
 ### 2026-12-25: Entrega 6b
 - El Puesto recluta fusileros y el Cuartel, los tres tipos. Hay cola, cancelación con devolución y punto de reunión.

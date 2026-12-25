@@ -7,6 +7,9 @@ extends Resource
 @export var dano := 10.0
 ## Por cuánto se multiplica el daño contra edificios.
 @export var contra_edificios := 0.5
+## Por cuánto se multiplica el daño contra vehículos. Con más de 1 los prefiere como
+## blanco; con menos, solo les tira si no hay soldados.
+@export var contra_vehiculos := 0.1
 ## Probabilidad de acertar a quemarropa. Al alcance máximo queda en la mitad.
 @export_range(0.0, 1.0) var precision := 0.45
 @export var disparos_por_rafaga := 3

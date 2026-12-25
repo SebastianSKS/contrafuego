@@ -3,14 +3,27 @@ class_name Formacion
 
 ## Distancia mínima entre dos lugares de llegada.
 const SEPARACION := 0.75
+## Radio de un soldado, para el que está pensada esa distancia.
+const RADIO_SOLDADO := 0.35
 
 
 ## Destino de cada unidad, por id. Intenta conservar la forma del grupo: quien va
 ## adelante queda adelante y quien va a la izquierda queda a la izquierda.
 ## Así casi nadie se cruza al llegar.
-static func repartir(unidades: Array[Unidad], punto: Vector2, rutas: BuscadorRutas,
+static func repartir(todas: Array[Unidad], punto: Vector2, rutas: BuscadorRutas,
+		rutas_vehiculo: BuscadorRutas,
 		ocupadas: Dictionary[Vector2i, bool]) -> Dictionary[int, Vector2]:
 	var destinos: Dictionary[int, Vector2] = {}
+	var unidades: Array[Unidad] = []
+	var vehiculos: Array[Unidad] = []
+	for unidad in todas:
+		if unidad.datos.es_vehiculo:
+			vehiculos.append(unidad)
+		else:
+			unidades.append(unidad)
+	# Primero los vehículos, que necesitan más sitio. Los soldados los rodean.
+	if not vehiculos.is_empty():
+		_emparejar(vehiculos, _lugares_amplios(vehiculos, punto, rutas_vehiculo, ocupadas), destinos)
 	var por_zona: Dictionary[int, Array] = {}
 	for unidad in unidades:
 		var zona := rutas.zona(Vector2i(unidad.posicion.floor()))
@@ -32,14 +45,48 @@ static func repartir(unidades: Array[Unidad], punto: Vector2, rutas: BuscadorRut
 	return destinos
 
 
-## Marca las celdas donde ya no cabe nadie más si alguien se para en ese punto.
-static func reservar(punto: Vector2, ocupadas: Dictionary[Vector2i, bool]) -> void:
+## Marca las celdas donde ya no cabe un soldado si alguien se para en ese punto.
+static func reservar(punto: Vector2, ocupadas: Dictionary[Vector2i, bool],
+		radio := RADIO_SOLDADO) -> void:
 	var centro := Vector2i(punto.floor())
-	for y in range(-1, 2):
-		for x in range(-1, 2):
+	var limite := SEPARACION + radio - RADIO_SOLDADO
+	var celdas := ceili(limite)
+	for y in range(-celdas, celdas + 1):
+		for x in range(-celdas, celdas + 1):
 			var celda := centro + Vector2i(x, y)
-			if punto.distance_to(Vector2(celda) + Vector2(0.5, 0.5)) < SEPARACION:
+			if punto.distance_to(Vector2(celda) + Vector2(0.5, 0.5)) < limite:
 				ocupadas[celda] = true
+
+
+## Celdas donde un vehículo tocaría a alguien.
+static func ensanchar(ocupadas: Dictionary[Vector2i, bool]) -> Dictionary[Vector2i, bool]:
+	var anchas: Dictionary[Vector2i, bool] = {}
+	for celda in ocupadas:
+		for y in range(-1, 2):
+			for x in range(-1, 2):
+				anchas[celda + Vector2i(x, y)] = true
+	return anchas
+
+
+static func _lugares_amplios(vehiculos: Array[Unidad], punto: Vector2, rutas: BuscadorRutas,
+		ocupadas: Dictionary[Vector2i, bool]) -> PackedVector2Array:
+	var lugares: PackedVector2Array = []
+	var anchas := ensanchar(ocupadas)
+	for vehiculo in vehiculos:
+		var lugar := punto
+		var zona := rutas.zona(Vector2i(vehiculo.posicion.floor()))
+		if vehiculos.size() > 1 or not rutas.cabe(punto) or anchas.has(Vector2i(punto.floor())) \
+				or rutas.zona(Vector2i(punto.floor())) != zona:
+			var celda := rutas.celda_cercana(punto, zona, anchas)
+			if celda == BuscadorRutas.NINGUNA:
+				break
+			lugar = Vector2(celda) + Vector2(0.5, 0.5)
+		lugares.append(lugar)
+		var nuevas: Dictionary[Vector2i, bool] = {}
+		reservar(lugar, nuevas, vehiculo.datos.radio)
+		ocupadas.merge(nuevas)
+		anchas.merge(ensanchar(nuevas))
+	return lugares
 
 
 static func _hay_espacio(punto: Vector2, ocupadas: Dictionary[Vector2i, bool]) -> bool:
