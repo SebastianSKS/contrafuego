@@ -1,6 +1,6 @@
 # Progreso
 
-**Ahora:** Entrega 11a, entrar a casas y bodegas, terminada; espera tu aprobación. También falta aprobar la 10i-1 y la 10i-2.
+**Ahora:** Entrega 11c, más destrucción, terminada; espera tu aprobación. El usuario la pidió antes que la 11b. También falta aprobar la 10i-1 y la 10i-2.
 **Sigue:** Entrega 11b, transporte de tropas y base avanzada. Las ciudades de 384 m (10i-3 en adelante) esperan a que terminen las 11. El sonido (8b) queda para después por decisión del usuario; ya hay permiso para descargar sonidos CC0.
 
 ## Entregas
@@ -57,9 +57,9 @@ El usuario pidió el 2026-12-25 sumarlas antes de agrandar las ciudades.
 
 | # | Contenido | Se da por buena si | Estado |
 |---|---|---|---|
-| 11a | Entrar a casas y bodegas y disparar desde las ventanas | Adentro se aguanta más, y hay cómo sacarlos | Por aprobar |
+| 11a | Entrar a casas y bodegas y disparar desde las ventanas | Adentro se aguanta más, y hay cómo sacarlos | Aprobada |
 | 11b | Transporte de tropas y base avanzada | Suben, bajan y se pierden con el vehículo | Pendiente |
-| 11c | Más destrucción: puentes, muros que un tanque atraviesa, árboles que caen | Nadie queda atascado al cambiar el mapa | Pendiente |
+| 11c | Más destrucción: puentes, muros que un tanque atraviesa, árboles que caen | Nadie queda atascado al cambiar el mapa | Por aprobar |
 | 11d | Soldados más humanos: arrastran heridos, se rinden, prisioneros | Nunca pasan por encima de una orden | Pendiente |
 | 11e | Informe al terminar la partida | Sus números cuadran con lo que pasó | Pendiente |
 | 11f | Mapas generados | Cada uno es justo y se termina | Pendiente |
@@ -83,6 +83,15 @@ El multijugador no está: el juego es de una persona contra la computadora.
 | Disco C: con 92 GB libres | Alcanza de sobra; el proyecto será pequeño |
 
 ## Bitácora
+
+### 2026-12-26: Entrega 11c
+- **Se rompe el mapa:** cohetes, cañón y artillería tiran muros, costales y árboles. El tanque los atraviesa, pero prefiere rodear si no es largo. Reglas en DISENO.md, sección 6.
+- **Puentes:** caen con Ctrl + clic derecho y se llevan a los vehículos que tengan encima. Caído, solo se cruza a pie y despacio. Un ingeniero lo repara con clic derecho.
+- **Nadie se atora:** 24 viajes de 24 unidades mientras caen puentes, muros y árboles, y 284 viajes más sin destrozos provocados, con el mapa que rompen los propios tanques. En una sola corrida, un tanque se quedó a 5 m de su destino; repetí ese viaje más de 170 veces y no volvió a pasar. Causa desconocida: si lo ves, avisa.
+- **La computadora:** repara el puente que deja aislados a sus vehículos y, si alguno cayó, asalta con ellos por otro. No tira puentes a propósito.
+- **Arreglo de antes:** quien *mantiene* su posición ya no se deja arrastrar por un grupo. Pasaba en 4 de 48 batallas de prueba, una de ellas por 14 s; ahora en ninguna.
+- **Equilibrio:** 96 partidas con los lados alternados, todas terminan, entre 8 y 45 minutos, y quedan 48 a 48. La base de abajo gana 46. En las 16 partidas fijas de la suite el jugador gana 15; con la misma configuración y otras 66 semillas gana 35, así que es racha de esas semillas.
+- **Límites:** los contenedores no se rompen y no queda puente a medias: aguanta o cae.
 
 ### 2026-12-26: Entrega 11a
 - **Entrar a casas y bodegas:** clic derecho en una casa. Caben de la mitad de sus ventanas hasta 8. Se asoman a la que da al enemigo, con costales, y cambian de ventana si hace falta. Reglas en DISENO.md, sección 6.

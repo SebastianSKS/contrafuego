@@ -17,6 +17,8 @@ extends Resource
 ## Las balas casi no le hacen: solo lo que diga DatosArma.contra_vehiculos. Un
 ## vehículo sin blindaje recibe el daño completo.
 @export var blindado := false
+## Rompe los muros, costales y árboles que tenga delante y pasa por ahí.
+@export var aplasta := false
 ## Radianes por segundo a los que gira el casco. Solo para vehículos.
 @export var giro := 1.8
 ## Por cuánto se multiplica el daño que recibe por detrás. Solo para vehículos.

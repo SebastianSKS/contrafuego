@@ -271,6 +271,57 @@ def muros():
     m.objeto("muro")
 
 
+def destrozos():
+    """Lo que queda de un muro, unos costales, un árbol o un puente."""
+    azar = random.Random(23)
+    m = Malla()
+    for k in range(26):
+        t = azar.uniform(0.14, 0.44)
+        x, z = azar.uniform(-0.5, 0.5), azar.gauss(0, 0.38)
+        m.caja((t * 1.2, t * 0.7, t), (x, max(0.24 - abs(z) * 0.3, 0.02) * azar.uniform(0.3, 1.0) + t * 0.2, z),
+               tono((PIEDRA, PIEDRA_OSCURA, PIEDRA)[k % 3], azar.uniform(0.72, 1.08)), 0.015,
+               girar(azar.uniform(-0.5, 0.5), azar.uniform(0, 3), azar.uniform(-0.5, 0.5)))
+    m.objeto("muro_caido")
+    m = Malla()
+    for k in range(7):
+        saco(m, (azar.uniform(-0.4, 0.4), azar.choice((0.0, 0.0, 0.1)), azar.uniform(-0.6, 0.6)), azar.uniform(0, 3), azar.uniform(0.4, 0.52))
+    for k in range(3):
+        # Arena regada de los que reventaron.
+        x, z, r = azar.uniform(-0.3, 0.3), azar.uniform(-0.5, 0.5), azar.uniform(0.28, 0.45)
+        m.anillos([(-0.02, r, r * 0.8), (0.07, r * 0.4, r * 0.3)], (x, 0, z), tono(color("8f7b54"), azar.uniform(0.85, 1.05)))
+    m.objeto("sacos_rotos")
+    m = Malla()
+    m.tubo((0, -0.1, 0), (0.01, 0.32, 0), 0.19, 0.16, TRONCO, 7)
+    for k in range(6):
+        a = k * math.tau / 6
+        m.tubo((0.1 * math.cos(a), 0.28, 0.1 * math.sin(a)), (0.12 * math.cos(a), azar.uniform(0.4, 0.66), 0.12 * math.sin(a)),
+               0.045, 0.008, color("a98d62"), 4)
+    m.objeto("tocon")
+    for n, (x, z) in enumerate(((0.3, 0.12), (-0.26, 0.2), (0.12, -0.34))):
+        m = Malla()
+        # Un tramo de piso hundido por una orilla: tablas parejas sobre dos vigas.
+        m.marco = mover(0, 0.08, 0) @ girar(x=x, z=z)
+        for k in range(6):
+            largo = azar.uniform(1.5, 2.0) if azar.random() < 0.75 else azar.uniform(0.7, 1.1)
+            m.caja((0.33, 0.08, largo), (-0.88 + k * 0.35, 0, (1.9 - largo) / 2 * azar.choice((-1, 1))), tono(MADERA, azar.uniform(0.5, 0.88)))
+        for v in (-0.55, 0.55):
+            m.caja((2.3, 0.16, 0.16), (0, -0.12, v), tono(MADERA, 0.36))
+        m.marco = mover(0, 0, 0)
+        a = azar.uniform(0, 6)
+        m.tubo((1.1 * math.cos(a), -0.3, 1.1 * math.sin(a)), (1.2 * math.cos(a), azar.uniform(0.5, 0.95), 1.2 * math.sin(a)), 0.1, 0.07, tono(MADERA, 0.42), 6)
+        m.objeto("puente_pedazo_%d" % n)
+    m = Malla()
+    # Un boquete de orillas astilladas en el piso.
+    m.pieza([(0.42 * azar.uniform(0.7, 1.2) * math.cos(k * math.tau / 9), h, 0.42 * azar.uniform(0.7, 1.2) * math.sin(k * math.tau / 9))
+             for h in (0.0, 0.02) for k in range(9)],
+            [list(range(9)), list(range(9, 18))] + [[k, (k + 1) % 9, 9 + (k + 1) % 9, 9 + k] for k in range(9)], HUECO)
+    for k in range(6):
+        a = azar.uniform(0, math.tau)
+        m.caja((0.16, 0.05, azar.uniform(0.3, 0.7)), (0.45 * math.cos(a), 0.06, 0.45 * math.sin(a)), tono(MADERA, azar.uniform(0.45, 0.8)), 0,
+               girar(azar.uniform(-0.4, 0.4), azar.uniform(0, 3), azar.uniform(-0.2, 0.2)))
+    m.objeto("tablas_rotas")
+
+
 def ramas(m, azar, cuantas, desde, largo, tinte):
     """Tronco torcido y ramas que se abren. Devuelve las puntas."""
     codo = (azar.uniform(-0.12, 0.12), desde, azar.uniform(-0.12, 0.12))
@@ -511,6 +562,7 @@ def crear():
     piezas_derrumbe()
     piezas_azotea()
     muros()
+    destrozos()
     arboles()
     punto()
     defensas()

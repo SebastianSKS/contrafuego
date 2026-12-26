@@ -221,6 +221,14 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 - `VistaCasas.puesto_en` dice en qué ventana y piso se dibuja. El segundo piso es solo aspecto: la simulación no tiene alturas.
 - `Comandante._guarnecer` manda uno por decisión y `_sacar_de_casas` responde a los del rival que ve.
 
+## 4t. Muros, árboles y puentes que se rompen
+
+- `MapaSim.rompible` dice qué celdas se rompen; se calcula al leer el mapa. `Celda.TRONCO` y `Celda.VADO` no vienen en los mapas: las pone `Destrozos` (`sim/terreno/`).
+- `Destrozos` acumula los golpes por celda y rompe al final del tick, después de moverse y disparar. `rotas` solo crece: `VistaDestrozos` la lee en orden y con ella se rehace el mapa al cargar.
+- `Puente` es otra `Construccion`, con ids desde -200000. `Simulacion.construccion` lo devuelve en pie, así que atacarlo usa lo mismo que una casa.
+- `rutas_tanque` es una tercera cuadrícula: también sirve la celda donde solo estorba algo rompible, con cuatro veces su peso. Quien use rutas de una unidad debe pedirlas con `Simulacion.rutas_de`. Para aparecer o estacionarse, un tanque usa las de vehículo.
+- Nada de esto vuelve a marcar el mapa entero, que tarda más de 100 ms: `abrir_bloque` une zonas y `cerrar_celdas` solo recorre el lado que quedó aparte. Una prueba compara el resultado con revisar todo.
+
 ## 5. IA en tres niveles
 
 | Nivel | Decide | Frecuencia |
@@ -355,6 +363,12 @@ Los modelos cuestan cerca de un tercio de los FPS de media y bastante menos en e
 | Explosiones seguidas | 187 | 178 | |
 
 La simulación no cambió. El costo es de la tarjeta gráfica: texturas, árboles con hojas y mugre calculada en cada píxel.
+
+### Entrega 11c (muros, árboles y puentes)
+
+Medido alternando con la versión anterior, con la PC conectada. Combate de 50 contra 50 con blindados: Paso de Varn, 197 FPS de media y 90 en el peor 1 %, contra 198 y 92; Puerto Coral, 209 y 100, contra 216 y 106.
+
+Tick con tanques, morteros y obuses: 3.5 ms de mediana y 5.3 en el p99, contra 3.5 y 4.9. Romper un muro o un árbol cuesta 0.6 ms y levantar un puente, 3. Al caer un puente, con 60 unidades en camino, ese tick sube entre 14 y 46 ms, porque quienes iban por ahí buscan otra ruta.
 
 ### Entrega 11a (soldados en casas)
 

@@ -1090,3 +1090,50 @@ func prueba_clic_derecho_en_una_casa_entra_y_afuera_sale() -> void:
 	_avanzar(4.0)
 	verificar(Guarnicion.ocupantes(sim, casa).is_empty(), "todos salieron")
 	_juego.free()
+
+
+func prueba_clic_en_un_puente_lo_derriba_y_lo_repara() -> void:
+	await _abrir()
+	var sim: Simulacion = _juego.simulacion
+	var puente := sim.puentes[0]
+	for otro in sim.puentes:
+		if otro.centro().distance_to(Vector2(sim.mapa.inicio_jugador)) < puente.centro().distance_to(Vector2(sim.mapa.inicio_jugador)):
+			puente = otro
+	_camara.ir_a(puente.centro())
+	await _avanzar(1.2)
+	var cohetes := sim.crear_unidad(load("res://datos/unidades/antiblindaje.tres"), 0, Vector2(sim.mapa.inicio_jugador))
+	var ingeniero := sim.crear_unidad(load("res://datos/unidades/ingeniero.tres"), 0, Vector2(sim.mapa.inicio_jugador))
+	_juego.seleccion.elegir([cohetes.id])
+	await _ctrl_derecho(_suelo(puente.centro()))
+	await _avanzar(0.2)
+	verificar(cohetes.tarea != null and cohetes.tarea.tipo == Orden.Tipo.ATACAR and cohetes.tarea.objetivo == puente.id,
+		"Ctrl y clic derecho lo ataca")
+	puente.vida = 0.0
+	sim.destrozos.tirar_puente(sim, puente)
+	_juego.seleccion.elegir([cohetes.id, ingeniero.id])
+	await _clic(_suelo(puente.centro()), MOUSE_BUTTON_RIGHT)
+	await _avanzar(0.2)
+	verificar(ingeniero.tarea != null and ingeniero.tarea.tipo == Orden.Tipo.REPARAR, "el ingeniero va a repararlo")
+	verificar(cohetes.tarea != null and cohetes.tarea.tipo == Orden.Tipo.MOVER, "los demás solo caminan")
+	var vista: VistaDestrozos = _juego.get_node("VistaMapa").destrozos
+	verificar(vista.restos_de(sim.puentes.find(puente)) != null, "se ven los pedazos")
+	_juego.free()
+
+
+func prueba_lo_roto_se_ve_roto() -> void:
+	await _abrir()
+	var sim: Simulacion = _juego.simulacion
+	var vista: VistaDestrozos = _juego.get_node("VistaMapa").destrozos
+	var arbol := Vector2i(-1, -1)
+	for y in sim.mapa.alto:
+		for x in sim.mapa.ancho:
+			if sim.mapa.tipo(Vector2i(x, y)) == MapaSim.Celda.ARBOL:
+				arbol = Vector2i(x, y)
+	sim.destrozos.golpear(sim, Vector2(arbol) + Vector2(0.5, 0.5), 500.0, 0.3, Vector2(arbol))
+	await _avanzar(0.3)
+	verificar_igual(vista.caidos(), sim.destrozos.rotas.filter(func(r: Dictionary) -> bool:
+		return r.era == MapaSim.Celda.ARBOL).size(), "el árbol caído tiene su figura")
+	verificar(not vista._en_pie.has(arbol), "y el que estaba en pie ya no se ve")
+	await _avanzar(1.3)
+	verificar(vista._caidos[arbol].basis.y.y < 0.2, "queda acostado")
+	_juego.free()

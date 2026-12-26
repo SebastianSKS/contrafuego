@@ -32,7 +32,6 @@ const HERIDO := 0.6
 ## Con esta cantidad de puntos le alcanza para reclutar en dos cuarteles.
 const PUNTOS_PARA_OTRO_CUARTEL := 3
 const CAPTORES_MINIMOS := 4
-## Quiere un médico por cada tantos soldados.
 ## Con tantos soldados empieza a meter gente a las casas: esta parte de su tropa.
 const TROPAS_PARA_GUARNECER := 12
 const PARTE_EN_CASAS := 0.2
@@ -43,6 +42,7 @@ const CERCA_DE_LO_SUYO := 16.0
 const VIAJE_A_CASA := 60.0
 ## Con menos de esta parte de su vida, saca a los suyos antes de que caiga.
 const CASA_POR_CAER := 0.3
+## Quiere un médico por cada tantos soldados.
 const TROPAS_POR_MEDICO := 8
 const MEDICOS_MAXIMOS := 4
 ## Hasta dónde manda a un médico libre por un herido, si no ve enemigos cerca.
@@ -164,7 +164,8 @@ func _init(que_bando: int, mapa: MapaSim, semilla: int, faccion := DatosFaccion.
 	_tropas_por_camioneta = faccion.tropas_por_camioneta
 	_camionetas_maximas = faccion.camionetas_maximas
 	_azar.seed = semilla
-	_pasos = _buscar_pasos(mapa)
+	for puente in Puente.de_mapa(mapa):
+		_pasos.append(puente.centro())
 
 
 ## Se llama antes de cada tick de la simulación.
@@ -195,6 +196,7 @@ func avanzar(sim: Simulacion) -> void:
 	_mandar_medicos(sim, tropas)
 	_emboscar(sim, casa, tropas)
 	_cazar_bateria(sim, tropas)
+	_reparar_puentes(sim, casa, meta, tropas)
 	_fortificar(sim, casa, meta, tropas)
 	_guarnecer(sim, casa, meta, tropas)
 	match fase:
@@ -637,6 +639,44 @@ func _emboscar(sim: Simulacion, casa: Edificio, tropas: Array[Unidad]) -> void:
 			sim.ordenar(Orden.avanzar(bando, [camioneta.id], acecho))
 
 
+## Si sus vehículos ya no tienen por dónde llegar al Puesto rival, un ingeniero levanta
+## el puente caído más próximo que no esté bajo fuego.
+func _reparar_puentes(sim: Simulacion, casa: Edificio, meta: Edificio, tropas: Array[Unidad]) -> void:
+	if _zona_de_vehiculos(sim, casa) == _zona_de_vehiculos(sim, meta):
+		return
+	var libre: Unidad = null
+	for unidad in tropas:
+		if Ingenieria.es_ingeniero(unidad.datos) and not _grupo.has(unidad.id):
+			if unidad.tarea and unidad.tarea.tipo == Orden.Tipo.REPARAR:
+				return
+			if libre == null and unidad.tarea == null and unidad.labora == 0:
+				libre = unidad
+	if libre == null:
+		return
+	var elegido: Puente = null
+	for puente in sim.puentes:
+		if puente.caido and (elegido == null or puente.centro().distance_squared_to(casa.centro())
+				< elegido.centro().distance_squared_to(casa.centro())) \
+				and not sim.unidades.any(func(u: Unidad) -> bool: return u.bando != bando \
+					and sim.es_visible(u) and u.posicion.distance_to(puente.centro()) < OBRA_SEGURA):
+			elegido = puente
+	if elegido:
+		sim.ordenar(Orden.reparar(bando, [libre.id], elegido.id))
+
+
+static func _zona_de_vehiculos(sim: Simulacion, edificio: Edificio) -> int:
+	for celda in BuscadorRutas.contorno(edificio.zona.grow(2)):
+		if sim.rutas_vehiculo.zona(celda) != 0:
+			return sim.rutas_vehiculo.zona(celda)
+	return 0
+
+
+## Si ese vehículo no tiene por dónde llegar: insistir solo lo haría dar vueltas.
+func _aislado(sim: Simulacion, unidad: Unidad, meta: Edificio) -> bool:
+	return unidad.datos.es_vehiculo \
+		and sim.rutas_vehiculo.zona(Vector2i(unidad.posicion.floor())) not in [0, _zona_de_vehiculos(sim, meta)]
+
+
 ## Sus ingenieros preparan lo que ya domina, de lo más cercano al rival a su
 ## Puesto: una defensa de cada tipo sobre el camino por el que llegaría.
 func _fortificar(sim: Simulacion, casa: Edificio, meta: Edificio, tropas: Array[Unidad]) -> void:
@@ -841,7 +881,7 @@ func _reunir(sim: Simulacion, casa: Edificio, tropas: Array[Unidad]) -> void:
 		_equipos.clear()
 		_grupo = _sin_grupo(tropas)
 	_tamano_inicial = _grupo.size()
-	_elegir_paso()
+	_elegir_paso(sim)
 	asaltos += 1
 	_cambiar_fase(sim, Fase.REUNION)
 	_ordenar_mover(sim, _grupo, _punto_de_reunion(casa))
@@ -888,7 +928,7 @@ func _asaltar(sim: Simulacion, casa: Edificio, meta: Edificio, tropas: Array[Uni
 	# Quien se quedó sin órdenes vuelve a la carga.
 	var libres: PackedInt32Array = []
 	for id in _grupo:
-		if sim.unidad(id).tarea == null:
+		if sim.unidad(id).tarea == null and not _aislado(sim, sim.unidad(id), meta):
 			libres.append(id)
 	if not libres.is_empty():
 		sim.ordenar(Orden.avanzar(bando, libres, meta.centro()))
@@ -986,8 +1026,17 @@ func _sin_grupo(tropas: Array[Unidad]) -> PackedInt32Array:
 	return ids
 
 
-## Uno al azar, pero nunca el mismo dos veces seguidas.
-func _elegir_paso() -> void:
+## Uno al azar, pero nunca el mismo dos veces seguidas. Con vehículos en el grupo,
+## uno que esté en pie, si queda alguno.
+func _elegir_paso(sim: Simulacion) -> void:
+	var sirven: PackedInt32Array = []
+	for i in _pasos.size():
+		if i != _paso and not sim.puentes[i].caido:
+			sirven.append(i)
+	if not sirven.is_empty() and sim.puentes.any(func(p: Puente) -> bool: return p.caido) \
+			and Array(_grupo).any(func(id: int) -> bool: return sim.unidad(id).datos.es_vehiculo):
+		_paso = sirven[_azar.randi() % sirven.size()]
+		return
 	if _pasos.size() < 2:
 		_paso = _pasos.size() - 1
 		return
@@ -1000,30 +1049,3 @@ func _punto_de_reunion(casa: Edificio) -> Vector2:
 		return casa.centro()
 	var paso := _pasos[_paso]
 	return paso + paso.direction_to(casa.centro()) * DISTANCIA_AL_PASO
-
-
-## Junta las celdas de puente que se tocan y devuelve el centro de cada grupo.
-static func _buscar_pasos(mapa: MapaSim) -> PackedVector2Array:
-	var centros: PackedVector2Array = []
-	var vistas: Dictionary[Vector2i, bool] = {}
-	for y in mapa.alto:
-		for x in mapa.ancho:
-			var origen := Vector2i(x, y)
-			if vistas.has(origen) or mapa.tipo(origen) != MapaSim.Celda.PUENTE:
-				continue
-			vistas[origen] = true
-			var cola: Array[Vector2i] = [origen]
-			var suma := Vector2.ZERO
-			var cuantas := 0
-			while not cola.is_empty():
-				var celda: Vector2i = cola.pop_back()
-				suma += Vector2(celda) + Vector2(0.5, 0.5)
-				cuantas += 1
-				for lado in MapaSim.LADOS:
-					var vecina := celda + lado
-					if mapa.contiene(vecina) and not vistas.has(vecina) \
-							and mapa.tipo(vecina) == MapaSim.Celda.PUENTE:
-						vistas[vecina] = true
-						cola.append(vecina)
-			centros.append(suma / cuantas)
-	return centros

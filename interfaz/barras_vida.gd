@@ -34,7 +34,7 @@ const ESCUDO: PackedVector2Array = [Vector2(-5, -6), Vector2(5, -6), Vector2(5, 
 var _barras: Array[Dictionary] = []
 ## De los heridos propios: {lugar, queda, atencion}.
 var _de_heridos: Array[Dictionary] = []
-## De edificios dañados o en obra y de casas bajo fuego: {lugar, vida, avance}.
+## De edificios dañados o en obra, y de casas y puentes bajo fuego o en reparación: {lugar, vida, avance}.
 var _de_edificios: Array[Dictionary] = []
 ## De puntos que se están capturando: {lugar, dominio, color}.
 var _de_puntos: Array[Dictionary] = []
@@ -98,6 +98,11 @@ func actualizar(simulacion: Simulacion, facciones: Array[DatosFaccion], elegidas
 				vida = casa.vida / casa.vida_maxima(),
 				avance = 1.0,
 			})
+	for puente in simulacion.puentes:
+		if simulacion.tick < puente.atacado_en + TICKS_BARRA_CASA or simulacion.tick < puente.reparado_en + TICKS_BARRA_CASA:
+			var centro := puente.centro()
+			_de_edificios.append({lugar = camara.unproject_position(Vector3(centro.x, 2.5, centro.y)),
+				vida = puente.vida / puente.vida_maxima(), avance = 1.0})
 	_poner_letreros(simulacion, facciones, camara, senalada)
 	_de_puntos.clear()
 	for punto in simulacion.economia.puntos:

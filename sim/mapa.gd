@@ -3,7 +3,9 @@ extends RefCounted
 ## Terreno de la partida: una rejilla de celdas de 1 metro. Solo datos.
 ## La celda (x, y) ocupa el cuadrado que va de (x, y) a (x + 1, y + 1).
 
-enum Celda { SUELO, CAMINO, PUENTE, AGUA, MURO_BAJO, MURO_ALTO, EDIFICIO, ARBOL, ESCOMBRO, PATIO, ASFALTO, ESTORBO }
+enum Celda { SUELO, CAMINO, PUENTE, AGUA, MURO_BAJO, MURO_ALTO, EDIFICIO, ARBOL, ESCOMBRO, PATIO, ASFALTO, ESTORBO,
+	## Un puente caído y un árbol caído. No vienen en los mapas: salen de Destrozos.
+	VADO, TRONCO }
 
 const SIMBOLOS: Dictionary[String, Celda] = {
 	".": Celda.SUELO,
@@ -19,7 +21,11 @@ const SIMBOLOS: Dictionary[String, Celda] = {
 	"X": Celda.ESTORBO,
 }
 const TRANSITABLES: Array[Celda] = [Celda.SUELO, Celda.CAMINO, Celda.PUENTE, Celda.ESCOMBRO,
-	Celda.PATIO, Celda.ASFALTO]
+	Celda.PATIO, Celda.ASFALTO, Celda.VADO, Celda.TRONCO]
+## Se pisa, pero ahí no se construye.
+const ESTORBADAS: Array[Celda] = [Celda.ESCOMBRO, Celda.VADO, Celda.TRONCO]
+## Parte de su velocidad a la que se cruza un puente caído.
+const FRENO_VADO := 0.45
 const OPACAS: Array[Celda] = [Celda.MURO_ALTO, Celda.EDIFICIO, Celda.ARBOL, Celda.ESTORBO]
 ## La trinchera cubre por los cuatro lados a quien está dentro.
 enum Cobertura { NINGUNA, BAJA, TRINCHERA, ALTA }
@@ -47,6 +53,8 @@ var _opacas: PackedByteArray
 var _coberturas: PackedByteArray
 ## 1 en el escombro y en las celdas que lo tocan: ahí no cabe un vehículo.
 var _junto_a_escombro: PackedByteArray
+## 1 en los muros, costales y árboles que se pueden romper. Los contenedores no.
+var _rompibles: PackedByteArray
 ## --- Defensas de los ingenieros ---
 ## Parte de su velocidad a la que se cruza cada celda.
 var _frenos: PackedFloat32Array
@@ -104,6 +112,16 @@ static func desde_datos(datos: DatosMapa) -> MapaSim:
 	mapa._marcar_coberturas(Rect2i(0, 0, mapa.ancho, mapa.alto))
 	mapa._junto_a_escombro.resize(mapa.ancho * mapa.alto)
 	mapa.casas = mapa.rectangulos(Celda.EDIFICIO)
+	mapa._rompibles.resize(mapa.ancho * mapa.alto)
+	for tipo_muro: Celda in [Celda.MURO_BAJO, Celda.MURO_ALTO]:
+		for zona in mapa.rectangulos(tipo_muro):
+			if mini(zona.size.x, zona.size.y) == 1:
+				for y in range(zona.position.y, zona.end.y):
+					for x in range(zona.position.x, zona.end.x):
+						mapa._rompibles[y * mapa.ancho + x] = 1
+	for i in mapa._celdas.size():
+		if mapa._celdas[i] == Celda.ARBOL:
+			mapa._rompibles[i] = 1
 	return mapa
 
 
@@ -150,6 +168,18 @@ func derrumbar(zona: Rect2i) -> void:
 			_junto_a_escombro[y * ancho + x] = 1
 
 
+## Si es un muro, unos costales o un árbol en pie que se puede romper.
+func rompible(celda: Vector2i) -> bool:
+	var i := celda.y * ancho + celda.x
+	return _rompibles[i] == 1 and _celdas[i] in [Celda.MURO_BAJO, Celda.MURO_ALTO, Celda.ARBOL]
+
+
+## Cambia una sola celda.
+func cambiar(celda: Vector2i, a: Celda) -> void:
+	_frenos[celda.y * ancho + celda.x] = FRENO_VADO if a == Celda.VADO else 1.0
+	_llenar(Rect2i(celda, Vector2i.ONE), a)
+
+
 ## Pone una defensa terminada en esas celdas. Con null la quita.
 func fortificar(zona: Rect2i, datos: DatosDefensa) -> void:
 	for y in range(zona.position.y, zona.end.y):
@@ -171,7 +201,7 @@ func es_zanja(celda: Vector2i) -> bool:
 
 ## Si el escombro impide que un vehículo pase por esa celda.
 func estorba_a_vehiculos(celda: Vector2i) -> bool:
-	return _junto_a_escombro[celda.y * ancho + celda.x] == 1
+	return tipo(celda) == Celda.VADO or _junto_a_escombro[celda.y * ancho + celda.x] == 1
 
 
 func _llenar(zona: Rect2i, celda: Celda) -> void:
@@ -190,11 +220,11 @@ func tipo(celda: Vector2i) -> Celda:
 	return _celdas[celda.y * ancho + celda.x] as Celda
 
 
-## Si esa zona es terreno firme y libre: se puede pisar y no hay escombro.
+## Si esa zona es terreno firme y libre: se puede pisar y no hay escombro ni troncos.
 func esta_despejado(zona: Rect2i) -> bool:
 	for y in range(zona.position.y, zona.end.y):
 		for x in range(zona.position.x, zona.end.x):
-			if not es_transitable(Vector2i(x, y)) or tipo(Vector2i(x, y)) == Celda.ESCOMBRO:
+			if not es_transitable(Vector2i(x, y)) or tipo(Vector2i(x, y)) in ESTORBADAS:
 				return false
 	return true
 
@@ -274,7 +304,7 @@ func _cobertura_de(celda: Vector2i) -> Cobertura:
 		return Cobertura.NINGUNA
 	if tapa_vista(celda):
 		return Cobertura.ALTA
-	return Cobertura.BAJA if tipo(celda) in [Celda.MURO_BAJO, Celda.ESCOMBRO] \
+	return Cobertura.BAJA if tipo(celda) in [Celda.MURO_BAJO, Celda.ESCOMBRO, Celda.TRONCO] \
 		or _parapetos[celda.y * ancho + celda.x] else Cobertura.NINGUNA
 
 

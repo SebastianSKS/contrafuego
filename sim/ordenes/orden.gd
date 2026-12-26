@@ -41,6 +41,8 @@ enum Tipo {
 	## Meterse a la casa "objetivo" y tirar desde sus ventanas. Si hay rivales dentro,
 	## primero los combaten desde la puerta. Quien no cabe se queda junto a ella.
 	ENTRAR,
+	## Reparar el puente "objetivo", caído o dañado. Solo ingenieros.
+	REPARAR,
 }
 
 var tipo: Tipo
@@ -87,6 +89,10 @@ static func bombardear(de_bando: int, ids: PackedInt32Array, a: Vector2, encaden
 
 static func entrar(de_bando: int, ids: PackedInt32Array, casa: int, encadenada := false) -> Orden:
 	return _crear(Tipo.ENTRAR, de_bando, ids, Vector2.ZERO, casa, encadenada)
+
+
+static func reparar(de_bando: int, ids: PackedInt32Array, puente: int, encadenada := false) -> Orden:
+	return _crear(Tipo.REPARAR, de_bando, ids, Vector2.ZERO, puente, encadenada)
 
 
 static func alto(de_bando: int, ids: PackedInt32Array) -> Orden:

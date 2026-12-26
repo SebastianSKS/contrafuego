@@ -30,7 +30,7 @@ func _init() -> void:
 
 func marcar(mapa: MapaSim, lugar: Vector2, radio: float) -> void:
 	var celda := Vector2i(lugar.floor())
-	if not mapa.contiene(celda) or mapa.tipo(celda) in [MapaSim.Celda.AGUA, MapaSim.Celda.PUENTE]:
+	if not mapa.contiene(celda) or mapa.tipo(celda) in [MapaSim.Celda.AGUA, MapaSim.Celda.PUENTE, MapaSim.Celda.VADO]:
 		return
 	# Cada uno un poco más arriba que el anterior, para que no parpadeen al encimarse.
 	var alto := ALTURA + (_puestos % MAXIMO) * 0.00005

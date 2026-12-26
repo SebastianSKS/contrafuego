@@ -15,6 +15,7 @@ altura = 2.4
 vida = 800.0
 es_vehiculo = true
 blindado = true
+aplasta = true
 dano_de_frente = 0.7
 costo = 520
 duracion = 40.0

@@ -114,10 +114,7 @@ func _esconder_entera(indice: int) -> void:
 	for pieza: String in _lugares[indice]:
 		var lugar: Array = _lugares[indice][pieza]
 		for i in range(lugar[0], lugar[0] + lugar[1]):
-			var copia: Array = _copias[pieza][i]
-			# Se encoge ahí mismo: lejos agrandaría lo que ocupa su cuadra.
-			var sitio: Transform3D = copia[0].get_instance_transform(copia[1])
-			copia[0].set_instance_transform(copia[1], Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), sitio.origin + Vector3.DOWN))
+			PiezasMapa.esconder(_copias[pieza][i][0], _copias[pieza][i][1])
 
 
 func _crear_nodo(indice: int, estado: Casa.Estado) -> Node3D:

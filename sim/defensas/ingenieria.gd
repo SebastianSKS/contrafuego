@@ -25,6 +25,8 @@ const RADIO_REPARACION := 5.0
 const RADIO_DE_GOLPE := 1.2
 ## Parte del daño de una explosión que recibe quien está en una trinchera.
 const EN_ZANJA := 0.5
+## Vida por segundo que recupera un puente. Repararlo solo cuesta tiempo.
+const REPARACION_PUENTE := 40.0
 
 ## Qué defensa hay en cada celda.
 var _de_celda: Dictionary[Vector2i, Defensa] = {}
@@ -137,6 +139,8 @@ func _atender(sim: Simulacion, unidad: Unidad) -> void:
 				_fortificar(sim, unidad)
 			Orden.Tipo.RETIRAR:
 				_cumplir_retiro(sim, unidad)
+			Orden.Tipo.REPARAR:
+				_reparar_puente(sim, unidad)
 		return
 	if unidad.labora == 0:
 		if (sim.tick + unidad.id) % TICKS_ENTRE_BUSQUEDAS == 0:
@@ -189,6 +193,30 @@ func _cumplir_retiro(sim: Simulacion, unidad: Unidad) -> void:
 		_desmontar(sim, unidad, defensa)
 	elif not unidad.se_mueve():
 		_renunciar(sim, unidad, Simulacion.Impedimento.SIN_CAMINO)
+
+
+func _reparar_puente(sim: Simulacion, unidad: Unidad) -> void:
+	var puente := sim.puente(unidad.tarea.objetivo)
+	if puente.vida >= puente.vida_maxima():
+		_cumplida(sim, unidad)
+		return
+	var orilla := puente.fachada(unidad.posicion)
+	if unidad.posicion.distance_to(orilla) > ALCANCE:
+		if not unidad.se_mueve():
+			_renunciar(sim, unidad, Simulacion.Impedimento.SIN_CAMINO)
+		return
+	if unidad.se_mueve():
+		sim.movimiento.detener(unidad)
+	unidad.labora = puente.id
+	puente.reparado_en = sim.tick
+	if unidad.posicion.distance_to(puente.centro()) > 0.1:
+		unidad.mirando = unidad.posicion.direction_to(puente.centro())
+	puente.vida = minf(puente.vida + REPARACION_PUENTE * Simulacion.DURACION_TICK * Escalafon.rapidez_al_atender(unidad),
+		puente.vida_maxima())
+	if puente.caido and puente.vida >= puente.vida_maxima() * Puente.PARTE_EN_PIE:
+		sim.destrozos.levantar_puente(sim, puente)
+		Escalafon.premiar(sim, unidad, Escalafon.POR_DEFENSA)
+		sim.anotar({tipo = Simulacion.Evento.PUENTE_LISTO, id = puente.id, bando = unidad.bando})
 
 
 ## Si ya puede trabajar ahí. Si no, camina hacia allá.

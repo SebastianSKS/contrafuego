@@ -84,6 +84,22 @@ func deshacer(lugar: Vector2) -> void:
 		_bola(Vector3(lugar.x + sin(i * 2.4), 0.4, lugar.y + cos(i * 2.4)), 0.7 + 0.1 * i, COLOR_POLVO, 0.3, 1.2)
 
 
+## Un muro que se abre o un árbol que se troza.
+func romper(lugar: Vector2, es_arbol: bool) -> void:
+	for i in 4 if es_arbol else 8:
+		var alto := 0.3 + (i % 3) * (0.3 if es_arbol else 0.7)
+		_bola(Vector3(lugar.x + sin(i * 2.4) * 0.6, alto, lugar.y + cos(i * 2.4) * 0.6), 0.8 + 0.12 * i,
+			COLOR_POLVO if es_arbol else COLOR_POLVAREDA, 0.3, 1.3)
+
+
+## Un puente que se hunde.
+func derrumbe_puente(puente: Puente) -> void:
+	for i in puente.celdas.size():
+		var celda := puente.celdas[i]
+		var suerte := absi(hash(celda)) % 100 / 100.0
+		_bola(Vector3(celda.x + 0.5, 0.3 + suerte, celda.y + 0.5), 1.2 + suerte * 1.2, COLOR_POLVAREDA, 0.4, 1.4 + suerte)
+
+
 ## El humo de un dron derribado, en el aire.
 func averia(lugar: Vector2) -> void:
 	var alto := Vector3(lugar.x, VistaDrones.ALTURA, lugar.y)

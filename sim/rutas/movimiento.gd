@@ -31,6 +31,8 @@ const TAMANO_CASILLA := 1.5
 const LUGAR_OCUPADO := 1.5
 ## Metros que puede correrse, para acomodarse, quien se detuvo pegado a otros.
 const ACOMODO_MAXIMO := 1.0
+## Metros que se hace a un lado quien tiene orden de mantener su posición.
+const CEDE_AL_MANTENER := 0.7
 ## Parte del empuje que le toca a un vehículo contra un soldado.
 const PARTE_VEHICULO := 0.1
 const EMPUJE_DE_VEHICULO := 0.25
@@ -45,9 +47,12 @@ const VIAJE_LARGO := 90.0
 const GRUPO_JUNTO := 14.0
 ## Celdas del principio y del final que cada uno busca por su cuenta.
 const TRAMO_PROPIO := 20
+## Parte de su velocidad a la que va un tanque mientras rompe algo.
+const AL_APLASTAR := 0.5
 
 var _rutas: BuscadorRutas
 var _rutas_vehiculo: BuscadorRutas
+var _rutas_tanque: BuscadorRutas
 var _vecindad: Dictionary[Vector2i, Array] = {}
 var _listas: Dictionary[Vector2i, Array] = {}
 var _vehiculos: Array[Unidad] = []
@@ -55,12 +60,15 @@ var _vehiculos: Array[Unidad] = []
 var _viajes: Array[Dictionary] = []
 
 
-func _init(rutas: BuscadorRutas, rutas_vehiculo: BuscadorRutas) -> void:
+func _init(rutas: BuscadorRutas, rutas_vehiculo: BuscadorRutas, rutas_tanque: BuscadorRutas) -> void:
+	_rutas_tanque = rutas_tanque
 	_rutas = rutas
 	_rutas_vehiculo = rutas_vehiculo
 
 
 func _rutas_de(unidad: Unidad) -> BuscadorRutas:
+	if unidad.datos.aplasta:
+		return _rutas_tanque
 	return _rutas_vehiculo if unidad.datos.es_vehiculo else _rutas
 
 
@@ -146,6 +154,8 @@ func _caminar(unidad: Unidad) -> void:
 	var paso := unidad.velocidad() * Simulacion.DURACION_TICK
 	if not unidad.datos.blindado:
 		paso *= _rutas.freno_en(unidad.posicion)
+	elif unidad.datos.aplasta and _rutas_tanque.es_pesada(unidad.posicion):
+		paso *= AL_APLASTAR
 	# En grupo nadie pisa justo la esquina: basta con ver ya el punto que sigue.
 	while unidad.ruta.size() > 1 and (unidad.posicion.distance_to(unidad.ruta[0]) < 0.05
 			or (unidad.posicion.distance_to(unidad.ruta[0]) < CERCA
@@ -260,14 +270,28 @@ func _empujar_vecinas(unidad: Unidad) -> void:
 		# Justo encima una de otra: cualquier dirección sirve, pero siempre la misma.
 		var hacia := separacion / distancia if distancia > 0.001 else Vector2.from_angle(unidad.id)
 		var empuje := hacia * minf((minima - distancia) / 2.0, EMPUJE_MAXIMO)
-		_desplazar(unidad, -empuje)
-		_desplazar(otra, empuje)
+		var firme := _aguanta(unidad, -empuje, otra)
+		var firme_otra := _aguanta(otra, empuje, unidad)
+		if firme == firme_otra:
+			_desplazar(unidad, -empuje)
+			_desplazar(otra, empuje)
+		elif firme:
+			_desplazar(otra, empuje * 2.0)
+		else:
+			_desplazar(unidad, -empuje * 2.0)
 		lugar = unidad.posicion
 		if not unidad.se_mueve() and not otra.se_mueve():
 			for quieta: Unidad in [unidad, otra]:
 				if quieta.puesto_flexible \
 						and quieta.posicion.distance_to(quieta.ancla) < ACOMODO_MAXIMO:
 					quieta.puesto = quieta.posicion
+
+
+## Quien mantiene su posición se hace a un lado para que pasen, pero no se deja
+## arrastrar por un grupo. Ante alguien atascado sí cede: todos deben poder pasar.
+func _aguanta(unidad: Unidad, empuje: Vector2, contra: Unidad) -> bool:
+	return unidad.mantener and not unidad.se_mueve() and contra.atasco <= PACIENCIA \
+		and (unidad.posicion + empuje).distance_to(unidad.ancla) > CEDE_AL_MANTENER
 
 
 ## Un vehículo y alguien más. Si es un soldado, casi todo lo cede él. Entre dos

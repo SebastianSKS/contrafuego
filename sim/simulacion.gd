@@ -7,14 +7,16 @@ extends RefCounted
 enum Evento { DISPARO, IMPACTO, BAJA, DERRUMBE, CAPTURA, OBRA, OBRA_TERMINADA, DERRUMBE_CASA,
 	HERIDO, SALVADO, ASCENSO, DRON_CAE, DRON_ESTALLA,
 	ENTREGA,
-	DEFENSA_LISTA, DEFENSA_CAE, DEFENSA_IMPEDIDA, MINA }
+	DEFENSA_LISTA, DEFENSA_CAE, DEFENSA_IMPEDIDA, MINA,
+	## Se rompió un muro o cayó un árbol; cayó un puente; un ingeniero lo levantó.
+	ROTURA, DERRUMBE_PUENTE, PUENTE_LISTO }
 ## Por qué no se puede construir en un lugar o reclutar en un edificio.
 enum Impedimento { NINGUNO, SIN_SUMINISTROS, OCUPADO, LEJOS, HAY_SOLDADOS, EN_PUNTO,
 	SIN_TERMINAR, COLA_LLENA, MUCHAS_TROPAS, CIERRA_PASO, SIN_SALIDA,
 	MUCHAS_DEFENSAS, SIN_CAMINO }
 ## Tareas que no terminan al dejar de caminar: cada una tiene quien la dé por cumplida.
 const CON_ENCARGADO: Array[Orden.Tipo] = [Orden.Tipo.ATACAR, Orden.Tipo.ATENDER, Orden.Tipo.FORTIFICAR,
-	Orden.Tipo.RETIRAR, Orden.Tipo.BOMBARDEAR, Orden.Tipo.ENTRAR]
+	Orden.Tipo.RETIRAR, Orden.Tipo.BOMBARDEAR, Orden.Tipo.ENTRAR, Orden.Tipo.REPARAR]
 
 ## Ganador cuando los dos bandos caen en el mismo tick.
 const EMPATE := -1
@@ -30,6 +32,8 @@ var mapa: MapaSim
 var rutas: BuscadorRutas
 ## Las de los vehículos, que no caben por donde pasa un soldado.
 var rutas_vehiculo: BuscadorRutas
+## Las de quien rompe muros y árboles a su paso.
+var rutas_tanque: BuscadorRutas
 var movimiento: Movimiento
 var combate: Combate
 var ia_soldado := IASoldado.new()
@@ -37,6 +41,7 @@ var sanidad := Sanidad.new()
 var vuelo := Vuelo.new()
 var ingenieria := Ingenieria.new()
 var guarnicion := Guarnicion.new()
+var destrozos := Destrozos.new()
 var economia := Economia.new()
 var acarreo := Acarreo.new()
 ## Por bando, los edificios que puede levantar.
@@ -53,6 +58,8 @@ var defensas: Array[Defensa] = []
 var edificios: Array[Edificio] = []
 ## Las del pueblo, también las caídas. No son de ningún bando.
 var casas: Array[Casa] = []
+## Los del mapa, también los caídos.
+var puentes: Array[Puente] = []
 ## Vacío mientras se juega. Al terminar: {ganador, tick}.
 var desenlace := {}
 ## Soldados que ha perdido cada bando.
@@ -71,14 +78,16 @@ func _init(mapa_de_partida: MapaSim, semilla := 1) -> void:
 	mapa = mapa_de_partida
 	rutas = BuscadorRutas.new(mapa)
 	rutas_vehiculo = BuscadorRutas.new(mapa, rutas)
-	movimiento = Movimiento.new(rutas, rutas_vehiculo)
+	rutas_tanque = BuscadorRutas.new(mapa, rutas, true)
+	movimiento = Movimiento.new(rutas, rutas_vehiculo, rutas_tanque)
 	combate = Combate.new(semilla)
 	casas = Casa.de_mapa(mapa)
+	puentes = Puente.de_mapa(mapa)
 
 
 ## Coloca una unidad en el lugar libre más cercano. Devuelve null si no hay ninguno.
 func crear_unidad(datos: DatosUnidad, bando: int, cerca_de: Vector2) -> Unidad:
-	var suyas := rutas_de(datos)
+	var suyas := rutas_vehiculo if datos.es_vehiculo else rutas
 	var zona := suyas.zona(Vector2i(cerca_de.floor()))
 	if zona == 0 and datos.es_vehiculo:
 		# Ahí cabría un soldado pero no un vehículo: sirve lo más próximo donde quepa.
@@ -115,6 +124,8 @@ func nuevo_id() -> int:
 
 
 func rutas_de(datos: DatosUnidad) -> BuscadorRutas:
+	if datos.aplasta:
+		return rutas_tanque
 	return rutas_vehiculo if datos.es_vehiculo else rutas
 
 
@@ -203,7 +214,7 @@ func desplegar(datos: DatosUnidad, de: Edificio) -> bool:
 
 ## El lugar junto a esa zona, más cercano a "hacia", donde cabe la unidad. INF si no hay.
 func _salida(datos: DatosUnidad, zona: Rect2i, hacia: Vector2) -> Vector2:
-	var suyas := rutas_de(datos)
+	var suyas := rutas_vehiculo if datos.es_vehiculo else rutas
 	var salida := Vector2.INF
 	for celda in BuscadorRutas.contorno(zona.grow(2 if datos.es_vehiculo else 1)):
 		var puerta := Vector2(celda) + Vector2(0.5, 0.5)
@@ -226,11 +237,13 @@ func _levantar(datos: DatosEdificio, bando: int, zona: Rect2i) -> Edificio:
 	if rodeable:
 		rutas.cerrar_bloque(zona)
 		rutas_vehiculo.bloquear_vehiculos(zona)
+		rutas_tanque.bloquear_vehiculos(zona)
 	else:
 		rutas.revisar_mapa()
 		rutas_vehiculo.revisar_mapa()
+		rutas_tanque.revisar_mapa()
 	ia_soldado.olvidar_sitios()
-	_apartar_destinos()
+	apartar_destinos()
 	var nuevo := Edificio.new()
 	nuevo.id = -edificios.size() - 1
 	nuevo.bando = bando
@@ -242,9 +255,9 @@ func _levantar(datos: DatosEdificio, bando: int, zona: Rect2i) -> Edificio:
 	return nuevo
 
 
-## Quien iba a un lugar que ahora es un edificio va al más cercano, y quien
+## Quien iba a un lugar que ahora no se pisa va al más cercano, y quien
 ## pasaba por ahí busca otro camino.
-func _apartar_destinos() -> void:
+func apartar_destinos() -> void:
 	for actual in unidades:
 		if actual.dentro:
 			continue
@@ -279,9 +292,12 @@ func _retirar_ruinas() -> void:
 			mapa.despejar(zona)
 			rutas.abrir_bloque(zona)
 			rutas_vehiculo.abrir_bloque(zona.grow(1))
+			rutas_tanque.abrir_bloque(zona.grow(1))
 			ia_soldado.olvidar_sitios()
 		elif evento.tipo == Evento.DERRUMBE_CASA:
 			_caer(casa(evento.id))
+		elif evento.tipo == Evento.DERRUMBE_PUENTE:
+			destrozos.tirar_puente(self, puente(evento.id))
 
 
 ## La casa queda en escombro y hiere, sin matar, a quien estaba pegado a ella.
@@ -319,8 +335,25 @@ func casa_en(punto: Vector2) -> Casa:
 	return null
 
 
-## El edificio o la casa en pie con ese id, o null.
+## El puente con ese id, en pie o caído. Null si no hay.
+func puente(id: int) -> Puente:
+	var lugar := Puente.PRIMER_ID - id
+	return puentes[lugar] if lugar >= 0 and lugar < puentes.size() else null
+
+
+## El puente que ocupa ese punto, en pie o caído, o null.
+func puente_en(punto: Vector2) -> Puente:
+	for actual in puentes:
+		if actual.alcanzada_en(punto):
+			return actual
+	return null
+
+
+## El edificio, la casa o el puente en pie con ese id, o null.
 func construccion(id: int) -> Construccion:
+	var paso := puente(id)
+	if paso:
+		return null if paso.caido else paso
 	var pedida := casa(id)
 	if pedida:
 		return pedida if pedida.vida > 0.0 else null
@@ -396,7 +429,7 @@ func ordenar(orden: Orden) -> void:
 ## Dónde terminaría la unidad si se le ordena ir a ese punto. No cambia nada.
 func destino_posible(id: int, punto: Vector2) -> Vector2:
 	var ocupadas: Dictionary[Vector2i, bool] = {}
-	return Formacion.repartir([_por_id[id]], punto, rutas, rutas_vehiculo, ocupadas)[id]
+	return Formacion.repartir([_por_id[id]], punto, rutas, rutas_vehiculo, ocupadas, rutas_tanque)[id]
 
 
 func avanzar() -> void:
@@ -413,6 +446,7 @@ func avanzar() -> void:
 	vuelo.avanzar(self)
 	ingenieria.avanzar(self)
 	combate.avanzar(self)
+	destrozos.avanzar(self)
 	sanidad.avanzar(self)
 	_retirar_ruinas()
 	economia.avanzar(self)
@@ -496,6 +530,9 @@ func huella() -> int:
 			actual.avance, actual.descubierto, actual.cola, actual.avance_recluta, actual.reunion])
 	for actual in casas:
 		estado.append_array([actual.vida, actual.atacado_en])
+	estado.append_array(destrozos.estado())
+	for actual in puentes:
+		estado.append_array([actual.vida, actual.caido])
 	for actual in drones:
 		estado.append_array([actual.id, actual.posicion, actual.destino, actual.objetivo, actual.vida,
 			actual.bateria, actual.regresa, actual.visto_hasta])
@@ -548,6 +585,9 @@ func _aplicar(orden: Orden) -> void:
 				_atender_cola(suyo, orden)
 		Orden.Tipo.ALTO, Orden.Tipo.MANTENER:
 			for actual in obedecen:
+				if actual.mantener and orden.tipo == Orden.Tipo.MANTENER:
+					# Ya la mantiene. Si lo empujaron, vuelve a ella en vez de quedarse ahí.
+					continue
 				actual.pendientes.clear()
 				actual.tarea = null
 				actual.plantada = false
@@ -562,7 +602,7 @@ func _aplicar(orden: Orden) -> void:
 		Orden.Tipo.MOVER, Orden.Tipo.AVANZAR:
 			# Cada unidad recibe un lugar propio: dos nunca terminan encimadas.
 			var destinos := Formacion.repartir(
-				obedecen, orden.destino, rutas, rutas_vehiculo, _celdas_reservadas(obedecen))
+				obedecen, orden.destino, rutas, rutas_vehiculo, _celdas_reservadas(obedecen), rutas_tanque)
 			for actual in obedecen:
 				if Acarreo.es_camion(actual.datos):
 					Acarreo.ordenar(self, actual, orden.destino)
@@ -573,7 +613,7 @@ func _aplicar(orden: Orden) -> void:
 				var fuera := guarnicion.mandar(self, obedecen, pedida, orden.encadenar)
 				if not fuera.is_empty():
 					var junto := Formacion.repartir(fuera, pedida.fachada(fuera[0].posicion),
-						rutas, rutas_vehiculo, _celdas_reservadas(fuera))
+						rutas, rutas_vehiculo, _celdas_reservadas(fuera), rutas_tanque)
 					for actual in fuera:
 						asignar(actual, Tarea.new(Orden.Tipo.MOVER, junto[actual.id]), orden.encadenar)
 		Orden.Tipo.DRON:
@@ -592,6 +632,12 @@ func _aplicar(orden: Orden) -> void:
 				for actual in obedecen:
 					if Ingenieria.es_ingeniero(actual.datos):
 						asignar(actual, Tarea.new(orden.tipo, pedida.centro(), pedida.id), orden.encadenar)
+		Orden.Tipo.REPARAR:
+			var roto := puente(orden.objetivo)
+			if roto and roto.vida < roto.vida_maxima():
+				for actual in obedecen:
+					if Ingenieria.es_ingeniero(actual.datos):
+						asignar(actual, Tarea.new(orden.tipo, roto.fachada(actual.posicion), roto.id), orden.encadenar)
 		Orden.Tipo.ATENDER:
 			var caido := herido(orden.objetivo)
 			if caido and caido.bando == orden.bando:
@@ -686,6 +732,9 @@ func _empezar(actual: Unidad, tarea: Tarea) -> void:
 	if tarea.tipo in [Orden.Tipo.FORTIFICAR, Orden.Tipo.RETIRAR]:
 		# Sale de inmediato; Ingenieria lo detiene al llegar.
 		movimiento.ir_a(actual, Vector2(tarea.destino.floor()) + Vector2(0.5, 0.5))
+		return
+	if tarea.tipo == Orden.Tipo.REPARAR:
+		acercar(actual, tarea.destino)
 		return
 	if tarea.tipo == Orden.Tipo.ATENDER:
 		# Si ya murió o lo levantó otro, Sanidad da la tarea por terminada.

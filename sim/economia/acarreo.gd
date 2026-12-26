@@ -72,7 +72,8 @@ func _trabajar(sim: Simulacion, camion: Unidad) -> void:
 				lugar = camion.posicion, cantidad = camion.carga})
 			camion.carga = 0
 		return
-	if camion.punto == -1 or sim.economia.puntos[camion.punto].bando != camion.bando:
+	if camion.punto == -1 or sim.economia.puntos[camion.punto].bando != camion.bando \
+			or not _llega(sim, camion, sim.economia.puntos[camion.punto].lugar):
 		var nuevo := _elegir_punto(sim, camion, casa)
 		if nuevo != camion.punto:
 			sim.movimiento.detener(camion)
@@ -107,11 +108,20 @@ func _elegir_punto(sim: Simulacion, camion: Unidad, casa: Edificio) -> int:
 	for i in sim.economia.puntos.size():
 		var punto := sim.economia.puntos[i]
 		var lejos := punto.lugar.distance_to(casa.centro())
-		if punto.bando == camion.bando and lejos < cerca and not sim.unidades.any(
+		if punto.bando == camion.bando and lejos < cerca and _llega(sim, camion, punto.lugar) and not sim.unidades.any(
 				func(u: Unidad) -> bool: return u != camion and u.bando == camion.bando and u.punto == i):
 			mejor = i
 			cerca = lejos
 	return mejor
+
+
+## Si hay por dónde: con un puente caído, quizá no.
+func _llega(sim: Simulacion, camion: Unidad, lugar: Vector2) -> bool:
+	var zona := sim.rutas_vehiculo.zona(Vector2i(camion.posicion.floor()))
+	if zona == 0 or sim.rutas_vehiculo.zona(Vector2i(lugar.floor())) == zona:
+		return true
+	var celda := sim.rutas_vehiculo.celda_cercana(lugar, zona, {})
+	return celda != BuscadorRutas.NINGUNA and (Vector2(celda) + Vector2(0.5, 0.5)).distance_to(lugar) <= RADIO_CARGA
 
 
 func _ir(sim: Simulacion, camion: Unidad, punto: Vector2) -> void:

@@ -91,7 +91,7 @@ func actualizar(fraccion: float) -> void:
 		else _artilleros() if _eligiendo_fuego else PackedInt32Array()
 	var sobre_enemigo := not _seleccion.esta_vacia() \
 		and (unidad_en(_raton, RIVAL) != 0 or edificio_en(_raton, RIVAL) != null
-		or (Input.is_key_pressed(KEY_CTRL) and casa_en(_raton) != null))
+		or (Input.is_key_pressed(KEY_CTRL) and _por_derribar(_raton) != null))
 	casa_senalada = _casa_para_entrar(_raton) if not sobre_enemigo and not _es_caja and not _eligiendo_avance \
 		and not _eligiendo_dron and not _eligiendo_fuego and _colocando == -1 and _fortificando == -1 else 0
 	Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND if casa_senalada else
@@ -468,6 +468,10 @@ func _ordenar_en(en_pantalla: Vector2, tipo: Orden.Tipo, encadenar: bool) -> voi
 		ids = _mandar_ingenieros(ids, defensa, encadenar)
 		if ids.is_empty():
 			return
+	if tipo == Orden.Tipo.MOVER:
+		ids = _reparar_en(ids, en_pantalla, encadenar)
+		if ids.is_empty():
+			return
 	if tipo == Orden.Tipo.MOVER and _entrar_en(en_pantalla, encadenar):
 		return
 	var punto := _camara.punto_en_suelo(en_pantalla)
@@ -626,6 +630,26 @@ func _mandar_medicos(ids: PackedInt32Array, caido: Unidad, encadenar: bool) -> P
 	return otros
 
 
+## Los ingenieros reparan el puente dañado o caído que haya ahí. Devuelve a los demás,
+## que solo caminan hasta ahí.
+func _reparar_en(ids: PackedInt32Array, en_pantalla: Vector2, encadenar: bool) -> PackedInt32Array:
+	var puente := puente_en(en_pantalla)
+	if puente == null or puente.vida >= puente.vida_maxima():
+		return ids
+	var ingenieros := _ingenieros()
+	if ingenieros.is_empty():
+		if puente.caido:
+			aviso.emit("Ese puente está caído: solo se cruza a pie. Un ingeniero puede repararlo.")
+		return ids
+	_simulacion.ordenar(Orden.reparar(BANDO, ingenieros, puente.id, encadenar))
+	_vista_ordenes.marcar(puente.fachada(_simulacion.unidad(ingenieros[0]).posicion), VistaOrdenes.COLOR_ORDEN)
+	var otros: PackedInt32Array = []
+	for id in ids:
+		if not ingenieros.has(id):
+			otros.append(id)
+	return otros
+
+
 ## El herido propio bajo el cursor, o null.
 func herido_en(en_pantalla: Vector2) -> Unidad:
 	var mejor: Unidad = null
@@ -648,9 +672,9 @@ func _derribar_en(en_pantalla: Vector2, encadenar: bool) -> void:
 		_simulacion.ordenar(Orden.retirar(BANDO, _ingenieros(), defensa.id, encadenar))
 		_vista_ordenes.marcar(defensa.centro(), VistaOrdenes.COLOR_ATAQUE)
 		return
-	var casa := casa_en(en_pantalla)
-	if casa == null:
-		aviso.emit("Ahí no hay ninguna casa que derribar.")
+	var blanco := _por_derribar(en_pantalla)
+	if blanco == null:
+		aviso.emit("Ahí no hay ninguna casa ni puente que derribar.")
 		return
 	var ids := _seleccion.ids()
 	var pueden: PackedInt32Array = []
@@ -658,12 +682,12 @@ func _derribar_en(en_pantalla: Vector2, encadenar: bool) -> void:
 		if _simulacion.unidad(id).datos.arma.contra_casas > 0.0:
 			pueden.append(id)
 	if pueden.is_empty():
-		aviso.emit("Las balas no derriban casas: hacen falta cohetes, un cañón o artillería.")
+		aviso.emit("Las balas no lo derriban: hacen falta cohetes, un cañón o artillería.")
 		return
 	if pueden.size() < ids.size():
-		aviso.emit("Van solo los que pueden derribarla: cohetes, blindados y artillería.")
-	_simulacion.ordenar(Orden.atacar(BANDO, pueden, casa.id, encadenar))
-	_vista_ordenes.marcar(casa.fachada(_simulacion.unidad(pueden[0]).posicion), VistaOrdenes.COLOR_ATAQUE)
+		aviso.emit("Van solo los que pueden derribarlo: cohetes, blindados y artillería.")
+	_simulacion.ordenar(Orden.atacar(BANDO, pueden, blanco.id, encadenar))
+	_vista_ordenes.marcar(blanco.fachada(_simulacion.unidad(pueden[0]).posicion), VistaOrdenes.COLOR_ATAQUE)
 
 
 func _reunir_en(en_pantalla: Vector2) -> void:
@@ -730,6 +754,20 @@ func edificio_en(en_pantalla: Vector2, bando: int) -> Edificio:
 				and bulto.intersects_ray(origen, direccion) != null:
 			return edificio
 	return null
+
+
+## La casa o el puente en pie bajo el cursor, o null.
+func _por_derribar(en_pantalla: Vector2) -> Construccion:
+	var casa := casa_en(en_pantalla)
+	if casa:
+		return casa
+	var puente := puente_en(en_pantalla)
+	return puente if puente and not puente.caido else null
+
+
+## El puente bajo el cursor, en pie o caído, o null.
+func puente_en(en_pantalla: Vector2) -> Puente:
+	return _simulacion.puente_en(_camara.punto_en_suelo(en_pantalla))
 
 
 ## La casa en pie bajo el cursor, contando toda su altura, o null.

@@ -24,6 +24,8 @@ static func guardar(sim: Simulacion) -> Dictionary:
 		puntos = sim.economia.puntos.map(campos),
 		edificios = sim.edificios.map(campos),
 		casas = sim.casas.map(campos),
+		puentes = sim.puentes.map(campos),
+		destrozos = {rotas = sim.destrozos.rotas, golpes = sim.destrozos.golpes},
 		unidades = sim.unidades.map(campos),
 		heridos = sim.heridos.map(campos),
 		drones = sim.drones.map(campos),
@@ -58,7 +60,29 @@ static func restaurar(datos: Dictionary, mapa: MapaSim) -> Simulacion:
 		poner_campos(casas[i], guardadas[i])
 		if casas[i].vida <= 0.0:
 			mapa.derrumbar(casas[i].zona)
+	# Las partidas anteriores a los destrozos no traen nada roto.
+	var puentes := Puente.de_mapa(mapa)
+	var pasos: Array = datos.get("puentes", [])
+	if not pasos.is_empty() and pasos.size() != puentes.size():
+		return null
+	for i in pasos.size():
+		if pasos[i].zona != puentes[i].zona:
+			return null
+		poner_campos(puentes[i], pasos[i])
+		if puentes[i].caido:
+			for celda in puentes[i].celdas:
+				mapa.cambiar(celda, MapaSim.Celda.VADO)
+	var destrozos := Destrozos.new()
+	if datos.has("destrozos"):
+		destrozos.rotas.assign(datos.destrozos.rotas)
+		destrozos.golpes.assign(datos.destrozos.golpes)
+		destrozos.restaurar(mapa)
 	var sim := Simulacion.new(mapa)
+	for puente in puentes:
+		if puente.caido:
+			sim.rutas.pesar(puente.zona)
+	sim.puentes = puentes
+	sim.destrozos = destrozos
 	sim.casas = casas
 	sim.edificios = edificios
 	for guardada: Dictionary in datos.unidades:

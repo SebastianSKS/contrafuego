@@ -26,6 +26,10 @@ func cuentas() -> Dictionary[String, int]:
 	return resultado
 
 
+func cuantas(pieza: String) -> int:
+	return _copias[pieza].size() if _copias.has(pieza) else 0
+
+
 ## Las cuelga de ese nodo y empieza de cero. Cada cuadra se dibuja aparte, para que
 ## lo que queda fuera de la pantalla no cueste. Devuelve, de cada pieza y en el
 ## orden en que se pusieron, dónde quedó cada copia: [grupo, lugar en el grupo].
@@ -53,6 +57,12 @@ func volcar(padre: Node3D) -> Dictionary[String, Array]:
 			lugares[pieza].append([grupos[cuadra], lugar])
 	_copias.clear()
 	return lugares
+
+
+## Deja de dibujar una copia. Se encoge ahí mismo: lejos agrandaría lo que ocupa su cuadra.
+static func esconder(grupo: MultiMesh, lugar: int) -> void:
+	var sitio := grupo.get_instance_transform(lugar)
+	grupo.set_instance_transform(lugar, Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), sitio.origin + Vector3.DOWN))
 
 
 func _colgar(padre: Node3D, pieza: String, malla: Mesh, copias: Array) -> MultiMesh:

@@ -6,6 +6,9 @@ const RAPIDEZ_GIRO := 12.0
 const DURACION_CUERPO := 25.0
 ## Sobre el escombro se camina un poco más arriba, para no hundirse en él.
 const ALTURA_ESCOMBRO := 0.38
+const ALTURA_TRONCO := 0.3
+## Un puente caído se cruza sobre sus tramos hundidos.
+const ALTURA_VADO := 0.12
 ## Y sobre los costales, al saltarlos.
 const ALTURA_COSTALES := 0.5
 const RAPIDEZ_SUBIDA := 9.0
@@ -103,6 +106,10 @@ func actualizar(simulacion: Simulacion, facciones: Array[DatosFaccion], elegidas
 static func _altura_del_piso(simulacion: Simulacion, unidad: Unidad, celda: Vector2i) -> float:
 	if simulacion.mapa.tipo(celda) == MapaSim.Celda.ESCOMBRO:
 		return ALTURA_ESCOMBRO
+	if simulacion.mapa.tipo(celda) == MapaSim.Celda.VADO:
+		return ALTURA_VADO
+	if simulacion.mapa.tipo(celda) == MapaSim.Celda.TRONCO and not unidad.datos.es_vehiculo:
+		return ALTURA_TRONCO
 	var defensa := simulacion.ingenieria.en_celda(celda)
 	return ALTURA_COSTALES * defensa.avance() if defensa and defensa.datos.parapeto \
 		and not unidad.datos.es_vehiculo else 0.0

@@ -11,6 +11,8 @@ const NINGUNA := Vector2i(-1, -1)
 const RINCON := 60
 ## Hasta dónde se busca un rodeo antes de decir que un edificio cierra el paso.
 const RODEO := 12
+## Lo que pesa para un tanque cada metro entre muros o árboles: rodea si no es largo.
+const PESO_AL_APLASTAR := 4.0
 
 ## Sube cada vez que cambia por dónde se pasa o qué tan despacio.
 var cambios := 0
@@ -19,17 +21,21 @@ var _mapa: MapaSim
 ## Para vehículos: las rutas de los soldados. Un vehículo cabe donde la celda y sus
 ## ocho vecinas están libres y sin escombro. Con null son las rutas de los soldados.
 var _base: BuscadorRutas
+## Para tanques: también cabe donde lo que estorba se puede romper.
+var _aplasta := false
 var _rejilla := AStarGrid2D.new()
 ## A qué zona conectada pertenece cada celda. 0 significa obstáculo.
 var _zonas: PackedInt32Array
+var _ultima_zona := 0
 ## 1 si la celda y sus ocho vecinas son transitables.
 var _despejadas: PackedByteArray
 ## Celdas que se cruzan despacio. Las rutas las rodean si conviene.
 var _pesadas: Dictionary[Vector2i, bool] = {}
 
 
-func _init(mapa: MapaSim, base: BuscadorRutas = null) -> void:
+func _init(mapa: MapaSim, base: BuscadorRutas = null, aplasta := false) -> void:
 	_mapa = mapa
+	_aplasta = aplasta
 	_base = base
 	_rejilla.region = Rect2i(0, 0, mapa.ancho, mapa.alto)
 	_rejilla.offset = Vector2(0.5, 0.5)
@@ -38,6 +44,8 @@ func _init(mapa: MapaSim, base: BuscadorRutas = null) -> void:
 	_rejilla.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
 	_rejilla.update()
 	revisar_mapa()
+	if _aplasta:
+		pesar(_rejilla.region)
 
 
 ## Vuelve a leer el mapa. Hay que llamarlo si cambió por dónde se puede pasar; en
@@ -69,6 +77,8 @@ func pesar(zona: Rect2i) -> void:
 		for x in range(zona.position.x, zona.end.x):
 			var celda := Vector2i(x, y)
 			var freno := _mapa.freno(celda)
+			if _aplasta:
+				freno = 1.0 / PESO_AL_APLASTAR if _hay_que_romper(celda) else 1.0
 			_rejilla.set_point_weight_scale(celda, 1.0 / freno)
 			if freno < 1.0:
 				_pesadas[celda] = true
@@ -77,8 +87,8 @@ func pesar(zona: Rect2i) -> void:
 
 
 ## Se quitó un obstáculo: suma a la zona vecina lo que ahora se puede pisar, también
-## los rincones que habían quedado aislados. Revisar el mapa entero tarda más de
-## 100 ms, así que solo se hace si el hueco une dos zonas o crea una nueva.
+## los rincones que habían quedado aislados. Nunca revisa el mapa entero, que tarda
+## más de 100 ms.
 func abrir_bloque(bloque: Rect2i) -> void:
 	cambios += 1
 	var region := bloque.grow(1).intersection(Rect2i(0, 0, _mapa.ancho, _mapa.alto))
@@ -98,8 +108,8 @@ func abrir_bloque(bloque: Rect2i) -> void:
 					var vecina := parte[i] + lado
 					var suya := zona(vecina)
 					if suya != 0 and numero != 0 and suya != numero:
-						revisar_mapa()
-						return
+						_unir(suya, numero)
+						suya = numero
 					if suya != 0:
 						numero = suya
 					elif not vistas.has(vecina) and _se_pisa(vecina):
@@ -109,13 +119,82 @@ func abrir_bloque(bloque: Rect2i) -> void:
 			if numero == 0:
 				if _base and parte.size() < RINCON:
 					continue
-				revisar_mapa()
-				return
+				_ultima_zona += 1
+				numero = _ultima_zona
 			for celda in parte:
 				_zonas[celda.y * _mapa.ancho + celda.x] = numero
 				_rejilla.set_point_solid(celda, false)
 				tocada = tocada.merge(Rect2i(celda, Vector2i.ONE))
 	_revisar_despejadas(tocada.grow(1).intersection(Rect2i(0, 0, _mapa.ancho, _mapa.alto)))
+
+
+## Junta dos zonas en una.
+func _unir(vieja: int, numero: int) -> void:
+	for i in _zonas.size():
+		if _zonas[i] == vieja:
+			_zonas[i] = numero
+
+
+## Cierra celdas sueltas que pueden partir el terreno en dos, como las de un puente.
+## Volver a marcar todo el mapa se notaría como un tirón: solo se recorre el lado
+## que quedó aparte.
+func cerrar_celdas(celdas: Array[Vector2i]) -> void:
+	cambios += 1
+	var tocada := Rect2i(celdas[0], Vector2i.ONE)
+	for celda in celdas:
+		_zonas[celda.y * _mapa.ancho + celda.x] = 0
+		_rejilla.set_point_solid(celda, true)
+		tocada = tocada.merge(Rect2i(celda, Vector2i.ONE))
+	# Una celda de cada orilla que ya no se comunica con las otras.
+	var orillas: Array[Vector2i] = []
+	var probadas: Array[Vector2i] = []
+	for celda in celdas:
+		for lado in MapaSim.LADOS:
+			var vecina := celda + lado
+			if zona(vecina) == 0 or probadas.has(vecina):
+				continue
+			# Casi siempre se llega a la más próxima en unos pasos, sin buscar lejos.
+			var cerca := NINGUNA
+			for otra in probadas:
+				if cerca == NINGUNA or vecina.distance_squared_to(otra) < vecina.distance_squared_to(cerca):
+					cerca = otra
+			probadas.append(vecina)
+			if (cerca == NINGUNA or _rejilla.get_id_path(vecina, cerca).is_empty()) \
+					and not orillas.any(func(otra: Vector2i) -> bool:
+						return not _rejilla.get_id_path(vecina, otra).is_empty()):
+				orillas.append(vecina)
+	for k in orillas.size():
+		# La primera conserva su número: basta con saber si es un rincón.
+		var parte := _alcanzables(orillas[k], RINCON if k == 0 else _zonas.size())
+		var numero := 0
+		if parte.size() >= RINCON:
+			if k == 0:
+				continue
+			_ultima_zona += 1
+			numero = _ultima_zona
+		for celda in parte:
+			_zonas[celda.y * _mapa.ancho + celda.x] = numero
+			if numero == 0:
+				_rejilla.set_point_solid(celda, true)
+				tocada = tocada.merge(Rect2i(celda, Vector2i.ONE))
+	_revisar_despejadas(tocada.grow(1).intersection(Rect2i(0, 0, _mapa.ancho, _mapa.alto)))
+
+
+## Las celdas a las que se llega desde ahí. Deja de buscar al juntar "tope".
+func _alcanzables(origen: Vector2i, tope: int) -> Array[Vector2i]:
+	var parte: Array[Vector2i] = [origen]
+	var vistas: PackedByteArray = []
+	vistas.resize(_zonas.size())
+	vistas[origen.y * _mapa.ancho + origen.x] = 1
+	var i := 0
+	while i < parte.size() and parte.size() < tope:
+		for lado in MapaSim.LADOS:
+			var vecina := parte[i] + lado
+			if zona(vecina) != 0 and vistas[vecina.y * _mapa.ancho + vecina.x] == 0:
+				vistas[vecina.y * _mapa.ancho + vecina.x] = 1
+				parte.append(vecina)
+		i += 1
+	return parte
 
 
 ## Lo mismo para vehículos, que necesitan un metro más. Los rincones que quedan
@@ -344,15 +423,41 @@ func _marcar_zonas() -> void:
 				vista += 1
 			if _base and por_ver.size() < RINCON:
 				rincones.append_array(por_ver)
+	_ultima_zona = numero
 	for celda in rincones:
 		_zonas[celda.y * _mapa.ancho + celda.x] = 0
 
 
 func _se_pisa(celda: Vector2i) -> bool:
 	if _base:
-		return _mapa.contiene(celda) and _base._despejadas[celda.y * _mapa.ancho + celda.x] == 1 \
-			and not _mapa.estorba_a_vehiculos(celda)
+		if not _mapa.contiene(celda) or _mapa.estorba_a_vehiculos(celda):
+			return false
+		return _base._despejadas[celda.y * _mapa.ancho + celda.x] == 1 or (_aplasta and _cabe_rompiendo(celda))
 	return _mapa.es_transitable(celda)
+
+
+## Si a un tanque ahí solo le estorba lo que puede romper.
+func _cabe_rompiendo(celda: Vector2i) -> bool:
+	for y in range(-1, 2):
+		for x in range(-1, 2):
+			var vecina := celda + Vector2i(x, y)
+			if not _mapa.es_transitable(vecina) and not (_mapa.contiene(vecina) and _mapa.rompible(vecina)):
+				return false
+	return true
+
+
+func _hay_que_romper(celda: Vector2i) -> bool:
+	for y in range(-1, 2):
+		for x in range(-1, 2):
+			var vecina := celda + Vector2i(x, y)
+			if _mapa.contiene(vecina) and _mapa.rompible(vecina):
+				return true
+	return false
+
+
+## Si ahí un tanque va abriéndose paso.
+func es_pesada(punto: Vector2) -> bool:
+	return _pesadas.has(Vector2i(punto.floor()))
 
 
 func _marcar_despejadas() -> void:

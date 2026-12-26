@@ -155,13 +155,13 @@ func _inicio_del_juego() -> Dictionary:
 	return {soldados = soldados}
 
 
-func _jugar_muchas(dirige_al_jugador: bool, obras: Array[Array] = []) -> Array[Dictionary]:
+func _jugar_muchas(dirige_al_jugador: bool, obras: Array[Array] = [], cuantas := PARTIDAS) -> Array[Dictionary]:
 	var inicio := _inicio_del_juego()
 	inicio.obras = obras
 	var resultados: Array[Dictionary] = []
-	resultados.resize(PARTIDAS)
+	resultados.resize(cuantas)
 	var tarea := WorkerThreadPool.add_group_task(func(i: int) -> void:
-		resultados[i] = _jugar(i + 1, inicio, dirige_al_jugador), PARTIDAS)
+		resultados[i] = _jugar(i + 1, inicio, dirige_al_jugador), cuantas)
 	WorkerThreadPool.wait_for_group_task_completion(tarea)
 	return resultados
 
@@ -188,14 +188,15 @@ func prueba_rodearse_de_edificios_no_detiene_al_enemigo() -> void:
 func prueba_dos_comandantes_siempre_terminan_y_cualquiera_gana() -> void:
 	var gana: PackedInt32Array = [0, 0]
 	var largas := 0
-	for r in _jugar_muchas(true):
+	# Con ocho, una racha de un solo bando sale por azar una de cada 128 veces.
+	for r in _jugar_muchas(true, [], PARTIDAS * 2):
 		verificar(r.ganador != -9, "la partida termina")
 		if r.ganador >= 0:
 			gana[r.ganador] += 1
 		largas = maxi(largas, r.tick)
 	verificar(gana[0] > 0 and gana[1] > 0, "ningún bando gana siempre: %s" % gana)
 	print("         %d partidas entre comandantes: jugador %d, enemigo %d; la más larga, %.1f min"
-		% [PARTIDAS, gana[0], gana[1], largas / 1200.0])
+		% [PARTIDAS * 2, gana[0], gana[1], largas / 1200.0])
 
 
 func prueba_un_asalto_estancado_recibe_a_los_demas() -> void:

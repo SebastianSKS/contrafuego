@@ -12,6 +12,8 @@ const TIERRA := Color(1, 0, 0)
 const CEMENTO := Color(0, 0, 1)
 const PUENTE := Color(1, 0, 1)
 const ASFALTO := Color(0, 1, 1)
+## Un puente caído: agua baja, con los pedazos encima.
+const VADO := Color(1, 0, 0, 0.3)
 const LARGO_CONTENEDOR := 6
 const COLORES_CONTENEDOR: Array[Color] = [Color("8f3f31"), Color("3d6478"), Color("5d6b48"), Color("a07a35"),
 	Color("8b8f8e"), Color("6d4a3a"), Color("35525a")]
@@ -21,14 +23,20 @@ const ENTRE_BITAS := 6
 const EXTRA := 150.0
 
 var casas: VistaCasas
+var destrozos: VistaDestrozos
 
 var _piezas := PiezasMapa.new()
+## Lo que se puede romper: celda -> [pieza, sitio, tinte, número de copia].
+var _rompibles: Dictionary[Vector2i, Array] = {}
+var _imagen: Image
+var _textura: ImageTexture
 
 
 ## "datos" trae el aspecto. Sin él, el de un pueblo de tierra adentro.
 func dibujar(mapa: MapaSim, datos := DatosMapa.new()) -> void:
 	for hijo in get_children():
 		hijo.queue_free()
+	_rompibles.clear()
 	_suelo(mapa, datos.mar)
 	if datos.mar:
 		_muelles(mapa)
@@ -38,21 +46,28 @@ func dibujar(mapa: MapaSim, datos := DatosMapa.new()) -> void:
 	for pieza in datos.adornos:
 		for sitio in datos.adornos[pieza]:
 			_piezas.poner(pieza, Transform3D(Basis(Vector3.UP, deg_to_rad(sitio.z)), Vector3(sitio.x, 0.0, sitio.y)))
-	_piezas.volcar(self)
+	var lugares := _piezas.volcar(self)
+	for celda in _rompibles:
+		var copia := _rompibles[celda]
+		_rompibles[celda] = copia.slice(0, 3) + lugares[copia[0]][copia[3]]
+	destrozos = VistaDestrozos.new()
+	add_child(destrozos)
+	destrozos.preparar(self, _rompibles)
 	casas = VistaCasas.new()
 	add_child(casas)
 	casas.preparar(mapa)
 
 
 func _suelo(mapa: MapaSim, mar: bool) -> void:
-	var imagen := Image.create_empty(mapa.ancho, mapa.alto, false, Image.FORMAT_RGBA8)
+	_imagen = Image.create_empty(mapa.ancho, mapa.alto, false, Image.FORMAT_RGBA8)
 	for y in mapa.alto:
 		for x in mapa.ancho:
 			var celda := Vector2i(x, y)
-			imagen.set_pixel(x, y, CEMENTO if _es_banqueta(mapa, celda) else _color_de(mapa.tipo(celda)))
+			_imagen.set_pixel(x, y, CEMENTO if _es_banqueta(mapa, celda) else _color_de(mapa.tipo(celda)))
 	var material := ShaderMaterial.new()
 	material.shader = preload("res://vista/mapa/suelo.gdshader")
-	material.set_shader_parameter(&"terreno", ImageTexture.create_from_image(imagen))
+	_textura = ImageTexture.create_from_image(_imagen)
+	material.set_shader_parameter(&"terreno", _textura)
 	material.set_shader_parameter(&"tamano", Vector2(mapa.ancho, mapa.alto))
 	material.set_shader_parameter(&"mar", float(mar))
 	material.set_shader_parameter(&"detalle", preload("res://arte/texturas/suelo.png"))
@@ -65,6 +80,18 @@ func _suelo(mapa: MapaSim, mar: bool) -> void:
 	suelo.position = Vector3(mapa.ancho / 2.0, 0.0, mapa.alto / 2.0)
 	suelo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(suelo)
+
+
+## Cambia de qué es el suelo en esas celdas.
+func pintar(celdas: Array[Vector2i], color: Color) -> void:
+	for celda in celdas:
+		_imagen.set_pixelv(celda, color)
+	_textura.update(_imagen)
+
+
+func _poner_rompible(celda: Vector2i, pieza: String, sitio: Transform3D, tinte := Color.WHITE) -> void:
+	_rompibles[celda] = [pieza, sitio, tinte, _piezas.cuantas(pieza)]
+	_piezas.poner(pieza, sitio, tinte)
 
 
 ## El metro de suelo libre que rodea a cada casa.
@@ -105,7 +132,7 @@ func _muros(zonas: Array[Rect2i], pieza: String) -> void:
 		var giro := PI / 2.0 if zona.size.y > zona.size.x else 0.0
 		for y in range(zona.position.y, zona.end.y):
 			for x in range(zona.position.x, zona.end.x):
-				_piezas.poner(pieza, Transform3D(Basis(Vector3.UP, giro), Vector3(x + 0.5, 0.0, y + 0.5)))
+				_poner_rompible(Vector2i(x, y), pieza, Transform3D(Basis(Vector3.UP, giro), Vector3(x + 0.5, 0.0, y + 0.5)))
 
 
 ## Uno por cada seis metros, y a veces otro encima.
@@ -150,5 +177,5 @@ func _arboles(mapa: MapaSim, cuales: PackedStringArray) -> void:
 			var variante := VistaCasas.variante_de(Vector2i(x, y))
 			var escala := 0.8 + (variante % 100) / 200.0
 			var pieza := cuales[variante / 100 % cuales.size()]
-			_piezas.poner(pieza, Transform3D(Basis(Vector3.UP, variante % 6).scaled(Vector3.ONE * escala),
+			_poner_rompible(Vector2i(x, y), pieza, Transform3D(Basis(Vector3.UP, variante % 6).scaled(Vector3.ONE * escala),
 				Vector3(x + 0.5, 0.0, y + 0.5)), Color.WHITE.darkened((variante / 1000 % 5) * 0.045))

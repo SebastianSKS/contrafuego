@@ -144,6 +144,9 @@ static func _obra(simulacion: Simulacion, unidad: Unidad) -> String:
 		return "Construyendo %s: %d %%" % [defensa.datos.nombre.to_lower(), 100 * defensa.avance()] \
 			if defensa.bando == unidad.bando and defensa.retiro == 0.0 \
 			else "Quitando %s: %d %%" % [defensa.datos.nombre.to_lower(), 100 * defensa.retiro / Ingenieria.TICKS_AL_RETIRAR]
+	var puente := simulacion.puente(unidad.labora)
+	if puente and not unidad.camina():
+		return "Reparando el puente: %d %%" % (100 * puente.vida / puente.vida_maxima())
 	if unidad.repara_hasta > simulacion.tick:
 		return "Reparando un vehículo"
 	return "Repara vehículos a su lado y descubre minas a %d m" % Ingenieria.DETECCION

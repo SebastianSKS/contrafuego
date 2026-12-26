@@ -517,12 +517,12 @@ func _disparar_a_pared(unidad: Unidad) -> void:
 	var arma := unidad.datos.arma
 	var hasta := pared.fachada(unidad.posicion)
 	var distancia := unidad.posicion.distance_to(hasta)
-	var acierta := _azar.randf() < probabilidad(unidad, distancia) or pared is Casa
+	var acierta := _azar.randf() < probabilidad(unidad, distancia) or pared is not Edificio
 	hasta += Vector2.from_angle(_azar.randf() * TAU) * _azar.randf_range(0.0, DESVIO)
 	var dano_casa := arma.dano * arma.contra_casas
 	# Dé donde dé, lo que salta es pared y no sangre: se dibuja como cobertura.
 	_lanzar(unidad, {objetivo = pared.id,
-		dano = dano_casa if pared is Casa else arma.dano * arma.contra_edificios,
+		dano = dano_casa if pared is not Edificio else arma.dano * arma.contra_edificios,
 		dano_casa = dano_casa, explosion = _explosion(unidad), acierta = acierta, hasta = hasta, en_cobertura = true,
 		autor = unidad.id, bando = unidad.bando, supresion = arma.supresion,
 		proyectil = arma.velocidad_proyectil > 0.0}, distancia)
@@ -651,6 +651,9 @@ func _impactar(impacto: Dictionary) -> void:
 	if impacto.proyectil:
 		_sim.ingenieria.golpear(_sim, impacto.hasta, impacto.get("dano_casa", 0.0),
 			maxf(radio / 2.0, Ingenieria.RADIO_DE_GOLPE))
+		var tirador := _sim.unidad(impacto.get("autor", 0))
+		_sim.destrozos.golpear(_sim, impacto.hasta, impacto.get("dano_casa", 0.0), radio / 2.0,
+			tirador.posicion if tirador else impacto.hasta)
 	if impacto.acierta:
 		var blanco := _sim.unidad(impacto.objetivo)
 		# Quien disparó ya pudo caer, y las partidas viejas no traen este dato.
@@ -669,6 +672,7 @@ func _impactar(impacto: Dictionary) -> void:
 	elif not impacto.acierta and impacto.proyectil and not explosion.get("de_arriba", false):
 		# El cohete perdido estalla donde cae. Las partidas viejas no traen este dato.
 		_danar(_sim.casa_en(impacto.hasta), impacto.get("dano_casa", 0.0))
+		_danar(_sim.puente_en(impacto.hasta), impacto.get("dano_casa", 0.0) * Puente.PARTE_PERDIDA)
 	if radio > 0.0:
 		_estallar(impacto, explosion)
 
@@ -702,6 +706,8 @@ func _estallar(impacto: Dictionary, explosion: Dictionary) -> void:
 		return
 	for casa in _sim.casas:
 		_danar_cerca(casa, hasta, explosion, explosion.contra_casas)
+	for puente in _sim.puentes:
+		_danar_cerca(puente, hasta, explosion, explosion.contra_casas)
 	for edificio in _sim.edificios:
 		if edificio.bando != impacto.bando and edificio.vida > 0.0:
 			var dano := _danar_cerca(edificio, hasta, explosion, explosion.contra_edificios)
@@ -725,10 +731,14 @@ func _danar_cerca(pared: Construccion, lugar: Vector2, explosion: Dictionary, ef
 
 ## Con null no hace nada.
 func _danar(pared: Construccion, dano: float) -> void:
-	if pared == null or dano <= 0.0:
+	if pared == null or dano <= 0.0 or (pared is Puente and pared.caido):
 		return
 	pared.vida = maxf(pared.vida - dano, 0.0)
 	pared.atacado_en = _sim.tick
 	if pared.vida == 0.0:
-		_sim.anotar({id = pared.id, tipo = Simulacion.Evento.DERRUMBE_CASA if pared is Casa
-			else Simulacion.Evento.DERRUMBE})
+		var que := Simulacion.Evento.DERRUMBE
+		if pared is Casa:
+			que = Simulacion.Evento.DERRUMBE_CASA
+		elif pared is Puente:
+			que = Simulacion.Evento.DERRUMBE_PUENTE
+		_sim.anotar({id = pared.id, tipo = que})

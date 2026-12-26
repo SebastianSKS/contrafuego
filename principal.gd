@@ -98,6 +98,7 @@ func _ready() -> void:
 		simulacion.construibles[bando] = facciones[bando].edificios
 	comandante = Comandante.new(ControlOrdenes.RIVAL, mapa, randi(), facciones[ControlOrdenes.RIVAL])
 	_vista_mapa.casas.actualizar(simulacion.casas, false)
+	_vista_mapa.destrozos.actualizar(simulacion, false)
 	_vista_puntos.preparar(simulacion.economia.puntos)
 	_panel_economia.preparar(facciones[ControlOrdenes.BANDO].edificios)
 	_panel_economia.construir.connect(_control.colocar)
@@ -170,6 +171,7 @@ func _process(delta: float) -> void:
 	_vista_edificios.actualizar(simulacion, facciones)
 	_vista_defensas.actualizar(simulacion, facciones)
 	_vista_mapa.casas.actualizar(simulacion.casas)
+	_vista_mapa.destrozos.actualizar(simulacion, true, delta_vista)
 	_vista_puntos.actualizar(simulacion.economia.puntos, facciones)
 	_panel_economia.actualizar(simulacion)
 	_vista_ordenes.actualizar(simulacion, seleccion, fraccion, delta)
@@ -216,6 +218,14 @@ func _atender_eventos() -> void:
 				var casa := simulacion.casa(evento.id)
 				_niebla.cambiar_edificio(casa.zona, false)
 				_vista_combate.derrumbe_casa(casa.zona, VistaCasas.altura_de(casa.zona))
+			Simulacion.Evento.ROTURA:
+				_vista_combate.romper(evento.lugar, evento.era == MapaSim.Celda.ARBOL)
+			Simulacion.Evento.DERRUMBE_PUENTE:
+				_vista_combate.derrumbe_puente(simulacion.puente(evento.id))
+				_avisos.decir("Cayó un puente: solo se cruza a pie. Un ingeniero puede repararlo.")
+			Simulacion.Evento.PUENTE_LISTO:
+				_avisos.decir("Puente reparado: ya aguanta vehículos." if evento.bando == ControlOrdenes.BANDO
+					else "El enemigo reparó un puente.")
 			Simulacion.Evento.OBRA:
 				_niebla.cambiar_edificio(simulacion.edificios[-evento.id - 1].zona, true)
 			Simulacion.Evento.OBRA_TERMINADA:

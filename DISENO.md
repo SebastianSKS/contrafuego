@@ -96,7 +96,7 @@ Los números son los de la Guardia del Litoral y viven en Resources. Los del Man
 - Quien esté pegado a la casa al caer recibe daño, pero no muere solo por eso.
 - La computadora derriba una casa solo si le tapa el Puesto rival a dos o más antiblindaje que ya lo tienen a su alcance.
 - Todo se guarda con la partida.
-- **Queda fuera:** derribar cuarto por cuarto, tirar árboles y romper muros o puentes.
+- **Queda fuera:** derribar cuarto por cuarto. Los árboles, muros y puentes llegaron en la 11c.
 
 ### Entrar a casas y bodegas (Entrega 11a)
 
@@ -106,6 +106,18 @@ Los números son los de la Guardia del Litoral y viven en Resources. Los del Man
 - **Obedecen igual:** cualquier orden de moverse los saca. *Atacar* los deja tirar desde dentro, y salen solo si no alcanzan. Solos, nunca salen.
 - **La computadora:** con 12 soldados o más mete hasta la quinta parte de su tropa en las casas junto a sus puntos y su Puesto, dos por casa. A quien le tira desde una, le tira la casa con cohetes o la asalta con tres por cada uno que ve.
 - **Queda fuera:** ver el interior, pelear cuarto por cuarto y entrar a los edificios de las bases.
+
+### Muros, árboles y puentes que se rompen (Entrega 11c)
+
+- **Muros y costales del mapa:** los abren cohetes, cañones y artillería. Aguantan 200 y 120 de daño por metro; un muro cae con dos cohetes en el mismo lugar. Los contenedores no se rompen.
+- **Árboles:** aguantan 90. Caen hacia el lado contrario del golpe y dejan de tapar la vista. El tronco mide hasta 3 m, se cruza a pie y da cobertura baja. Cualquier vehículo que le pase encima lo deshace.
+- **El tanque atraviesa** muros, costales y árboles, a la mitad de su velocidad mientras rompe. Si el rodeo es corto, rodea. Los demás vehículos no pueden.
+- **Puentes:** 60 de vida por metro cuadrado. Un antiblindaje solo tarda cerca de 100 s en tirar uno mediano. Se ordena con Ctrl + clic derecho. Un cohete perdido apenas lo daña.
+- **Al caer** se pierden los vehículos que estén encima; los soldados quedan lastimados, sin morir. Desde entonces se cruza a pie, a menos de la mitad de la velocidad, y ningún vehículo pasa.
+- **Repararlo:** clic derecho con un ingeniero. Es gratis; aguanta vehículos al llegar a la mitad de su vida, en unos 30 a 50 s. Cualquiera de los dos bandos puede.
+- **La computadora** repara el que deja a sus vehículos sin paso al Puesto rival, y sus camiones esperan en vez de insistir. No tira puentes a propósito.
+- Romper algo solo abre camino. Lo único que lo cierra es un puente, y solo para vehículos: así ninguna partida se queda sin final.
+- **Queda fuera:** contenedores que se rompan, incendios, y puentes dañados que aguanten a unos vehículos y a otros no.
 
 ### Heridos y médico (Entrega 10b)
 
@@ -275,7 +287,8 @@ Reglas que se comprueban con pruebas automáticas:
 | Encadenar órdenes | Mayús + clic derecho |
 | Entrar a una casa / salir | Clic derecho en ella / clic derecho afuera |
 | Elegir a los que están dentro | Clic en la casa |
-| Derribar una casa | Ctrl + clic derecho |
+| Derribar una casa o un puente | Ctrl + clic derecho |
+| Reparar un puente | Clic derecho en él con un ingeniero |
 | Atender a un herido | Clic derecho sobre él con un médico elegido |
 | Avanzar atacando | A + clic |
 | Mandar el dron a vigilar | D + clic |

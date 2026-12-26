@@ -12,7 +12,7 @@ const RADIO_SOLDADO := 0.35
 ## Así casi nadie se cruza al llegar.
 static func repartir(todas: Array[Unidad], punto: Vector2, rutas: BuscadorRutas,
 		rutas_vehiculo: BuscadorRutas,
-		ocupadas: Dictionary[Vector2i, bool]) -> Dictionary[int, Vector2]:
+		ocupadas: Dictionary[Vector2i, bool], rutas_tanque: BuscadorRutas = null) -> Dictionary[int, Vector2]:
 	var destinos: Dictionary[int, Vector2] = {}
 	var unidades: Array[Unidad] = []
 	var vehiculos: Array[Unidad] = []
@@ -23,7 +23,7 @@ static func repartir(todas: Array[Unidad], punto: Vector2, rutas: BuscadorRutas,
 			unidades.append(unidad)
 	# Primero los vehículos, que necesitan más sitio. Los soldados los rodean.
 	if not vehiculos.is_empty():
-		_emparejar(vehiculos, _lugares_amplios(vehiculos, punto, rutas_vehiculo, ocupadas), destinos)
+		_emparejar(vehiculos, _lugares_amplios(vehiculos, punto, rutas_vehiculo, ocupadas, rutas_tanque), destinos)
 	var por_zona: Dictionary[int, Array] = {}
 	for unidad in unidades:
 		var zona := rutas.zona(Vector2i(unidad.posicion.floor()))
@@ -68,13 +68,22 @@ static func ensanchar(ocupadas: Dictionary[Vector2i, bool]) -> Dictionary[Vector
 	return anchas
 
 
-static func _lugares_amplios(vehiculos: Array[Unidad], punto: Vector2, rutas: BuscadorRutas,
-		ocupadas: Dictionary[Vector2i, bool]) -> PackedVector2Array:
+## Un tanque llega a donde otros no, pero no se estaciona sobre un muro si no hace falta.
+static func _lugares_amplios(vehiculos: Array[Unidad], punto: Vector2, rutas_vehiculo: BuscadorRutas,
+		ocupadas: Dictionary[Vector2i, bool], rutas_tanque: BuscadorRutas) -> PackedVector2Array:
 	var lugares: PackedVector2Array = []
 	var anchas := ensanchar(ocupadas)
 	for vehiculo in vehiculos:
 		var lugar := punto
+		var rutas := rutas_vehiculo
 		var zona := rutas.zona(Vector2i(vehiculo.posicion.floor()))
+		if vehiculo.datos.aplasta and rutas_tanque:
+			var alla := rutas.zona(Vector2i(punto.floor()))
+			if alla != 0 and rutas_tanque.zona(Vector2i(punto.floor())) == rutas_tanque.zona(Vector2i(vehiculo.posicion.floor())):
+				zona = alla
+			elif zona == 0:
+				rutas = rutas_tanque
+				zona = rutas.zona(Vector2i(vehiculo.posicion.floor()))
 		if vehiculos.size() > 1 or not rutas.cabe(punto) or anchas.has(Vector2i(punto.floor())) \
 				or rutas.zona(Vector2i(punto.floor())) != zona:
 			var celda := rutas.celda_cercana(punto, zona, anchas)
