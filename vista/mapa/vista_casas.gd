@@ -30,7 +30,8 @@ var _marcas_de: Array[String] = []
 var _estados: Array[Casa.Estado] = []
 ## Dónde quedaron las piezas de cada casa entera: pieza -> [primera, cuántas].
 var _lugares: Array[Dictionary] = []
-var _grupos: Dictionary[String, MultiMesh] = {}
+## De cada pieza, dónde quedó cada copia: [grupo, lugar en el grupo].
+var _copias: Dictionary[String, Array] = {}
 ## El nodo propio de cada casa dañada o caída.
 var _nodos: Dictionary[int, Node3D] = {}
 
@@ -78,7 +79,7 @@ func preparar(mapa: MapaSim) -> void:
 			if ahora[pieza] > primera:
 				suyas[pieza] = [primera, ahora[pieza] - primera]
 		_lugares.append(suyas)
-	_grupos = piezas.volcar(self)
+	_copias = piezas.volcar(self)
 
 
 ## Cambia el aspecto de las que cambiaron de estado. Devuelve las que cayeron.
@@ -113,7 +114,10 @@ func _esconder_entera(indice: int) -> void:
 	for pieza: String in _lugares[indice]:
 		var lugar: Array = _lugares[indice][pieza]
 		for i in range(lugar[0], lugar[0] + lugar[1]):
-			_grupos[pieza].set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), Vector3(0, -50, 0)))
+			var copia: Array = _copias[pieza][i]
+			# Se encoge ahí mismo: lejos agrandaría lo que ocupa su cuadra.
+			var sitio: Transform3D = copia[0].get_instance_transform(copia[1])
+			copia[0].set_instance_transform(copia[1], Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), sitio.origin + Vector3.DOWN))
 
 
 func _crear_nodo(indice: int, estado: Casa.Estado) -> Node3D:

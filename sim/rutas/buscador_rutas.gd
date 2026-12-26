@@ -12,6 +12,9 @@ const RINCON := 60
 ## Hasta dónde se busca un rodeo antes de decir que un edificio cierra el paso.
 const RODEO := 12
 
+## Sube cada vez que cambia por dónde se pasa o qué tan despacio.
+var cambios := 0
+
 var _mapa: MapaSim
 ## Para vehículos: las rutas de los soldados. Un vehículo cabe donde la celda y sus
 ## ocho vecinas están libres y sin escombro. Con null son las rutas de los soldados.
@@ -40,6 +43,7 @@ func _init(mapa: MapaSim, base: BuscadorRutas = null) -> void:
 ## Vuelve a leer el mapa. Hay que llamarlo si cambió por dónde se puede pasar; en
 ## las rutas de vehículos, después de actualizar las de los soldados.
 func revisar_mapa() -> void:
+	cambios += 1
 	_marcar_zonas()
 	for y in _mapa.alto:
 		for x in _mapa.ancho:
@@ -50,6 +54,7 @@ func revisar_mapa() -> void:
 ## Pone un obstáculo rodeado de celdas libres. Como siempre se puede pasar
 ## alrededor, las zonas conectadas no cambian y basta con revisar esas celdas.
 func cerrar_bloque(bloque: Rect2i) -> void:
+	cambios += 1
 	for y in range(bloque.position.y, bloque.end.y):
 		for x in range(bloque.position.x, bloque.end.x):
 			_rejilla.set_point_solid(Vector2i(x, y), true)
@@ -59,6 +64,7 @@ func cerrar_bloque(bloque: Rect2i) -> void:
 
 ## Vuelve a leer qué tan despacio se cruzan esas celdas.
 func pesar(zona: Rect2i) -> void:
+	cambios += 1
 	for y in range(zona.position.y, zona.end.y):
 		for x in range(zona.position.x, zona.end.x):
 			var celda := Vector2i(x, y)
@@ -74,6 +80,7 @@ func pesar(zona: Rect2i) -> void:
 ## los rincones que habían quedado aislados. Revisar el mapa entero tarda más de
 ## 100 ms, así que solo se hace si el hueco une dos zonas o crea una nueva.
 func abrir_bloque(bloque: Rect2i) -> void:
+	cambios += 1
 	var region := bloque.grow(1).intersection(Rect2i(0, 0, _mapa.ancho, _mapa.alto))
 	var tocada := region
 	var vistas: Dictionary[Vector2i, bool] = {}
@@ -114,6 +121,7 @@ func abrir_bloque(bloque: Rect2i) -> void:
 ## Lo mismo para vehículos, que necesitan un metro más. Los rincones que quedan
 ## aislados dejan de contar como transitables.
 func bloquear_vehiculos(bloque: Rect2i) -> void:
+	cambios += 1
 	var rincones: Variant = rincones_tras(bloque)
 	if rincones == null:
 		revisar_mapa()

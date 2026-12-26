@@ -236,7 +236,8 @@ Se elige al abrir el juego. Cambian el terreno, no las reglas.
 | Puerto Coral (10i-1) | Canal con tres puentes, dos muelles con barco y grúas, seis bodegas, contenedores y barrios con palmeras | Los puentes deciden. Los contenedores tapan la vista y obligan a pelear de cerca; las avenidas son largas y las aprovechan tiradores y ametralladoras |
 
 - **Las bodegas** se derrumban como las casas. Los contenedores, las grúas y los tanques de combustible no se rompen: son cobertura fija.
-- Faltan la frontera (10i-2), el centro colonial (10i-3) y la colonia en el cerro (10i-4).
+- **Tamaño:** hoy miden 128 m por lado. El usuario pidió el 2026-12-25 que sean mucho más grandes: pasarán a 384 m, con minimapa.
+- Faltan la frontera, el centro colonial y la colonia en el cerro (ver PROGRESO.md).
 - **Queda fuera:** barcos que naveguen, grúas que se muevan y tanques de combustible que exploten.
 
 ## 7. Contrato de obediencia

@@ -64,7 +64,7 @@ func prueba_cada_ciudad_se_dibuja_completa() -> void:
 		for nodo in vista.get_children():
 			if nodo is MultiMeshInstance3D:
 				verificar(nodo.multimesh.mesh != null and nodo.multimesh.mesh.get_surface_count() == 1, "%s tiene malla" % nodo.name)
-				if String(nodo.name) in datos.arboles:
+				if nodo.get_meta(&"pieza") in datos.arboles:
 					arboles += nodo.multimesh.instance_count
 		var esperados := 0
 		var cubos: Array[AABB] = []

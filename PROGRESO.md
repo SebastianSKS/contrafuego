@@ -1,7 +1,7 @@
 # Progreso
 
-**Ahora:** Entrega 10i-1, Puerto Coral, terminada; espera tu aprobación.
-**Sigue:** Entrega 10i-2, la frontera. El sonido (8b) queda para después por decisión del usuario; ya hay permiso para descargar sonidos CC0.
+**Ahora:** Entrega 10i-2, base para mapas grandes, terminada; espera tu aprobación. También falta aprobar la 10i-1.
+**Sigue:** Entrega 10i-3, Puerto Coral de 384 m con minimapa. El sonido (8b) queda para después por decisión del usuario; ya hay permiso para descargar sonidos CC0.
 
 ## Entregas
 
@@ -41,9 +41,12 @@ El usuario pidió el 2026-12-25 usar todo lo de [REFERENCIA.md](REFERENCIA.md), 
 | 10g | Tanque, morteros y artillería | Se pueden frenar con lo que ya existe | Aprobada |
 | 10h | Bandos distintos: Litoral caro y preciso, Interior barato y numeroso | Entre dos comandantes, ninguno gana más del 60 % | Aprobada |
 | 10i-1 | Ciudad: puerto (Puerto Coral), y pantalla para elegir ciudad | Se termina sin atascos | Por aprobar |
-| 10i-2 | Ciudad: frontera | Se termina sin atascos | Pendiente |
-| 10i-3 | Ciudad: centro colonial | Se termina sin atascos | Pendiente |
-| 10i-4 | Ciudad: colonia en el cerro | Se termina sin atascos | Pendiente |
+| 10i-2 | Base para mapas grandes: dibujar solo lo visible y órdenes largas baratas | 384 m con 100 soldados peleando a más de 60 FPS de media | Por aprobar |
+| 10i-3 | Puerto Coral de 384 m, con minimapa | Se termina sin atascos y a más de 60 FPS | Pendiente |
+| 10i-4 | Paso de Varn de 384 m | Lo mismo | Pendiente |
+| 10i-5 | Ciudad: frontera, de 384 m | Lo mismo | Pendiente |
+| 10i-6 | Ciudad: centro colonial, de 384 m | Lo mismo | Pendiente |
+| 10i-7 | Ciudad: colonia en el cerro, de 384 m | Lo mismo | Pendiente |
 | 10j | Helicópteros, ataques aéreos y antiaéreos | Todo lo que vuela se puede derribar | Pendiente |
 | 10k | Modos: oleadas y guerra por pueblos | Cada modo se gana y se pierde | Pendiente |
 | 10l | Túneles | Se entra, se sale y se destruyen | Pendiente |
@@ -67,6 +70,13 @@ El multijugador no está: el juego es de una persona contra la computadora.
 | Disco C: con 92 GB libres | Alcanza de sobra; el proyecto será pequeño |
 
 ## Bitácora
+
+### 2026-12-25: Entrega 10i-2
+- **Por qué:** el usuario pidió mapas mucho más grandes. Los de ahora miden 128 m por lado; los siguientes, 384 (nueve veces más terreno).
+- **Dibujo:** cada pieza se reparte en cuadras de 32 m y solo se dibujan las que se ven. Combate de 50 contra 50 en un mapa de prueba de 384 m: de 33 a 91 FPS con la cámara lejos y de 35 a 99 de cerca. El peor 1 %, de 31 a 58. Medido con la PC en batería, que limita los FPS; en las mismas condiciones, 128 m da 101 y 61.
+- **Órdenes:** los de un grupo comparten la parte larga del camino. Mandar a 50 a cruzar 384 m baja de 43 a 16 ms.
+- **Partidas en 384 m:** 11 de 12 entre dos comandantes terminan; la mitad, antes de 21 minutos. **Una no terminó en 60 minutos.** Fue en un mosaico de nueve copias de Paso de Varn con 36 puntos de suministro, no en una ciudad de verdad.
+- **Pendiente:** cargar 384 m tarda unos 5 s. Las ciudades siguen midiendo 128 m.
 
 ### 2026-12-25: Entrega 10i-1
 - **Puerto Coral:** canal con tres puentes, dos muelles con carguero y grúas, bodegas de lámina, contenedores, barcos de pesca y barrios con palmeras. Todos los modelos son propios. Las bodegas se dañan y se derrumban como las casas.

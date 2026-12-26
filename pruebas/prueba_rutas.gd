@@ -90,3 +90,44 @@ func prueba_varias_celdas_son_las_mas_cercanas() -> void:
 					and punto.distance_to(Vector2(celda) + Vector2(0.5, 0.5)) < mas_lejana - 0.001:
 				olvidadas += 1
 	verificar_igual(olvidadas, 0, "celdas más cercanas que se saltó")
+
+
+## En un mapa grande, los de un grupo comparten la parte larga del camino.
+func prueba_un_grupo_comparte_el_viaje_largo_y_llega() -> void:
+	var original: DatosMapa = load("res://datos/mapas/paso_de_varn.tres")
+	var datos: DatosMapa = original.duplicate()
+	var filas: PackedStringArray = []
+	for copia in 2:
+		for fila in original.filas:
+			filas.append(fila + fila)
+	datos.filas = filas
+	var mapa := MapaSim.desde_datos(datos)
+	var sim := Simulacion.new(mapa)
+	var ids: PackedInt32Array = []
+	for i in 30:
+		var tipo := "camion" if i % 10 == 9 else "fusilero"
+		ids.append(sim.crear_unidad(load("res://datos/unidades/%s.tres" % tipo), 0, Vector2(mapa.inicio_jugador)).id)
+	var meta := Vector2(mapa.inicio_enemigo) + Vector2(128, 128)
+	sim.ordenar(Orden.mover(0, ids, meta))
+	sim.avanzar()
+	for unidad in sim.unidades:
+		verificar(unidad.ruta.size() > 1 and unidad.ruta[-1] == unidad.tarea.destino, "la ruta acaba en su lugar")
+		var solo := sim.rutas_de(unidad.datos).ruta(unidad.posicion, unidad.ruta[-1])
+		var antes := unidad.posicion
+		var largo := 0.0
+		for punto in unidad.ruta:
+			largo += antes.distance_to(punto)
+			antes = punto
+		var suyo := unidad.posicion.distance_to(solo[0])
+		for i in range(1, solo.size()):
+			suyo += solo[i - 1].distance_to(solo[i])
+		verificar(largo < suyo * 1.1 + 6.0, "sin rodeo: %.0f m contra %.0f" % [largo, suyo])
+	while sim.tick < 180 * Simulacion.TICKS_POR_SEGUNDO \
+			and sim.unidades.any(func(unidad: Unidad) -> bool: return unidad.tarea != null):
+		sim.avanzar()
+		for unidad in sim.unidades:
+			if not mapa.es_transitable(Vector2i(unidad.posicion.floor())):
+				verificar(false, "nadie pisa un muro")
+				return
+	for unidad in sim.unidades:
+		verificar(unidad.tarea == null and unidad.posicion.distance_to(meta) < 22.0, "llegan todos")

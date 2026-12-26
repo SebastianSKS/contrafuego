@@ -39,11 +39,20 @@ const RADIO_SOLDADO := 0.35
 ## Desde el centro de una casilla, hasta dónde puede importar un vehículo.
 const ALCANCE_VEHICULO := 4.0
 
+## Desde esta distancia, los de un grupo comparten la parte larga del camino.
+const VIAJE_LARGO := 90.0
+## Hasta dónde pueden estar uno de otro, al salir y al llegar, para compartirla.
+const GRUPO_JUNTO := 14.0
+## Celdas del principio y del final que cada uno busca por su cuenta.
+const TRAMO_PROPIO := 20
+
 var _rutas: BuscadorRutas
 var _rutas_vehiculo: BuscadorRutas
 var _vecindad: Dictionary[Vector2i, Array] = {}
 var _listas: Dictionary[Vector2i, Array] = {}
 var _vehiculos: Array[Unidad] = []
+## Caminos largos hallados en este tick. Se olvidan al avanzar: no hay que guardarlos.
+var _viajes: Array[Dictionary] = []
 
 
 func _init(rutas: BuscadorRutas, rutas_vehiculo: BuscadorRutas) -> void:
@@ -63,12 +72,37 @@ static func girar(vehiculo: Unidad, hacia: Vector2) -> void:
 
 
 func ir_a(unidad: Unidad, destino: Vector2) -> void:
-	unidad.ruta = _rutas_de(unidad).ruta(unidad.posicion, destino)
+	unidad.ruta = _ruta_compartida(_rutas_de(unidad), unidad.posicion, destino)
 	unidad.ruta_por_enderezar = unidad.ruta.size() > 1
 	unidad.puesto = destino if unidad.se_mueve() else unidad.posicion
 	unidad.puesto_flexible = false
 	unidad.atasco = 0
 	unidad.faltaba = INF
+
+
+## Buscar un camino que cruza un mapa grande cuesta casi 1 ms por soldado. Los de un
+## grupo salen y llegan casi al mismo lugar: el primero lo busca entero y los demás
+## solo cómo entrar en él y cómo salir.
+func _ruta_compartida(rutas: BuscadorRutas, desde: Vector2, hasta: Vector2) -> PackedVector2Array:
+	if desde.distance_to(hasta) < VIAJE_LARGO:
+		return rutas.ruta(desde, hasta)
+	for viaje in _viajes:
+		var puntos: PackedVector2Array = viaje.puntos
+		if viaje.rutas != rutas or viaje.cambios != rutas.cambios \
+				or viaje.desde.distance_to(desde) > GRUPO_JUNTO or viaje.hasta.distance_to(hasta) > GRUPO_JUNTO:
+			continue
+		var entrada := rutas.ruta(desde, puntos[TRAMO_PROPIO])
+		var salida := rutas.ruta(puntos[-1 - TRAMO_PROPIO], hasta)
+		# Un rodeo largo quiere decir que hay algo en medio: mejor su propio camino.
+		if entrada.is_empty() or salida.is_empty() or entrada.size() > TRAMO_PROPIO * 3 or salida.size() > TRAMO_PROPIO * 3:
+			continue
+		entrada.append_array(puntos.slice(TRAMO_PROPIO + 1, -1 - TRAMO_PROPIO))
+		entrada.append_array(salida)
+		return entrada
+	var completa := rutas.ruta(desde, hasta)
+	if completa.size() > TRAMO_PROPIO * 3:
+		_viajes.append({rutas = rutas, cambios = rutas.cambios, desde = desde, hasta = hasta, puntos = completa})
+	return completa
 
 
 func detener(unidad: Unidad) -> void:
@@ -79,6 +113,7 @@ func detener(unidad: Unidad) -> void:
 
 
 func avanzar(unidades: Array[Unidad], tick: int) -> void:
+	_viajes.clear()
 	_enderezar_algunas(unidades)
 	_ubicar(unidades)
 	for unidad in unidades:

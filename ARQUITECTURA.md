@@ -207,6 +207,11 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 - **Agregar una ciudad:** crear su `.tres` y sumarlo a la lista `ciudades` de `inicio.tscn`. `prueba_ciudades.gd` la toma de ahí: revisa que sea justa, sin rincones encerrados, que lo que estorba se vea, que los grupos con vehículos la crucen y que las partidas terminen.
 - `Principal.ciudad` recuerda la elegida, y por eso "Jugar otra vez" repite ciudad. Una partida guardada abre siempre la suya.
 
+## 4r. Mapas grandes
+
+- `PiezasMapa` reparte las copias de cada pieza en cuadras de 32 m, cada una con su `MultiMesh`: Godot descarta las que no se ven. Con uno solo por pieza se dibujaba el mapa entero en cada cuadro. Se probaron cuadras de 16, 32 y 64: con 64 baja de 114 a 84 FPS al alejar la cámara, y con 16 casi no mejora y se duplican las órdenes a la tarjeta.
+- `Movimiento._ruta_compartida`: en viajes de más de 90 m, el primero de un grupo busca el camino entero y los demás solo su entrada y su salida. Los caminos se olvidan en cada tick, así que no van en el guardado, y `BuscadorRutas.cambios` los invalida si algo se construye o cae en ese tick.
+
 ## 5. IA en tres niveles
 
 | Nivel | Decide | Frecuencia |
@@ -341,6 +346,18 @@ Los modelos cuestan cerca de un tercio de los FPS de media y bastante menos en e
 | Explosiones seguidas | 187 | 178 | |
 
 La simulación no cambió. El costo es de la tarjeta gráfica: texturas, árboles con hojas y mugre calculada en cada píxel.
+
+### Entrega 10i-2 (mapas grandes)
+
+Mosaico de copias de Paso de Varn, 50 contra 50 con blindados, **con la PC en batería** (la tarjeta se limita sola a 120 FPS). Media y peor 1 %:
+
+| Lado | Antes, cámara lejos | Ahora, cámara lejos | Ahora, cerca |
+|---|---|---|---|
+| 128 m | 107 y 65 | 101 y 61 | 103 y 63 |
+| 384 m | 33 y 31 | 91 y 59 | 99 y 58 |
+| 512 m | sin medir | 87 y 54 | 104 y 59 |
+
+Ordenar a 50 soldados que crucen el mapa: 15.7 ms en 384 m (antes 42.9) y 15.0 en 512 (antes 77.0). Tick con 100 en marcha en 384 m: 3.0 de mediana y 6.4 en el peor 1 %. Carga: 5 s en 384 m y 8.5 en 512.
 
 ### Entrega 10i-1 (Puerto Coral)
 
