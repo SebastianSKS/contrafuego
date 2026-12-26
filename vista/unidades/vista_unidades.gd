@@ -9,12 +9,16 @@ const ALTURA_ESCOMBRO := 0.38
 ## Y sobre los costales, al saltarlos.
 const ALTURA_COSTALES := 0.5
 const RAPIDEZ_SUBIDA := 9.0
+## Dónde se para quien se asoma a una ventana, desde el puesto de costales.
+const EN_LA_VENTANA := Vector3(0.0, 0.28, 0.42)
 const COLOR_ANILLO := Color(0.55, 1.0, 0.75, 0.9)
 
 var _modelos: Dictionary[int, ModeloUnidad] = {}
 var _anillos: Dictionary[int, MeshInstance3D] = {}
 var _malla_anillo: TorusMesh
 var _malla_anillo_vehiculo: TorusMesh
+## Los costales de cada ventana ocupada que el jugador ve.
+var _puestos := MultiMesh.new()
 
 
 func _ready() -> void:
@@ -27,12 +31,25 @@ func _ready() -> void:
 	_malla_anillo = _crear_anillo(0.58, material)
 	# Rodea el casco completo, que es más largo que ancho.
 	_malla_anillo_vehiculo = _crear_anillo(2.2, material)
+	_puestos.transform_format = MultiMesh.TRANSFORM_3D
+	_puestos.use_colors = true
+	_puestos.mesh = Figuras.malla(PiezasMapa.FIGURAS, "ventana_tomada")
+	_puestos.instance_count = Simulacion.TROPAS_MAXIMAS * 2
+	for i in _puestos.instance_count:
+		_puestos.set_instance_color(i, Color.WHITE)
+	_puestos.visible_instance_count = 0
+	_puestos.custom_aabb = AABB(Vector3(-500, -5, -500), Vector3(1500, 50, 1500))
+	var nodo := MultiMeshInstance3D.new()
+	nodo.multimesh = _puestos
+	add_child(nodo)
 
 
 ## "fraccion" es cuánto falta, de 0 a 1, para el siguiente tick.
 ## Los enemigos que el jugador no ve no se dibujan.
 func actualizar(simulacion: Simulacion, facciones: Array[DatosFaccion], elegidas: Seleccion,
 		fraccion: float, delta: float) -> void:
+	var tomadas := 0
+	var camara := get_viewport().get_camera_3d()
 	for unidad in simulacion.unidades:
 		if not _modelos.has(unidad.id):
 			_crear(unidad, facciones[unidad.bando].color)
@@ -42,6 +59,15 @@ func actualizar(simulacion: Simulacion, facciones: Array[DatosFaccion], elegidas
 		var piso := _altura_del_piso(simulacion, unidad, Vector2i(lugar.floor()))
 		modelo.position = Vector3(lugar.x,
 			lerpf(modelo.position.y, piso, 1.0 - exp(-RAPIDEZ_SUBIDA * delta)), lugar.y)
+		var de_frente := false
+		if unidad.dentro:
+			var hacia := simulacion.casa(unidad.dentro).hacia_afuera(unidad.posicion)
+			de_frente = camara != null and Vector3(hacia.x, 0.0, hacia.y).dot(camara.global_basis.z) > 0.0
+			modelo.position = pies_de(simulacion, unidad, fraccion)
+			if modelo.visible and tomadas < _puestos.instance_count:
+				_puestos.set_instance_transform(tomadas, VistaCasas.puesto_en(simulacion.casa(unidad.dentro), unidad.posicion))
+				tomadas += 1
+		modelo.asomar(de_frente)
 		var frente := _frente(simulacion, unidad)
 		var mira := atan2(-frente.x, -frente.y)
 		# El casco de un vehículo va por su lado: su espalda es la de la simulación.
@@ -58,11 +84,15 @@ func actualizar(simulacion: Simulacion, facciones: Array[DatosFaccion], elegidas
 		modelo.agachar(_se_agacha(simulacion, unidad))
 		modelo.animar(unidad.posicion.distance_to(unidad.posicion_anterior)
 			* Simulacion.TICKS_POR_SEGUNDO, delta)
-		_anillos[unidad.id].visible = elegidas.contiene(unidad.id)
+		_anillos[unidad.id].visible = elegidas.contiene(unidad.id) and not de_frente
+	_puestos.visible_instance_count = tomadas
 	for herido in simulacion.heridos:
 		if not _modelos.has(herido.id):
 			_crear(herido, facciones[herido.bando].color)
 			_modelos[herido.id].visible = herido.bando == 0
+			_modelos[herido.id].position = Vector3(herido.posicion.x, 0.0, herido.posicion.y)
+		if _modelos[herido.id].position.y > ALTURA_COSTALES:
+			# Cayó en una ventana: lo bajaron a la puerta.
 			_modelos[herido.id].position = Vector3(herido.posicion.x, 0.0, herido.posicion.y)
 		# Si el jugador lo vio caer, lo sigue viendo, como a los muertos.
 		_modelos[herido.id].tender(true)
@@ -100,6 +130,8 @@ func dar_de_baja(id: int) -> void:
 	if not modelo.visible:
 		modelo.queue_free()
 		return
+	if modelo.position.y > ALTURA_COSTALES:
+		modelo.position.y = 0.0
 	modelo.caer()
 	get_tree().create_timer(DURACION_CUERPO).timeout.connect(modelo.queue_free)
 
@@ -114,6 +146,8 @@ static func la_ve_el_jugador(simulacion: Simulacion, unidad: Unidad) -> bool:
 
 ## Quieto tras un muro bajo o clavado por el fuego. Tras una casa sigue de pie.
 func _se_agacha(simulacion: Simulacion, unidad: Unidad) -> bool:
+	if unidad.dentro:
+		return unidad.esta_suprimida()
 	return not unidad.camina() and (unidad.esta_suprimida() or simulacion.mapa.mejor_cobertura(
 		Vector2i(unidad.posicion.floor())) in [MapaSim.Cobertura.BAJA, MapaSim.Cobertura.TRINCHERA])
 
@@ -140,6 +174,14 @@ func _apunta(simulacion: Simulacion, unidad: Unidad) -> bool:
 ## Dónde se ve la unidad ahora mismo, entre el tick anterior y el actual.
 static func lugar_visible(unidad: Unidad, fraccion: float) -> Vector2:
 	return unidad.posicion_anterior.lerp(unidad.posicion, fraccion)
+
+
+## Dónde están sus pies, también si está asomada a una ventana de arriba.
+static func pies_de(simulacion: Simulacion, unidad: Unidad, fraccion: float) -> Vector3:
+	if unidad.dentro:
+		return VistaCasas.puesto_en(simulacion.casa(unidad.dentro), unidad.posicion) * EN_LA_VENTANA
+	var lugar := lugar_visible(unidad, fraccion)
+	return Vector3(lugar.x, 0.0, lugar.y)
 
 
 static func _crear_anillo(radio: float, material: Material) -> TorusMesh:

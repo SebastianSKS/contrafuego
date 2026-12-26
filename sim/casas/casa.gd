@@ -14,6 +14,11 @@ const PARTE_DANADA := 0.6
 ## Metros desde la pared hasta donde caen los cascotes, y lo que hieren.
 const RADIO_CASCOTES := 1.6
 const DANO_CASCOTES := 45.0
+## Caben la mitad de los que tendrían ventana, hasta este número.
+const CUPO_MAXIMO := 8
+
+## Las ventanas de cada zona. Se calculan una vez y no son de ninguna partida.
+static var _ventanas: Dictionary[Rect2i, PackedVector2Array] = {}
 
 
 func vida_maxima() -> float:
@@ -24,6 +29,44 @@ func estado() -> Estado:
 	if vida <= 0.0:
 		return Estado.ESCOMBRO
 	return Estado.DANADA if vida < vida_maxima() * PARTE_DANADA else Estado.ENTERA
+
+
+## Metros del centro de cada cara a la que da cada hueco: uno cada dos metros.
+static func corrido(ancho: int, hueco: int) -> float:
+	return (hueco - (ancho / 2 - 1) / 2.0) * 2.0
+
+
+## Si en ese hueco de la planta baja va la puerta o el comercio y no una ventana.
+static func es_entrada(zona_casa: Rect2i, ancho: int, hueco: int) -> bool:
+	return ancho == maxi(zona_casa.size.x, zona_casa.size.y) and hueco == ancho / 4
+
+
+## Los puntos de la fachada a los que se puede asomar alguien. Los lados van como
+## los dibuja VistaCasas: sur, este, norte y oeste.
+func ventanas() -> PackedVector2Array:
+	if not _ventanas.has(zona):
+		var suyas: PackedVector2Array = []
+		for lado in 4:
+			var ancho := zona.size.x if lado % 2 == 0 else zona.size.y
+			var hondo := (zona.size.y if lado % 2 == 0 else zona.size.x) / 2.0 + FACHADA
+			for hueco in ancho / 2:
+				if not es_entrada(zona, ancho, hueco):
+					suyas.append(centro() + Vector2(corrido(ancho, hueco), hondo).rotated(-lado * PI / 2.0))
+		_ventanas[zona] = suyas
+	return _ventanas[zona]
+
+
+## Cuántos caben.
+func cupo() -> int:
+	return mini(ventanas().size() / 2, CUPO_MAXIMO)
+
+
+## Hacia dónde mira la cara en la que está ese punto.
+func hacia_afuera(ventana: Vector2) -> Vector2:
+	var desde := (ventana - centro()) / (Vector2(zona.size) / 2.0)
+	if absf(desde.x) > absf(desde.y):
+		return Vector2(signf(desde.x), 0.0)
+	return Vector2(0.0, signf(desde.y))
 
 
 ## Las de un mapa, enteras. El orden no cambia mientras no cambie el mapa.

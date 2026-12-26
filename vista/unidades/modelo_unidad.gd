@@ -60,6 +60,11 @@ func cargar(_lleno: bool) -> void:
 	pass
 
 
+## Si está en una ventana a la vista: sus costales lo tapan sin que se transparente.
+func asomar(_de_frente: bool) -> void:
+	pass
+
+
 ## Murió: cae al suelo y ya no se actualiza más.
 func caer() -> void:
 	pass

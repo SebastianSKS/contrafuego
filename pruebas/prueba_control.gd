@@ -911,8 +911,9 @@ func prueba_ctrl_y_clic_derecho_derriba_una_casa() -> void:
 	verificar(control.casa_en(sobre_la_casa) == casa, "la casa está bajo el cursor")
 	_juego.seleccion.elegir([cohetes.id])
 	_clic(sobre_la_casa, MOUSE_BUTTON_RIGHT)
-	_avanzar(0.2)
-	verificar(cohetes.tarea.tipo == Orden.Tipo.MOVER, "el clic normal sigue siendo mover")
+	_avanzar(0.05)
+	verificar(casa.estado() == Casa.Estado.ENTERA and (cohetes.dentro == casa.id
+		or cohetes.tarea.tipo == Orden.Tipo.ENTRAR), "el clic normal entra y no la daña")
 	var avisos: PackedStringArray = []
 	control.aviso.connect(func(texto: String) -> void: avisos.append(texto))
 	_juego.seleccion.elegir([fusilero.id])
@@ -1053,4 +1054,39 @@ func prueba_el_ingeniero_fortifica_con_tecla_y_clic() -> void:
 	verificar(ingeniero.tarea and ingeniero.tarea.tipo == Orden.Tipo.RETIRAR, "clic derecho manda quitarlas")
 	_avanzar(12.0)
 	verificar(sim.defensas.is_empty(), "y las quita")
+	_juego.free()
+
+
+func prueba_clic_derecho_en_una_casa_entra_y_afuera_sale() -> void:
+	_abrir()
+	var sim: Simulacion = _juego.simulacion
+	# La más cercana a la base propia: ahí nadie les tira.
+	var casa: Casa = sim.casas[0]
+	for otra in sim.casas:
+		if otra.centro().distance_to(sim.mapa.inicio_jugador) < casa.centro().distance_to(sim.mapa.inicio_jugador):
+			casa = otra
+	var ids: PackedInt32Array = []
+	for i in 8:
+		sim.unidad(i + 1).posicion = casa.fachada(casa.centro() + Vector2(0, 50)) + Vector2(i - 3.5, 2.0)
+		sim.unidad(i + 1).puesto = sim.unidad(i + 1).posicion
+		ids.append(i + 1)
+	_camara.ir_a(casa.centro())
+	_avanzar(2.0)
+	_juego.seleccion.elegir(ids)
+	var techo := _camara.unproject_position(Vector3(casa.centro().x, VistaCasas.altura_de(casa.zona), casa.centro().y))
+	var raton := InputEventMouseMotion.new()
+	raton.position = techo
+	arbol.root.push_input(raton)
+	_avanzar(0.1)
+	var barras: Control = _juego.get_node("Interfaz/BarrasVida")
+	verificar_igual(barras.letreros(), PackedStringArray(["0/%d   Entrar" % casa.cupo()]), "el letrero invita a entrar")
+	_clic(techo, MOUSE_BUTTON_RIGHT)
+	_avanzar(6.0)
+	verificar_igual(Guarnicion.ocupantes(sim, casa).size(), casa.cupo(), "se llenó")
+	_juego.seleccion.elegir([])
+	_clic(techo)
+	verificar_igual(_elegidas().size(), casa.cupo(), "clic en la casa elige a los de adentro")
+	_clic(_suelo(casa.centro() + Vector2(0, casa.zona.size.y / 2.0 + 5.0)), MOUSE_BUTTON_RIGHT)
+	_avanzar(4.0)
+	verificar(Guarnicion.ocupantes(sim, casa).is_empty(), "todos salieron")
 	_juego.free()

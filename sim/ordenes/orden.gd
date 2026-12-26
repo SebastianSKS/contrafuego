@@ -38,6 +38,9 @@ enum Tipo {
 	## Tirar una salva al punto "destino", aunque nadie vea qué hay ahí. Solo la
 	## cumplen morteros y obuses; si no alcanzan, se acercan.
 	BOMBARDEAR,
+	## Meterse a la casa "objetivo" y tirar desde sus ventanas. Si hay rivales dentro,
+	## primero los combaten desde la puerta. Quien no cabe se queda junto a ella.
+	ENTRAR,
 }
 
 var tipo: Tipo
@@ -80,6 +83,10 @@ static func retirar(de_bando: int, ids: PackedInt32Array, defensa: int, encadena
 
 static func bombardear(de_bando: int, ids: PackedInt32Array, a: Vector2, encadenada := false) -> Orden:
 	return _crear(Tipo.BOMBARDEAR, de_bando, ids, a, 0, encadenada)
+
+
+static func entrar(de_bando: int, ids: PackedInt32Array, casa: int, encadenada := false) -> Orden:
+	return _crear(Tipo.ENTRAR, de_bando, ids, Vector2.ZERO, casa, encadenada)
 
 
 static func alto(de_bando: int, ids: PackedInt32Array) -> Orden:

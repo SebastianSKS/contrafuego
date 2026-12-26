@@ -107,6 +107,12 @@ func trabajar(trabaja: bool) -> void:
 	_trabaja = trabaja
 
 
+func asomar(de_frente: bool) -> void:
+	var material := Figuras.material_de_asomado() if de_frente else Figuras.material_de_unidad()
+	if _malla.material_override != material:
+		_malla.material_override = material
+
+
 func tender(herido: bool) -> void:
 	if herido == _tendido:
 		return

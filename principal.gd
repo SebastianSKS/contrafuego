@@ -9,6 +9,8 @@ const _VEHICULO := preload("res://vista/unidades/modelo_vehiculo.gd")
 const TICKS_MAXIMOS_POR_CUADRO := 5
 ## Segundos entre el final y su pantalla, para ver caer el edificio.
 const PAUSA_FINAL := 2.5
+## Con menos de esta parte de su vida se avisa que una casa ocupada puede caer.
+const CASA_POR_CAER := 0.4
 
 @export var datos_mapa: DatosMapa
 ## Una por bando. El bando 0 es el del jugador.
@@ -40,6 +42,9 @@ var _explico_camiones := false
 var _explico_minas := false
 var _explico_artilleria := false
 var _explico_tanques := false
+var _explico_casas := false
+## Casas de las que ya se avisó que están por caer.
+var _por_caer: Dictionary[int, bool] = {}
 
 @onready var _camara: CamaraRts = $Camara
 @onready var _sol: DirectionalLight3D = $Sol
@@ -170,7 +175,7 @@ func _process(delta: float) -> void:
 	_vista_ordenes.actualizar(simulacion, seleccion, fraccion, delta)
 	_vista_combate.actualizar(delta_vista)
 	_niebla.actualizar(simulacion, delta)
-	_barras.actualizar(simulacion, facciones, seleccion, _camara, fraccion)
+	_barras.actualizar(simulacion, facciones, seleccion, _camara, fraccion, _control.casa_senalada)
 	_decisiones.actualizar(simulacion, seleccion, _camara, fraccion)
 	_panel_seleccion.actualizar(simulacion, seleccion)
 	_panel_edificio.actualizar(simulacion, seleccion)
@@ -183,6 +188,7 @@ func _atender_eventos() -> void:
 	_avisar_dron_enemigo()
 	_avisar_camion_enemigo()
 	_avisar_tanque_enemigo()
+	_avisar_casas()
 	for evento in simulacion.eventos:
 		match evento.tipo:
 			Simulacion.Evento.BAJA:
@@ -280,6 +286,22 @@ func _avisar_tanque_enemigo() -> void:
 			return u.bando != ControlOrdenes.BANDO and u.datos.dano_de_frente < 1.0 and simulacion.es_visible(u)):
 		_explico_tanques = true
 		_avisos.decir("Tanque enemigo. De frente aguanta mucho: cohetes por un lado o por detrás, minas o drones.")
+
+
+## Que hay enemigos en una casa, la primera vez, y que una con gente propia está por caer.
+func _avisar_casas() -> void:
+	for unidad in simulacion.unidades:
+		if unidad.dentro == 0:
+			continue
+		if unidad.bando != ControlOrdenes.BANDO:
+			if not _explico_casas and simulacion.es_visible(unidad):
+				_explico_casas = true
+				_avisos.decir("Enemigos en una casa. Tírala con cohetes, cañón o morteros, o asáltala: clic derecho en ella.")
+			continue
+		var casa := simulacion.casa(unidad.dentro)
+		if casa.vida < casa.vida_maxima() * CASA_POR_CAER and not _por_caer.has(casa.id):
+			_por_caer[casa.id] = true
+			_avisos.decir("¡Una casa con tus soldados está por caer! Sácalos.")
 
 
 func _avisar_caida(disparo: Dictionary) -> void:

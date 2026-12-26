@@ -7,6 +7,8 @@ Sumar o quitar: Mayús + clic
 Mover: clic derecho en el suelo
 Atacar: clic derecho en un enemigo o su base
 Avanzar atacando: A y clic
+Entrar a una casa: clic derecho en ella. Salir: clic derecho afuera
+Elegir a los de adentro: clic en la casa
 Derribar una casa: Ctrl + clic derecho
 Capturar: mover fusileros a una bandera
 Construir: C, T o M y clic

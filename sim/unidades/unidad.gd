@@ -67,6 +67,9 @@ var disparo_en := -1000
 ## La mató un explosivo: no queda herido a quien salvar.
 var sin_remedio := false
 
+## La casa en la que está metida, o 0. La lleva Guarnicion.
+var dentro := 0
+
 ## --- Heridos y médicos (los lleva Sanidad) ---
 ## Estando herido, tick en que muere si nadie lo atiende.
 var muere_en := -1

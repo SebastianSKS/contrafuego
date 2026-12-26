@@ -89,6 +89,9 @@ static func resumen(simulacion: Simulacion, seleccion: Seleccion) -> String:
 		var unidad := simulacion.unidad(id)
 		drones += int(unidad.datos.dron != null)
 		listos += int(unidad.dron == 0 and Vuelo.disponible(simulacion, unidad))
+	var dentro := Array(seleccion.ids()).filter(func(id: int) -> bool: return simulacion.unidad(id).dentro != 0).size()
+	if dentro:
+		partes.append("(en casas: %d)" % dentro)
 	if drones:
 		partes.append("(drones listos: %d de %d)" % [listos, drones])
 	return "   ".join(partes)
@@ -148,6 +151,9 @@ static func _obra(simulacion: Simulacion, unidad: Unidad) -> String:
 
 ## Lo que hay que saber del tirador, del ingeniero y del operador de dron en este momento.
 static func _especialidad(simulacion: Simulacion, unidad: Unidad) -> String:
+	if unidad.dentro and unidad.datos.dron == null and not Ingenieria.es_ingeniero(unidad.datos):
+		return "\nDentro de una casa: solo lo ven a %d m si no dispara" % Combate.sigilo_de(unidad) \
+			if Combate.escondida(simulacion, unidad) else "\nDentro de una casa: a la vista por disparar"
 	if unidad.datos.sigilo > 0.0:
 		return "\nOculto: solo lo ven de cerca" if Combate.escondida(simulacion, unidad) \
 			else "\nA la vista: se oculta quieto y sin disparar"

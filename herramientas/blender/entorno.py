@@ -477,6 +477,30 @@ def defensas():
     m.objeto("trinchera_punta")
 
 
+def ventana_tomada():
+    """Un puesto de costales asomado a una ventana. El origen es el piso, en la pared; sirve
+    en la banqueta y, sobre su plataforma, en el segundo piso."""
+    m = Malla()
+    m.caja((1.34, 1.72, 0.1), (0, 1.36, 0.08), MARCO)
+    m.caja((1.16, 1.56, 0.12), (0, 1.32, 0.09), HUECO)
+    for x in (-0.42, 0.44):
+        # Trapos en vez de cortina.
+        m.caja((0.24, 1.3, 0.05), (x, 1.44, 0.17), color("6d6a52"), 0, girar(z=0.06 if x < 0 else -0.05))
+    for i in range(4):
+        m.caja((1.62, 0.07, 0.2), (0, 0.24, 0.12 + i * 0.21), tono(MADERA, 0.78 + 0.07 * (i % 3)))
+    for x in (-0.6, 0.6):
+        m.caja((0.09, 0.09, 0.95), (x, 0.16, 0.45), tono(MADERA, 0.6), 0, girar(x=0.12))
+    for fila in range(5):
+        y = 0.28 + fila * 0.155
+        corrido = 0.12 if fila % 2 else -0.12
+        for i in range(3):
+            saco(m, (-0.5 + i * 0.5 + corrido * 0.6, y, 0.76), math.pi / 2)
+        if fila < 4:
+            for x in (-0.7, 0.7):
+                saco(m, (x, y, 0.4 + corrido * 0.3), 0)
+    m.objeto("ventana_tomada")
+
+
 def crear():
     limpiar()
     muro_casa()
@@ -490,5 +514,6 @@ def crear():
     arboles()
     punto()
     defensas()
+    ventana_tomada()
     puerto.crear()
     exportar("entorno/entorno.glb")

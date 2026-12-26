@@ -20,6 +20,7 @@ const COLOR_HERIDO := Color(0.95, 0.75, 0.25)
 const COLOR_GRAVE := Color(0.95, 0.32, 0.25)
 const COLOR_SUPRESION := Color(1.0, 0.85, 0.2)
 const COLOR_ESCUDO := Color(0.6, 0.85, 1.0)
+const TAMANO_LETRERO := 15
 const ALTO_SUPRESION := 3.0
 const RADIO_RELOJ := 10.0
 ## Metros sobre el suelo donde va la señal de un herido.
@@ -37,12 +38,15 @@ var _de_heridos: Array[Dictionary] = []
 var _de_edificios: Array[Dictionary] = []
 ## De puntos que se están capturando: {lugar, dominio, color}.
 var _de_puntos: Array[Dictionary] = []
+## De casas ocupadas o a las que apunta el cursor: {lugar, texto, color}.
+var _de_casas: Array[Dictionary] = []
 ## De defensas propias en obra: {lugar, avance}.
 var _de_defensas: Array[Dictionary] = []
 
 
+## "senalada" es la casa a la que se puede entrar con un clic, o 0.
 func actualizar(simulacion: Simulacion, facciones: Array[DatosFaccion], elegidas: Seleccion,
-		camara: Camera3D, fraccion: float) -> void:
+		camara: Camera3D, fraccion: float, senalada := 0) -> void:
 	_barras.clear()
 	for unidad in simulacion.unidades:
 		var llena := unidad.vida / unidad.datos.vida
@@ -51,9 +55,9 @@ func actualizar(simulacion: Simulacion, facciones: Array[DatosFaccion], elegidas
 				and not recien_ascendido) \
 				or not VistaUnidades.la_ve_el_jugador(simulacion, unidad):
 			continue
-		var lugar := VistaUnidades.lugar_visible(unidad, fraccion)
+		var pies := VistaUnidades.pies_de(simulacion, unidad, fraccion)
 		_barras.append({
-			lugar = camara.unproject_position(Vector3(lugar.x, unidad.datos.altura + MARGEN, lugar.y)),
+			lugar = camara.unproject_position(pies + Vector3.UP * (unidad.datos.altura + MARGEN)),
 			vida = llena,
 			rango = unidad.rango,
 			ascenso = recien_ascendido,
@@ -94,6 +98,7 @@ func actualizar(simulacion: Simulacion, facciones: Array[DatosFaccion], elegidas
 				vida = casa.vida / casa.vida_maxima(),
 				avance = 1.0,
 			})
+	_poner_letreros(simulacion, facciones, camara, senalada)
 	_de_puntos.clear()
 	for punto in simulacion.economia.puntos:
 		# Solo mientras cambia de manos.
@@ -110,6 +115,31 @@ func actualizar(simulacion: Simulacion, facciones: Array[DatosFaccion], elegidas
 			_de_defensas.append({avance = defensa.avance(),
 				lugar = camara.unproject_position(Vector3(defensa.centro().x, 1.4, defensa.centro().y))})
 	queue_redraw()
+
+
+## Cuántos hay dentro de cada casa y cuántos caben. De las del rival, solo los que se ven.
+func _poner_letreros(simulacion: Simulacion, facciones: Array[DatosFaccion], camara: Camera3D, senalada: int) -> void:
+	_de_casas.clear()
+	var cuantos: Dictionary[int, int] = {}
+	var de_quien: Dictionary[int, int] = {}
+	for unidad in simulacion.unidades:
+		if unidad.dentro and VistaUnidades.la_ve_el_jugador(simulacion, unidad):
+			cuantos[unidad.dentro] = cuantos.get(unidad.dentro, 0) + 1
+			de_quien[unidad.dentro] = unidad.bando
+	if senalada and not cuantos.has(senalada):
+		cuantos[senalada] = 0
+	for id in cuantos:
+		var casa := simulacion.casa(id)
+		var bando: int = de_quien.get(id, 0)
+		var texto := "%d/%d" % [cuantos[id], casa.cupo()] if bando == 0 else "%d dentro" % cuantos[id]
+		if id == senalada:
+			texto += "   Entrar" if bando == 0 else "   Asaltar"
+		_de_casas.append({texto = texto, color = facciones[bando].color.lightened(0.45), lugar = camara.unproject_position(
+			Vector3(casa.centro().x, VistaCasas.altura_de(casa.zona) + 1.2, casa.centro().y))})
+
+
+func letreros() -> PackedStringArray:
+	return PackedStringArray(_de_casas.map(func(c: Dictionary) -> String: return c.texto))
 
 
 func heridos_visibles() -> int:
@@ -162,6 +192,14 @@ func _draw() -> void:
 		_barra(esquina, TAMANO_EDIFICIO, barra.vida)
 		if barra.avance < 1.0:
 			_llenar(esquina + Vector2(0.0, TAMANO_EDIFICIO.y), Vector2(TAMANO_EDIFICIO.x, 6.0), barra.avance, COLOR_OBRA)
+	var letra := get_theme_default_font()
+	for letrero in _de_casas:
+		var ancho := letra.get_string_size(letrero.texto, HORIZONTAL_ALIGNMENT_LEFT, -1, TAMANO_LETRERO).x
+		var marco := Rect2((letrero.lugar - Vector2(ancho / 2.0 + 8.0, 12.0)).round(), Vector2(ancho + 16.0, 24.0))
+		draw_rect(marco, COLOR_FONDO)
+		draw_rect(marco, letrero.color, false, 1.5)
+		draw_string(letra, marco.position + Vector2(8.0, 17.0), letrero.texto, HORIZONTAL_ALIGNMENT_LEFT, -1,
+			TAMANO_LETRERO, letrero.color)
 	for barra in _de_defensas:
 		_llenar((barra.lugar - TAMANO_PUNTO / 2.0).round(), TAMANO_PUNTO, barra.avance, COLOR_OBRA)
 	for barra in _de_puntos:

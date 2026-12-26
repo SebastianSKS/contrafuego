@@ -46,6 +46,8 @@ func avanzar(sim: Simulacion) -> void:
 
 ## Deja fuera de combate a un soldado que se quedó sin vida.
 func derribar(sim: Simulacion, unidad: Unidad) -> void:
+	# A quien cae dentro de una casa lo sacan a la puerta.
+	sim.guarnicion.salir(sim, unidad)
 	unidad.vida = 0.0
 	unidad.muere_en = sim.tick + TICKS_DE_VIDA
 	unidad.atencion = 0.0
@@ -110,7 +112,7 @@ func _trabajar(sim: Simulacion, medico: Unidad, en_manos: Dictionary[int, bool])
 			if caido.atencion >= TICKS_DE_ATENCION:
 				Escalafon.premiar(sim, medico, Escalafon.POR_SALVAR)
 	elif not medico.se_mueve():
-		if not medico.mantener:
+		if not medico.mantener and not medico.dentro:
 			sim.movimiento.ir_a(medico, caido.posicion)
 		if not medico.se_mueve():
 			_terminar(sim, medico)
@@ -137,7 +139,7 @@ func _buscar(sim: Simulacion, medico: Unidad) -> void:
 	var opciones: Array[Unidad] = []
 	for caido in sim.heridos:
 		if caido.bando == medico.bando and caido.posicion.distance_to(centro) <= RADIO \
-				and (not medico.mantener or puede_tocar(sim, medico, caido)) \
+				and (not (medico.mantener or medico.dentro) or puede_tocar(sim, medico, caido)) \
 				and not sim.unidades.any(func(u: Unidad) -> bool: return u.atiende == caido.id):
 			opciones.append(caido)
 	opciones.sort_custom(func(a: Unidad, b: Unidad) -> bool:
@@ -152,7 +154,7 @@ func _buscar(sim: Simulacion, medico: Unidad) -> void:
 		medico.plantada = false
 		if medico.tarea:
 			medico.tarea.desviada = true
-		if not medico.mantener:
+		if not medico.mantener and not medico.dentro:
 			sim.movimiento.ir_a(medico, caido.posicion)
 		return
 

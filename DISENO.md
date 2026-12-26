@@ -92,11 +92,20 @@ Los números son los de la Guardia del Litoral y viven en Resources. Los del Man
 
 - Cada casa del pueblo tiene vida y tres aspectos: entera, dañada y escombro. Los cohetes la dañan mucho, el arma del blindado poco y las balas nada. Una casa mediana cae en unos 43 s con un antiblindaje, en 13 s con tres y en unos 130 s con un blindado.
 - **Escombro:** ya no tapa la vista. Los soldados lo cruzan y les da cobertura baja; los vehículos no pasan.
-- Se ordena con Ctrl + clic derecho sobre la casa. Van solo los que pueden dañarla; los demás siguen con lo suyo y un aviso lo dice. El clic derecho normal sigue siendo mover. Un cohete que falla y pega en una casa también la daña.
+- Se ordena con Ctrl + clic derecho sobre la casa. Van solo los que pueden dañarla; los demás siguen con lo suyo y un aviso lo dice. El clic derecho normal es para entrar. Un cohete que falla y pega en una casa también la daña.
 - Quien esté pegado a la casa al caer recibe daño, pero no muere solo por eso.
 - La computadora derriba una casa solo si le tapa el Puesto rival a dos o más antiblindaje que ya lo tienen a su alcance.
 - Todo se guarda con la partida.
-- **Queda fuera:** meter soldados en las casas, derribar cuarto por cuarto, tirar árboles y romper muros o puentes.
+- **Queda fuera:** derribar cuarto por cuarto, tirar árboles y romper muros o puentes.
+
+### Entrar a casas y bodegas (Entrega 11a)
+
+- Clic derecho en una casa en pie con soldados elegidos: entran por el punto más próximo. Caben la mitad de sus ventanas, hasta 8; los demás esperan afuera. No entran vehículos, morteros ni obuses.
+- **Adentro:** cada uno dispara desde una ventana, y ven por los cuatro lados. La casa entera para el 80 % de las balas y la dañada, el 60 %. A más de 14 m nadie los ve hasta que disparan.
+- **Cómo sacarlos:** los cohetes que les pegan dañan también la casa. Si cae, quedan heridos en el suelo y un médico puede salvarlos. A menos de 2 m de la pared ya no hay protección: se les asalta por la puerta. El techo para la mitad de lo que hace un mortero.
+- **Obedecen igual:** cualquier orden de moverse los saca. *Atacar* los deja tirar desde dentro, y salen solo si no alcanzan. Solos, nunca salen.
+- **La computadora:** con 12 soldados o más mete hasta la quinta parte de su tropa en las casas junto a sus puntos y su Puesto, dos por casa. A quien le tira desde una, le tira la casa con cohetes o la asalta con tres por cada uno que ve.
+- **Queda fuera:** ver el interior, pelear cuarto por cuarto y entrar a los edificios de las bases.
 
 ### Heridos y médico (Entrega 10b)
 
@@ -264,6 +273,8 @@ Reglas que se comprueban con pruebas automáticas:
 | Todos los de un tipo en pantalla | Doble clic |
 | Orden según contexto (mover, atacar, capturar) | Clic derecho |
 | Encadenar órdenes | Mayús + clic derecho |
+| Entrar a una casa / salir | Clic derecho en ella / clic derecho afuera |
+| Elegir a los que están dentro | Clic en la casa |
 | Derribar una casa | Ctrl + clic derecho |
 | Atender a un herido | Clic derecho sobre él con un médico elegido |
 | Avanzar atacando | A + clic |

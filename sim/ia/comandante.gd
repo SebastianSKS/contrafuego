@@ -33,6 +33,16 @@ const HERIDO := 0.6
 const PUNTOS_PARA_OTRO_CUARTEL := 3
 const CAPTORES_MINIMOS := 4
 ## Quiere un médico por cada tantos soldados.
+## Con tantos soldados empieza a meter gente a las casas: esta parte de su tropa.
+const TROPAS_PARA_GUARNECER := 12
+const PARTE_EN_CASAS := 0.2
+const POR_CASA := 2
+## Una casa sirve para cuidar un lugar si está a menos de esto de él.
+const CERCA_DE_LO_SUYO := 16.0
+## Desde más lejos no manda a nadie a una casa.
+const VIAJE_A_CASA := 60.0
+## Con menos de esta parte de su vida, saca a los suyos antes de que caiga.
+const CASA_POR_CAER := 0.3
 const TROPAS_POR_MEDICO := 8
 const MEDICOS_MAXIMOS := 4
 ## Hasta dónde manda a un médico libre por un herido, si no ve enemigos cerca.
@@ -100,6 +110,10 @@ const SIN_LUGAR := Vector2i(-1, -1)
 const RADIO_REUNION := 10.0
 ## Cohetes que deben tener la misma casa enfrente para que valga la pena tirarla.
 const DERRIBADORES := 2
+## Hasta dónde se ocupa de una casa desde la que les tiran, y cuántos hacen falta
+## por cada rival de adentro para tomarla a la fuerza.
+const CERCA_DE_LA_CASA := 45.0
+const ASALTANTES := 3
 ## Qué tan lejos del paso se reúnen y a dónde salen tras cruzarlo.
 const DISTANCIA_AL_PASO := 14.0
 ## Un invasor debe moverse esto para que la defensa cambie de rumbo.
@@ -182,6 +196,7 @@ func avanzar(sim: Simulacion) -> void:
 	_emboscar(sim, casa, tropas)
 	_cazar_bateria(sim, tropas)
 	_fortificar(sim, casa, meta, tropas)
+	_guarnecer(sim, casa, meta, tropas)
 	match fase:
 		Fase.ESPERA:
 			var suficientes := mini(
@@ -509,7 +524,7 @@ func _capturar(sim: Simulacion, casa: Edificio, meta: Edificio, tropas: Array[Un
 			continue
 		var libres: Array[Unidad] = []
 		for unidad in tropas:
-			if unidad.datos.captura and not _grupo.has(unidad.id) and not _en_equipo(unidad.id):
+			if unidad.datos.captura and unidad.dentro == 0 and not _grupo.has(unidad.id) and not _en_equipo(unidad.id):
 				libres.append(unidad)
 		if libres.size() < PAREJA:
 			return
@@ -565,7 +580,7 @@ func _cazar_bateria(sim: Simulacion, tropas: Array[Unidad]) -> void:
 		return
 	var libres: Array[Unidad] = []
 	for unidad in tropas:
-		if unidad.tarea == null and unidad.datos.arma.dispara_en_marcha and not unidad.datos.es_vehiculo \
+		if unidad.tarea == null and unidad.dentro == 0 and unidad.datos.arma.dispara_en_marcha and not unidad.datos.es_vehiculo \
 				and not unidad.datos.sana and unidad.datos.dron == null and not Ingenieria.es_ingeniero(unidad.datos) \
 				and not _grupo.has(unidad.id) and not _en_equipo(unidad.id):
 			libres.append(unidad)
@@ -686,6 +701,73 @@ func _orden_de_defensa(sim: Simulacion, ingeniero: Unidad, cual: int, lugar: Vec
 	return Orden.fortificar(bando, [ingeniero.id], cual, vertical, centro) if centro != Vector2.INF else null
 
 
+## Mete soldados libres en las casas junto a lo que ya domina: primero lo más
+## cercano al rival y al final su Puesto. Y los saca de la que está por caer.
+func _guarnecer(sim: Simulacion, casa: Edificio, meta: Edificio, tropas: Array[Unidad]) -> void:
+	var dentro := 0
+	for unidad in tropas:
+		var suya := sim.casa(unidad.dentro)
+		if suya and suya.vida < suya.vida_maxima() * CASA_POR_CAER:
+			_ordenar_mover(sim, [unidad.id], suya.fachada(casa.centro()).move_toward(casa.centro(), 3.0))
+		elif suya or (unidad.tarea and unidad.tarea.tipo == Orden.Tipo.ENTRAR):
+			dentro += 1
+	if tropas.size() < TROPAS_PARA_GUARNECER or dentro >= floori(tropas.size() * PARTE_EN_CASAS):
+		return
+	var lugares: PackedVector2Array = []
+	for punto in sim.economia.puntos:
+		if punto.bando == bando:
+			lugares.append(punto.lugar)
+	var ordenados := Array(lugares)
+	ordenados.sort_custom(func(a: Vector2, b: Vector2) -> bool:
+		return a.distance_squared_to(meta.centro()) < b.distance_squared_to(meta.centro()))
+	ordenados.append(casa.centro())
+	for lugar: Vector2 in ordenados:
+		var elegida := _casa_que_cuida(sim, lugar)
+		if elegida == null:
+			continue
+		var mejor: Unidad = null
+		var cerca := VIAJE_A_CASA
+		for unidad in tropas:
+			var lejos := unidad.posicion.distance_to(elegida.centro())
+			if lejos < cerca and unidad.tarea == null and unidad.dentro == 0 and Guarnicion.puede_entrar(unidad.datos) \
+					and not unidad.datos.sana and unidad.datos.dron == null and not Ingenieria.es_ingeniero(unidad.datos) \
+					and not _grupo.has(unidad.id) and not _en_equipo(unidad.id):
+				mejor = unidad
+				cerca = lejos
+		if mejor:
+			# Uno por decisión: así dos no van por el mismo lugar.
+			sim.ordenar(Orden.entrar(bando, [mejor.id], elegida.id))
+			return
+
+
+## La casa entera más próxima a ese lugar donde aún quiere gente, o null. Si el
+## lugar ya tiene una con suficientes, no hace falta otra.
+func _casa_que_cuida(sim: Simulacion, lugar: Vector2) -> Casa:
+	var mejor: Casa = null
+	var cerca := CERCA_DE_LO_SUYO
+	for candidata in sim.casas:
+		var lejos := candidata.fachada(lugar).distance_to(lugar)
+		if candidata.vida <= 0.0 or lejos > CERCA_DE_LO_SUYO:
+			continue
+		var suyos := Guarnicion.destinados(sim, candidata, bando).size()
+		if suyos >= POR_CASA:
+			return null
+		if candidata.estado() != Casa.Estado.ENTERA \
+				or Guarnicion.ocupantes(sim, candidata).any(func(u: Unidad) -> bool: return u.bando != bando and sim.es_visible(u)):
+			continue
+		# Donde ya hay uno, el segundo va con él.
+		if suyos > 0:
+			lejos = -1.0
+		if lejos < cerca:
+			cerca = lejos
+			mejor = candidata
+	return mejor
+
+
+static func _fuera_de_casas(tropas: Array[Unidad]) -> Array[Unidad]:
+	return tropas.filter(func(u: Unidad) -> bool: return u.dentro == 0)
+
+
 static func _es_cazadora(unidad: Unidad) -> bool:
 	return unidad.datos.es_vehiculo and not unidad.datos.blindado and not unidad.datos.arma.indirecta
 
@@ -720,7 +802,7 @@ func _defender(sim: Simulacion, casa: Edificio, tropas: Array[Unidad]) -> bool:
 		if _defendiendo:
 			_defendiendo = false
 			_invasor = Vector2.INF
-			_ordenar_mover(sim, _sin_grupo(tropas), casa.centro())
+			_ordenar_mover(sim, _sin_grupo(_fuera_de_casas(tropas)), casa.centro())
 		return false
 	if not _defendiendo or _invasor.distance_to(invasor.posicion) > CAMBIO_DE_RUMBO:
 		_defendiendo = true
@@ -729,7 +811,8 @@ func _defender(sim: Simulacion, casa: Edificio, tropas: Array[Unidad]) -> bool:
 			_descansar(sim)
 		# Los que iban por puntos también vuelven a defender.
 		_equipos.clear()
-		var defensores := _sin_grupo(tropas)
+		# Los que están en casas siguen ahí: tiran mejor desde sus ventanas.
+		var defensores := _sin_grupo(_fuera_de_casas(tropas))
 		if not defensores.is_empty():
 			sim.ordenar(Orden.avanzar(bando, defensores, invasor.posicion))
 	# El asalto sigue su curso aunque en casa se combata.
@@ -740,14 +823,16 @@ func _reunir(sim: Simulacion, casa: Edificio, tropas: Array[Unidad]) -> void:
 	var a_todo := retiradas >= MAXIMO_RETIRADAS
 	# Se quedan de guardia los que ya están más cerca de casa.
 	var por_cercania := tropas.filter(func(u: Unidad) -> bool:
-		return a_todo or not (_en_equipo(u.id) or _es_cazadora(u) or Ingenieria.es_ingeniero(u.datos)))
+		return a_todo or not (u.dentro or _en_equipo(u.id) or _es_cazadora(u) or Ingenieria.es_ingeniero(u.datos)))
 	if a_todo:
 		_equipos.clear()
 	por_cercania.sort_custom(func(a: Unidad, b: Unidad) -> bool:
 		var lejos_a := a.posicion.distance_squared_to(casa.centro())
 		var lejos_b := b.posicion.distance_squared_to(casa.centro())
 		return a.id < b.id if lejos_a == lejos_b else lejos_a < lejos_b)
-	var guardia := 0 if a_todo else ceili(por_cercania.size() * PARTE_DE_GUARDIA)
+	# Los que cuidan desde las casas cuentan como guardia.
+	var en_casas := tropas.size() - _fuera_de_casas(tropas).size()
+	var guardia := 0 if a_todo else maxi(ceili((por_cercania.size() + en_casas) * PARTE_DE_GUARDIA) - en_casas, 0)
 	_grupo = []
 	for unidad: Unidad in por_cercania.slice(guardia):
 		_grupo.append(unidad.id)
@@ -808,6 +893,48 @@ func _asaltar(sim: Simulacion, casa: Edificio, meta: Edificio, tropas: Array[Uni
 	if not libres.is_empty():
 		sim.ordenar(Orden.avanzar(bando, libres, meta.centro()))
 	_abrir_tiro(sim, meta)
+	_sacar_de_casas(sim, meta)
+
+
+## A quien les tira desde una casa, los que llevan cohetes o cañón se la tiran
+## encima. Sin ellos, varios se meten a la fuerza. Una casa a la vez.
+func _sacar_de_casas(sim: Simulacion, meta: Edificio) -> void:
+	for id in _grupo:
+		var tarea := sim.unidad(id).tarea
+		if tarea and sim.casa(tarea.objetivo):
+			return
+	for rival in sim.unidades:
+		if rival.bando == bando or rival.dentro == 0 or not sim.es_visible(rival):
+			continue
+		var casa := sim.casa(rival.dentro)
+		var derriban: PackedInt32Array = []
+		var asaltan: Array[Unidad] = []
+		for id in _grupo:
+			var unidad := sim.unidad(id)
+			if unidad.posicion.distance_to(casa.centro()) > CERCA_DE_LA_CASA:
+				continue
+			if unidad.datos.arma.contra_casas >= 1.0 and not unidad.datos.arma.indirecta:
+				derriban.append(id)
+			elif unidad.datos.arma.dispara_en_marcha and Guarnicion.puede_entrar(unidad.datos) \
+					and not unidad.datos.sana and unidad.datos.dron == null:
+				asaltan.append(unidad)
+		var orden: Orden = null
+		if not derriban.is_empty():
+			orden = Orden.atacar(bando, derriban, casa.id)
+		elif asaltan.size() >= ASALTANTES * Guarnicion.ocupantes(sim, casa).filter(
+				func(u: Unidad) -> bool: return sim.es_visible(u)).size():
+			asaltan.sort_custom(func(a: Unidad, b: Unidad) -> bool:
+				var lejos_a := a.posicion.distance_squared_to(casa.centro())
+				var lejos_b := b.posicion.distance_squared_to(casa.centro())
+				return a.id < b.id if lejos_a == lejos_b else lejos_a < lejos_b)
+			var van: PackedInt32Array = []
+			for unidad in asaltan.slice(0, casa.cupo()):
+				van.append(unidad.id)
+			orden = Orden.entrar(bando, van, casa.id)
+		if orden:
+			sim.ordenar(orden)
+			sim.ordenar(Orden.avanzar(bando, orden.unidades, meta.centro(), true))
+			return
 
 
 ## Si una casa tapa el Puesto a quienes ya lo tienen a su alcance, la tiran y

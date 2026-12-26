@@ -65,6 +65,8 @@ var _colocando := -1
 var _fortificando := -1
 ## A lo largo de Y en vez de X. Se recuerda de una a otra.
 var _vertical := false
+## La casa bajo el cursor a la que entrarían los elegidos con un clic derecho, o 0.
+var casa_senalada := 0
 
 
 func preparar(simulacion: Simulacion, seleccion: Seleccion, camara: CamaraRts,
@@ -90,7 +92,9 @@ func actualizar(fraccion: float) -> void:
 	var sobre_enemigo := not _seleccion.esta_vacia() \
 		and (unidad_en(_raton, RIVAL) != 0 or edificio_en(_raton, RIVAL) != null
 		or (Input.is_key_pressed(KEY_CTRL) and casa_en(_raton) != null))
-	Input.set_default_cursor_shape(
+	casa_senalada = _casa_para_entrar(_raton) if not sobre_enemigo and not _es_caja and not _eligiendo_avance \
+		and not _eligiendo_dron and not _eligiendo_fuego and _colocando == -1 and _fortificando == -1 else 0
+	Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND if casa_senalada else
 		Input.CURSOR_CROSS if _eligiendo_avance or _eligiendo_dron or _eligiendo_fuego or sobre_enemigo else Input.CURSOR_ARROW)
 	# Con soldados elegidos, el cursor enseña dónde quedarían a cubierto.
 	_vista_ordenes.senalar_cobertura(_simulacion.mapa,
@@ -402,6 +406,9 @@ func _terminar(boton: InputEventMouseButton) -> void:
 		else:
 			var edificio := edificio_en(boton.position, BANDO)
 			_seleccion.elegir_edificio(edificio.id if edificio else 0)
+			if edificio == null:
+				# Clic en una casa: los que están dentro.
+				_seleccion.elegir(_ocupantes_en(boton.position))
 	_cancelar_caja()
 
 
@@ -461,6 +468,8 @@ func _ordenar_en(en_pantalla: Vector2, tipo: Orden.Tipo, encadenar: bool) -> voi
 		ids = _mandar_ingenieros(ids, defensa, encadenar)
 		if ids.is_empty():
 			return
+	if tipo == Orden.Tipo.MOVER and _entrar_en(en_pantalla, encadenar):
+		return
 	var punto := _camara.punto_en_suelo(en_pantalla)
 	var bandera := _simulacion.economia.punto_en(punto)
 	if bandera and bandera.bando != BANDO:
@@ -480,6 +489,49 @@ func _ordenar_en(en_pantalla: Vector2, tipo: Orden.Tipo, encadenar: bool) -> voi
 		_vista_ordenes.marcar(posible, VistaOrdenes.COLOR_DESVIO)
 	else:
 		_vista_ordenes.marcar(punto, color)
+
+
+## La casa en pie bajo el cursor si alguno de los elegidos cabe en una, o 0.
+func _casa_para_entrar(en_pantalla: Vector2) -> int:
+	if not Array(_seleccion.ids()).any(func(id: int) -> bool:
+			var unidad := _simulacion.unidad(id)
+			return unidad != null and Guarnicion.puede_entrar(unidad.datos)):
+		return 0
+	var casa := casa_en(en_pantalla)
+	return casa.id if casa else 0
+
+
+## Devuelve si ahí hay una casa y los elegidos van a entrar.
+func _entrar_en(en_pantalla: Vector2, encadenar: bool) -> bool:
+	var casa := _simulacion.casa(_casa_para_entrar(en_pantalla))
+	if casa == null:
+		return false
+	var ids := _seleccion.ids()
+	_simulacion.ordenar(Orden.entrar(BANDO, ids, casa.id, encadenar))
+	_vista_ordenes.marcar(casa.fachada(_simulacion.unidad(ids[0]).posicion), VistaOrdenes.COLOR_ORDEN)
+	var caben := casa.cupo()
+	for unidad in Guarnicion.destinados(_simulacion, casa, BANDO):
+		caben -= int(not ids.has(unidad.id))
+	var quieren := 0
+	for id in ids:
+		quieren += int(Guarnicion.puede_entrar(_simulacion.unidad(id).datos))
+	if quieren > caben:
+		aviso.emit("Ya no cabe nadie más en esa casa." if caben <= 0
+			else "Solo caben %d más: los demás esperan junto a la casa." % caben)
+	elif quieren < ids.size():
+		aviso.emit("Los vehículos y los morteros no caben: esperan junto a la casa.")
+	return true
+
+
+## Los propios que están dentro de la casa bajo el cursor.
+func _ocupantes_en(en_pantalla: Vector2) -> PackedInt32Array:
+	var dentro: PackedInt32Array = []
+	var casa := casa_en(en_pantalla)
+	if casa:
+		for unidad in Guarnicion.ocupantes(_simulacion, casa):
+			if unidad.bando == BANDO:
+				dentro.append(unidad.id)
+	return dentro
 
 
 ## Los operadores elegidos.
@@ -587,7 +639,7 @@ func herido_en(en_pantalla: Vector2) -> Unidad:
 	return mejor
 
 
-## Tirar una casa se pide aparte: con el clic normal se camina junto a ella.
+## Tirar una casa se pide aparte: con el clic normal se entra en ella.
 func _derribar_en(en_pantalla: Vector2, encadenar: bool) -> void:
 	if _seleccion.esta_vacia():
 		return
@@ -712,9 +764,8 @@ func unidades_en(zona: Rect2) -> PackedInt32Array:
 
 ## Pies y cabeza de la unidad en la pantalla.
 func _silueta(unidad: Unidad) -> PackedVector2Array:
-	var lugar := VistaUnidades.lugar_visible(unidad, _fraccion)
-	return [_camara.unproject_position(Vector3(lugar.x, 0.0, lugar.y)),
-		_camara.unproject_position(Vector3(lugar.x, unidad.datos.altura, lugar.y))]
+	var pies := VistaUnidades.pies_de(_simulacion, unidad, _fraccion)
+	return [_camara.unproject_position(pies), _camara.unproject_position(pies + Vector3.UP * unidad.datos.altura)]
 
 
 func _caja() -> Rect2:

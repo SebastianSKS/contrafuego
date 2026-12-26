@@ -50,13 +50,15 @@ func _motivo(unidad: Unidad) -> String:
 		match unidad.tarea.tipo:
 			Orden.Tipo.MOVER:
 				return "Obedece: mover"
+			Orden.Tipo.ENTRAR:
+				return "Obedece: entrar a la casa"
 			Orden.Tipo.ATENDER:
 				return "Obedece: atender al herido"
 			Orden.Tipo.AVANZAR when not unidad.tarea.desviada:
 				return "Obedece: avanzar"
 			Orden.Tipo.ATACAR when not unidad.tarea.desviada:
 				return "Obedece: atacar"
-	return unidad.motivo
+	return "Dentro de una casa" if unidad.dentro else unidad.motivo
 
 
 func _draw() -> void:

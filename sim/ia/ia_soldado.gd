@@ -45,7 +45,7 @@ func olvidar_sitios() -> void:
 
 
 func _puede_elegir(unidad: Unidad) -> bool:
-	if unidad.mantener or unidad.datos.es_vehiculo or unidad.atiende or unidad.labora:
+	if unidad.mantener or unidad.dentro or unidad.datos.es_vehiculo or unidad.atiende or unidad.labora:
 		return false
 	var tarea := unidad.tarea
 	if tarea == null:
@@ -180,6 +180,8 @@ func _libres(sim: Simulacion, unidad: Unidad) -> PackedVector2Array:
 		_tick_apartadas = sim.tick
 		_apartadas.clear()
 		for otra in sim.unidades:
+			if otra.dentro:
+				continue
 			_apartadas[Vector2i(otra.posicion.floor())] = otra.id
 			_apartadas[Vector2i(otra.destino_final().floor())] = otra.id
 			if otra.datos.es_vehiculo:

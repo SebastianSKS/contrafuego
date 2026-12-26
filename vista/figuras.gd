@@ -10,6 +10,7 @@ const CAQUI := Color(0.66, 0.62, 0.47)
 const PARTE_BANDO := 0.2
 
 static var _de_unidad: StandardMaterial3D
+static var _de_asomado: StandardMaterial3D
 static var _comun: ShaderMaterial
 
 
@@ -80,3 +81,10 @@ static func material_de_unidad() -> StandardMaterial3D:
 		_de_unidad.stencil_mode = BaseMaterial3D.STENCIL_MODE_XRAY
 		_de_unidad.stencil_color = Color(0.75, 0.95, 0.95, 0.45)
 	return _de_unidad
+
+
+## Igual, pero sin silueta: para quien se asoma de este lado de la casa.
+static func material_de_asomado() -> StandardMaterial3D:
+	if _de_asomado == null:
+		_de_asomado = nuevo_material()
+	return _de_asomado

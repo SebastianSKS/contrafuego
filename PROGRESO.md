@@ -1,7 +1,7 @@
 # Progreso
 
-**Ahora:** Entrega 10i-2, base para mapas grandes, terminada; espera tu aprobación. También falta aprobar la 10i-1.
-**Sigue:** Entrega 10i-3, Puerto Coral de 384 m con minimapa. El sonido (8b) queda para después por decisión del usuario; ya hay permiso para descargar sonidos CC0.
+**Ahora:** Entrega 11a, entrar a casas y bodegas, terminada; espera tu aprobación. También falta aprobar la 10i-1 y la 10i-2.
+**Sigue:** Entrega 11b, transporte de tropas y base avanzada. Las ciudades de 384 m (10i-3 en adelante) esperan a que terminen las 11. El sonido (8b) queda para después por decisión del usuario; ya hay permiso para descargar sonidos CC0.
 
 ## Entregas
 
@@ -51,6 +51,19 @@ El usuario pidió el 2026-12-25 usar todo lo de [REFERENCIA.md](REFERENCIA.md), 
 | 10k | Modos: oleadas y guerra por pueblos | Cada modo se gana y se pierde | Pendiente |
 | 10l | Túneles | Se entra, se sale y se destruyen | Pendiente |
 
+### Entregas 11: lo demás que se encontró
+
+El usuario pidió el 2026-12-25 sumarlas antes de agrandar las ciudades.
+
+| # | Contenido | Se da por buena si | Estado |
+|---|---|---|---|
+| 11a | Entrar a casas y bodegas y disparar desde las ventanas | Adentro se aguanta más, y hay cómo sacarlos | Por aprobar |
+| 11b | Transporte de tropas y base avanzada | Suben, bajan y se pierden con el vehículo | Pendiente |
+| 11c | Más destrucción: puentes, muros que un tanque atraviesa, árboles que caen | Nadie queda atascado al cambiar el mapa | Pendiente |
+| 11d | Soldados más humanos: arrastran heridos, se rinden, prisioneros | Nunca pasan por encima de una orden | Pendiente |
+| 11e | Informe al terminar la partida | Sus números cuadran con lo que pasó | Pendiente |
+| 11f | Mapas generados | Cada uno es justo y se termina | Pendiente |
+
 El multijugador no está: el juego es de una persona contra la computadora.
 
 ## Qué falta instalar (con tu permiso, cuando toque)
@@ -70,6 +83,14 @@ El multijugador no está: el juego es de una persona contra la computadora.
 | Disco C: con 92 GB libres | Alcanza de sobra; el proyecto será pequeño |
 
 ## Bitácora
+
+### 2026-12-26: Entrega 11a
+- **Entrar a casas y bodegas:** clic derecho en una casa. Caben de la mitad de sus ventanas hasta 8. Se asoman a la que da al enemigo, con costales, y cambian de ventana si hace falta. Reglas en DISENO.md, sección 6.
+- **Hay cómo sacarlos:** cohetes, cañón y morteros tiran la casa, y quien esté dentro queda herido en el suelo. También se les puede asaltar por la puerta.
+- **La computadora también lo hace:** cuida sus puntos desde las casas y saca a quien se le mete en una. Sin esto último, una partida entre comandantes pasó de 40 minutos sin que cayera ninguna casa.
+- **Equilibrio:** 96 partidas entre dos comandantes, todas terminan, entre 7 y 48 minutos; la mitad, antes de 17.4 en Varn y de 14.5 en Puerto Coral. La base de abajo gana 43 y el Litoral, 53.
+- **Cambio de control:** el clic derecho sobre una casa ya no camina junto a ella. Los vehículos, morteros y obuses, que no caben, sí se acercan.
+- **Límites:** no se ve el interior ni se pelea cuarto por cuarto. A los edificios de las bases no se entra.
 
 ### 2026-12-25: Entrega 10i-2
 - **Por qué:** el usuario pidió mapas mucho más grandes. Los de ahora miden 128 m por lado; los siguientes, 384 (nueve veces más terreno).

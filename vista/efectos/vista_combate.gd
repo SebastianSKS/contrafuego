@@ -172,6 +172,9 @@ func _disparo(evento: Dictionary, simulacion: Simulacion, unidades: VistaUnidade
 	var hasta := Vector3(evento.hasta.x, ALTURA_BLANCO, evento.hasta.y)
 	if simulacion.dron(evento.blanco):
 		hasta.y = VistaDrones.ALTURA
+	var blanco := simulacion.unidad(evento.blanco)
+	if blanco and blanco.dentro:
+		hasta.y += VistaUnidades.pies_de(simulacion, blanco, 1.0).y
 	if boca.distance_to(hasta) < 0.5:
 		return
 	var es_cohete: bool = evento.velocidad > 0.0

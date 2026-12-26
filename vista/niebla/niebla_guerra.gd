@@ -93,7 +93,13 @@ func actualizar(simulacion: Simulacion, delta: float) -> void:
 		_material.set_shader_parameter(&"mezcla", 0.0)
 	_miradores.clear()
 	for unidad in simulacion.unidades:
-		if unidad.bando == 0:
+		if unidad.bando == 0 and unidad.dentro:
+			# Mira por los cuatro lados de la casa.
+			var casa := simulacion.casa(unidad.dentro)
+			for lado in MapaSim.LADOS:
+				var ventana := casa.fachada(casa.centro() + Vector2(lado) * 100.0) + Vector2(lado) * 0.1
+				_miradores.append(Vector3(ventana.x, ventana.y, unidad.datos.vision))
+		elif unidad.bando == 0:
 			_miradores.append(Vector3(unidad.posicion.x, unidad.posicion.y, unidad.datos.vision))
 	for dron in simulacion.drones:
 		if dron.bando == 0:

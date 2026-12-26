@@ -14,7 +14,7 @@ enum Impedimento { NINGUNO, SIN_SUMINISTROS, OCUPADO, LEJOS, HAY_SOLDADOS, EN_PU
 	MUCHAS_DEFENSAS, SIN_CAMINO }
 ## Tareas que no terminan al dejar de caminar: cada una tiene quien la dé por cumplida.
 const CON_ENCARGADO: Array[Orden.Tipo] = [Orden.Tipo.ATACAR, Orden.Tipo.ATENDER, Orden.Tipo.FORTIFICAR,
-	Orden.Tipo.RETIRAR, Orden.Tipo.BOMBARDEAR]
+	Orden.Tipo.RETIRAR, Orden.Tipo.BOMBARDEAR, Orden.Tipo.ENTRAR]
 
 ## Ganador cuando los dos bandos caen en el mismo tick.
 const EMPATE := -1
@@ -36,6 +36,7 @@ var ia_soldado := IASoldado.new()
 var sanidad := Sanidad.new()
 var vuelo := Vuelo.new()
 var ingenieria := Ingenieria.new()
+var guarnicion := Guarnicion.new()
 var economia := Economia.new()
 var acarreo := Acarreo.new()
 ## Por bando, los edificios que puede levantar.
@@ -245,6 +246,8 @@ func _levantar(datos: DatosEdificio, bando: int, zona: Rect2i) -> Edificio:
 ## pasaba por ahí busca otro camino.
 func _apartar_destinos() -> void:
 	for actual in unidades:
+		if actual.dentro:
+			continue
 		var suyas := rutas_de(actual.datos)
 		var zona := suyas.zona(Vector2i(actual.posicion.floor()))
 		for tarea: Tarea in [actual.tarea] + actual.pendientes:
@@ -287,6 +290,7 @@ func _caer(caida: Casa) -> void:
 	# Para los vehículos sigue siendo un obstáculo: sus rutas no cambian.
 	rutas.abrir_bloque(caida.zona)
 	ia_soldado.olvidar_sitios()
+	guarnicion.aplastar(self, caida)
 	for actual in unidades:
 		if caida.fachada(actual.posicion).distance_to(actual.posicion) \
 				<= Casa.RADIO_CASCOTES + actual.datos.radio:
@@ -400,11 +404,12 @@ func avanzar() -> void:
 	for orden in _ordenes:
 		_aplicar(orden)
 	_ordenes.clear()
-	movimiento.avanzar(unidades, tick)
+	movimiento.avanzar(unidades.filter(func(u: Unidad) -> bool: return u.dentro == 0), tick)
 	for actual in unidades:
 		if actual.tarea and actual.tarea.tipo not in CON_ENCARGADO \
 				and not actual.se_mueve() and not actual.tarea.desviada:
 			terminar_tarea(actual)
+	guarnicion.avanzar(self)
 	vuelo.avanzar(self)
 	ingenieria.avanzar(self)
 	combate.avanzar(self)
@@ -443,6 +448,7 @@ func retomar_ruta(actual: Unidad) -> void:
 
 ## Camina hacia un punto que quizá esté ocupado, por ejemplo por un enemigo.
 func acercar(actual: Unidad, punto: Vector2) -> void:
+	guarnicion.salir(self, actual)
 	var suyas := rutas_de(actual.datos)
 	var celda := suyas.celda_cercana(punto, suyas.zona(Vector2i(actual.posicion.floor())), {})
 	if celda != BuscadorRutas.NINGUNA:
@@ -507,7 +513,7 @@ func huella() -> int:
 			actual.ancla, actual.mantener, actual.recien_llegada, actual.atiende,
 			actual.nombre, actual.experiencia, actual.rango, actual.derribados,
 			actual.disparo_en, actual.dron, actual.dron_listo_en,
-			actual.acarrea, actual.punto, actual.carga, actual.faena, actual.labora, actual.repara_hasta,
+			actual.dentro, actual.acarrea, actual.punto, actual.carga, actual.faena, actual.labora, actual.repara_hasta,
 			actual.tarea.resumen() if actual.tarea else [],
 			actual.pendientes.map(func(t: Tarea) -> Array: return t.resumen())])
 	return hash(estado)
@@ -560,29 +566,38 @@ func _aplicar(orden: Orden) -> void:
 			for actual in obedecen:
 				if Acarreo.es_camion(actual.datos):
 					Acarreo.ordenar(self, actual, orden.destino)
-				_asignar(actual, Tarea.new(orden.tipo, destinos[actual.id]), orden.encadenar)
+				asignar(actual, Tarea.new(orden.tipo, destinos[actual.id]), orden.encadenar)
+		Orden.Tipo.ENTRAR:
+			var pedida := casa(orden.objetivo)
+			if pedida and pedida.vida > 0.0:
+				var fuera := guarnicion.mandar(self, obedecen, pedida, orden.encadenar)
+				if not fuera.is_empty():
+					var junto := Formacion.repartir(fuera, pedida.fachada(fuera[0].posicion),
+						rutas, rutas_vehiculo, _celdas_reservadas(fuera))
+					for actual in fuera:
+						asignar(actual, Tarea.new(Orden.Tipo.MOVER, junto[actual.id]), orden.encadenar)
 		Orden.Tipo.DRON:
 			vuelo.mandar(self, obedecen, orden.destino, orden.objetivo)
 		Orden.Tipo.BOMBARDEAR:
 			for actual in obedecen:
 				if actual.datos.arma.indirecta:
-					_asignar(actual, Tarea.new(orden.tipo, orden.destino), orden.encadenar)
+					asignar(actual, Tarea.new(orden.tipo, orden.destino), orden.encadenar)
 		Orden.Tipo.FORTIFICAR:
 			for actual in obedecen:
 				if orden.objetivo >= 0 and orden.objetivo / 2 < actual.datos.defensas.size():
-					_asignar(actual, Tarea.new(orden.tipo, orden.destino, orden.objetivo), orden.encadenar)
+					asignar(actual, Tarea.new(orden.tipo, orden.destino, orden.objetivo), orden.encadenar)
 		Orden.Tipo.RETIRAR:
 			var pedida := defensa(orden.objetivo)
 			if pedida and pedida.la_conoce(orden.bando):
 				for actual in obedecen:
 					if Ingenieria.es_ingeniero(actual.datos):
-						_asignar(actual, Tarea.new(orden.tipo, pedida.centro(), pedida.id), orden.encadenar)
+						asignar(actual, Tarea.new(orden.tipo, pedida.centro(), pedida.id), orden.encadenar)
 		Orden.Tipo.ATENDER:
 			var caido := herido(orden.objetivo)
 			if caido and caido.bando == orden.bando:
 				for actual in obedecen:
 					if actual.datos.sana:
-						_asignar(actual, Tarea.new(orden.tipo, caido.posicion, caido.id), orden.encadenar)
+						asignar(actual, Tarea.new(orden.tipo, caido.posicion, caido.id), orden.encadenar)
 		Orden.Tipo.ATACAR:
 			# Quien no va armado sigue con lo suyo.
 			obedecen = obedecen.filter(func(u: Unidad) -> bool: return u.datos.arma.alcance > 0.0)
@@ -591,7 +606,7 @@ func _aplicar(orden: Orden) -> void:
 				# No se mueve: basta con haberlo visto una vez para ir por él.
 				if construido.bando != orden.bando and construido.descubierto:
 					for actual in obedecen:
-						_asignar(actual, Tarea.new(orden.tipo,
+						asignar(actual, Tarea.new(orden.tipo,
 							construido.fachada(actual.posicion), construido.id), orden.encadenar)
 				return
 			var casa_pedida := construccion(orden.objetivo)
@@ -599,7 +614,7 @@ func _aplicar(orden: Orden) -> void:
 				# A quien no puede dañarla no se le manda: seguiría con lo suyo para siempre.
 				for actual in obedecen:
 					if actual.datos.arma.contra_casas > 0.0:
-						_asignar(actual, Tarea.new(orden.tipo,
+						asignar(actual, Tarea.new(orden.tipo,
 							casa_pedida.fachada(actual.posicion), casa_pedida.id), orden.encadenar)
 				return
 			var blanco := unidad(orden.objetivo)
@@ -607,7 +622,7 @@ func _aplicar(orden: Orden) -> void:
 			if blanco == null or blanco.bando == orden.bando or not es_visible(blanco):
 				return
 			for actual in obedecen:
-				_asignar(actual, Tarea.new(orden.tipo, blanco.posicion, blanco.id), orden.encadenar)
+				asignar(actual, Tarea.new(orden.tipo, blanco.posicion, blanco.id), orden.encadenar)
 
 
 func _construir(orden: Orden) -> void:
@@ -645,7 +660,8 @@ func _atender_cola(en: Edificio, orden: Orden) -> void:
 				en.reunion = orden.destino
 
 
-func _asignar(actual: Unidad, tarea: Tarea, encadenar: bool) -> void:
+## Le da la tarea ya o, encadenada, después de lo que tenga pendiente.
+func asignar(actual: Unidad, tarea: Tarea, encadenar: bool) -> void:
 	if encadenar and actual.tarea:
 		actual.pendientes.append(tarea)
 	else:
@@ -660,6 +676,13 @@ func _empezar(actual: Unidad, tarea: Tarea) -> void:
 	actual.atiende = 0
 	actual.labora = 0
 	actual.tarea = tarea
+	if actual.dentro:
+		# Desde dentro tira a lo que le ordenen, y solo sale si no lo alcanza.
+		if tarea.objetivo == actual.dentro and tarea.tipo == Orden.Tipo.ENTRAR:
+			return
+		if tarea.tipo == Orden.Tipo.ATACAR and tarea.objetivo != actual.dentro:
+			return
+		guarnicion.salir(self, actual)
 	if tarea.tipo in [Orden.Tipo.FORTIFICAR, Orden.Tipo.RETIRAR]:
 		# Sale de inmediato; Ingenieria lo detiene al llegar.
 		movimiento.ir_a(actual, Vector2(tarea.destino.floor()) + Vector2(0.5, 0.5))
@@ -693,7 +716,7 @@ func _celdas_reservadas(excepto: Array[Unidad]) -> Dictionary[Vector2i, bool]:
 		fuera[actual.id] = true
 	var reservadas: Dictionary[Vector2i, bool] = {}
 	for actual in unidades:
-		if not fuera.has(actual.id):
+		if not fuera.has(actual.id) and actual.dentro == 0:
 			Formacion.reservar(actual.destino_final(), reservadas, actual.datos.radio)
 	for actual in defensas:
 		# Nadie se queda parado sobre los costales ni en el alambre.

@@ -149,7 +149,9 @@ func _estallar(sim: Simulacion, dron: Dron, operador: Unidad) -> void:
 			dano *= 1.0 - 0.5 * lejos / dron.datos.radio
 		if unidad.datos.es_vehiculo:
 			dano *= dron.datos.contra_vehiculos
-		if not unidad.datos.es_vehiculo and sim.mapa.es_zanja(Vector2i(unidad.posicion.floor())):
+		if unidad.dentro:
+			dano *= Guarnicion.BAJO_TECHO
+		elif not unidad.datos.es_vehiculo and sim.mapa.es_zanja(Vector2i(unidad.posicion.floor())):
 			dano *= Ingenieria.EN_ZANJA
 		Escalafon.premiar_dano(sim, operador, unidad, dano)
 		unidad.vida -= dano

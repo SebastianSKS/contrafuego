@@ -253,7 +253,7 @@ static func _tiene_trabajo(defensa: Defensa, bando: int) -> bool:
 
 
 func _buscar_trabajo(sim: Simulacion, unidad: Unidad) -> void:
-	if sim.defensas.is_empty() or unidad.objetivo != 0 or unidad.camina():
+	if sim.defensas.is_empty() or unidad.objetivo != 0 or unidad.camina() or unidad.dentro:
 		return
 	var mejor: Defensa = null
 	var cerca := ALCANCE if unidad.mantener else RADIO
@@ -298,6 +298,8 @@ func _la_descubren(sim: Simulacion, defensa: Defensa) -> bool:
 
 
 func _pisar(sim: Simulacion, unidad: Unidad) -> void:
+	if unidad.dentro:
+		return
 	var celda := Vector2i(unidad.posicion.floor())
 	if not unidad.datos.es_vehiculo:
 		_tocar(sim, unidad, celda)

@@ -190,7 +190,7 @@ func _senalar_edificio(edificio: Edificio) -> void:
 
 
 func _color_de(tarea: Tarea) -> Color:
-	return COLOR_CAMINO if tarea.tipo in [Orden.Tipo.MOVER, Orden.Tipo.ATENDER,
+	return COLOR_CAMINO if tarea.tipo in [Orden.Tipo.MOVER, Orden.Tipo.ENTRAR, Orden.Tipo.ATENDER,
 		Orden.Tipo.FORTIFICAR, Orden.Tipo.RETIRAR] else COLOR_CAMINO_ATAQUE
 
 

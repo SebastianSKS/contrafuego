@@ -374,6 +374,16 @@ func _azotea(piezas: PiezasMapa, zona: Rect2i, altura: float, fachada: Color, va
 		piezas.poner("azotea_tendedero", Transform3D(Basis(Vector3.UP, 0.3), Vector3(centro.x, arriba, centro.y + 0.9)))
 
 
+## Dónde queda el puesto de quien se asoma a esa ventana: en la pared, a la altura
+## del piso en que está y mirando hacia afuera.
+static func puesto_en(casa: Casa, ventana: Vector2) -> Transform3D:
+	var afuera := casa.hacia_afuera(ventana)
+	var pared := ventana - afuera * Construccion.FACHADA
+	var arriba := casa.estado() == Casa.Estado.ENTERA and not es_bodega(casa.zona) and _pisos_de(casa.zona) > 1 \
+		and variante_de(Vector2i(ventana * 2.0)) % 2 == 0
+	return Transform3D(Basis(Vector3.UP, atan2(afuera.x, afuera.y)), Vector3(pared.x, ALTURA_PISO if arriba else 0.0, pared.y))
+
+
 static func _ancho_de(zona: Rect2i, lado: int) -> int:
 	return zona.size.x if lado % 2 == 0 else zona.size.y
 
