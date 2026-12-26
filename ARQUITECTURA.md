@@ -203,13 +203,15 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 - Cada una es un `DatosMapa` en `datos/mapas/`. Paso de Varn se hizo a mano; las demás las traza un script de `herramientas/mapas/` (`python herramientas/mapas/puerto.py`), que escribe el `.tres`. `dibujo.py` copia cada cosa girada 180 grados, así los dos bandos reciben lo mismo.
 - Símbolos: `.` suelo, `=` camino, `P` puente, `~` agua, `+` muro bajo, `#` muro alto, `B` casa, `T` árbol, `,` patio de concreto, `:` asfalto y `X` estorbo. Los tres últimos llegaron con el puerto. `X` no se cruza, tapa la vista y cubre; lo que se ve ahí es un adorno.
 - **Aspecto:** `DatosMapa` dice qué árboles salen, si el agua es de mar y qué adornos hay (grúas, barcos, tanques). Los adornos son solo dibujo.
+- **Marcas:** `DatosMapa.marcas` nombra la familia de letreros de toda la ciudad; vacía, cada lado lleva las de su bando. Las familias están en `VistaCasas.MARCAS` y las piezas en `herramientas/blender/marcas.py`. Agregar una marca es sumar un renglón ahí y subir su cuenta.
+- **Huellas de la gente:** las piezas salen de `herramientas/blender/gente.py` y las reparte el final de `herramientas/mapas/salitre.py` con su propio azar, para no mover la ciudad. `cabe()` cuida la base, los puntos y lo ya puesto. Entre estorbos de un mismo grupo, 5 m: más juntos, el combate encarece el tick.
 - `VistaMapa` reconoce por la forma: un bloque de `#` de dos metros o más de ancho son contenedores, y una casa de 10 metros o más por lado es una bodega. Se derrumban con las reglas de cualquier casa.
 - **Agregar una ciudad:** crear su `.tres` y sumarlo a la lista `ciudades` de `inicio.tscn`. `prueba_ciudades.gd` la toma de ahí: revisa que sea justa, sin rincones encerrados, que lo que estorba se vea, que los grupos con vehículos la crucen y que las partidas terminen.
 - `Principal.ciudad` recuerda la elegida, y por eso "Jugar otra vez" repite ciudad. Una partida guardada abre siempre la suya.
 
 ## 4r. Mapas grandes
 
-- `PiezasMapa` reparte las copias de cada pieza en cuadras de 32 m, cada una con su `MultiMesh`: Godot descarta las que no se ven. Con uno solo por pieza se dibujaba el mapa entero en cada cuadro. Se probaron cuadras de 16, 32 y 64: con 64 baja de 114 a 84 FPS al alejar la cámara, y con 16 casi no mejora y se duplican las órdenes a la tarjeta.
+- `PiezasMapa` reparte las copias de cada pieza en cuadras de 32 m, cada una con su `MultiMesh`: Godot descarta las que no se ven. Con uno solo por pieza se dibujaba el mapa entero en cada cuadro. Se probaron cuadras de 16, 32 y 64: con 64 baja de 114 a 84 FPS al alejar la cámara, y con 16 casi no mejora y se duplican las órdenes a la tarjeta. Las piezas que en todo el mapa suman menos de 60 000 triángulos van en cuadras de 128 m: en ellas cuesta más pedir el dibujo que dibujar de más.
 - `Movimiento._ruta_compartida`: en viajes de más de 90 m, el primero de un grupo busca el camino entero y los demás solo su entrada y su salida. Los caminos se olvidan en cada tick, así que no van en el guardado, y `BuscadorRutas.cambios` los invalida si algo se construye o cae en ese tick.
 
 ## 4s. Soldados dentro de casas
@@ -429,6 +431,19 @@ Los modelos cuestan cerca de un tercio de los FPS de media y bastante menos en e
 | Explosiones seguidas | 187 | 178 | |
 
 La simulación no cambió. El costo es de la tarjeta gráfica: texturas, árboles con hojas y mugre calculada en cada píxel.
+
+### Entrega 12c (marcas y huellas)
+
+50 contra 50, dos corridas de la versión nueva y una de la anterior, alternadas:
+
+| Lugar | Cerca | Peor 1 % | Lejos | Peor 1 % |
+|---|---|---|---|---|
+| Tianguis, antes | 174 | 89 | 148 | 83 |
+| Tianguis, ahora | 156 a 158 | 82 | 137 | 79 |
+| Centro, antes | 159 | 82 | 134 | 78 |
+| Centro, ahora | 158 | 82 | 140 | 80 |
+
+Tick en el tianguis: mediana de 4.0 ms, contra 3.8 con el lote vacío.
 
 ### Entrega 12b (Villa Salitre)
 

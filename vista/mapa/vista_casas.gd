@@ -13,8 +13,11 @@ const COLORES_AZOTEA: Array[Color] = [Color("8d877b"), Color("8a6356"), Color("a
 const COLOR_INTERIOR := Color("8f8574")
 const COLOR_LOSA := Color("6f6b62")
 ## Cada bando tiene sus marcas, y llenan el lado de la ciudad más cercano a su base.
-const MARCAS: Array[String] = ["comercio_litoral_%d", "comercio_interior_%d"]
-const MARCAS_POR_BANDO := 4
+const MARCAS_DE_BANDO: Array[String] = ["litoral", "interior"]
+## Familias de marcas y cuántas trae cada una. Las piezas son "comercio_<familia>_<número>".
+const MARCAS: Dictionary[String, int] = {"litoral": 4, "interior": 4, "chusco": 12}
+## Las que además tienen "anuncio_...", para las azoteas de los departamentos.
+const CON_ANUNCIOS: Array[String] = ["chusco"]
 const ALTURA_PISO := 2.9
 ## Desde este ancho ya no es casa sino bodega: una sola nave de lámina.
 const ANCHO_BODEGA := 10
@@ -69,12 +72,13 @@ static func lado_de(mapa: MapaSim, zona: Rect2i) -> int:
 	return int(centro.distance_squared_to(mapa.inicio_enemigo) < centro.distance_squared_to(mapa.inicio_jugador))
 
 
-func preparar(mapa: MapaSim) -> void:
+## Con una familia de marcas, toda la ciudad lleva esas y no las de cada bando.
+func preparar(mapa: MapaSim, familia := "") -> void:
 	_casas = mapa.casas
 	var piezas := PiezasMapa.new()
 	for zona in _casas:
 		var antes := piezas.cuentas()
-		_marcas_de.append(MARCAS[lado_de(mapa, zona)])
+		_marcas_de.append(familia if familia else MARCAS_DE_BANDO[lado_de(mapa, zona)])
 		_estados.append(Casa.Estado.ENTERA)
 		_levantar(piezas, zona, _marcas_de[-1], false)
 		var suyas := {}
@@ -180,6 +184,15 @@ func _levantar(piezas: PiezasMapa, zona: Rect2i, marcas: String, danada: bool) -
 		_techo(piezas, en_pie, altura, fachada, variante)
 	else:
 		_azotea(piezas, en_pie, altura, fachada, variante)
+		if pisos == PISOS_DEPARTAMENTOS and marcas in CON_ANUNCIOS and not danada and variante / 19 % 3 != 0:
+			# En la orilla: el centro es de los boquetes.
+			var sitio := Rect2(zona).get_center()
+			if zona.size.x > zona.size.y:
+				sitio.y = zona.end.y - 1.4
+			else:
+				sitio.x = zona.end.x - 1.4
+			piezas.poner("anuncio_%s_%d" % [marcas, variante / 23 % MARCAS[marcas] + 1], Transform3D(
+				Basis(Vector3.UP, 0.0 if zona.size.x > zona.size.y else PI / 2.0), Vector3(sitio.x, altura, sitio.y)))
 
 
 static func _parte_caida(zona: Rect2i, variante: int) -> Rect2i:
@@ -285,7 +298,7 @@ func _fachadas(piezas: PiezasMapa, zona: Rect2i, pisos: int, variante: int, marc
 						and caido.grow(0.6).has_point(Vector2(adentro.x, adentro.z)):
 					continue
 				if piso == 0 and es_larga and i == huecos / 2:
-					piezas.poner("casa_puerta" if suerte < 35 else marcas % (suerte % MARCAS_POR_BANDO + 1), sitio)
+					piezas.poner("casa_puerta" if suerte < 35 else "comercio_%s_%d" % [marcas, suerte % MARCAS[marcas] + 1], sitio)
 					continue
 				var al_suelo := sitio
 				sitio.origin.y = piso * ALTURA_PISO + 1.75

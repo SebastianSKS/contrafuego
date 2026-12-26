@@ -90,6 +90,38 @@ func prueba_cada_ciudad_se_dibuja_completa() -> void:
 		vista.free()
 
 
+func prueba_villa_salitre_lleva_las_marcas_chuscas_y_las_demas_las_de_cada_bando() -> void:
+	for datos in _ciudades():
+		var mapa := MapaSim.desde_datos(datos)
+		var vista := VistaMapa.new()
+		vista.dibujar(mapa, datos)
+		var familias: Dictionary[String, int] = {}
+		var anuncios := 0
+		for nodo in vista.casas.get_children():
+			if nodo is MultiMeshInstance3D and nodo.has_meta(&"pieza"):
+				var pieza: String = nodo.get_meta(&"pieza")
+				if pieza.begins_with("comercio_"):
+					familias[pieza.get_slice("_", 1)] = 1
+				anuncios += nodo.multimesh.instance_count if pieza.begins_with("anuncio_") else 0
+		if datos.marcas:
+			verificar_igual(familias.keys(), [datos.marcas], "%s: una sola familia de marcas" % datos.nombre)
+			verificar(anuncios >= 10, "%s: %d anuncios de azotea" % [datos.nombre, anuncios])
+		else:
+			verificar(familias.size() > 0 and not familias.has("chusco"), "%s conserva las marcas de cada bando" % datos.nombre)
+			verificar_igual(anuncios, 0, "%s sin anuncios de azotea" % datos.nombre)
+		vista.free()
+
+
+func prueba_cada_familia_de_marcas_tiene_todas_sus_piezas() -> void:
+	for familia in VistaCasas.MARCAS:
+		for i in range(1, VistaCasas.MARCAS[familia] + 1):
+			var piezas: Array[String] = ["comercio_%s_%d" % [familia, i]]
+			if familia in VistaCasas.CON_ANUNCIOS:
+				piezas.append_array(["anuncio_%s_%d" % [familia, i], "espectacular_%s_%d" % [familia, i]] as Array[String])
+			for pieza in piezas:
+				verificar(Figuras.malla(PiezasMapa.FIGURAS, pieza) != null, "existe %s" % pieza)
+
+
 func prueba_grupos_mixtos_cruzan_cada_ciudad_sin_atorarse() -> void:
 	# Se cargan aquí: hacerlo dentro de un hilo bloquea a Godot.
 	var tipos: Array[DatosUnidad] = []

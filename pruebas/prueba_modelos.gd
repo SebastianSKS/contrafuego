@@ -199,17 +199,28 @@ func prueba_el_mapa_se_dibuja_con_todas_sus_piezas() -> void:
 
 
 ## Lo que no está a la vista no debe costar: ningún grupo pasa de su cuadra.
-func prueba_las_piezas_se_reparten_por_cuadras() -> void:
-	var piezas := PiezasMapa.new()
+func prueba_las_piezas_pesadas_se_reparten_por_cuadras() -> void:
 	var sitios: Array[Vector3] = [Vector3(5, 0, 5), Vector3(100, 0, 5), Vector3(6, 0, 7), Vector3(100, 0, 200)]
+	# Las de relleno van en la cuadra del último sitio.
+	while sitios.size() < 150:
+		sitios.append(Vector3(100, 0, 200))
+	_repartir("sacos", sitios, 3, [0, 0, 1, 0])
+
+
+func prueba_las_piezas_ligeras_comparten_cuadras_grandes() -> void:
+	_repartir("sacos", [Vector3(5, 0, 5), Vector3(100, 0, 5), Vector3(6, 0, 7), Vector3(100, 0, 200)], 2, [0, 1, 2, 0])
+
+
+func _repartir(pieza: String, sitios: Array[Vector3], grupos: int, orden: Array[int]) -> void:
+	var piezas := PiezasMapa.new()
 	for sitio in sitios:
-		piezas.poner("sacos", Transform3D(Basis.IDENTITY, sitio))
+		piezas.poner(pieza, Transform3D(Basis.IDENTITY, sitio))
 	var padre := Node3D.new()
-	var lugares: Array = piezas.volcar(padre)["sacos"]
-	verificar_igual(padre.get_child_count(), 3, "una por cuadra ocupada")
-	for i in sitios.size():
+	var lugares: Array = piezas.volcar(padre)[pieza]
+	verificar_igual(padre.get_child_count(), grupos, "una por cuadra ocupada")
+	for i in orden.size():
 		var grupo: MultiMesh = lugares[i][0]
-		verificar_igual(lugares[i][1], [0, 0, 1, 0][i], "su lugar en el grupo")
+		verificar_igual(lugares[i][1], orden[i], "su lugar en el grupo")
 		if DisplayServer.get_name() != "headless":
 			verificar_igual(grupo.get_instance_transform(lugares[i][1]).origin, sitios[i], "y ahí quedó")
 	padre.free()

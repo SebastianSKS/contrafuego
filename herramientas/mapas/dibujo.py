@@ -43,7 +43,7 @@ class Mapa:
                 if puestos == cuantos:
                     return
 
-    def guardar(self, archivo, nombre, descripcion, inicio, puesto, tamano_puesto, puntos, arboles=(), mar=False):
+    def guardar(self, archivo, nombre, descripcion, inicio, puesto, tamano_puesto, puntos, arboles=(), mar=False, marcas=""):
         def par(clase, p):
             return "%s(%s)" % (clase, ", ".join("%g" % v for v in p))
         for x, y in list(puntos):
@@ -62,6 +62,8 @@ class Mapa:
             lineas.append("arboles = PackedStringArray(%s)" % ", ".join('"%s"' % a for a in arboles))
         if mar:
             lineas.append("mar = true")
+        if marcas:
+            lineas.append('marcas = "%s"' % marcas)
         if self.adornos:
             lineas.append("adornos = Dictionary[String, PackedVector3Array]({\n%s\n})" % ",\n".join(
                 '"%s": %s' % (pieza, par("PackedVector3Array", [v for p in lista for v in p]))

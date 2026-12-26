@@ -7,6 +7,10 @@ const FIGURAS := preload("res://arte/entorno/entorno.glb")
 
 ## Metros por lado de cada cuadra.
 const CUADRA := 32.0
+## Lo que en todo el mapa suma pocos triángulos va en cuadras más grandes: ahí cuesta
+## más pedir el dibujo que dibujar de más.
+const CUADRA_LIGERA := 128.0
+const TRIANGULOS_LIGEROS := 60000
 
 ## Copias por dibujar de cada pieza: [sitio, tinte].
 var _copias: Dictionary[String, Array] = {}
@@ -36,14 +40,15 @@ func cuantas(pieza: String) -> int:
 func volcar(padre: Node3D) -> Dictionary[String, Array]:
 	var lugares: Dictionary[String, Array] = {}
 	for pieza in _copias:
+		var malla := Figuras.malla(FIGURAS, pieza)
+		var lado := CUADRA_LIGERA if _triangulos(malla) * _copias[pieza].size() < TRIANGULOS_LIGEROS else CUADRA
 		var cuadras: Dictionary[Vector2i, Array] = {}
 		for copia: Array in _copias[pieza]:
 			var origen: Vector3 = copia[0].origin
-			var cuadra := Vector2i(floori(origen.x / CUADRA), floori(origen.z / CUADRA))
+			var cuadra := Vector2i(floori(origen.x / lado), floori(origen.z / lado))
 			if not cuadras.has(cuadra):
 				cuadras[cuadra] = []
 			cuadras[cuadra].append(copia)
-		var malla := Figuras.malla(FIGURAS, pieza)
 		var grupos: Dictionary[Vector2i, MultiMesh] = {}
 		for cuadra in cuadras:
 			grupos[cuadra] = _colgar(padre, pieza, malla, cuadras[cuadra])
@@ -51,12 +56,16 @@ func volcar(padre: Node3D) -> Dictionary[String, Array]:
 		lugares[pieza] = []
 		for copia: Array in _copias[pieza]:
 			var origen: Vector3 = copia[0].origin
-			var cuadra := Vector2i(floori(origen.x / CUADRA), floori(origen.z / CUADRA))
+			var cuadra := Vector2i(floori(origen.x / lado), floori(origen.z / lado))
 			var lugar: int = usadas.get(cuadra, 0)
 			usadas[cuadra] = lugar + 1
 			lugares[pieza].append([grupos[cuadra], lugar])
 	_copias.clear()
 	return lugares
+
+
+static func _triangulos(malla: Mesh) -> int:
+	return malla.surface_get_array_index_len(0) / 3
 
 
 ## Deja de dibujar una copia. Se encoge ahí mismo: lejos agrandaría lo que ocupa su cuadra.

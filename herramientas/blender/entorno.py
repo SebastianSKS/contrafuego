@@ -7,6 +7,8 @@ import math
 import random
 
 from comun import BANDO, Malla, color, exportar, girar, limpiar, mover, tono
+import gente
+import marcas
 import puerto
 import salitre
 from edificios import saco, tinaco, varillas
@@ -22,7 +24,6 @@ TRONCO = color("564636")
 PINO = color("4c5a3a")
 HOJA = color("6f7443")
 METAL = color("4b5053")
-CORTINA = color("8d9699")
 OXIDO = color("8a5236")
 HUECO = color("191b1c")
 HOLLIN = color("2f2b28")
@@ -113,19 +114,7 @@ def piezas_casa():
 def piezas_calle():
     """Planta baja: comercios con su cortina y su letrero, y herrería."""
     for clave, frase, fondo, letra, emblema in MARCAS:
-        m = Malla()
-        m.caja((2.36, 0.56, 0.12), (0, 2.42, 0.05), color(letra))
-        m.caja((2.28, 0.48, 0.14), (0, 2.42, 0.05), color(fondo))
-        m.tubo((-0.9, 2.42, 0.1), (-0.9, 2.42, 0.14), 0.2, 0.2, color(letra), 12)
-        m.tubo((-0.9, 2.42, 0.12), (-0.9, 2.42, 0.16), 0.12, 0.12, color(emblema), 6)
-        renglones = frase.split("/")
-        for k, renglon in enumerate(renglones):
-            y = 2.42 + (0.11 - k * 0.22 if len(renglones) > 1 else 0.0)
-            m.texto(renglon, 0.25 if len(renglones) > 1 else 0.38, (0.2, y, 0.125), color(letra))
-        for i in range(11):
-            m.caja((1.9, 0.19, 0.07 if i % 2 else 0.1), (0, 0.12 + i * 0.19, 0.02), tono(CORTINA, 1.0 if i % 2 else 0.86))
-        m.caja((2.1, 0.08, 0.5), (0, 2.12, 0.24), tono(color(fondo), 0.85), 0, girar(x=0.3))
-        m.objeto("comercio_" + clave)
+        marcas.comercio(clave, frase, fondo, letra, emblema)
     m = Malla()
     # Reja de herrería sobre la ventana.
     for i in range(6):
@@ -570,4 +559,6 @@ def crear():
     ventana_tomada()
     puerto.crear()
     salitre.crear()
+    marcas.crear()
+    gente.crear()
     exportar("entorno/entorno.glb")

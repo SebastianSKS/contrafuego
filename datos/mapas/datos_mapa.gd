@@ -22,6 +22,9 @@ extends Resource
 	"arbol_roble", "arbol_roble", "arbol_alamo", "arbol_alamo", "arbol_pino", "arbol_jacaranda", "arbol_quemado"]
 ## El agua es de mar y no de río.
 @export var mar := false
+## Familia de los letreros y anuncios de toda la ciudad (ver VistaCasas.MARCAS). Vacía,
+## cada lado lleva las del bando que tiene más cerca.
+@export var marcas := ""
 ## Piezas sueltas: su nombre y, de cada copia, dónde va (x, z) y su giro en grados.
 ## Solo son dibujo. Lo que deba estorbar lleva debajo celdas "X".
 @export var adornos: Dictionary[String, PackedVector3Array]

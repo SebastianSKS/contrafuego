@@ -1,7 +1,7 @@
 # Progreso
 
-**Ahora:** Entrega 12b, Villa Salitre, terminada; espera tu aprobación. También falta aprobar la 10i-1 y la 10i-2.
-**Sigue:** Entrega 12c, marcas graciosas y huellas de la gente que vivía ahí. El sonido (8b) queda para después por decisión del usuario; ya hay permiso para descargar sonidos CC0.
+**Ahora:** Entrega 12c, marcas graciosas y huellas de la gente, terminada; espera tu aprobación. También falta aprobar la 10i-1 y la 10i-2.
+**Sigue:** Entrega 12d, Puerto Acero, basado en Azovstal. El sonido (8b) queda para después por decisión del usuario; ya hay permiso para descargar sonidos CC0.
 
 ## Entregas
 
@@ -66,8 +66,8 @@ El usuario pidió el 2026-12-25 sumarlas antes de agrandar las ciudades.
 | 11e | Informe al terminar la partida | Sus números cuadran con lo que pasó | Aprobada |
 | 11f | Mapas generados | Cada uno es justo y se termina | Aprobada |
 | 12a | Base para mapas de 512 m: carga rápida y minimapa | Abre en menos de 3 s y a más de 60 FPS | Aprobada |
-| 12b | Villa Salitre (basada en Bajmut), de 512 m | Justa, sin atascos, y **todas** las partidas terminan | Por aprobar |
-| 12c | Marcas graciosas y huellas de la gente que vivía ahí | Se ven sin estorbar las órdenes ni bajar de 60 FPS | Pendiente |
+| 12b | Villa Salitre (basada en Bajmut), de 512 m | Justa, sin atascos, y **todas** las partidas terminan | Aprobada |
+| 12c | Marcas graciosas y huellas de la gente que vivía ahí | Se ven sin estorbar las órdenes ni bajar de 60 FPS | Por aprobar |
 | 12d | Puerto Acero (basado en Azovstal), de 512 m | Lo mismo que la 12b | Pendiente |
 
 El multijugador no está: el juego es de una persona contra la computadora.
@@ -89,6 +89,17 @@ El multijugador no está: el juego es de una persona contra la computadora.
 | Disco C: con 92 GB libres | Alcanza de sobra; el proyecto será pequeño |
 
 ## Bitácora
+
+### 2026-12-26: Entrega 12c
+- **Doce marcas graciosas** en Villa Salitre: letreros de comercio, anuncios de azotea, espectaculares y camiones de reparto. Los demás mapas conservan las de cada bando.
+- **Huellas de la gente:** tianguis a medio levantar, puestos de tacos con sus mesas, kiosco, dos canchas por lado, paradas de camión, columpios y resbaladillas, tendederos, bicicletas, juguetes, maletas, coches con la cajuela abierta y postes con carteles de la feria y del Firulais.
+- **Qué estorba:** coches, camiones, puestos, postes, paradas y espectaculares tapan y cubren. Lo demás se atraviesa. La base y los puntos de suministro quedan libres.
+- **El usuario decidió** dejar el equilibrio igual.
+- **No se hicieron** las bardas pintadas que mencionaba el diseño.
+- **Encontrado y corregido:** pelear entre los puestos del tianguis subía el tick de 3.8 a 5.5 ms. Con pasillos de 5 m queda en 4.0. Las piezas ligeras ahora se dibujan en cuadras de 128 m: de 4570 grupos a unos 2850.
+- **FPS** con 50 contra 50: 157 junto al tianguis (antes 172) y 158 en el centro (antes 158).
+- 24 partidas entre computadoras, todas terminadas; la más larga, 31.5 minutos.
+- 365 pruebas sin fallas.
 
 ### 2026-12-26: Entrega 12b
 - **Villa Salitre,** de 512 m: unas 300 casas y edificios, cinco puentes, 12 puntos de suministro, mina de sal con castillete, patio de tren, bodega de vino con viñedos, dos plazas con fuente, centro con departamentos de cuatro pisos y barrios con calles de tierra. Está primera en la pantalla de inicio.

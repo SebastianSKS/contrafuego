@@ -55,7 +55,7 @@ func dibujar(mapa: MapaSim, datos := DatosMapa.new()) -> void:
 	destrozos.preparar(self, _rompibles)
 	casas = VistaCasas.new()
 	add_child(casas)
-	casas.preparar(mapa)
+	casas.preparar(mapa, datos.marcas)
 
 
 func _suelo(mapa: MapaSim, mar: bool) -> void:

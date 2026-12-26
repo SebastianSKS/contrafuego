@@ -1,0 +1,193 @@
+"""Letreros de los comercios, anuncios de azotea y espectaculares.
+
+Todas las marcas son inventadas por este proyecto: ver DISENO.md, secciones 6 y 9.
+Los anuncios llevan las dos caras pintadas, porque la ciudad se repite girada.
+"""
+import math
+
+from comun import Malla, color, girar, mover, tono
+
+CORTINA = color("8d9699")
+ACERO = color("5d6266")
+OSCURO = color("2a2d2e")
+CONCRETO = color("8c887d")
+BLANCO = color("f3eee0")
+
+# Clave, letrero del comercio, nombre en el anuncio, lema, fondo, letra, color del dibujo y dibujo.
+CHUSCAS = (
+    ("chusco_1", "DEPÓSITO/BURBUJÓN", "BURBUJÓN", "ERUCTA CON CONFIANZA", "5b3a86", "f4f1e6", "9fd34a", "botella"),
+    ("chusco_2", "BOTANAS/DON BIGOTES", "DON BIGOTES", "MÁS AIRE QUE PAPA", "d9822b", "2b2320", "f3e2a8", "bolsa"),
+    ("chusco_3", "TACOS EL/ÚLTIMO SUSPIRO", "EL ÚLTIMO SUSPIRO", "CON TODO Y SIN REMORDIMIENTO", "f0dfae", "9c2f2a", "d9a441", "taco"),
+    ("chusco_4", "FARMACIAS/MI SUEGRA", "EL REMEDIO DE MI SUEGRA", "PEOR NO TE VAS A PONER", "3f9a8a", "f7f3e6", "e8746a", "pastilla"),
+    ("chusco_5", "BANCO/CASI SEGURO", "BANCO CASI SEGURO", "SU DINERO ESTABA AQUÍ", "24435e", "f1e3b4", "e0b040", "moneda"),
+    ("chusco_6", "CELULARES/SIN SEÑAL", "CELULARES SIN SEÑAL", "¿BUENO? ¿BUENO?", "c9d957", "26323a", "4a5b66", "telefono"),
+    ("chusco_7", "FUNERARIA/HASTA LUEGO", "FUNERARIA HASTA LUEGO", "AQUÍ LO ESPERAMOS", "3a3440", "d9cfe6", "b9a56a", "sombrero"),
+    ("chusco_8", "LLANTERA/LA PONCHADA", "LLANTERA LA PONCHADA", "NOS VEMOS PRONTO", "e6c23a", "26221e", "26221e", "llanta"),
+    ("chusco_9", "ESTÉTICA/YA NI MODO", "ESTÉTICA YA NI MODO", "EL PELO CRECE", "e79ab4", "5a2440", "f7f0f2", "tijeras"),
+    ("chusco_10", "ABARROTES/HOY NO FÍO", "ABARROTES HOY NO FÍO", "MAÑANA TAMPOCO", "3c7d46", "f6efd6", "e8c24a", "lata"),
+    ("chusco_11", "GIMNASIO/MAÑANA EMPIEZO", "MAÑANA EMPIEZO", "GIMNASIO DESDE 1998", "23282c", "f0813c", "c9ced0", "pesa"),
+    ("chusco_12", "COLCHONES/QUINTO SUEÑO", "EL QUINTO SUEÑO", "LLEGUE TARDE CON JUSTIFICACIÓN", "2f4f8f", "f4f1e6", "f0d878", "luna"),
+)
+
+
+def comercio(clave, frase, fondo, letra, emblema, caben=99):
+    """Cortina metálica con su letrero. Si un renglón pasa de "caben" letras, se achica."""
+    m = Malla()
+    m.caja((2.36, 0.56, 0.12), (0, 2.42, 0.05), color(letra))
+    m.caja((2.28, 0.48, 0.14), (0, 2.42, 0.05), color(fondo))
+    m.tubo((-0.9, 2.42, 0.1), (-0.9, 2.42, 0.14), 0.2, 0.2, color(letra), 12)
+    m.tubo((-0.9, 2.42, 0.12), (-0.9, 2.42, 0.16), 0.12, 0.12, color(emblema), 6)
+    renglones = frase.split("/")
+    for k, renglon in enumerate(renglones):
+        y = 2.42 + (0.11 - k * 0.22 if len(renglones) > 1 else 0.0)
+        tamano = (0.25 if len(renglones) > 1 else 0.38) * min(1.0, caben / float(len(renglon)))
+        m.texto(renglon, tamano, (0.2, y, 0.125), color(letra))
+    for i in range(11):
+        m.caja((1.9, 0.19, 0.07 if i % 2 else 0.1), (0, 0.12 + i * 0.19, 0.02), tono(CORTINA, 1.0 if i % 2 else 0.86))
+    m.caja((2.1, 0.08, 0.5), (0, 2.12, 0.24), tono(color(fondo), 0.85), 0, girar(x=0.3))
+    m.objeto("comercio_" + clave)
+
+
+def _disco(m, x, y, radio, tinte, z=0.0, lados=16):
+    m.tubo((x, y, z), (x, y, z + 0.05), radio, radio, tinte, lados)
+
+
+def dibujo(m, cual, tinte, letra):
+    """Lo que vende, en un cuadro de 1.6 m centrado en el origen y mirando hacia +Z."""
+    if cual == "botella":
+        m.perfil([(-0.3, -0.75), (0.3, -0.75), (0.3, 0.15), (0.12, 0.45), (0.12, 0.7), (-0.12, 0.7), (-0.12, 0.45), (-0.3, 0.15)], 0, 0.05, tinte)
+        m.caja((0.3, 0.12, 0.08), (0, 0.76, 0.02), letra)
+        m.caja((0.6, 0.35, 0.08), (0, -0.25, 0.03), letra)
+        for x, y, r in ((0.5, 0.3, 0.1), (0.62, 0.6, 0.14), (-0.5, 0.5, 0.12), (-0.6, 0.1, 0.08)):
+            _disco(m, x, y, r, tinte, 0, 10)
+    elif cual == "bolsa":
+        m.perfil([(-0.5, -0.7), (0.5, -0.7), (0.42, 0), (0.5, 0.7), (-0.5, 0.7), (-0.42, 0)], 0, 0.05, tinte)
+        for y in (-0.66, 0.66):
+            m.caja((1.04, 0.1, 0.08), (0, y, 0.03), letra)
+        for s in (-1, 1):
+            m.perfil([(0.02 * s, 0.1), (0.2 * s, 0.17), (0.4 * s, -0.02), (0.44 * s, 0.1), (0.36 * s, -0.12), (0.16 * s, -0.08), (0.02 * s, 0.0)][::s], 0.05, 0.08, letra)
+    elif cual == "taco":
+        m.perfil([(0.75 * math.cos(i * math.pi / 10), 0.8 * math.sin(i * math.pi / 10) - 0.3) for i in range(11)], 0, 0.05, tinte)
+        for i, c in enumerate(("4f8a3c", "b23a2e", "4f8a3c", "f3eee0", "b23a2e", "4f8a3c", "b23a2e")):
+            a = 0.35 + i * 0.4
+            _disco(m, 0.68 * math.cos(a), 0.74 * math.sin(a) - 0.27, 0.13, color(c), 0.03, 8)
+    elif cual == "pastilla":
+        m.perfil([(-0.0, -0.28), (-0.45, -0.28), (-0.65, -0.18), (-0.73, 0), (-0.65, 0.18), (-0.45, 0.28), (0.0, 0.28)][::-1], 0, 0.05, tinte)
+        m.perfil([(0.0, -0.28), (0.45, -0.28), (0.65, -0.18), (0.73, 0), (0.65, 0.18), (0.45, 0.28), (0.0, 0.28)], 0, 0.05, letra)
+    elif cual == "moneda":
+        _disco(m, 0, 0, 0.68, tinte)
+        _disco(m, 0, 0, 0.55, tono(tinte, 0.8), 0.02)
+        m.texto("$", 1.0, (0, 0, 0.08), letra)
+    elif cual == "telefono":
+        m.caja((0.75, 1.45, 0.06), (0, 0, 0.03), tinte, 0.02)
+        m.caja((0.62, 1.05, 0.03), (0, 0.06, 0.06), BLANCO)
+        for i in range(4):
+            m.caja((0.1, 0.12 + i * 0.14, 0.03), (-0.21 + i * 0.14, -0.2 + i * 0.07, 0.075), tinte)
+        for s in (-1, 1):
+            m.caja((1.1, 0.12, 0.03), (0, 0.05, 0.095), color("c23a30"), 0, girar(z=0.8 * s))
+    elif cual == "sombrero":
+        m.caja((1.4, 0.14, 0.05), (0, -0.35, 0.025), tinte)
+        m.caja((0.8, 0.85, 0.05), (0, 0.1, 0.025), tinte)
+        m.caja((0.82, 0.16, 0.07), (0, -0.18, 0.03), letra)
+    elif cual == "llanta":
+        # Baja de aire: aplastada contra el suelo.
+        m.perfil([(0.72 * math.cos(i * math.tau / 20), max(0.72 * math.sin(i * math.tau / 20), -0.5)) for i in range(20)], 0, 0.05, tinte)
+        _disco(m, 0, 0, 0.36, BLANCO, 0.02)
+        _disco(m, 0, 0, 0.12, tinte, 0.04)
+    elif cual == "tijeras":
+        for s in (-1, 1):
+            m.caja((0.16, 1.15, 0.05), (0.16 * s, 0.2, 0.02 + 0.01 * s), tinte, 0, girar(z=0.32 * s))
+            _disco(m, 0.36 * s, -0.55, 0.24, tinte, 0, 12)
+    elif cual == "lata":
+        m.caja((0.8, 1.15, 0.05), (0, 0, 0.025), tinte, 0.02)
+        m.caja((0.8, 0.5, 0.03), (0, 0, 0.055), letra)
+        for y in (-0.52, 0.52):
+            m.caja((0.88, 0.1, 0.07), (0, y, 0.03), ACERO)
+    elif cual == "pesa":
+        m.caja((1.5, 0.12, 0.05), (0, 0, 0.025), tinte)
+        for x, alto in ((0.42, 0.95), (0.6, 0.65)):
+            for s in (-1, 1):
+                m.caja((0.15, alto, 0.06), (x * s, 0, 0.03), tinte)
+    elif cual == "luna":
+        puntos = [(0.7 * math.cos(a), 0.7 * math.sin(a)) for a in (1.0 + i * 4.3 / 12 for i in range(13))]
+        for i in range(12):
+            t, u = i / 12.0, (i + 1) / 12.0
+            a, b = 0.55 * math.sin(math.pi * t), 0.55 * math.sin(math.pi * u)
+            (x0, y0), (x1, y1) = puntos[i], puntos[i + 1]
+            m.perfil([(x0, y0), (x1, y1), (x1 * (1 - b), y1 * (1 - b)), (x0 * (1 - a) + 0.001, y0 * (1 - a))], 0, 0.05, tinte)
+        for i in range(3):
+            m.texto("Z", 0.3 + i * 0.14, (0.15 + i * 0.25, -0.1 + i * 0.3, 0.05), letra)
+
+
+def _lona(m, marca, ancho, alto, base):
+    """El anuncio por las dos caras, con su marco. Queda centrado en X y Z."""
+    _, _, nombre, lema, fondo, letra, emblema, cual = marca
+    m.caja((ancho, alto, 0.16), (0, base + alto / 2, 0), color(fondo))
+    for y in (base, base + alto):
+        m.caja((ancho + 0.16, 0.12, 0.24), (0, y, 0), ACERO)
+    for x in (-ancho / 2, ancho / 2):
+        m.caja((0.12, alto, 0.24), (x, base + alto / 2, 0), ACERO)
+    palabras = nombre.split(" ")
+    renglones = [nombre]
+    if len(nombre) > 11:
+        # Los dos renglones más parejos.
+        cortes = [(" ".join(palabras[:i]), " ".join(palabras[i:])) for i in range(1, len(palabras))]
+        renglones = min(cortes, key=lambda c: max(len(c[0]), len(c[1])))
+    libre = ancho - alto * 0.8 - 0.5
+    largo = max(len(r) for r in renglones)
+    tamano = min(libre / (largo * 0.54), alto * (0.4 if len(renglones) == 1 else 0.3))
+    chico = min(libre / (len(lema) * 0.54), alto * 0.17)
+    for giro in (0.0, math.pi):
+        cara = girar(y=giro)
+        m.marco = cara @ mover(-ancho / 2 + alto * 0.42 + 0.1, base + alto / 2, 0.08) @ escala(alto / 1.9)
+        dibujo(m, cual, color(emblema), color(letra))
+        m.marco = cara
+        x = alto * 0.4 + 0.1
+        for k, renglon in enumerate(renglones):
+            y = base + alto * (0.62 if len(renglones) == 1 else 0.76 - k * 0.29)
+            m.texto(renglon, tamano, (x, y, 0.09), color(letra))
+        m.texto(lema, chico, (x, base + alto * 0.17, 0.09), color(letra))
+    m.marco = mover(0, 0, 0)
+
+
+def escala(cuanto):
+    matriz = mover(0, 0, 0)
+    for i in range(3):
+        matriz[i][i] = cuanto
+    return matriz
+
+
+def anuncio(marca):
+    """De azotea: 7.4 x 2.5 m sobre una estructura de ángulo."""
+    m = Malla()
+    m.sombra = (0.0, 0.5, 0.8)
+    for x in (-2.8, 0, 2.8):
+        m.caja((0.12, 1.0, 0.12), (x, 0.5, 0), ACERO)
+        for s in (-1, 1):
+            m.tubo((x, 1.6, 0), (x, 0.0, 0.9 * s), 0.05, 0.05, ACERO, 5)
+    _lona(m, marca, 7.4, 2.5, 0.9)
+    m.objeto("anuncio_" + marca[0])
+
+
+def espectacular(marca):
+    """De calle: 9 x 3.6 m en un solo poste, a cinco metros de alto."""
+    m = Malla()
+    m.sombra = (0.0, 1.0, 0.7)
+    m.caja((1.0, 0.8, 1.0), (0, 0.35, 0), CONCRETO, 0.05)
+    m.tubo((0, 0.6, 0), (0, 5.3, 0), 0.3, 0.26, ACERO, 10)
+    m.caja((8.2, 0.25, 0.3), (0, 5.2, 0), ACERO)
+    for s in (-1, 1):
+        m.caja((8.6, 0.05, 0.6), (0, 5.0, 0.45 * s), tono(ACERO, 0.8))
+        for x in (-3, 0, 3):
+            m.tubo((x, 5.1, 0.2 * s), (x, 4.95, 1.1 * s), 0.04, 0.04, OSCURO, 5)
+            m.caja((0.4, 0.14, 0.22), (x, 4.98, 1.1 * s), OSCURO)
+    _lona(m, marca, 9.0, 3.6, 5.3)
+    m.objeto("espectacular_" + marca[0])
+
+
+def crear():
+    for marca in CHUSCAS:
+        clave, letrero, _, _, fondo, letra, emblema, _ = marca
+        comercio(clave, letrero, fondo, letra, emblema, 14)
+        anuncio(marca)
+        espectacular(marca)

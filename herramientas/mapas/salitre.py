@@ -4,6 +4,7 @@ Se dibuja la mitad del oeste; la del este sale girada 180 grados.
 Uso: python herramientas/mapas/salitre.py
 """
 import math
+import random
 
 from dibujo import Mapa
 
@@ -144,7 +145,7 @@ def centro(c, r, forma, ancho=ANCHO):
                 m.rellenar("T", x, y, 1, 1, ",")
 
 
-def plaza(c, r, ancho=ANCHO):
+def plaza(c, r, ancho=ANCHO, con_kiosco=False):
     x0, y0, alto = equis(c, r), Y[r], ALTO[r]
     m.rellenar(",", x0, y0, ancho, alto)
     # Cuatro jardines con una jardinera al frente y, en medio, la fuente.
@@ -159,7 +160,7 @@ def plaza(c, r, ancho=ANCHO):
     m.rellenar(",", cx - 7, cy - 7, 14, 14)
     m.rellenar("X", cx - 3, cy - 2, 6, 4)
     m.rellenar("X", cx - 2, cy - 3, 4, 6)
-    m.adorno("fuente", cx, cy)
+    m.adorno("kiosco" if con_kiosco else "fuente", cx, cy)
     for dx, dy, giro in ((-6, -4, 90), (-6, 4, 90), (6, -4, 270), (6, 4, 270)):
         m.adorno("banca", cx + dx, cy + dy, giro)
 
@@ -221,7 +222,7 @@ for c, r, forma in ((3, 2, 2), (3, 3, 0), (3, 4, 1), (3, 5, 3), (3, 6, 0), (3, 7
 for r, forma in ((2, 1), (3, 2), (6, 3), (7, 0), (8, 2)):
     centro(4, r, forma, min(ANCHO, orilla(Y[r], ALTO[r]) - COLUMNA[4] - 5))
 plaza(4, 4, orilla(Y[4], ALTO[4]) - COLUMNA[4] - 6)
-plaza(4, 5, orilla(Y[5], ALTO[5]) - COLUMNA[4] - 6)
+plaza(4, 5, orilla(Y[5], ALTO[5]) - COLUMNA[4] - 6, True)
 
 # --- La bodega de vino, al sur, con sus viñedos ---
 m.rellenar(",", COLUMNA[2], Y[7], ANCHO, ALTO[7], ".")
@@ -295,6 +296,143 @@ def revisar_rincones():
 
 
 PUNTOS = [(52, 124), (149, 76), (76, 311), (177, 256), (103, 383), (226, 361)]
+
+# --- La gente que vivía aquí. Con su propio azar: mover algo de esto no cambia la ciudad ---
+gente = random.Random(77)
+BASE = (28, 248, 50, 62)
+puestos = []
+
+
+def cabe(x, y, ancho, alto, sobre, aire):
+    """Si ahí no hay nada, ni de lo que ya se puso, y no es la base ni un punto."""
+    if x - aire < 0 or y - aire < 0 or x + ancho + aire > LADO or y + alto + aire > LADO:
+        return False
+    if x < BASE[0] + BASE[2] and x + ancho > BASE[0] and y < BASE[1] + BASE[3] and y + alto > BASE[1]:
+        return False
+    if any(px - 8 < x + ancho and x < px + 8 and py - 8 < y + alto and y < py + 8 for px, py in PUNTOS):
+        return False
+    if any(x < a + c and a < x + ancho and y < b + d and b < y + alto for a, b, c, d in puestos):
+        return False
+    return all(m.en(i, j) in sobre for j in range(y - aire, y + alto + aire) for i in range(x - aire, x + ancho + aire))
+
+
+def dejar(pieza, x, y, ancho, alto, giro, estorba):
+    if estorba:
+        m.rellenar("X", x, y, ancho, alto)
+    m.adorno(pieza, x + ancho / 2.0, y + alto / 2.0, giro)
+    puestos.append((x, y, ancho, alto))
+
+
+def repartir(piezas, cuantas, zona, medida, sobre, aire=0, estorba=False, giros=(0, 90, 180, 270), vale=None, lejos=0):
+    """Busca lugar al azar en la zona. "medida" es ancho y fondo sin girar."""
+    x0, y0, ancho, alto = zona
+    lugares = []
+    for _ in range(cuantas * 150):
+        if len(lugares) == cuantas:
+            break
+        giro = gente.choice(giros)
+        w, h = medida if giro % 180 == 0 else medida[::-1]
+        if w > ancho or h > alto:
+            continue
+        x, y = gente.randrange(x0, x0 + ancho - w + 1), gente.randrange(y0, y0 + alto - h + 1)
+        if cabe(x, y, w, h, sobre, aire) and (vale is None or vale(x, y, w, h)) \
+                and all(math.hypot(x - a, y - b) >= lejos for a, b in lugares):
+            dejar(piezas[len(lugares) % len(piezas)], x, y, w, h, giro, estorba)
+            lugares.append((x, y))
+    return len(lugares)
+
+
+COCHES = ("coche_1", "coche_2", "coche_3")
+OESTE = (0, 0, 222, LADO)
+
+
+def manzana(c, r):
+    return (max(equis(c, r), 0), Y[r], ANCHO, ALTO[r])
+
+
+# Espectaculares junto a las avenidas: ninguno pegado a una casa.
+def junto_a_calle(x, y, w, h):
+    cerca = any(0 <= x + i < LADO and 0 <= y + j < LADO and m.en(x + i, y + j) == ":" for i in range(-5, 6) for j in range(-5, 6))
+    libre = all(m.en(min(max(x + i, 0), LADO - 1), min(max(y + j, 0), LADO - 1)) not in "BX" for i in range(-5, 6) for j in range(-5, 6))
+    return cerca and libre
+
+
+repartir(["espectacular_chusco_%d" % i for i in range(1, 13)], 14, (26, 6, 206, 500), (1, 1), ".,", 2, True, (90, 90, 0),
+         junto_a_calle, 46)
+
+# Estacionamientos: el tianguis en dos y coches en los demás.
+for n, (c, r) in enumerate(((3, 2), (2, 4), (4, 3), (4, 8))):
+    x0, y0, ancho, alto = manzana(c, r)
+    lote = (x0 + 14, y0 + 15, ancho - 19, alto - 30)
+    if n in (1, 2):
+        for fila in range(2):
+            # Cinco metros entre puestos: más juntos, una pelea ahí dentro se vuelve lenta.
+            for i in range(3):
+                x, y = lote[0] + 2 + i * 8, lote[1] + 2 + fila * 8
+                if x + 3 <= lote[0] + lote[2] and cabe(x, y, 3, 2, ":,", 1):
+                    dejar("tianguis_%d" % (gente.randrange(3) + 1), x, y, 3, 2, 0, True)
+        repartir(["puesto_tacos"], 1, manzana(c, r), (3, 2), ",:", 2, True, (0,))
+    else:
+        for i in range(5):
+            x, y = lote[0] + 2 + i * 4, lote[1] + 1
+            if gente.random() < 0.75 and cabe(x, y, 2, 4, ":,", 1):
+                dejar(gente.choice(COCHES), x, y, 2, 4, gente.choice((90, 270)), True)
+        repartir(["reparto_2", "reparto_12"], 1, lote, (7, 3), ":", 0, True, (0, 180))
+
+# Las plazas: tacos, mesas puestas y lo que se quedó en el suelo.
+for r in (4, 5):
+    zona = (COLUMNA[4], Y[r], orilla(Y[r], ALTO[r]) - COLUMNA[4] - 6, ALTO[r])
+    repartir(["puesto_tacos"], 1, zona, (3, 2), ",", 1, True, (0,))
+    repartir(["mesas"], 2, zona, (5, 4), ",", 0, False)
+    repartir(["maletas", "bicicleta", "juguetes"], 4, zona, (3, 3), ",.", 0, False)
+    repartir(["poste_carteles"], 3, zona, (1, 1), ",", 1, True, (0, 90), None, 14)
+
+# Los barrios: ropa tendida, juegos, bicicletas y coches a medio cargar.
+for n, (c, r) in enumerate(((3, 1), (1, 2), (2, 2), (1, 3), (2, 3), (2, 5), (1, 6), (2, 6), (1, 7), (3, 8), (4, 1))):
+    zona = manzana(c, r)
+    if n % 2 == 0:
+        repartir(["columpios"], 1, zona, (5, 2), ".", 0, False)
+        repartir(["resbaladilla"], 1, zona, (2, 4), ".", 0, False, (0, 180))
+    repartir(["tendedero"], 4, zona, (5, 1), ".", 0, False)
+    repartir(["juguetes", "bicicleta", "maletas"], 5, zona, (3, 3), ".", 0, False)
+    repartir(COCHES, 2, zona, (4, 2), ".", 2, True)
+
+# El centro: paradas de camión, carteles, y mesas afuera de los comercios.
+for c, r in ((3, 2), (3, 3), (3, 4), (3, 5), (3, 6), (3, 7), (2, 4), (4, 2), (4, 3), (4, 6), (4, 7), (4, 8)):
+    zona = manzana(c, r)
+    x0, y0, ancho, alto = zona
+    repartir(["parada_camion"], 1, (x0 + 2, y0 + alto - 3, ancho - 4, 3), (4, 2), ",", 0, True, (0,))
+    repartir(["poste_carteles"], 2, zona, (1, 1), ",", 2, True, (0, 90), None, 15)
+    repartir(["mesas"], 1, zona, (5, 4), ",", 0, False)
+    repartir(["bicicleta", "maletas", "juguetes"], 3, zona, (3, 3), ",.", 0, False)
+
+# Dos canchas de barrio.
+orillas_del_rio = next(((x, y) for y in range(425, 370, -1) for x in range(236, 250) if cabe(x - 10, y - 6, 20, 12, ".", 0)), None)
+for x, y in filter(None, ((57, 228), orillas_del_rio)):
+    if cabe(x - 10, y - 6, 20, 12, ".", 0):
+        dejar("cancha", x - 9, y - 5, 18, 10, 0, False)
+        m.adorno("porteria", x - 9, y, 90)
+        m.adorno("porteria", x + 9, y, 270)
+        print("cancha en", x, y)
+
+# Los repartidores que ya no terminaron la ruta, en los patios de la mina y la bodega de vino.
+repartir(["reparto_1", "reparto_12"], 2, (COLUMNA[1], Y[1], 96, ALTO[1]), (7, 3), ",", 2, True)
+repartir(["reparto_1"], 1, manzana(2, 7), (7, 3), ",", 2, True)
+
+
+# Coches orillados en las avenidas: siempre quedan cuatro metros para pasar.
+def orillado(x, y, w, h):
+    if w > h:
+        arriba = m.en(x, y - 1) in ".," and m.en(x, y + 6) not in ":P"
+        abajo = m.en(x, y + 2) in ".," and m.en(x, y - 5) not in ":P"
+        calle = range(y, y + 6) if arriba else range(y - 4, y + 2)
+        return (arriba or abajo) and all(m.en(i, j) == ":" for j in calle for i in range(x - 5, x + w + 5))
+    izquierda, derecha = m.en(x - 1, y) in ".,", m.en(x + 2, y) in ".,"
+    calle = range(x, x + 6) if izquierda else range(x - 4, x + 2)
+    return (izquierda or derecha) and all(m.en(i, j) == ":" for i in calle for j in range(y - 5, y + h + 5))
+
+
+print("coches", repartir(COCHES, 30, OESTE, (4, 2), ":", 0, True, (0, 90, 180, 270), orillado, 16))
 # Alrededor de cada punto, nada que le estorbe a un blindado.
 for x, y in PUNTOS:
     m.rellenar(".", x - 4, y - 4, 9, 9, "T+#")
@@ -305,4 +443,5 @@ if __name__ == "__main__":
               "Una ciudad de 512 metros partida por un río, con mina de sal y bodega de vino. Se pelea casa por casa.",
               (56, 276), (44, 272), 5,
               PUNTOS,
-              ("arbol_roble", "arbol_roble", "arbol_alamo", "arbol_alamo", "arbol_pino", "arbol_jacaranda", "arbol_quemado"))
+              ("arbol_roble", "arbol_roble", "arbol_alamo", "arbol_alamo", "arbol_pino", "arbol_jacaranda", "arbol_quemado"),
+              marcas="chusco")
