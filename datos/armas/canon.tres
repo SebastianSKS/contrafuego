@@ -16,3 +16,4 @@ pausa = 6.5
 velocidad_proyectil = 90.0
 supresion = 0.6
 radio_explosion = 2.5
+sonido = &"canon"

@@ -13,6 +13,9 @@ const COLOR_HERIDA := Color(0.55, 0.1, 0.08, 0.85)
 const COLOR_EXPLOSION := Color(1.0, 0.55, 0.2, 0.9)
 const COLOR_POLVAREDA := Color(0.5, 0.43, 0.33, 0.75)
 const COLOR_HUMO := Color(0.1, 0.09, 0.08, 0.9)
+const COLOR_HUMO_CLARO := Color(0.3, 0.28, 0.26, 0.6)
+## Segundos entre una bocanada y otra de un edificio dañado.
+const PAUSA_HUMO := 0.3
 ## Metros por segundo a los que sube el humo negro.
 const SUBIDA := 1.5
 const ALTURA_BLANCO := 1.1
@@ -28,6 +31,7 @@ var _grupo_balas: MultiMesh
 var _grupo_bolas: MultiMesh
 var _crateres := Crateres.new()
 var _cuenta := 0
+var _desde_el_humo := 0.0
 
 
 func _ready() -> void:
@@ -124,6 +128,40 @@ func derrumbe_casa(zona: Rect2i, altura: float) -> void:
 		_bola(lugar, 1.6 + suerte * 1.4, COLOR_POLVAREDA, 0.5, 1.8 + suerte * 1.4)
 		if suerte > 0.6:
 			_bola(lugar + Vector3.UP * altura * 0.6, 1.2 + suerte, COLOR_POLVAREDA, 0.6, 2.6)
+
+
+## El humo de los edificios dañados que el jugador conoce, y las llamas de los que están
+## por caer. Con delta 0, en pausa, no sale nada.
+func humear(edificios: Array[Edificio], delta: float) -> void:
+	_desde_el_humo += delta
+	if delta <= 0.0 or _desde_el_humo < PAUSA_HUMO:
+		return
+	_desde_el_humo = 0.0
+	for edificio in edificios:
+		if edificio.vida <= 0.0 or not VistaEdificios.lo_conoce_el_jugador(edificio):
+			continue
+		var dano := VistaEdificios.dano_de(edificio)
+		if dano < VistaEdificios.DANO_HUMO:
+			continue
+		var arde := dano >= VistaEdificios.DANO_FUEGO
+		for i in focos_de(dano):
+			var foco := _foco(edificio, i)
+			_bola(foco, lerpf(2.2, 3.8, dano), COLOR_HUMO if arde else COLOR_HUMO_CLARO, 0.35, lerpf(1.0, 2.1, dano), SUBIDA)
+			if arde:
+				_bola(foco + Vector3(sin(_cuenta * 1.7), 0.0, cos(_cuenta * 2.3)) * 0.35, 0.55, COLOR_EXPLOSION, 0.55, 0.2, 1.2)
+
+
+## De cuántos lugares sale el humo.
+static func focos_de(dano: float) -> int:
+	return 0 if dano < VistaEdificios.DANO_HUMO else 1 + int(dano >= 0.45) + int(dano >= VistaEdificios.DANO_FUEGO)
+
+
+## Siempre los mismos en cada edificio, repartidos por su azotea.
+static func _foco(edificio: Edificio, cual: int) -> Vector3:
+	var suerte := absi(hash([edificio.id, cual]))
+	var parte := Vector2(suerte % 100, suerte / 100 % 100) / 100.0 - Vector2.ONE * 0.5
+	var lugar := edificio.centro() + parte * Vector2(edificio.zona.size) * 0.65
+	return Vector3(lugar.x, edificio.datos.altura * 0.75 * edificio.avance, lugar.y)
 
 
 ## Un vehículo que estalla.

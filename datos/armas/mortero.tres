@@ -20,3 +20,4 @@ radio_explosion = 3.5
 indirecta = true
 dispersion = 3.0
 preparacion = 2.5
+sonido = &"mortero"

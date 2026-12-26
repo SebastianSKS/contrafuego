@@ -22,6 +22,7 @@
 [ext_resource type="Script" path="res://vista/puntos/vista_puntos.gd" id="25"]
 [ext_resource type="Script" path="res://interfaz/panel_economia.gd" id="26"]
 [ext_resource type="Script" path="res://interfaz/panel_edificio.gd" id="27"]
+[ext_resource type="Script" path="res://audio/sonido.gd" id="sonido"]
 [ext_resource type="Script" path="res://interfaz/minimapa.gd" id="minimapa"]
 [ext_resource type="Script" path="res://vista/unidades/vista_drones.gd" id="vista_drones"]
 [ext_resource type="Script" path="res://vista/defensas/vista_defensas.gd" id="vista_defensas"]
@@ -85,6 +86,9 @@ script = ExtResource("11")
 
 [node name="Camara" type="Camera3D" parent="."]
 script = ExtResource("2")
+
+[node name="Sonido" type="Node3D" parent="."]
+script = ExtResource("sonido")
 
 [node name="Interfaz" type="CanvasLayer" parent="."]
 

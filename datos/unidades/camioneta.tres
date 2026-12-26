@@ -19,3 +19,4 @@ es_vehiculo = true
 dano_por_detras = 1.0
 arma = ExtResource("3")
 modelo = ExtResource("2")
+motor = &"motor_ligero"

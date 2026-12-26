@@ -37,6 +37,7 @@ const TECLAS: Dictionary[StringName, Key] = {
 	&"ver_decisiones": KEY_F4,
 	&"guardar": KEY_F5,
 	&"cargar": KEY_F9,
+	&"volumen": KEY_F10,
 	&"pantalla_completa": KEY_F11,
 }
 

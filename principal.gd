@@ -58,6 +58,7 @@ var _por_caer: Dictionary[int, bool] = {}
 @onready var _vista_ordenes: VistaOrdenes = $VistaOrdenes
 @onready var _vista_combate: VistaCombate = $VistaCombate
 @onready var _niebla: NieblaGuerra = $Niebla
+@onready var _sonido: Sonido = $Sonido
 @onready var _barras: Control = $Interfaz/BarrasVida
 @onready var _decisiones: Control = $Interfaz/Decisiones
 @onready var _control: ControlOrdenes = $Interfaz/Control
@@ -111,6 +112,9 @@ func _ready() -> void:
 	_panel_edificio.reclutar.connect(_control.reclutar)
 	_panel_edificio.cancelar.connect(_control.cancelar_recluta)
 	_control.aviso.connect(_avisos.decir)
+	_control.aviso.connect(_sonido.al_quejarse)
+	_control.ordeno.connect(_sonido.al_ordenar)
+	seleccion.eligio.connect(_sonido.al_elegir)
 	_niebla.preparar(mapa)
 	_control.preparar(simulacion, seleccion, _camara, _vista_ordenes, _vista_edificios, _vista_defensas)
 	_minimapa.preparar(simulacion, datos_mapa, facciones, _camara, _control, _niebla)
@@ -162,6 +166,7 @@ func _process(delta: float) -> void:
 		_atender_eventos()
 		if not simulacion.desenlace.is_empty():
 			_acumulado = 0.0
+			_sonido.terminar(simulacion.desenlace.ganador)
 	if not simulacion.desenlace.is_empty() and not _final.visible:
 		_avisos.hide()
 		_control.dejar_de_colocar()
@@ -183,7 +188,9 @@ func _process(delta: float) -> void:
 	_vista_puntos.actualizar(simulacion.economia.puntos, facciones)
 	_panel_economia.actualizar(simulacion)
 	_vista_ordenes.actualizar(simulacion, seleccion, fraccion, delta)
+	_vista_combate.humear(simulacion.edificios, delta_vista)
 	_vista_combate.actualizar(delta_vista)
+	_sonido.actualizar(simulacion, _camara, delta_vista)
 	_niebla.actualizar(simulacion, delta)
 	_barras.actualizar(simulacion, facciones, seleccion, _camara, fraccion, _control.casa_senalada + _control.transporte_senalado)
 	_minimapa.actualizar(delta)
@@ -201,6 +208,7 @@ func _atender_eventos() -> void:
 	_avisar_tanque_enemigo()
 	_avisar_casas()
 	for evento in simulacion.eventos:
+		_sonido.atender(evento, simulacion, _vista_unidades, _vista_drones)
 		match evento.tipo:
 			Simulacion.Evento.BAJA:
 				seleccion.olvidar(evento.id)
@@ -427,6 +435,9 @@ func _unhandled_input(evento: InputEvent) -> void:
 		guardar_partida()
 	elif evento.is_action_pressed(&"cargar"):
 		cargar_partida()
+	elif evento.is_action_pressed(&"volumen"):
+		var nuevo := Sonido.cambiar_volumen()
+		_avisos.decir("Volumen: %d %%." % roundi(nuevo * 100.0) if nuevo > 0.0 else "Sin sonido.")
 	elif evento.is_action_pressed(&"pantalla_completa"):
 		var ventana := get_window()
 		ventana.mode = Window.MODE_MAXIMIZED if ventana.mode == Window.MODE_FULLSCREEN \
@@ -436,6 +447,7 @@ func _unhandled_input(evento: InputEvent) -> void:
 func _pausar(si: bool) -> void:
 	pausado = si
 	_aviso_pausa.visible = si
+	_sonido.pausar(si)
 
 
 func guardar_partida() -> void:

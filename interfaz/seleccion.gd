@@ -2,6 +2,9 @@ class_name Seleccion
 extends RefCounted
 ## Qué unidades, o qué edificio, están elegidos y los grupos guardados con Ctrl + número.
 
+## El jugador eligió algo.
+signal eligio
+
 ## El edificio propio elegido, o 0. Nunca a la vez que unidades.
 var edificio := 0
 
@@ -25,6 +28,8 @@ func elegir(nuevas: PackedInt32Array) -> void:
 	_elegidas.clear()
 	edificio = 0
 	sumar(nuevas)
+	if not nuevas.is_empty():
+		eligio.emit()
 
 
 func sumar(nuevas: PackedInt32Array) -> void:
@@ -37,6 +42,8 @@ func sumar(nuevas: PackedInt32Array) -> void:
 func elegir_edificio(id: int) -> void:
 	_elegidas.clear()
 	edificio = id
+	if id != 0:
+		eligio.emit()
 
 
 ## Quita la unidad si estaba elegida; si no, la agrega.

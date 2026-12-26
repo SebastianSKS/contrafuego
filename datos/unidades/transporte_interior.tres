@@ -19,3 +19,4 @@ arma = ExtResource("3")
 costo = 155
 duracion = 14.0
 modelo = ExtResource("2")
+motor = &"motor_pesado"

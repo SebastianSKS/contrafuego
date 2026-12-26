@@ -427,6 +427,7 @@ Reglas que se comprueban con pruebas automáticas:
 | Reclutar | Clic en el edificio y Z, X, V, B, N, G, F o J, o su botón |
 | Punto de reunión | Clic derecho con el edificio elegido |
 | Guardar / cargar | F5 / F9 |
+| Volumen: 100, 60, 30 % y sin sonido | F10 |
 | Alto / mantener posición | S / H |
 | Crear y llamar grupo | Ctrl + 1–9 / 1–9 |
 | Mover cámara | Flechas, bordes o arrastrar con botón central |
@@ -452,6 +453,10 @@ Los soldados tienen proporciones de adulto y camuflaje. Cada tipo conserva una s
 | Farmacia | Farmacia Coral | Farmacia Sierra |
 | Comida | Mariscos El Ancla | Carnes El Mezquite |
 | Barrio | Abarrotes La Marea | Tortillería La Milpa |
+
+**Daño en las bases.** Un edificio de base enseña la vida que perdió: hollín y boquetes que crecen, humo gris desde el 25 % de daño, y humo negro con llamas desde el 60 %. Al repararlo se limpia.
+
+**Sonido.** Cada arma tiene su voz, y se oye más bajo al alejar la cámara. Lo que el jugador no ve no suena: el oído no delata a un enemigo escondido. Lo que sí delata la vista, como una granada que viene, se oye antes de caer. Los avisos usan tonos de radio; no hay voces ni música.
 
 No se usan nombres, logos ni emblemas reales, como el del IMSS: son marcas registradas y el juego se quiere vender. Antes de venderlo hay que buscar estos nombres en el IMPI.
 

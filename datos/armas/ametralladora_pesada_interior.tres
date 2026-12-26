@@ -15,3 +15,4 @@ intervalo = 0.15
 pausa = 1.5
 supresion = 0.07
 contra_drones = true
+sonido = &"ametralladora_pesada"

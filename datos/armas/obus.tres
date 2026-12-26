@@ -20,3 +20,4 @@ radio_explosion = 5.0
 indirecta = true
 dispersion = 5.0
 preparacion = 4.0
+sonido = &"obus"

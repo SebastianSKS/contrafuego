@@ -14,3 +14,4 @@ disparos_por_rafaga = 1
 pausa = 4.5
 dispara_en_marcha = false
 supresion = 0.25
+sonido = &"precision"

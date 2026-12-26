@@ -8,6 +8,9 @@ const COLOR_IMPEDIDO := Color(1.0, 0.35, 0.28, 0.4)
 const COLOR_ALCANCE := Color(0.6, 1.0, 0.75, 0.35)
 ## Altura visible de una obra recién empezada.
 const ALTURA_INICIAL := 0.12
+## Desde este daño, de 0 a 1, el edificio echa humo. Y desde este otro, arde.
+const DANO_HUMO := 0.25
+const DANO_FUEGO := 0.6
 
 var _modelos: Dictionary[int, ModeloEdificio] = {}
 var _silueta := MeshInstance3D.new()
@@ -33,6 +36,7 @@ func actualizar(simulacion: Simulacion, facciones: Array[DatosFaccion]) -> void:
 		var modelo := _modelos[edificio.id]
 		modelo.visible = lo_conoce_el_jugador(edificio)
 		modelo.scale.y = lerpf(ALTURA_INICIAL, 1.0, edificio.avance)
+		modelo.danar(dano_de(edificio))
 
 
 func derrumbar(id: int) -> void:
@@ -52,6 +56,13 @@ func modelo_de(id: int) -> ModeloEdificio:
 
 static func lo_conoce_el_jugador(edificio: Edificio) -> bool:
 	return edificio.bando == ControlOrdenes.BANDO or edificio.descubierto
+
+
+## Parte de la vida que ha perdido, de 0 a 1. A una obra no se le cuenta lo que le
+## falta por construir.
+static func dano_de(edificio: Edificio) -> float:
+	var entera := edificio.datos.vida * lerpf(Economia.VIDA_DE_OBRA, 1.0, edificio.avance)
+	return clampf(1.0 - edificio.vida / entera, 0.0, 1.0)
 
 
 ## Enseña dónde quedaría el edificio y hasta dónde se puede construir.

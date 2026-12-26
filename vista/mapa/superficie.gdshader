@@ -6,6 +6,8 @@ render_mode cull_disabled;
 
 uniform sampler2D desgaste : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec4 tinte : source_color = vec4(1.0);
+// De 0 a 1: hollín y boquetes de un edificio golpeado.
+uniform float dano = 0.0;
 const vec3 POLVO = vec3(0.36, 0.29, 0.20);
 const vec3 LODO = vec3(0.13, 0.10, 0.07);
 
@@ -51,6 +53,15 @@ void fragment() {
 	color *= 1.0 - arriba * 0.5 * smoothstep(0.55, 0.95, texture(desgaste, plano / 13.0 + 0.2).g);
 	color = mix(color, LODO * (0.7 + 0.8 * grano), 0.6 * bajo);
 	color = mix(color, POLVO, 0.25 * arriba * smoothstep(0.3, 0.9, d.g));
+	if (dano > 0.0) {
+		float mancha = texture(desgaste, plano / 9.0 + 0.61).g * 0.6 + grano * 0.4;
+		float limite = 1.0 - dano * 0.58;
+		// Hollín alrededor, luego el tabique al aire y en medio, el hoyo.
+		color = mix(color, color * 0.3 + 0.004, smoothstep(limite - 0.22, limite, mancha));
+		float orilla = smoothstep(limite + 0.03, limite + 0.06, mancha);
+		color = mix(color, vec3(0.24, 0.12, 0.08) * (0.5 + 0.8 * grano), orilla * 0.8);
+		color = mix(color, vec3(0.008), smoothstep(limite + 0.09, limite + 0.11, mancha));
+	}
 	ALBEDO = color * tinte.rgb;
 	ROUGHNESS = 0.95;
 	SPECULAR = 0.2;

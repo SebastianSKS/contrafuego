@@ -37,3 +37,5 @@ extends Resource
 @export var dispersion := 0.0
 ## Segundos que tarda en quedar listo al dejar de moverse.
 @export var preparacion := 0.0
+## Cómo suena al disparar: un nombre de Sonido.CATALOGO. La simulación no lo usa.
+@export var sonido: StringName

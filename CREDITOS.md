@@ -7,6 +7,17 @@ Cada asset ajeno se anota aquí **antes** de entrar al proyecto.
 | Asset | Autor | Enlace | Licencia | Dónde se usa | Fecha |
 |---|---|---|---|---|---|
 | Letra DejaVu Sans Mono (solo su forma, en los letreros 3D; el archivo de la letra no se incluye) | Proyecto DejaVu, Bitstream y Tavmjong Bah | [DejaVu](https://github.com/dejavu-fonts/dejavu-fonts), viene con Blender 4.5 | [Arev Fonts License](http://tavmjong.free.fr/FONTS/ArevCopyright.txt), permite venderla dentro de un producto mayor | Letreros de edificios y comercios | 2026-12-25 |
+| The Free Firearm Sound Library (grabaciones de armas reales) | Ben Jaszczak y otros, subida por bart | [OpenGameArt](https://opengameart.org/content/the-free-firearm-sound-library) | CC0 | Disparos de todas las armas | 2026-12-26 |
+| Muffled Distant Explosion | NenadSimic | [OpenGameArt](https://opengameart.org/content/muffled-distant-explosion) | CC0 | Explosiones de vehículos y edificios | 2026-12-26 |
+| Chunky Explosion | Joth | [OpenGameArt](https://opengameart.org/content/chunky-explosion) | CC0 | Explosiones y derrumbes | 2026-12-26 |
+| Mechanical Explosion | Spring Spring | [OpenGameArt](https://opengameart.org/content/mechanical-explosion) | CC0 | Explosiones chicas | 2026-12-26 |
+| 25 CC0 bang / firework SFX | rubberduck | [OpenGameArt](https://opengameart.org/content/25-cc0-bang-firework-sfx) | CC0 | Cañón, mortero, obús, cohete y explosiones | 2026-12-26 |
+| 75 CC0 breaking / falling / hit SFX | rubberduck | [OpenGameArt](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) | CC0 | Muros, árboles, balas que pegan, caídas, chatarra y cascajo | 2026-12-26 |
+| 100 CC0 SFX | rubberduck | [OpenGameArt](https://opengameart.org/content/100-cc0-sfx) | CC0 | Construcción, puertas y clics | 2026-12-26 |
+| 100 CC0 SFX #2 | rubberduck | [OpenGameArt](https://opengameart.org/content/100-cc0-sfx-2) | CC0 | Pasos, trueno de los derrumbes, suministros y viento | 2026-12-26 |
+| Engine sounds | pauliuw | [OpenGameArt](https://opengameart.org/content/engine-sounds2) | CC0 | Motores | 2026-12-26 |
+
+Los originales no se guardan aquí. `herramientas/sonido/preparar.py` los recorta y los mezcla, y deja el resultado en `arte/sonido/`.
 
 ## Hecho por nosotros
 
@@ -14,6 +25,7 @@ Cada asset ajeno se anota aquí **antes** de entrar al proyecto.
 |---|---|
 | Soldados, animaciones, vehículos, dron, edificios, casas, defensas, árboles y objetos | Scripts de `herramientas/blender/`, sin modelos ni texturas de terceros |
 | Texturas de suelo, desgaste, camuflaje, humo y cráter | `herramientas/blender/texturas.py`: ruido calculado, sin fotos ni imágenes ajenas |
+| Tonos de aviso, radio de las órdenes, silbido, dron, fuego y ecos | `herramientas/sonido/preparar.py`: calculados, sin grabaciones ajenas salvo los clics de la tabla de arriba |
 | Marcas de los letreros (Salud Litoral, Salud Interior, comercios) | Inventadas. **Falta buscarlas en el IMPI antes de vender el juego** |
 
 ## Fuentes permitidas (revisadas el 2026-12-25)

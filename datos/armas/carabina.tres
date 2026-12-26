@@ -13,3 +13,4 @@ intervalo = 0.15
 pausa = 1.4
 supresion = 0.02
 contra_drones = true
+sonido = &"carabina"

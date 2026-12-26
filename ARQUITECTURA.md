@@ -32,6 +32,7 @@ datos/       Resources: unidades, armas, edificios, facciones, mapas
 arte/        modelos .glb listos para el juego y texturas (unidades/, edificios/, entorno/, texturas/)
 herramientas/blender/   scripts que generan y exportan modelos
 herramientas/mapas/     scripts que trazan las ciudades
+herramientas/sonido/    script que recorta y mezcla los sonidos
 inicio.tscn             lo primero que abre: elegir ciudad
 principal.tscn          la partida
 pruebas/     se ejecutan sin ventana
@@ -278,6 +279,16 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 - **Ciudades grandes:** `Mapa(fondo, semilla, lado)` de `herramientas/mapas/dibujo.py`. Se dibuja una mitad y la otra sale girada. `salitre.py` avisa de rincones encerrados y despeja los puntos para que quepa un blindado.
 - **Departamentos:** una casa de 16 m o más de largo y menos de 10 de ancho se dibuja con cuatro pisos (`VistaCasas._pisos_de`). Para la simulación es una casa más.
 
+## 4zb. Sonido y daño visible
+
+- `Sonido` (`audio/sonido.gd`) recibe cada evento en `atender()`, **antes** de que la vista lo atienda, porque una baja quita su modelo. Usa las mismas reglas de visibilidad que el dibujo.
+- **Agregar un sonido:** dejar `arte/sonido/<nombre>_<n>.wav` (`.ogg` si suena sin parar) y sumarlo a `Sonido.CATALOGO` con su volumen, cuántos caben a la vez y la pausa mínima entre dos. Un arma dice el suyo en `DatosArma.sonido` y un vehículo en `DatosUnidad.motor`. La simulación no los lee.
+- **Topes:** 36 voces en el mapa. Con el cupo de un sonido lleno, uno más cercano le quita la voz al más lejano. Motores, drones e incendios son otros 8, los más cercanos.
+- El oído (`AudioListener3D`) está sobre el centro de la pantalla y sube con el zoom.
+- Órdenes: `ControlOrdenes.ordeno` y `Seleccion.eligio`. Un aviso sin orden en el mismo cuadro suena a "no se pudo".
+- Buses en `default_bus_layout.tres`: Mundo, con compresor; Interfaz; y un limitador en el principal. El volumen se guarda en `user://ajustes.cfg`, aparte de la partida.
+- **Daño:** `VistaEdificios.dano_de()` descuenta lo que a una obra le falta por construir. `ModeloEdificio.danar()` lo pasa al sombreador (`dano`) y `VistaCombate.humear()` echa el humo.
+
 ## 4z. Mapas generados
 
 - `GeneradorMapas.crear(numero)` (`sim/terreno/`) devuelve un `DatosMapa` común: el resto del juego no distingue uno generado de uno hecho a mano. No usa más azar que su número.
@@ -431,6 +442,12 @@ Los modelos cuestan cerca de un tercio de los FPS de media y bastante menos en e
 | Explosiones seguidas | 187 | 178 | |
 
 La simulación no cambió. El costo es de la tarjeta gráfica: texturas, árboles con hojas y mugre calculada en cada píxel.
+
+### Entrega 8b (sonido y daño visible)
+
+Combate de 50 contra 50 con 12 blindados en Paso de Varn, tres corridas de cada versión, alternadas: 166 FPS de media y 81 en el peor 1 %, contra 165 y 81 de la anterior.
+
+Con los disparos en `.ogg` daba 152 y 68, contra 176 y 83: cada disparo preparaba su descompresor en ese instante. En `.wav` arrancan casi gratis.
 
 ### Entrega 12c (marcas y huellas)
 

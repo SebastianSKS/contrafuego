@@ -12,3 +12,4 @@ disparos_por_rafaga = 2
 intervalo = 0.3
 pausa = 1.4
 supresion = 0.02
+sonido = &"pistola"

@@ -21,3 +21,4 @@ costo = 410
 duracion = 32.0
 arma = ExtResource("3")
 modelo = ExtResource("2")
+motor = &"motor_oruga"

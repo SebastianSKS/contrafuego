@@ -4,6 +4,8 @@ extends Control
 
 ## Lo que hay que decirle al jugador en palabras.
 signal aviso(texto: String)
+## Se dio una orden.
+signal ordeno
 
 const BANDO := 0
 const RIVAL := 1
@@ -210,7 +212,7 @@ func _radio_zona(hasta: Vector2) -> float:
 
 func _patrullar_en(centro: Vector2, radio: float, encadenar: bool) -> void:
 	_dejar_de_elegir()
-	_simulacion.ordenar(Orden.patrullar(BANDO, _patrulleros(), centro, radio, encadenar))
+	_mandar(Orden.patrullar(BANDO, _patrulleros(), centro, radio, encadenar))
 	_vista_ordenes.marcar(centro, VistaOrdenes.COLOR_ORDEN)
 	var casas := Patrullas.casas_de(_simulacion, centro, radio).size()
 	aviso.emit("Van a registrar %d casa%s. Cualquier orden los detiene." % [casas, "" if casas == 1 else "s"] if casas
@@ -228,7 +230,7 @@ func bajar(encadenar := false) -> void:
 			if encadenar or not Transporte.pasajeros(_simulacion, unidad).is_empty():
 				cargados.append(id)
 	if not cargados.is_empty():
-		_simulacion.ordenar(Orden.bajar(BANDO, cargados, encadenar))
+		_mandar(Orden.bajar(BANDO, cargados, encadenar))
 	elif hay:
 		aviso.emit("El transporte va vacío. Elige soldados y haz clic derecho en él para que suban.")
 	elif not _seleccion.esta_vacia():
@@ -258,7 +260,7 @@ func _subir_en(en_pantalla: Vector2, encadenar: bool) -> bool:
 	if vehiculo == null:
 		return false
 	var ids := _por_subir()
-	_simulacion.ordenar(Orden.subir(BANDO, ids, vehiculo.id, encadenar))
+	_mandar(Orden.subir(BANDO, ids, vehiculo.id, encadenar))
 	_vista_ordenes.marcar(vehiculo.posicion, VistaOrdenes.COLOR_ORDEN)
 	var caben := Transporte.libres(_simulacion, vehiculo)
 	for unidad in Transporte.por_subir(_simulacion, vehiculo):
@@ -292,7 +294,7 @@ func _bombardear_en(punto: Vector2, encadenar: bool) -> void:
 	if pueden.is_empty():
 		aviso.emit("Está muy cerca: no puede tirar a menos de %d m." % cerca)
 		return
-	_simulacion.ordenar(Orden.bombardear(BANDO, pueden, punto, encadenar))
+	_mandar(Orden.bombardear(BANDO, pueden, punto, encadenar))
 	_vista_ordenes.marcar(punto, VistaOrdenes.COLOR_ATAQUE)
 
 
@@ -321,7 +323,7 @@ func _fortificar_en(en_pantalla: Vector2, seguir: bool) -> void:
 	if motivo != Simulacion.Impedimento.NINGUNO:
 		avisar_defensa(motivo)
 		return
-	_simulacion.ordenar(Orden.fortificar(BANDO, _ingenieros(), _fortificando, _vertical, Rect2(zona).get_center(), seguir))
+	_mandar(Orden.fortificar(BANDO, _ingenieros(), _fortificando, _vertical, Rect2(zona).get_center(), seguir))
 	_vista_ordenes.marcar(Rect2(zona).get_center(), VistaOrdenes.COLOR_ORDEN)
 	if not seguir:
 		dejar_de_colocar()
@@ -350,10 +352,10 @@ func _mandar_ingenieros(ids: PackedInt32Array, defensa: Defensa, encadenar: bool
 		return ids
 	if defensa.bando == BANDO:
 		var cual := _simulacion.unidad(ingenieros[0]).datos.defensas.find(defensa.datos)
-		_simulacion.ordenar(Orden.fortificar(BANDO, ingenieros, cual, defensa.zona.size.y > defensa.zona.size.x,
+		_mandar(Orden.fortificar(BANDO, ingenieros, cual, defensa.zona.size.y > defensa.zona.size.x,
 			defensa.centro(), encadenar))
 	else:
-		_simulacion.ordenar(Orden.retirar(BANDO, ingenieros, defensa.id, encadenar))
+		_mandar(Orden.retirar(BANDO, ingenieros, defensa.id, encadenar))
 	_vista_ordenes.marcar(defensa.centro(), VistaOrdenes.COLOR_ORDEN)
 	var otros: PackedInt32Array = []
 	for id in ids:
@@ -371,11 +373,11 @@ func reclutar(cual: int) -> void:
 	if motivo != Simulacion.Impedimento.NINGUNO:
 		aviso.emit(MOTIVOS[motivo])
 		return
-	_simulacion.ordenar(Orden.reclutar(BANDO, edificio.id, cual))
+	_mandar(Orden.reclutar(BANDO, edificio.id, cual))
 
 
 func cancelar_recluta() -> void:
-	_simulacion.ordenar(Orden.cancelar_recluta(BANDO, _seleccion.edificio))
+	_mandar(Orden.cancelar_recluta(BANDO, _seleccion.edificio))
 
 
 func dejar_de_colocar() -> void:
@@ -401,7 +403,7 @@ func _construir_en(en_pantalla: Vector2, seguir: bool) -> void:
 	if motivo != Simulacion.Impedimento.NINGUNO:
 		aviso.emit(MOTIVOS[motivo])
 		return
-	_simulacion.ordenar(Orden.construir(BANDO, _colocando, esquina))
+	_mandar(Orden.construir(BANDO, _colocando, esquina))
 	_vista_ordenes.marcar(Vector2(esquina) + Vector2(datos.tamano) / 2.0, VistaOrdenes.COLOR_ORDEN)
 	if not seguir:
 		dejar_de_colocar()
@@ -434,10 +436,10 @@ func _unhandled_input(evento: InputEvent) -> void:
 			_es_caja = true
 	elif evento.is_action_pressed(&"orden_alto"):
 		if not _seleccion.esta_vacia():
-			_simulacion.ordenar(Orden.alto(BANDO, _seleccion.ids()))
+			_mandar(Orden.alto(BANDO, _seleccion.ids()))
 	elif evento.is_action_pressed(&"orden_mantener"):
 		if not _seleccion.esta_vacia():
-			_simulacion.ordenar(Orden.mantener(BANDO, _seleccion.ids()))
+			_mandar(Orden.mantener(BANDO, _seleccion.ids()))
 	elif evento.is_action_pressed(&"orden_avanzar"):
 		dejar_de_colocar()
 		_dejar_de_elegir()
@@ -569,12 +571,12 @@ func _ordenar_en(en_pantalla: Vector2, tipo: Orden.Tipo, encadenar: bool) -> voi
 		ids = _estrellar_dron(ids, enemigo)
 		if ids.is_empty():
 			return
-		_simulacion.ordenar(Orden.atacar(BANDO, ids, enemigo, encadenar))
+		_mandar(Orden.atacar(BANDO, ids, enemigo, encadenar))
 		_vista_ordenes.marcar(_simulacion.unidad(enemigo).posicion, VistaOrdenes.COLOR_ATAQUE)
 		return
 	var edificio := edificio_en(en_pantalla, RIVAL)
 	if edificio:
-		_simulacion.ordenar(Orden.atacar(BANDO, ids, edificio.id, encadenar))
+		_mandar(Orden.atacar(BANDO, ids, edificio.id, encadenar))
 		_vista_ordenes.marcar(edificio.fachada(_simulacion.unidad(ids[0]).posicion),
 			VistaOrdenes.COLOR_ATAQUE)
 		return
@@ -600,6 +602,11 @@ func _ordenar_en(en_pantalla: Vector2, tipo: Orden.Tipo, encadenar: bool) -> voi
 
 
 ## A ese lugar, sin importar qué haya en él.
+func _mandar(orden: Orden) -> void:
+	_simulacion.ordenar(orden)
+	ordeno.emit()
+
+
 func _mandar_a(punto: Vector2, ids: PackedInt32Array, tipo: Orden.Tipo, encadenar: bool) -> void:
 	var bandera := _simulacion.economia.punto_en(punto)
 	if bandera and bandera.bando != BANDO:
@@ -609,10 +616,10 @@ func _mandar_a(punto: Vector2, ids: PackedInt32Array, tipo: Orden.Tipo, encadena
 			aviso.emit("Solo los fusileros capturan puntos.")
 	var color := VistaOrdenes.COLOR_ORDEN
 	if tipo == Orden.Tipo.AVANZAR:
-		_simulacion.ordenar(Orden.avanzar(BANDO, ids, punto, encadenar))
+		_mandar(Orden.avanzar(BANDO, ids, punto, encadenar))
 		color = VistaOrdenes.COLOR_ATAQUE
 	else:
-		_simulacion.ordenar(Orden.mover(BANDO, ids, punto, encadenar))
+		_mandar(Orden.mover(BANDO, ids, punto, encadenar))
 	# Si ahí no se puede pisar, la marca aparece donde de verdad irán.
 	var posible := _simulacion.destino_posible(ids[0], punto)
 	if posible.distance_to(punto) > 1.0:
@@ -637,7 +644,7 @@ func _entrar_en(en_pantalla: Vector2, encadenar: bool) -> bool:
 	if casa == null:
 		return false
 	var ids := _seleccion.ids()
-	_simulacion.ordenar(Orden.entrar(BANDO, ids, casa.id, encadenar))
+	_mandar(Orden.entrar(BANDO, ids, casa.id, encadenar))
 	_vista_ordenes.marcar(casa.fachada(_simulacion.unidad(ids[0]).posicion), VistaOrdenes.COLOR_ORDEN)
 	var caben := casa.cupo()
 	for unidad in Guarnicion.destinados(_simulacion, casa, BANDO):
@@ -710,7 +717,7 @@ func _volar_a(punto: Vector2) -> void:
 	if motivo:
 		aviso.emit(motivo)
 		return
-	_simulacion.ordenar(Orden.dron(BANDO, operadores, punto))
+	_mandar(Orden.dron(BANDO, operadores, punto))
 	_vista_ordenes.marcar(punto, VistaOrdenes.COLOR_ORDEN)
 
 
@@ -734,7 +741,7 @@ func _estrellar_dron(ids: PackedInt32Array, enemigo: int) -> PackedInt32Array:
 	if motivo:
 		aviso.emit(motivo)
 	else:
-		_simulacion.ordenar(Orden.dron(BANDO, operadores, blanco, enemigo))
+		_mandar(Orden.dron(BANDO, operadores, blanco, enemigo))
 		_vista_ordenes.marcar(blanco, VistaOrdenes.COLOR_ATAQUE)
 	return otros
 
@@ -751,7 +758,7 @@ func _mandar_medicos(ids: PackedInt32Array, caido: Unidad, encadenar: bool) -> P
 	if medicos.is_empty():
 		return _arrastrar_a(otros, caido, encadenar)
 	else:
-		_simulacion.ordenar(Orden.atender(BANDO, medicos, caido.id, encadenar))
+		_mandar(Orden.atender(BANDO, medicos, caido.id, encadenar))
 		_vista_ordenes.marcar(caido.posicion, VistaOrdenes.COLOR_ORDEN)
 	return otros
 
@@ -772,7 +779,7 @@ func _arrastrar_a(ids: PackedInt32Array, caido: Unidad, encadenar: bool) -> Pack
 	if mejor == 0:
 		aviso.emit("Solo un médico puede levantarlo, o un soldado a pie llevárselo.")
 		return otros
-	_simulacion.ordenar(Orden.arrastrar(BANDO, [mejor], caido.id, encadenar))
+	_mandar(Orden.arrastrar(BANDO, [mejor], caido.id, encadenar))
 	_vista_ordenes.marcar(caido.posicion, VistaOrdenes.COLOR_ORDEN)
 	if Rescate.donde_atienden(_simulacion, BANDO, caido.posicion) == Vector2.INF:
 		aviso.emit("No tienes médico ni Hospital: solo puede ponerlo a cubierto.")
@@ -790,7 +797,7 @@ func _reparar_en(ids: PackedInt32Array, en_pantalla: Vector2, encadenar: bool) -
 		if puente.caido:
 			aviso.emit("Ese puente está caído: solo se cruza a pie. Un ingeniero puede repararlo.")
 		return ids
-	_simulacion.ordenar(Orden.reparar(BANDO, ingenieros, puente.id, encadenar))
+	_mandar(Orden.reparar(BANDO, ingenieros, puente.id, encadenar))
 	_vista_ordenes.marcar(puente.fachada(_simulacion.unidad(ingenieros[0]).posicion), VistaOrdenes.COLOR_ORDEN)
 	var otros: PackedInt32Array = []
 	for id in ids:
@@ -818,7 +825,7 @@ func _derribar_en(en_pantalla: Vector2, encadenar: bool) -> void:
 		return
 	var defensa := defensa_en(en_pantalla)
 	if defensa and not _ingenieros().is_empty():
-		_simulacion.ordenar(Orden.retirar(BANDO, _ingenieros(), defensa.id, encadenar))
+		_mandar(Orden.retirar(BANDO, _ingenieros(), defensa.id, encadenar))
 		_vista_ordenes.marcar(defensa.centro(), VistaOrdenes.COLOR_ATAQUE)
 		return
 	var blanco := _por_derribar(en_pantalla)
@@ -835,7 +842,7 @@ func _derribar_en(en_pantalla: Vector2, encadenar: bool) -> void:
 		return
 	if pueden.size() < ids.size():
 		aviso.emit("Van solo los que pueden derribarlo: cohetes, blindados y artillería.")
-	_simulacion.ordenar(Orden.atacar(BANDO, pueden, blanco.id, encadenar))
+	_mandar(Orden.atacar(BANDO, pueden, blanco.id, encadenar))
 	_vista_ordenes.marcar(blanco.fachada(_simulacion.unidad(pueden[0]).posicion), VistaOrdenes.COLOR_ATAQUE)
 
 
@@ -874,7 +881,7 @@ func _reunir_en(en_pantalla: Vector2) -> void:
 func _reunir_a(punto: Vector2) -> void:
 	var edificio := _simulacion.edificio(_seleccion.edificio)
 	if edificio and not edificio.datos.recluta.is_empty():
-		_simulacion.ordenar(Orden.reunir(BANDO, edificio.id, punto))
+		_mandar(Orden.reunir(BANDO, edificio.id, punto))
 		_vista_ordenes.marcar(punto, VistaOrdenes.COLOR_ORDEN)
 
 

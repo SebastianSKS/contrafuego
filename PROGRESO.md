@@ -1,7 +1,7 @@
 # Progreso
 
-**Ahora:** Entrega 12c, marcas graciosas y huellas de la gente, terminada con sus bardas pintadas; espera tu aprobación. También falta aprobar la 10i-1 y la 10i-2.
-**Sigue:** Entrega 12d, Puerto Acero, basado en Azovstal. El sonido (8b) queda para después por decisión del usuario; ya hay permiso para descargar sonidos CC0.
+**Ahora:** Entrega 8b, sonido y daño visible en las bases, terminada; espera tu aprobación. También falta aprobar la 12c, la 10i-1 y la 10i-2.
+**Sigue:** Entrega 12d, Puerto Acero, basado en Azovstal.
 
 ## Entregas
 
@@ -21,7 +21,7 @@ Las grandes van partidas. Cada parte se termina, se prueba y lleva su commit.
 | 6b | Reclutamiento, IA con economía y guardado | Partida completa, guardar y cargar da el mismo estado | Aprobada |
 | 7 | Vehículo | No se atora y los cohetes lo frenan | Aprobada |
 | 8a | Modelos y animaciones | Se distingue cada tipo desde lejos, 60 FPS | Aprobada |
-| 8b | Sonido y efectos, con daño visible en los edificios de las bases | Cada acción importante se oye | Pendiente |
+| 8b | Sonido y efectos, con daño visible en los edificios de las bases | Cada acción importante se oye | Por aprobar |
 | 8c | Menús y tutorial | Alguien que no conoce el juego lo termina sin ayuda | Pendiente |
 | 8d | Casas que se derrumban (la pidió el usuario) | Una casa cae, abre paso y tiros, y la partida guardada la recuerda | Aprobada |
 | 9 | Ejecutable para Windows | Abre y se juega fuera del editor | Pendiente |
@@ -89,6 +89,15 @@ El multijugador no está: el juego es de una persona contra la computadora.
 | Disco C: con 92 GB libres | Alcanza de sobra; el proyecto será pequeño |
 
 ## Bitácora
+
+### 2026-12-26: Entrega 8b
+- 68 sonidos: cada arma con el suyo, explosiones en tres tamaños, derrumbes, muros y árboles, balas que pegan, motores, drones, construcción, órdenes, avisos, alarma del Puesto y final. Salen de grabaciones CC0 (CREDITOS.md) con `herramientas/sonido/preparar.py`.
+- Quien no se ve no se oye. Una granada se oye venir 1.3 s antes de caer.
+- F10 cambia el volumen (100, 60, 30 % y sin sonido) y se recuerda.
+- Los edificios de base enseñan su daño: hollín, humo desde el 25 % y fuego desde el 60 %. Reparados, se limpian.
+- 12 pruebas nuevas; en total, 35 grupos y 378 pruebas.
+- **Lección:** empezar un `.ogg` en cada disparo costaba 24 FPS en un 50 contra 50. Los cortos pasaron a `.wav` y se recuperaron.
+- **Límites:** no hay voces ni música. Quien programó esto no puede oír: la mezcla se ajustó midiendo volumen, duración y frecuencias.
 
 ### 2026-12-26: Entrega 12c
 - **Doce marcas graciosas** en Villa Salitre: letreros de comercio, anuncios de azotea, espectaculares y camiones de reparto. Los demás mapas conservan las de cada bando.

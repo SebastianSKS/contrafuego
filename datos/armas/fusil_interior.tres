@@ -13,3 +13,4 @@ intervalo = 0.15
 pausa = 1.2
 supresion = 0.03
 contra_drones = true
+sonido = &"fusil"

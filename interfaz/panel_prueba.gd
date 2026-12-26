@@ -42,7 +42,7 @@ Crear grupo: Ctrl + 1 a 9     Llamarlo: 1 a 9
 Cámara: flechas, bordes o botón central
 Minimapa: clic para ir. Clic derecho para mandar a los elegidos
 Acercar: rueda     Girar: Q / E     Bases: Inicio / Fin
-Guardar: F5     Cargar: F9
+Guardar: F5     Cargar: F9     Volumen: F10
 Pantalla completa: F11     Ocultar esto: F3
 Ver por qué se mueve cada soldado: F4"""
 
