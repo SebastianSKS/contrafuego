@@ -13,7 +13,7 @@ const DURACION_RUINA := 6.0
 var color_bando := Color.WHITE
 
 var _alto: MeshInstance3D
-var _material := Figuras.nuevo_material()
+var _material := Figuras.nueva_superficie()
 
 
 func _ready() -> void:
@@ -31,7 +31,7 @@ func _poner(pieza: String) -> MeshInstance3D:
 
 ## Lo destruyeron: queda en ruinas un rato y desaparece.
 func derrumbar() -> void:
-	_material.albedo_color = QUEMADO
+	_material.set_shader_parameter(&"tinte", QUEMADO)
 	var caida := create_tween().set_parallel().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	caida.tween_property(_alto, ^"position", Vector3(0.5, -1.9, 0.4), DURACION_DERRUMBE)
 	caida.tween_property(_alto, ^"rotation", Vector3(0.28, 0.2, -0.32), DURACION_DERRUMBE)

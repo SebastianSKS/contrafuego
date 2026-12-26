@@ -733,10 +733,12 @@ func prueba_el_blindado_se_elige_se_dibuja_y_estalla() -> void:
 	var canon := modelo.global_position.direction_to(modelo.boca_del_arma())
 	verificar(Vector2(canon.x, canon.z).normalized().dot(Vector2.UP) > 0.8, "la torreta mira al enemigo")
 	tanque.vida = 0.0
+	var marcas: int = _juego.get_node("VistaCombate").crateres()
 	_avanzar(0.1)
 	verificar(sim.unidad(tanque.id) == null and vista.modelo_de(tanque.id) == null, "se destruye")
 	verificar_igual(_elegidas(), [], "y deja de estar elegido")
 	verificar(_juego.get_node("VistaCombate")._bolas.size() >= 8, "con explosión")
+	verificar(_juego.get_node("VistaCombate").crateres() > marcas, "y queda la marca en el suelo")
 	_juego.free()
 
 

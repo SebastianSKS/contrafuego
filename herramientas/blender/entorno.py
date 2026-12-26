@@ -15,10 +15,10 @@ PIEDRA_OSCURA = color("6d6a60")
 MARCO = color("e0d8c4")
 VIDRIO = color("2b3f49")
 PUERTA = color("5d4630")
-TEJA = color("a5573c")
-TRONCO = color("5f4935")
-PINO = color("44683f")
-HOJA = color("64843f")
+TEJA = color("8f5a45")
+TRONCO = color("564636")
+PINO = color("4c5a3a")
+HOJA = color("6f7443")
 METAL = color("4b5053")
 CORTINA = color("8d9699")
 OXIDO = color("8a5236")
@@ -26,7 +26,7 @@ HUECO = color("191b1c")
 HOLLIN = color("2f2b28")
 LADRILLO = color("8a5746")
 BLOCK = color("a19d92")
-JACARANDA = color("8f78b8")
+JACARANDA = color("84749c")
 MADERA = color("8a7146")
 
 # Marcas inventadas: las de la costa son del bando 0 y las de tierra adentro, del 1.
@@ -46,6 +46,7 @@ MARCAS = (
 def muro_casa():
     m = Malla()
     m.sombra = (0.0, 0.45, 0.8)
+    m.pared = True
     m.tramos([(z, [(-0.5, 0), (0.5, 0), (0.5, 0.45), (0.5, 1), (-0.5, 1), (-0.5, 0.45)]) for z in (-0.5, 0.5)], BLANCO)
     m.objeto("casa_muro")
 
@@ -66,6 +67,7 @@ def techo_casa():
     m.caja((1.0, 0.12, 0.05), (0, 1.02, 0), tono(TEJA, 0.8))
     m.objeto("casa_techo")
     f = Malla()
+    f.pared = True
     # El hastial es pared: toma el color de la fachada.
     f.perfil([(-0.46, 0.0), (0.46, 0.0), (0.0, 0.94)], -0.47, 0.47, BLANCO, 'x')
     f.objeto("casa_hastial")
@@ -101,6 +103,7 @@ def piezas_casa():
     m.objeto("casa_chimenea")
     m = Malla()
     m.sombra = (0.0, 0.5, 0.75)
+    m.pared = True
     m.caja((1.0, 1.0, 1.0), (0, 0.5, 0), BLANCO)
     m.objeto("casa_zocalo")
 
@@ -210,10 +213,11 @@ def piezas_guerra():
 
 def piezas_azotea():
     m = Malla()
-    m.caja((1.0, 0.1, 1.0), (0, 0.05, 0), color("a2745c"))
+    m.caja((1.0, 0.1, 1.0), (0, 0.05, 0), BLANCO)
     m.objeto("azotea_piso")
     m = Malla()
     # Tramo de pretil de 1 m de largo en X, con la pared en z = 0.
+    m.pared = True
     m.caja((1.0, 0.5, 0.18), (0, 0.25, -0.09), BLANCO)
     m.caja((1.0, 0.07, 0.24), (0, 0.52, -0.09), tono(BLANCO, 0.8))
     m.objeto("azotea_pretil")
@@ -266,43 +270,72 @@ def muros():
     m.objeto("muro")
 
 
+def ramas(m, azar, cuantas, desde, largo, tinte):
+    """Tronco torcido y ramas que se abren. Devuelve las puntas."""
+    codo = (azar.uniform(-0.12, 0.12), desde, azar.uniform(-0.12, 0.12))
+    m.tubo((0, -0.1, 0), codo, 0.17, 0.11, tinte, 6)
+    puntas = []
+    for k in range(cuantas):
+        a = (k + azar.uniform(-0.3, 0.3)) * math.tau / cuantas
+        alza = azar.uniform(0.55, 1.1)
+        medio = (codo[0] + largo * 0.5 * math.cos(a), desde + largo * alza * 0.5, codo[2] + largo * 0.5 * math.sin(a))
+        punta = (medio[0] + largo * 0.45 * math.cos(a + 0.4), medio[1] + largo * alza * 0.5, medio[2] + largo * 0.45 * math.sin(a + 0.4))
+        m.tubo((codo[0], desde - 0.08, codo[2]), medio, 0.08, 0.05, tinte, 5)
+        m.tubo(medio, punta, 0.05, 0.015, tinte, 4)
+        puntas += [medio, punta]
+    return puntas
+
+
+def follaje(m, azar, x, y, z, radio, cuantas, tinte, alto=0.8, hoja=0.15):
+    """Una copa de hojas sueltas: claras por fuera y arriba, oscuras por dentro."""
+    for _ in range(cuantas):
+        a, h = azar.uniform(0, math.tau), azar.uniform(-0.75, 1.0)
+        r = radio * azar.uniform(0.45, 1.0) ** 0.5 * azar.uniform(0.85, 1.12)
+        ancho = math.sqrt(max(1.0 - h * h, 0.0))
+        t = hoja * azar.uniform(0.6, 1.25)
+        m.marco = mover(x + r * ancho * math.cos(a), y + r * h * alto, z + r * ancho * math.sin(a)) \
+            @ girar(azar.uniform(0, 6.3), azar.uniform(0, 6.3), azar.uniform(0, 6.3))
+        claro = 0.62 + 0.3 * (h + 0.75) / 1.75 + 0.22 * (r / radio - 0.6) + azar.uniform(-0.12, 0.12)
+        # Un ramito: dos triángulos doblados. El juego los pinta por ambos lados.
+        m.pieza([(-t, 0, 0), (0, 0.1 * t, -t * 0.7), (t, 0, 0), (0, 0.1 * t, t * 0.7)],
+                [[0, 1, 2], [0, 2, 3]], tono(tinte, claro))
+    m.marco = mover(0, 0, 0)
+
+
 def arboles():
     azar = random.Random(11)
     m = Malla()
-    m.tubo((0, 0, 0), (0, 1.2, 0), 0.2, 0.13, TRONCO, 6)
-    for i in range(4):
-        r = 1.18 - i * 0.24
-        y = 0.75 + i * 0.75
-        lados = 9
-        t = tono(PINO, 0.9 + i * 0.09)
-        borde, dentro = [], []
-        for k in range(lados):
-            a = k * math.tau / lados + i * 0.35
-            rr = r * (1.0 if k % 2 else 0.84)
-            borde.append((rr * math.cos(a), y - (0.12 if k % 2 else 0.0), rr * math.sin(a)))
-        dentro = [(0, y + 0.16, 0), (0, y + 1.25 - i * 0.1, 0)]
-        caras = []
-        for k in range(lados):
-            j = (k + 1) % lados
-            caras += [[k, j, lados + 1], [j, k, lados]]
-        m.pieza(borde + dentro, caras, t)
+    # Pino seco: pisos de ramas caídas y huecos por donde se ve el tronco.
+    m.tubo((0, -0.1, 0), (0.05, 3.6, 0), 0.16, 0.03, TRONCO, 6)
+    for i in range(8):
+        r = 1.15 * (1 - i / 9.0) + 0.1
+        for k in range(9):
+            a = k * math.tau / 9 + i * 0.7 + azar.uniform(-0.2, 0.2)
+            largo = r * azar.uniform(0.7, 1.15)
+            m.marco = mover(0, 0.85 + i * 0.36, 0) @ girar(y=a) @ girar(z=azar.uniform(-0.45, -0.12))
+            t = tono(PINO, azar.uniform(0.68, 1.15) + i * 0.025)
+            m.pieza([(0.05, 0.06, 0), (largo * 0.6, 0, -0.24), (largo, -0.07, 0), (largo * 0.6, 0, 0.24), (largo * 0.5, 0.12, 0)],
+                    [[0, 1, 2, 3], [0, 1, 4], [1, 2, 4], [2, 3, 4], [3, 0, 4]], t)
+    m.marco = mover(0, 0, 0)
     m.objeto("arbol_pino")
-    for n, (nombre, bolas) in enumerate((
-            ("arbol_roble", [(0, 2.3, 0, 1.05), (0.6, 1.95, 0.3, 0.7), (-0.55, 2.0, -0.35, 0.75), (0.1, 2.95, -0.1, 0.7)]),
-            ("arbol_jacaranda", [(0, 2.5, 0, 1.0), (0.75, 2.2, 0.25, 0.75), (-0.7, 2.3, -0.3, 0.8), (0.0, 2.35, 0.75, 0.65)]),
-            ("arbol_alamo", [(0, 1.75, 0, 0.72), (0.05, 2.6, 0.05, 0.7), (0, 3.4, 0, 0.5)]))):
+    for nombre, tinte, hojas in (("arbol_roble", HOJA, 220), ("arbol_jacaranda", JACARANDA, 200)):
         m = Malla()
-        m.tubo((0, 0, 0), (0.03, 1.6, 0), 0.2, 0.11, TRONCO, 6)
-        if n < 2:
-            m.tubo((0, 1.0, 0), (0.45, 1.7, 0.2), 0.09, 0.05, TRONCO, 5)
-        for i, (x, y, z, r) in enumerate(bolas):
-            niveles = []
-            for h, a in ((-0.75, 0.55), (-0.3, 0.98), (0.25, 1.0), (0.7, 0.68), (0.95, 0.2)):
-                niveles.append((h * r, a * r * azar.uniform(0.93, 1.07), a * r * azar.uniform(0.93, 1.07)))
-            m.marco = mover(x, y, z) @ girar(y=azar.uniform(0, 3), z=azar.uniform(-0.15, 0.15))
-            m.anillos(niveles, (0, 0, 0), tono(JACARANDA if n == 1 else HOJA, (0.92, 0.84, 1.0, 1.1)[i % 4]))
-        m.marco = mover(0, 0, 0)
+        puntas = ramas(m, azar, 5, 1.25, 1.35, TRONCO)
+        for x, y, z in puntas:
+            follaje(m, azar, x, y + 0.2, z, 0.58, hojas // 2, tinte)
+        follaje(m, azar, 0, 2.55, 0, 0.75, hojas, tinte)
         m.objeto(nombre)
+    m = Malla()
+    m.tubo((0, -0.1, 0), (0.06, 3.2, 0), 0.14, 0.03, TRONCO, 6)
+    for i in range(5):
+        follaje(m, azar, 0, 1.3 + i * 0.58, 0, 0.6 - i * 0.07, 170, tono(HOJA, 1.05), 1.0, 0.13)
+    m.objeto("arbol_alamo")
+    # Quemado por la guerra: solo queda el esqueleto.
+    m = Malla()
+    for x, y, z in ramas(m, azar, 5, 1.5, 1.3, color("2b2724")):
+        m.tubo((x, y, z), (x * 1.25 + azar.uniform(-0.2, 0.2), y + azar.uniform(0.2, 0.5), z * 1.25 + azar.uniform(-0.2, 0.2)),
+               0.025, 0.006, color("332e2a"), 4)
+    m.objeto("arbol_quemado")
 
 
 def punto():

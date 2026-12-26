@@ -12,9 +12,10 @@ import blindado  # noqa: E402
 import edificios  # noqa: E402
 import entorno  # noqa: E402
 import soldado  # noqa: E402
+import texturas  # noqa: E402
 
 PARTES = {"soldado": soldado.crear_todos, "blindado": blindado.crear,
-          "edificios": edificios.crear, "entorno": entorno.crear}
+          "edificios": edificios.crear, "entorno": entorno.crear, "texturas": texturas.crear}
 
 pedidas = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 for nombre in pedidas or PARTES:

@@ -8,13 +8,14 @@ import math
 import bpy
 from mathutils import Matrix, Vector
 
-from comun import (A_BLENDER, BANDO, BANDO_OSCURO, Malla, color, exportar, girar, limpiar, mover, tono)
+from comun import (A_BLENDER, BANDO, BANDO_OSCURO, TELA, TELA_CLARA, TELA_OSCURA, Malla, color, exportar,
+                   girar, limpiar, mover, tono)
 
-UNIFORME = color("7d7e5f")
-UNIFORME_OSCURO = color("63644c")
-CHALECO = color("4a4f40")
-CORREA = color("363a31")
-PIEL = color("cf9f7b")
+UNIFORME = TELA
+UNIFORME_OSCURO = TELA_OSCURA
+CHALECO = color("4b4a3a")
+CORREA = color("33342b")
+PIEL = color("b08262")
 METAL = color("26292d")
 POLIMERO = color("3a3d3b")
 BOTA = color("38322c")
@@ -26,9 +27,9 @@ CUADROS = 30
 PELVIS = Vector((0, 0.9, 0))
 CINTURA = Vector((0, 0.95, 0))
 CUELLO = Vector((0, 1.44, 0))
-HOMBRO_X, HOMBRO_Y = 0.27, 1.36
+HOMBRO_X, HOMBRO_Y = 0.225, 1.38
 BRAZO, ANTEBRAZO = 0.30, 0.36
-CADERA_X = 0.11
+CADERA_X = 0.1
 MUSLO, CANILLA = 0.40, 0.38
 TOBILLO = 0.12
 # Donde queda la empuñadura del arma al construirla. Luego cada animación la mueve.
@@ -79,7 +80,7 @@ def lanzacohetes(m):
 
 TIPOS = {
     "fusilero": dict(arma=fusil, boca=(0, 0.075, -0.75), izquierda=(0, 0.02, -0.28)),
-    "ametrallador": dict(arma=ametralladora, boca=(0, 0.08, -1.1), izquierda=(0, -0.02, -0.27)),
+    "ametrallador": dict(arma=ametralladora, boca=(0, 0.08, -1.1), izquierda=(0, -0.02, -0.2)),
     "antiblindaje": dict(arma=lanzacohetes, boca=(0, 0.2, -0.94), izquierda=(0, 0.0, -0.19)),
 }
 
@@ -87,38 +88,36 @@ TIPOS = {
 # --- Cuerpo, de pie con los brazos colgando ---
 
 def cuerpo(m, tipo):
+    """Proporción de adulto: la cabeza con casco cabe siete veces en la altura."""
     pesado = tipo == "ametrallador"
     for lado, s in ((1, "d"), (-1, "i")):
         x = CADERA_X * lado
         m.hueso = "muslo_" + s
-        m.tubo((x, 0.94, 0), (x, 0.5, 0), 0.135, 0.1, UNIFORME_OSCURO)
-        m.caja((0.07, 0.17, 0.13), (x + 0.12 * lado, 0.72, -0.01), CORREA, 0.012)
+        m.tubo((x, 0.94, 0), (x, 0.5, 0), 0.108, 0.078, UNIFORME_OSCURO)
+        m.caja((0.05, 0.16, 0.11), (x + 0.1 * lado, 0.74, -0.01), UNIFORME, 0.01)
         m.hueso = "canilla_" + s
-        m.tubo((x, 0.54, 0), (x, 0.14, 0.01), 0.1, 0.08, UNIFORME_OSCURO)
-        m.caja((0.15, 0.16, 0.08), (x, 0.5, -0.085), CORREA, 0.015)
-        m.anillos([(0.1, 0.09, 0.095), (0.26, 0.092, 0.097)], (x, 0, 0.01), BOTA)
+        m.tubo((x, 0.54, 0), (x, 0.16, 0.01), 0.078, 0.062, UNIFORME_OSCURO)
+        m.caja((0.115, 0.14, 0.06), (x, 0.5, -0.066), CORREA, 0.015)
+        m.anillos([(0.1, 0.068, 0.074), (0.27, 0.07, 0.076)], (x, 0, 0.01), BOTA)
         m.hueso = "pie_" + s
-        m.anillos([(0, 0.088, 0.165), (0.07, 0.088, 0.165), (0.14, 0.072, 0.1)], (x, 0, -0.05), BOTA)
+        m.anillos([(0, 0.064, 0.145), (0.06, 0.064, 0.145), (0.13, 0.054, 0.085)], (x, 0, -0.045), BOTA)
 
     m.hueso = "pelvis"
-    m.anillos([(0.8, 0.18, 0.13), (0.92, 0.2, 0.14), (1.0, 0.19, 0.13)], (0, 0, 0), UNIFORME_OSCURO)
-    m.anillos([(0.9, 0.212, 0.152), (0.97, 0.212, 0.152)], (0, 0, 0), CORREA)
+    m.anillos([(0.8, 0.15, 0.108), (0.92, 0.165, 0.116), (1.0, 0.152, 0.108)], (0, 0, 0), UNIFORME_OSCURO)
+    m.anillos([(0.91, 0.174, 0.127), (0.965, 0.174, 0.127)], (0, 0, 0), CORREA)
+    m.caja((0.055, 0.17, 0.1), (0.185, 0.85, 0.0), CORREA, 0.012)
 
     m.hueso = "torso"
     ancho = 1.1 if pesado else 1.0
-    m.anillos([(0.94, 0.19, 0.13), (1.2, 0.21 * ancho, 0.14), (1.38, 0.24 * ancho, 0.14), (1.46, 0.15, 0.1)],
+    m.anillos([(0.94, 0.15, 0.106), (1.2, 0.17 * ancho, 0.115), (1.39, 0.2 * ancho, 0.115), (1.47, 0.1, 0.08)],
               (0, 0, 0), UNIFORME)
-    m.anillos([(1.0, 0.215 * ancho, 0.165), (1.12, 0.225 * ancho, 0.18), (1.34, 0.225 * ancho, 0.18),
-               (1.42, 0.17, 0.13)], (0, 0, 0), CHALECO)
-    for x in (-0.13, 0.0, 0.13):
-        m.caja((0.105, 0.17, 0.07), (x, 1.1, -0.2), CORREA, 0.012)
-        m.caja((0.108, 0.045, 0.08), (x, 1.175, -0.202), CHALECO)
-    for lado in (-1, 1):
-        # Hombreras con el color del bando: junto al casco, es lo que más se ve desde arriba.
-        a = 0.125 if pesado else 0.108
-        m.anillos([(1.27, a * 0.85, a * 0.95), (1.37, a, a * 1.08), (1.45, a * 0.6, a * 0.7)],
-                  (0.285 * lado * (1.06 if pesado else 1.0), 0, 0), BANDO)
-    m.anillos([(1.42, 0.075, 0.075), (1.54, 0.075, 0.075)], (0, 0, 0), PIEL)
+    m.anillos([(1.02, 0.166 * ancho, 0.134), (1.14, 0.176 * ancho, 0.145), (1.33, 0.172 * ancho, 0.145),
+               (1.43, 0.125, 0.105)], (0, 0, 0), CHALECO)
+    for x in (-0.105, 0.0, 0.105):
+        m.caja((0.085, 0.14, 0.05), (x, 1.11, -0.16), CORREA, 0.01)
+        m.caja((0.088, 0.035, 0.058), (x, 1.175, -0.161), tono(CHALECO, 1.2))
+    m.caja((0.07, 0.1, 0.04), (0.1, 1.31, -0.145), POLIMERO, 0.01)
+    m.anillos([(1.42, 0.056, 0.058), (1.55, 0.054, 0.056)], (0, 0, 0), PIEL)
     if tipo == "fusilero":
         mochila_ligera(m)
     elif pesado:
@@ -132,59 +131,67 @@ def cuerpo(m, tipo):
     for lado, s in ((1, "d"), (-1, "i")):
         x = HOMBRO_X * lado
         m.hueso = "brazo_" + s
-        m.tubo((x, 1.4, 0), (x, HOMBRO_Y - BRAZO, 0), 0.095, 0.074, UNIFORME)
+        a = 0.084 if pesado else 0.074
+        m.anillos([(1.31, a * 0.95, a), (1.4, a * 0.95, a), (1.45, a * 0.5, a * 0.6)], (x, 0, 0), UNIFORME)
+        m.tubo((x, 1.38, 0), (x, HOMBRO_Y - BRAZO, 0), 0.07, 0.055, UNIFORME)
+        # Brazalete del bando: en la guerra moderna es lo que separa a unos de otros.
+        m.tubo((x, 1.3, 0), (x, 1.19, 0), 0.08, 0.076, BANDO)
         m.hueso = "antebrazo_" + s
-        m.tubo((x, HOMBRO_Y - BRAZO + 0.04, 0), (x, HOMBRO_Y - BRAZO - ANTEBRAZO + 0.04, 0), 0.075, 0.055, UNIFORME)
-        m.caja((0.1, 0.11, 0.06), (x, HOMBRO_Y - BRAZO, 0.055), CORREA, 0.012)
-        m.caja((0.09, 0.12, 0.1), (x, HOMBRO_Y - BRAZO - ANTEBRAZO, 0), CORREA, 0.018)
+        m.tubo((x, HOMBRO_Y - BRAZO + 0.03, 0), (x, HOMBRO_Y - BRAZO - ANTEBRAZO + 0.05, 0), 0.057, 0.042, UNIFORME)
+        m.caja((0.07, 0.1, 0.075), (x, HOMBRO_Y - BRAZO - ANTEBRAZO, 0), CORREA, 0.015)
 
 
 def mochila_ligera(m):
-    m.anillos([(1.0, 0.15, 0.09), (1.06, 0.17, 0.11), (1.36, 0.16, 0.1), (1.43, 0.12, 0.06)],
-              (0, 0, 0.25), UNIFORME_OSCURO)
-    m.caja((0.22, 0.15, 0.07), (0, 1.13, 0.37), CHALECO, 0.015)
-    m.tubo((-0.19, 1.46, 0.24), (0.19, 1.46, 0.24), 0.055, 0.055, UNIFORME)
-    m.tubo((-0.13, 1.38, 0.3), (-0.17, 1.85, 0.34), 0.01, 0.006, METAL, 4)
+    m.anillos([(1.03, 0.115, 0.06), (1.08, 0.135, 0.08), (1.34, 0.13, 0.075), (1.41, 0.095, 0.045)],
+              (0, 0, 0.2), UNIFORME_OSCURO)
+    m.caja((0.17, 0.12, 0.05), (0, 1.14, 0.29), CHALECO, 0.012)
+    m.caja((0.16, 0.07, 0.02), (0, 1.29, 0.278), BANDO)
+    m.tubo((-0.15, 1.44, 0.18), (0.15, 1.44, 0.18), 0.042, 0.042, tono(CHALECO, 1.3))
+    m.tubo((-0.1, 1.38, 0.24), (-0.14, 1.85, 0.28), 0.007, 0.004, METAL, 4)
 
 
 def mochila_municion(m):
     """Un cajón grande y cuadrado: su silueta es la más ancha de los tres."""
-    m.caja((0.5, 0.52, 0.27), (0, 1.17, 0.32), CAJA_MUNICION, 0.03)
-    m.caja((0.52, 0.06, 0.29), (0, 1.3, 0.32), CORREA, 0.01)
-    m.caja((0.52, 0.06, 0.29), (0, 1.04, 0.32), CORREA, 0.01)
-    m.caja((0.4, 0.05, 0.2), (0, 1.45, 0.32), tono(CAJA_MUNICION, 1.25), 0.012)
+    m.caja((0.37, 0.42, 0.2), (0, 1.17, 0.25), CAJA_MUNICION, 0.025)
+    for y in (1.28, 1.07):
+        m.caja((0.385, 0.04, 0.215), (0, y, 0.25), CORREA, 0.008)
+    m.caja((0.29, 0.04, 0.15), (0, 1.39, 0.25), tono(CAJA_MUNICION, 1.25), 0.01)
+    m.caja((0.2, 0.09, 0.02), (0, 1.175, 0.355), BANDO)
     # Cuello alto del chaleco pesado.
-    m.anillos([(1.38, 0.19, 0.16), (1.52, 0.165, 0.15)], (0, 0, 0.02), CHALECO)
+    m.anillos([(1.39, 0.14, 0.12), (1.51, 0.115, 0.11)], (0, 0, 0.015), CHALECO)
 
 
 def mochila_cohetes(m):
-    m.caja((0.34, 0.42, 0.16), (0, 1.17, 0.26), UNIFORME_OSCURO, 0.03)
-    for x, alto in ((-0.13, 0.0), (0.0, 0.07), (0.13, 0.0)):
-        m.tubo((x, 0.98, 0.36), (x, 1.5 + alto, 0.36), 0.05, 0.05, CHALECO)
-        m.tubo((x, 1.5 + alto, 0.36), (x, 1.62 + alto, 0.36), 0.062, 0.055, COHETE)
-        m.tubo((x, 1.62 + alto, 0.36), (x, 1.74 + alto, 0.36), 0.055, 0.012, COHETE)
+    m.caja((0.27, 0.36, 0.12), (0, 1.17, 0.2), UNIFORME_OSCURO, 0.025)
+    m.caja((0.16, 0.07, 0.02), (0, 1.07, 0.345), BANDO)
+    for x, alto in ((-0.1, 0.0), (0.0, 0.06), (0.1, 0.0)):
+        m.tubo((x, 1.0, 0.29), (x, 1.46 + alto, 0.29), 0.04, 0.04, CHALECO)
+        m.tubo((x, 1.46 + alto, 0.29), (x, 1.57 + alto, 0.29), 0.05, 0.044, COHETE)
+        m.tubo((x, 1.57 + alto, 0.29), (x, 1.68 + alto, 0.29), 0.044, 0.01, COHETE)
 
 
 def cabeza(m, tipo):
-    m.anillos([(1.49, 0.08, 0.085), (1.55, 0.125, 0.135), (1.7, 0.148, 0.155)], (0, 0, -0.02), PIEL)
-    m.caja((0.05, 0.05, 0.05), (0, 1.61, -0.175), PIEL)
+    m.anillos([(1.5, 0.055, 0.062), (1.55, 0.08, 0.092), (1.7, 0.094, 0.108)], (0, 0, -0.012), PIEL)
+    m.caja((0.03, 0.04, 0.03), (0, 1.605, -0.118), PIEL)
     if tipo == "ametrallador":
-        m.anillos([(1.5, 0.1, 0.11), (1.56, 0.135, 0.15), (1.62, 0.14, 0.155)], (0, 0, -0.025), CORREA)
-    m.caja((0.26, 0.075, 0.06), (0, 1.665, -0.155), LENTE, 0.012)
+        # Pasamontañas.
+        m.anillos([(1.5, 0.068, 0.078), (1.56, 0.088, 0.102), (1.62, 0.094, 0.11)], (0, 0, -0.014), CORREA)
+    m.caja((0.165, 0.05, 0.04), (0, 1.66, -0.108), LENTE, 0.01)
     if tipo == "antiblindaje":
         # Sombrero de ala: desde arriba se distingue de los cascos al instante.
-        m.anillos([(1.7, 0.3, 0.32), (1.725, 0.31, 0.33), (1.745, 0.2, 0.215)], (0, 0, 0), BANDO)
-        m.anillos([(1.735, 0.185, 0.2), (1.86, 0.165, 0.18), (1.895, 0.12, 0.135)], (0, 0, 0), BANDO)
-        m.anillos([(1.745, 0.194, 0.209), (1.78, 0.19, 0.205)], (0, 0, 0), BANDO_OSCURO)
+        m.anillos([(1.695, 0.215, 0.235), (1.712, 0.222, 0.242), (1.728, 0.14, 0.155)], (0, 0, 0), TELA_CLARA)
+        m.anillos([(1.72, 0.128, 0.143), (1.81, 0.112, 0.127), (1.835, 0.08, 0.092)], (0, 0, 0), TELA)
+        m.anillos([(1.724, 0.138, 0.153), (1.785, 0.131, 0.146)], (0, 0, 0), BANDO)
         return
     for lado in (-1, 1):
-        m.caja((0.055, 0.12, 0.1), (0.16 * lado, 1.63, 0), POLIMERO, 0.012)
-    m.anillos([(1.67, 0.19, 0.205), (1.72, 0.2, 0.215), (1.81, 0.18, 0.195), (1.88, 0.12, 0.13), (1.908, 0.04, 0.05)],
-              (0, 0, 0.005), BANDO)
-    m.anillos([(1.655, 0.196, 0.211), (1.69, 0.208, 0.223)], (0, 0, 0.005), BANDO_OSCURO)
-    m.caja((0.09, 0.065, 0.05), (0, 1.76, -0.205), POLIMERO, 0.01)
+        m.caja((0.04, 0.09, 0.075), (0.112 * lado, 1.625, 0), POLIMERO, 0.012)
+    # Funda de camuflaje con una banda del bando en la orilla.
+    m.anillos([(1.67, 0.132, 0.148), (1.74, 0.136, 0.152), (1.8, 0.118, 0.134), (1.835, 0.075, 0.088), (1.85, 0.025, 0.03)],
+              (0, 0, 0.004), TELA_CLARA)
+    m.anillos([(1.69, 0.139, 0.155), (1.752, 0.141, 0.157)], (0, 0, 0.004), BANDO)
+    m.caja((0.06, 0.045, 0.035), (0, 1.755, -0.148), POLIMERO, 0.008)
     if tipo == "ametrallador":
-        m.caja((0.3, 0.14, 0.05), (0, 1.6, 0.19), BANDO_OSCURO, 0.015)
+        m.caja((0.2, 0.09, 0.035), (0, 1.62, 0.135), BANDO_OSCURO, 0.012)
 
 
 # --- Esqueleto ---
@@ -476,7 +483,7 @@ def crear(tipo):
     figura = m.objeto("figura", nodo)
     figura.modifiers.new("esqueleto", 'ARMATURE').object = nodo
     animar(nodo, tipo)
-    exportar("unidades/%s.glb" % tipo, animado=True)
+    exportar("unidades/%s.glb" % tipo, animado=True, camuflaje=True)
 
 
 def crear_todos():

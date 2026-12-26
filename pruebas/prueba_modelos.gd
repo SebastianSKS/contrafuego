@@ -79,6 +79,40 @@ func prueba_cada_bando_lleva_su_color() -> void:
 		modelo.free()
 
 
+func prueba_la_tela_lleva_camuflaje_y_lo_demas_no() -> void:
+	for nombre in SOLDADOS + ["blindado"] as Array[String]:
+		var modelo := _crear(nombre)
+		var pieza := "casco" if nombre == "blindado" else "figura"
+		var datos := Figuras.malla(modelo.figura, pieza, NARANJA).surface_get_arrays(0)
+		var colores: PackedColorArray = datos[Mesh.ARRAY_COLOR]
+		var lugares: PackedVector2Array = datos[Mesh.ARRAY_TEX_UV]
+		var tela := 0
+		var mal := 0
+		for i in colores.size():
+			if lugares[i].x > 0.08:
+				tela += 1
+				mal += int(lugares[i].x > 1.0)
+			elif _parecidos(colores[i], Figuras.uniforme_de(NARANJA)):
+				mal += 1
+		verificar(tela > 200, "%s tiene %d vértices con camuflaje" % [nombre, tela])
+		verificar_igual(mal, 0, "%s: tela fuera de su lugar" % nombre)
+		modelo.free()
+
+
+func prueba_los_crateres_no_flotan_en_el_agua_y_tienen_tope() -> void:
+	var mapa := MapaSim.desde_datos(load("res://datos/mapas/paso_de_varn.tres"))
+	var crateres := Crateres.new()
+	for y in mapa.alto:
+		for x in mapa.ancho:
+			if mapa.tipo(Vector2i(x, y)) == MapaSim.Celda.AGUA:
+				crateres.marcar(mapa, Vector2(x + 0.5, y + 0.5), 1.5)
+	verificar_igual(crateres.cuantos(), 0, "en el agua no quedan marcas")
+	for i in Crateres.MAXIMO + 20:
+		crateres.marcar(mapa, Vector2(mapa.inicio_jugador), 1.5)
+	verificar_igual(crateres.cuantos(), Crateres.MAXIMO, "no crecen sin fin")
+	crateres.free()
+
+
 func prueba_edificios_dentro_de_su_terreno() -> void:
 	for nombre in EDIFICIOS:
 		var datos: DatosEdificio = load("res://datos/edificios/%s.tres" % nombre)

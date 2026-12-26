@@ -1,7 +1,7 @@
 # Progreso
 
-**Ahora:** Entrega 8d terminada; espera tu aprobación. El usuario la pidió antes que la 8b.
-**Sigue:** Entrega 8b, sonido y efectos, con humo y fuego en los edificios dañados. Ya hay permiso para descargar sonidos CC0.
+**Ahora:** Entrega 10a, nuevo estilo visual, terminada; espera tu aprobación.
+**Sigue:** Entrega 10b, médico y heridos. El sonido (8b) queda para después por decisión del usuario; ya hay permiso para descargar sonidos CC0.
 
 ## Entregas
 
@@ -23,8 +23,29 @@ Las grandes van partidas. Cada parte se termina, se prueba y lleva su commit.
 | 8a | Modelos y animaciones | Se distingue cada tipo desde lejos, 60 FPS | Aprobada |
 | 8b | Sonido y efectos, con daño visible en los edificios de las bases | Cada acción importante se oye | Pendiente |
 | 8c | Menús y tutorial | Alguien que no conoce el juego lo termina sin ayuda | Pendiente |
-| 8d | Casas que se derrumban (la pidió el usuario) | Una casa cae, abre paso y tiros, y la partida guardada la recuerda | Por aprobar |
+| 8d | Casas que se derrumban (la pidió el usuario) | Una casa cae, abre paso y tiros, y la partida guardada la recuerda | Aprobada |
 | 9 | Ejecutable para Windows | Abre y se juega fuera del editor | Pendiente |
+
+### Entregas 10: lo investigado en Defilade
+
+El usuario pidió el 2026-12-25 usar todo lo de [REFERENCIA.md](REFERENCIA.md), empezando por el aspecto. El orden se puede cambiar.
+
+| # | Contenido | Se da por buena si | Estado |
+|---|---|---|---|
+| 10a | Estilo visual: tierra, desgaste, camuflaje, humo y cráteres | Se ve a guerra, los bandos se distinguen y hay más de 60 FPS | Por aprobar |
+| 10b | Médico y heridos | Un herido se salva si llega el médico y muere si no | Pendiente |
+| 10c | Nombre, rango y ascensos de cada soldado | Quien sobrevive mejora y se guarda | Pendiente |
+| 10d | Tirador y operador de dron | Se ve y se pega de lejos, y hay cómo responder | Pendiente |
+| 10e | Camioneta artillada y camión de suministros | Hay rutas que cuidar y emboscar | Pendiente |
+| 10f | Ingeniero, costales, alambre, minas y trincheras | Una defensa preparada cambia el resultado | Pendiente |
+| 10g | Tanque, morteros y artillería | Se pueden frenar con lo que ya existe | Pendiente |
+| 10h | Bandos distintos: Litoral caro y preciso, Interior barato y numeroso | Entre dos comandantes, ninguno gana más del 60 % | Pendiente |
+| 10i | Más ciudades: puerto, frontera, centro colonial y colonia en el cerro | Cada una se termina sin atascos | Pendiente |
+| 10j | Helicópteros, ataques aéreos y antiaéreos | Todo lo que vuela se puede derribar | Pendiente |
+| 10k | Modos: oleadas y guerra por pueblos | Cada modo se gana y se pierde | Pendiente |
+| 10l | Túneles | Se entra, se sale y se destruyen | Pendiente |
+
+El multijugador no está: el juego es de una persona contra la computadora.
 
 ## Qué falta instalar (con tu permiso, cuando toque)
 
@@ -36,13 +57,23 @@ Las grandes van partidas. Cada parte se termina, se prueba y lleva su commit.
 
 | Riesgo | Qué haremos |
 |---|---|
-| El arte llega tarde y no convence | Estilo aprobado el 2026-12-25 con un soldado de muestra; `VER_MODELOS.bat` enseña los definitivos |
+| El arte llega tarde y no convence | Se rehízo en la 10a a pedido del usuario; `VER_MODELOS.bat` lo enseña de cerca |
 | Unidades atascadas | Pruebas automáticas con pasos estrechos desde la 2b |
 | La IA "ayuda" y desobedece | Contrato de obediencia con pruebas |
-| El alcance crece | La campaña espera a que apruebes la base |
+| El alcance crece | Las entregas 10 van una por una; la campaña espera |
 | Disco C: con 92 GB libres | Alcanza de sobra; el proyecto será pequeño |
 
 ## Bitácora
+
+### 2026-12-25: Entrega 10a
+- **Pedido del usuario:** dejar el sonido para después y usar lo investigado, incluido el estilo visual.
+- Terreno de tierra seca, pasto amarillento, cemento roto, puente de tablas y río turbio. Luz más baja y cálida.
+- Casas con pintura descascarada, ladrillo a la vista, chorreaduras y mugre. Azoteas de cemento manchado.
+- Soldados con proporciones de adulto y camuflaje. El color del bando va en casco, brazaletes y mochila; el blindado lo lleva en un panel del techo y a los costados.
+- Árboles con hojas y algunos quemados. Explosiones con fuego, tierra y humo negro. Los cráteres se quedan en el suelo.
+- Todas las texturas son propias y salen de un script. No se descargó nada.
+- FPS con 100 soldados: 163 de media y 110 en el peor 1 %. Antes eran 276 y 123. Pasan las 176 pruebas.
+- **Límites:** los cráteres son dibujo: no dan cobertura ni se guardan con la partida. Los edificios de las bases todavía no echan humo al dañarse.
 
 ### 2026-12-25: Entrega 8d
 - Las 22 casas del pueblo tienen vida y tres aspectos. Se derriban con Ctrl + clic derecho, con cohetes o con el blindado.

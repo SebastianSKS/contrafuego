@@ -7,30 +7,37 @@ const LARGO_BALA := 2.2
 const COLOR_BALA := Color(1.0, 0.86, 0.5, 0.95)
 const COLOR_COHETE := Color(1.0, 0.7, 0.4, 1.0)
 const COLOR_FOGONAZO := Color(1.0, 0.8, 0.4, 0.95)
-const COLOR_POLVO := Color(0.62, 0.54, 0.4, 0.7)
-const COLOR_ESQUIRLA := Color(0.85, 0.8, 0.68, 0.85)
+const COLOR_POLVO := Color(0.5, 0.4, 0.27, 0.6)
+const COLOR_ESQUIRLA := Color(0.55, 0.49, 0.38, 0.75)
 const COLOR_HERIDA := Color(0.55, 0.1, 0.08, 0.85)
 const COLOR_EXPLOSION := Color(1.0, 0.55, 0.2, 0.9)
-const COLOR_POLVAREDA := Color(0.66, 0.6, 0.5, 0.55)
-const COLOR_HUMO := Color(0.25, 0.24, 0.23, 0.6)
+const COLOR_POLVAREDA := Color(0.5, 0.43, 0.33, 0.75)
+const COLOR_HUMO := Color(0.1, 0.09, 0.08, 0.9)
+## Metros por segundo a los que sube el humo negro.
+const SUBIDA := 1.5
 const ALTURA_BLANCO := 1.1
 
 ## {desde, hasta, edad, dura, color, largo, grosor}
 var _balas: Array[Dictionary] = []
-## {lugar, edad, dura, color, radio_inicial, radio_final}
+## {lugar, edad, dura, color, radio_inicial, radio_final, datos, sube}
 var _bolas: Array[Dictionary] = []
 var _grupo_balas: MultiMesh
 var _grupo_bolas: MultiMesh
+var _crateres := Crateres.new()
+var _cuenta := 0
 
 
 func _ready() -> void:
-	_grupo_balas = _crear_grupo(BoxMesh.new())
-	var bola := SphereMesh.new()
-	bola.radius = 1.0
-	bola.height = 2.0
-	bola.radial_segments = 8
-	bola.rings = 4
-	_grupo_bolas = _crear_grupo(bola)
+	add_child(_crateres)
+	_grupo_balas = _crear_grupo(BoxMesh.new(), _material_bala())
+	var bocanada := QuadMesh.new()
+	# El dibujo llena dos tercios de la hoja: así el humo mide lo que se le pide.
+	bocanada.size = Vector2(3, 3)
+	var humo := ShaderMaterial.new()
+	humo.shader = preload("res://vista/efectos/humo.gdshader")
+	humo.set_shader_parameter(&"hoja", preload("res://arte/texturas/humo.png"))
+	humo.render_priority = 5
+	_grupo_bolas = _crear_grupo(bocanada, humo)
 
 
 func mostrar(evento: Dictionary, simulacion: Simulacion, unidades: VistaUnidades) -> void:
@@ -40,8 +47,8 @@ func mostrar(evento: Dictionary, simulacion: Simulacion, unidades: VistaUnidades
 		Simulacion.Evento.IMPACTO:
 			var lugar := Vector3(evento.lugar.x, 0.1, evento.lugar.y)
 			if evento.proyectil:
-				_bola(lugar + Vector3.UP * 0.4, 0.35, COLOR_EXPLOSION, 0.4, 1.7)
-				_bola(lugar + Vector3.UP * 0.9, 1.1, COLOR_HUMO, 0.6, 2.2)
+				_estallido(lugar, 1.0)
+				_crateres.marcar(simulacion.mapa, evento.lugar, 1.1)
 			elif evento.en_cobertura:
 				_bola(lugar + Vector3.UP * 0.8, 0.35, COLOR_ESQUIRLA, 0.08, 0.4)
 			elif evento.acierta:
@@ -50,13 +57,23 @@ func mostrar(evento: Dictionary, simulacion: Simulacion, unidades: VistaUnidades
 				_bola(lugar, 0.4, COLOR_POLVO, 0.1, 0.5)
 
 
+## Fuego un instante, tierra que salta y humo negro que sube.
+func _estallido(lugar: Vector3, tamano: float) -> void:
+	_bola(lugar + Vector3.UP * 0.4, 0.35, COLOR_EXPLOSION, 0.5 * tamano, 1.7 * tamano)
+	for i in 5:
+		var giro := Vector3.RIGHT.rotated(Vector3.UP, i * TAU / 5.0 + _cuenta)
+		_bola(lugar + (giro * 0.9 + Vector3.UP * 0.3) * tamano, 0.8 + 0.1 * i, COLOR_POLVO, 0.3 * tamano, 1.0 * tamano)
+	for i in 3:
+		_bola(lugar + Vector3.UP * (0.7 + 0.7 * i) * tamano, 1.8 + 0.6 * i, COLOR_HUMO, 0.6 * tamano, (1.4 + 0.3 * i) * tamano, SUBIDA)
+
+
 ## Explosiones repartidas por todo el edificio que cae.
 func derrumbe(edificio: Edificio) -> void:
 	var centro := Vector3(edificio.centro().x, 0.8, edificio.centro().y)
 	for i in 9:
 		var lugar := centro + Vector3(i % 3 - 1, i % 2 * 0.8, i / 3 - 1) * 1.7
 		_bola(lugar, 0.4 + 0.08 * i, COLOR_EXPLOSION, 0.5, 2.4)
-		_bola(lugar + Vector3.UP * 1.5, 2.2 + 0.2 * i, COLOR_HUMO, 0.9, 3.4)
+		_bola(lugar + Vector3.UP * 1.5, 3.2 + 0.3 * i, COLOR_HUMO, 0.9, 3.0, SUBIDA)
 
 
 ## La polvareda de una casa que se viene abajo: sale por los cuatro costados.
@@ -70,12 +87,17 @@ func derrumbe_casa(zona: Rect2i, altura: float) -> void:
 
 
 ## Un vehículo que estalla.
-func explotar(lugar: Vector2) -> void:
+func explotar(lugar: Vector2, mapa: MapaSim) -> void:
+	_crateres.marcar(mapa, lugar, 2.3)
 	var centro := Vector3(lugar.x, 1.0, lugar.y)
 	for i in 4:
 		var parte := centro + Vector3(i % 2 - 0.5, i * 0.3, i / 2 - 0.5) * 1.2
 		_bola(parte, 0.35 + 0.08 * i, COLOR_EXPLOSION, 0.5, 2.1)
-		_bola(parte + Vector3.UP, 1.8 + 0.3 * i, COLOR_HUMO, 0.7, 2.6)
+		_bola(parte + Vector3.UP, 3.0 + 0.6 * i, COLOR_HUMO, 0.8, 2.3, SUBIDA)
+
+
+func crateres() -> int:
+	return _crateres.cuantos()
 
 
 func balas_visibles() -> int:
@@ -102,8 +124,9 @@ func actualizar(delta: float) -> void:
 	for bola in _bolas:
 		var avance: float = bola.edad / bola.dura
 		var radio := lerpf(bola.radio_inicial, bola.radio_final, ease(avance, 0.4))
-		sitios.append([Transform3D(Basis.from_scale(Vector3.ONE * radio), bola.lugar),
-			Color(bola.color, bola.color.a * (1.0 - avance))])
+		# Se mantiene espeso y se desvanece al final.
+		sitios.append([Transform3D(Basis.from_scale(Vector3.ONE * radio), bola.lugar + Vector3(0.35, 1.0, 0.1) * bola.sube * bola.edad),
+			Color(bola.color, bola.color.a * (1.0 - avance * avance)), bola.datos])
 	_volcar(_grupo_bolas, sitios)
 
 
@@ -126,9 +149,12 @@ func _disparo(evento: Dictionary, simulacion: Simulacion, unidades: VistaUnidade
 	_bola(boca, 0.07, COLOR_FOGONAZO, 0.22 if es_cohete else 0.13, 0.05)
 
 
-func _bola(lugar: Vector3, dura: float, color: Color, desde: float, hasta: float) -> void:
+func _bola(lugar: Vector3, dura: float, color: Color, desde: float, hasta: float, sube := 0.0) -> void:
+	_cuenta += 1
+	var arde := 1.0 if color == COLOR_EXPLOSION or color == COLOR_FOGONAZO else 0.0
 	_bolas.append({lugar = lugar, edad = 0.0, dura = dura, color = color,
-		radio_inicial = desde, radio_final = hasta})
+		radio_inicial = desde, radio_final = hasta,
+		datos = Color(_cuenta % 4, _cuenta * 2.4, arde), sube = sube})
 
 
 func _volcar(grupo: MultiMesh, piezas: Array[Array]) -> void:
@@ -137,19 +163,26 @@ func _volcar(grupo: MultiMesh, piezas: Array[Array]) -> void:
 	for i in piezas.size():
 		grupo.set_instance_transform(i, piezas[i][0])
 		grupo.set_instance_color(i, piezas[i][1])
+		if grupo.use_custom_data:
+			grupo.set_instance_custom_data(i, piezas[i][2])
 	grupo.visible_instance_count = piezas.size()
 
 
-func _crear_grupo(malla: PrimitiveMesh) -> MultiMesh:
+func _material_bala() -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.vertex_color_use_as_albedo = true
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	material.render_priority = 5
+	return material
+
+
+func _crear_grupo(malla: PrimitiveMesh, material: Material) -> MultiMesh:
 	malla.material = material
 	var grupo := MultiMesh.new()
 	grupo.transform_format = MultiMesh.TRANSFORM_3D
 	grupo.use_colors = true
+	grupo.use_custom_data = material is ShaderMaterial
 	grupo.mesh = malla
 	grupo.instance_count = 128
 	grupo.visible_instance_count = 0

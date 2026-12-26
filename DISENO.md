@@ -36,7 +36,7 @@ La cuenca de **Varn**, un valle minero, queda partida entre dos fuerzas. No se u
 - **Guardia del Litoral** (jugador, azul verdoso): ejército regular.
 - **Mando Interior** (computadora, ocre): fuerza escindida.
 
-En la base ambos bandos tienen las mismas unidades. Así el equilibrio se ajusta una sola vez.
+Hasta la Entrega 10h ambos bandos tienen las mismas unidades. Así el equilibrio se ajusta una sola vez.
 
 ## 4. Una partida
 
@@ -128,7 +128,9 @@ La cámara no usa WASD porque A y S son órdenes. La pausa con órdenes ayuda a 
 
 ## 9. Estilo visual y sonido
 
-Low-poly con pocos colores planos por material, luz cálida y sombras claras. Los soldados son algo cabezones y con silueta distinta por tipo, para reconocerlos desde lejos. El color de bando va en casco y hombros.
+Guerra sucia y creíble con modelos sencillos (cambiado en la 10a a pedido del usuario; antes era de colores planos). Tierra seca, polvo, pintura descascarada, humo negro y cráteres, con luz baja y sombras largas. Se comparte el tono del género, no el arte de nadie: modelos y texturas son propios.
+
+Los soldados tienen proporciones de adulto y camuflaje. Cada tipo conserva una silueta distinta. El color de bando va en la banda del casco, los brazaletes y la mochila, y el uniforme tira un poco a ese color.
 
 **Ciudad mexicana en guerra** (decisión del usuario, 2026-12-25). Las casas son de pueblo y ciudad de México: azotea con tinaco y varillas, fachadas de color con guardapolvo, herrería, cortinas metálicas y letreros pintados. Encima llevan las marcas de una guerra actual: boquetes, hollín, ventanas tapiadas o con cinta, sacos, azoteas reventadas y escombro.
 
@@ -146,7 +148,9 @@ No se usan nombres, logos ni emblemas reales, como el del IMSS: son marcas regis
 
 ## 10. Después de la base: campaña y mundo reactivo
 
-**No se programa hasta que apruebes la base.** Se anota para que la arquitectura no lo impida.
+Lo investigado en Defilade (soldados, vehículos, defensas, bandos, ciudades y modos) entra por partes en las entregas 10b a 10l de [PROGRESO.md](PROGRESO.md). Las reglas de cada una se escriben aquí antes de programarla.
+
+**La campaña no se programa hasta que apruebes la base.** Se anota para que la arquitectura no lo impida.
 
 - **Campaña "La cuenca de Varn"**: mapa de unos 15 sectores. Cada operación dura de 20 a 40 minutos. Terminarla rápido y bien lleva de 6 a 8 horas; explorando y recuperando sectores perdidos, días o semanas de sesiones.
 - **Consecuencias**: soldados veteranos que sobreviven o mueren para siempre; edificios y puentes destruidos que siguen así al volver; un enemigo que refuerza donde más lo atacas.

@@ -83,9 +83,9 @@ Escaramuza, Frontlines (una guerra larga por pueblos, con moral) y Defend (olead
 - **Gusta:** soldados con vida propia, sonido, explosiones, trincheras y el informe tras la batalla.
 - **Molesta:** soldados que se quedan atrás, no saber a quién tienes elegido ni si está herido, lentitud en batallas grandes, cargas largas y textos hechos con IA.
 
-## Propuesta para nuestro juego (sin aprobar)
+## Propuesta para nuestro juego
 
-Nada de esto entra antes de aprobar la base. Cada línea sería una entrega.
+El usuario pidió usarlo todo el 2026-12-25. El orden definitivo está en [PROGRESO.md](PROGRESO.md), entregas 10a a 10l.
 
 1. **Médico:** levanta heridos en el campo. Da valor a cada soldado y sirve a la campaña.
 2. **Nombre, rango y ascensos:** la base de una campaña donde importa quién sobrevive.
@@ -98,7 +98,7 @@ Nada de esto entra antes de aprobar la base. Cada línea sería una entrega.
 
 **Ciudades propias, todas ficticias:** pueblo minero (el actual), puerto con bodegas y grúas, ciudad de frontera con maquiladoras, centro colonial con plaza y mercado, y colonia en el cerro con callejones y escaleras.
 
-**No conviene por ahora:** helicópteros, aviones, túneles, trincheras libres y multijugador. Son lo más caro de hacer y es donde Defilade ya es fuerte.
+**Lo más caro, para el final:** helicópteros, aviones y túneles. El multijugador queda fuera: el juego es de una persona contra la computadora.
 
 ## Fuentes
 

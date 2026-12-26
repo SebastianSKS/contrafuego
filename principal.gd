@@ -161,7 +161,7 @@ func _atender_eventos() -> void:
 			Simulacion.Evento.BAJA:
 				seleccion.olvidar(evento.id)
 				if evento.vehiculo and _vista_unidades.modelo_de(evento.id).visible:
-					_vista_combate.explotar(evento.lugar)
+					_vista_combate.explotar(evento.lugar, simulacion.mapa)
 				_vista_unidades.dar_de_baja(evento.id)
 			Simulacion.Evento.DERRUMBE:
 				_atender_derrumbe(simulacion.edificios[-evento.id - 1])

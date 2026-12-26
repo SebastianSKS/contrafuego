@@ -4,10 +4,12 @@ extends Node3D
 ## dibujan todas juntas; al dañarse, una casa se esconde de ahí y pasa a tener
 ## su propio nodo. Todo sale de su posición: se ve igual cada vez que se abre.
 
-const COLORES_FACHADA: Array[Color] = [Color("cf8494"), Color("d9b45c"), Color("e0d6be"), Color("7f9cbb"),
-	Color("b8675a"), Color("92ad7e"), Color("a98fb6"), Color("d8cdb4")]
-const COLORES_GUARDAPOLVO: Array[Color] = [Color("8a3b36"), Color("3f5876"), Color("6b5a48"), Color("55703f")]
+const COLORES_FACHADA: Array[Color] = [Color("b98a86"), Color("c2a566"), Color("cdc4ae"), Color("8699a3"),
+	Color("a5695a"), Color("8f9a7c"), Color("a39a9e"), Color("c4b89d")]
+const COLORES_GUARDAPOLVO: Array[Color] = [Color("74433b"), Color("4b5a66"), Color("5f5344"), Color("56603f")]
 const COLORES_POSTIGO: Array[Color] = [Color("5c7a86"), Color("7a4a3a"), Color("5f7350")]
+## Cemento pelón e impermeabilizante rojo o blanco, ya gastados.
+const COLORES_AZOTEA: Array[Color] = [Color("8d877b"), Color("8a6356"), Color("a39e92"), Color("7b756a")]
 const COLOR_INTERIOR := Color("8f8574")
 const COLOR_LOSA := Color("6f6b62")
 ## Cada bando tiene sus marcas, y llenan el lado de la ciudad más cercano a su base.
@@ -297,7 +299,7 @@ func _techo(piezas: PiezasMapa, zona: Rect2i, altura: float, fachada: Color, var
 
 
 func _azotea(piezas: PiezasMapa, zona: Rect2i, altura: float, fachada: Color, variante: int) -> void:
-	piezas.poner("azotea_piso", _estirado(Rect2(zona).grow(-0.1), altura, 1.0))
+	piezas.poner("azotea_piso", _estirado(Rect2(zona).grow(-0.1), altura, 1.0), COLORES_AZOTEA[variante / 7 % COLORES_AZOTEA.size()])
 	for lado in 4:
 		var ancho := _ancho_de(zona, lado)
 		for i in ancho:

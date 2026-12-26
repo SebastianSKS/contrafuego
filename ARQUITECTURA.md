@@ -29,7 +29,7 @@ vista/       camara/  unidades/  mapa/  efectos/
 interfaz/    HUD, menús, tutorial
 audio/       reproduce sonidos a partir de eventos
 datos/       Resources: unidades, armas, edificios, facciones, mapas
-arte/        modelos .glb listos para el juego (unidades/, edificios/, entorno/)
+arte/        modelos .glb listos para el juego y texturas (unidades/, edificios/, entorno/, texturas/)
 herramientas/blender/   scripts que generan y exportan modelos
 pruebas/     se ejecutan sin ventana
 ```
@@ -107,7 +107,7 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 
 - Todo el arte 3D sale de los scripts de `herramientas/blender/`. **No se edita un `.glb` a mano:** se cambia el script y se corre `GENERAR_MODELOS.bat`, que tarda menos de un minuto. `VER_MODELOS.bat` los enseña.
 - Los scripts trabajan en metros y con los ejes del juego: Y arriba y el frente hacia -Z. `comun.py` trae las piezas (cajas, tubos, perfiles, letreros).
-- **Color:** va en los vértices, sin texturas ni materiales. El violeta de `comun.BANDO` es una marca: `Figuras` (`vista/figuras.gd`) lo cambia por el color de cada bando y guarda el resultado, así que hay una sola copia por bando.
+- **Color:** el tono va en los vértices y el detalle, en las texturas de la sección 4i. El violeta de `comun.BANDO` es una marca: `Figuras` (`vista/figuras.gd`) lo cambia por el color de cada bando y guarda el resultado, así que hay una sola copia por bando. El cian de `comun.TELA` es la otra marca: se vuelve el tono del uniforme y lleva camuflaje.
 - **Soldados:** un esqueleto y siete animaciones: quieto, apuntar, agachado, correr, avanzar y dos caídas. La vista elige cuál según el estado de la simulación. La velocidad de los pasos sigue a la del soldado, y una prueba revisa que los pies no patinen.
 - **Blindado:** casco, torreta y rueda por separado. La vista gira la torreta y las ruedas.
 - **Edificios:** cada archivo trae `base` y `alto`; el segundo es lo que sube durante la obra. Una prueba comprueba que quepan en sus celdas.
@@ -122,6 +122,15 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 - `BuscadorRutas.abrir_bloque` suma el hueco a la zona vecina. Solo revisa el mapa entero si une dos zonas. Una prueba exige que dé lo mismo que revisarlo todo.
 - Se guarda el estado de cada casa. Las partidas anteriores no lo traen y se abren con el pueblo entero.
 - **Dibujo:** las casas enteras comparten `MultiMesh`. Al dañarse, `VistaCasas` esconde sus piezas y le da un nodo propio. La vista compara estados en cada cuadro, por eso sirve igual al jugar que al cargar.
+
+## 4i. Texturas y desgaste
+
+- `texturas.py` calcula cinco imágenes en `arte/texturas/`. Se rehacen con `GENERAR_MODELOS.bat`, como los modelos.
+- **Suelo** (`suelo.gdshader`): `VistaMapa` hace una imagen con un píxel por celda que dice qué hay (tierra, pasto, cemento, tablas o agua). El shader mezcla ahí el dibujo fino de `suelo.png`. Ese dibujo trae la sombra del relieve ya pintada para el sol de `principal.tscn`: si se gira el sol, hay que cambiar `SOL` en el script.
+- **Casas, árboles y edificios** (`superficie.gdshader`): grano, manchas, chorreaduras y mugre según el lugar en el mundo, así dos piezas iguales no se ven igual. Las piezas con `Malla.pared` llevan alfa 0 en los vértices: esas se descascaran hasta el ladrillo.
+- **Unidades:** usan el material normal de Godot, que hace falta para la silueta tras las casas. El camuflaje es una textura; su orilla izquierda es blanca y ahí apunta todo lo que no es tela.
+- **Humo** (`humo.gdshader`): planos que miran a la cámara, todos en un `MultiMesh`.
+- **Cráteres** (`Crateres`): hasta 256; el más nuevo reemplaza al más viejo. Son de la vista: no se guardan ni cambian la simulación.
 
 ## 5. IA en tres niveles
 
@@ -241,6 +250,18 @@ Tick en combate con 14 blindados: 3.5 ms de mediana, 7.2 en el peor 1 % y 17.7 d
 
 Los modelos cuestan cerca de un tercio de los FPS de media y bastante menos en el peor 1 %, que sigue muy por encima de 60. Cada soldado tiene unos 2000 triángulos. El tick no cambia: en combate con 14 blindados, 3.4 ms de mediana, 7.0 en el peor 1 % y 17.5 de máximo.
 
+### Entrega 10a (nuevo estilo visual)
+
+| Escena | FPS de media | Peor 1 % | Media antes (8d) |
+|---|---|---|---|
+| 50 contra 50, solo soldados | 163 | 110 | 276 |
+| 50 contra 50, 12 de ellos blindados | 157 | 93 | 261 |
+| 100 cruzando el puente | 156 | 105 | 231 |
+| 50 contra 50 con el pueblo en ruinas | 143 | 104 | 221 |
+| Explosiones seguidas | 187 | 178 | |
+
+La simulación no cambió. El costo es de la tarjeta gráfica: texturas, árboles con hojas y mugre calculada en cada píxel.
+
 ### Entrega 8d (con casas que se derrumban)
 
 | Escena | FPS de media | Peor 1 % |
@@ -314,3 +335,7 @@ Tick en combate: 2.9 ms de mediana, 7.2 en el peor 1 % y 12.0 de máximo. Con 14
 | 48 | Todos ven caer una casa, aunque la tape la niebla | Es terreno, como los puntos de suministro; recordar cómo estaba complicaría la vista |
 | 49 | La computadora no usa blindados para tirar casas | Tardan dos minutos: le conviene más rodearla |
 | 50 | No se construye sobre el escombro | Limpiarlo pediría otra orden y no está en el diseño |
+| 51 | Texturas propias calculadas por script (cambia la 43) | El aspecto realista las necesita; así no hay licencias ajenas ni descargas |
+| 52 | El desgaste sale del lugar en el mundo, no de cada modelo | Una sola textura sirve para todo y nada se repite igual |
+| 53 | El uniforme lleva 20 % del color del bando | Más se ve de juguete; menos, no se distinguen de lejos |
+| 54 | Los cráteres no se guardan ni dan cobertura | Son adorno; darles reglas es una decisión de diseño aparte |

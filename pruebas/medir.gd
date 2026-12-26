@@ -20,6 +20,7 @@ const TOMAS: Array[Dictionary] = [
 	{nombre = "16_casa_danada", foco = Vector2(41, 77), pasos = 5, giro = 0},
 	{nombre = "17_escombro", foco = Vector2(41, 77), pasos = 5, giro = 0},
 	{nombre = "18_pueblo_en_ruinas", foco = Vector2(64, 60), pasos = -3, giro = 0},
+	{nombre = "19_explosiones", foco = Vector2(66, 66), pasos = 4, giro = 0},
 	{nombre = "14_base_atacada", foco = Vector2(19, 105), pasos = 3, giro = 0},
 	{nombre = "15_victoria", foco = Vector2(113, 21), pasos = 2, giro = 0},
 ]
@@ -73,8 +74,17 @@ func _medir() -> void:
 		var cuadros: PackedFloat64Array = []
 		var fin := Time.get_ticks_msec() + 3000
 		var antes := Time.get_ticks_usec()
+		var siguiente := Time.get_ticks_msec()
 		while Time.get_ticks_msec() < fin:
 			await process_frame
+			# Explosiones seguidas, para medir y ver el humo.
+			if toma.nombre == "19_explosiones" and Time.get_ticks_msec() >= siguiente:
+				siguiente += 700
+				var efectos: VistaCombate = juego.get_node("VistaCombate")
+				efectos._estallido(Vector3(59, 0.1, 67), 1.0)
+				efectos._estallido(Vector3(73, 0.1, 70), 1.0)
+				if siguiente > fin - 1200 and siguiente <= fin - 500:
+					efectos.explotar(Vector2(68, 70), juego.simulacion.mapa)
 			var ahora := Time.get_ticks_usec()
 			cuadros.append((ahora - antes) / 1000.0)
 			antes = ahora
@@ -221,6 +231,16 @@ func _preparar_toma(juego: Node3D, nombre: String) -> void:
 					ids.append(sim.crear_unidad(_duro(load(BLINDADO)), bando, lugar).id)
 				sim.ordenar(Orden.avanzar(bando, ids, Vector2(138, 130) - lugar))
 			juego.seleccion.elegir([])
+		"19_explosiones":
+			_limpiar(juego)
+			juego.seleccion.elegir([])
+			_poblar(juego, 0, 7, Vector2(61, 70))
+			_poblar(juego, 1, 7, Vector2(71, 61))
+			var mapa: MapaSim = sim.mapa
+			var efectos: VistaCombate = juego.get_node("VistaCombate")
+			for lugar: Vector2 in [Vector2(65, 66.5), Vector2(67.5, 67), Vector2(70, 65.5), Vector2(58, 66), Vector2(73, 70),
+					Vector2(63, 73), Vector2(75, 64)]:
+				efectos._crateres.marcar(mapa, lugar, 1.1)
 		"16_casa_danada":
 			_limpiar(juego)
 			var casa := _casa_de_muestra(sim)

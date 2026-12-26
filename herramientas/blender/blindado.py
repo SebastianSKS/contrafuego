@@ -1,11 +1,11 @@
 """Blindado ligero de ocho ruedas: casco, torreta y una rueda que el juego repite."""
 import math
 
-from comun import BANDO, BANDO_OSCURO, Malla, color, exportar, girar, limpiar, marca, tono
+from comun import BANDO, BANDO_OSCURO, TELA, TELA_CLARA, TELA_OSCURA, Malla, color, exportar, girar, limpiar, marca, tono
 
-CASCO = color("767759")
-CLARO = color("888a6b")
-OSCURO = color("5d5f49")
+CASCO = TELA
+CLARO = TELA_CLARA
+OSCURO = TELA_OSCURA
 BAJOS = color("34372f")
 GOMA = color("25272b")
 METAL = color("2c3033")
@@ -24,6 +24,7 @@ def contorno(bajo, medio, alto, y0, y1, y2):
 
 def casco():
     m = Malla()
+    m.camuflaje = 2.2
     m.sombra = (0.35, 1.3, 0.78)
     m.tramos([(-1.75, contorno(0.55, 0.75, 0.7, 0.62, 0.8, 0.95)),
               (-1.3, contorno(0.72, 0.8, 0.78, 0.38, 0.8, 1.0)),
@@ -38,7 +39,7 @@ def casco():
     for lado in (-1, 1):
         # Guardabarros con hueco oscuro sobre cada par de ruedas.
         m.caja((0.36, 0.05, 3.55), (1.06 * lado, 0.94, 0.0), OSCURO, 0.015)
-        m.caja((0.05, 0.2, 2.5), (1.15 * lado, 1.2, 0.35), BANDO, 0.012, girar(z=0.3 * lado))
+        m.caja((0.05, 0.2, 0.9), (1.15 * lado, 1.2, 0.35), BANDO, 0.012, girar(z=0.3 * lado))
         m.caja((0.17, 0.24, 0.8), (1.12 * lado, 1.32, 1.15), OSCURO, 0.02)
         m.caja((0.13, 0.2, 0.55), (1.13 * lado, 1.32, -0.45), LONA, 0.025)
         # Faros con su defensa.
@@ -68,14 +69,14 @@ def casco():
 
 def torreta():
     m = Malla()
+    m.camuflaje = 2.2
     m.anillos([(-0.02, 0.6, 0.6), (0.06, 0.6, 0.6)], (0, 0, 0), METAL)
     m.tramos([(-0.78, contorno(0.36, 0.42, 0.3, 0.08, 0.2, 0.36)),
               (-0.3, contorno(0.6, 0.68, 0.5, 0.06, 0.22, 0.5)),
               (0.5, contorno(0.6, 0.68, 0.5, 0.06, 0.22, 0.5)),
               (0.82, contorno(0.42, 0.5, 0.4, 0.1, 0.22, 0.44))], CASCO, 0.018)
-    # Techo del color del bando, con la escotilla del comandante encima.
-    m.tramos([(-0.28, [(-0.46, 0.49), (0.46, 0.49), (0.44, 0.545), (-0.44, 0.545)]),
-              (0.55, [(-0.46, 0.49), (0.46, 0.49), (0.44, 0.545), (-0.44, 0.545)])], BANDO, 0.01)
+    # Panel de identificación en el techo, del color del bando, para que se vea desde el aire.
+    m.caja((0.8, 0.03, 0.3), (0, 0.515, 0.36), BANDO, 0.01)
     m.anillos([(0.53, 0.2, 0.2), (0.62, 0.17, 0.17)], (0.2, 0, 0.2), BANDO_OSCURO)
     m.caja((0.14, 0.14, 0.14), (-0.24, 0.6, -0.1), METAL, 0.015)
     m.caja((0.1, 0.07, 0.02), (-0.24, 0.61, -0.18), VIDRIO)
@@ -99,7 +100,7 @@ def rueda():
     m.tubo((-0.15, 0, 0), (0.15, 0, 0), r, r, GOMA, 14)
     for lado in (-1, 1):
         m.tubo((0.14 * lado, 0, 0), (0.18 * lado, 0, 0), r * 0.84, r * 0.76, tono(GOMA, 1.25), 14)
-        m.tubo((0.17 * lado, 0, 0), (0.195 * lado, 0, 0), r * 0.52, r * 0.46, OSCURO, 8)
+        m.tubo((0.17 * lado, 0, 0), (0.195 * lado, 0, 0), r * 0.52, r * 0.46, color("55543f"), 8)
         m.tubo((0.19 * lado, 0, 0), (0.23 * lado, 0, 0), r * 0.2, r * 0.16, METAL, 6)
     # Tacos: sin ellos no se nota que gira.
     for i in range(14):
@@ -115,4 +116,4 @@ def crear():
     nodo = torreta().objeto("torreta", lugar=TORRETA)
     marca("boca", (0, 0.27, -2.06), nodo)
     rueda().objeto("rueda")
-    exportar("unidades/blindado.glb")
+    exportar("unidades/blindado.glb", camuflaje=True)

@@ -14,6 +14,10 @@ from mathutils import Matrix, Vector
 RAIZ = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 BANDO = (1.0, 0.0, 1.0)
 BANDO_OSCURO = (0.65, 0.0, 0.65)
+# Otra marca: tela o lámina con camuflaje, del tono de uniforme de cada bando.
+TELA = (0.0, 1.0, 1.0)
+TELA_OSCURA = (0.0, 0.78, 0.78)
+TELA_CLARA = (0.0, 0.9, 0.9)
 OCTAGONO = [(1, 0.5), (0.6, 1), (-0.6, 1), (-1, 0.5), (-1, -0.5), (-0.6, -1), (0.6, -1), (1, -0.5)]
 # Del juego a Blender, que usa Z arriba.
 A_BLENDER = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
@@ -51,6 +55,10 @@ class Malla:
         self.marco = Matrix()
         # Cuánto se oscurece la parte baja: (altura desde, altura hasta, factor).
         self.sombra = None
+        # Pared encalada: el juego la descascara. Se guarda como alfa 0.
+        self.pared = False
+        # Metros a la redonda que abarca el camuflaje.
+        self.camuflaje = 1.0
 
     def pieza(self, puntos, caras, tinte, bisel=0.0):
         forma = bmesh.new()
@@ -141,6 +149,21 @@ class Malla:
             self.colores.append(tinte)
         bpy.data.objects.remove(nodo)
 
+    def _poner_camuflaje(self, malla):
+        """La orilla izquierda de la textura es blanca: ahí va todo lo que no es tela."""
+        capa = malla.uv_layers.new(name="UV")
+        for cara in malla.polygons:
+            r, g, b = self.colores[cara.index][:3]
+            for esquina in cara.loop_indices:
+                x, y, z = (c / self.camuflaje for c in self.vertices[malla.loops[esquina].vertex_index])
+                if r == 0.0 and g == b:
+                    # Según hacia dónde mira la cara, para que el dibujo no se estire.
+                    nx, nz, ny = (abs(c) for c in cara.normal)
+                    a, alto = (z, x + 0.7) if ny > max(nx, nz) else (z, y) if nx > nz else (x, y)
+                    capa.data[esquina].uv = (0.54 + 0.42 * a, 0.04 + 0.42 * alto)
+                else:
+                    capa.data[esquina].uv = (0.03, 0.5)
+
     def objeto(self, nombre, padre=None, lugar=(0, 0, 0)):
         malla = bpy.data.meshes.new(nombre)
         malla.from_pydata([A_BLENDER @ v for v in self.vertices], [], self.caras)
@@ -152,7 +175,9 @@ class Malla:
                     bajo, alto, minimo = self.sombra
                     y = self.vertices[malla.loops[esquina].vertex_index].y
                     factor = minimo + (1.0 - minimo) * min(max((y - bajo) / (alto - bajo), 0.0), 1.0)
-                capa.data[esquina].color = (*tono(self.colores[cara.index], factor), 1.0)
+                capa.data[esquina].color = (*tono(self.colores[cara.index], factor), 0.0 if self.pared else 1.0)
+        if any(c[0] == 0.0 and c[1] == c[2] and c[1] > 0.5 for c in self.colores):
+            self._poner_camuflaje(malla)
         malla.validate()
         nodo = bpy.data.objects.new(nombre, malla)
         bpy.context.scene.collection.objects.link(nodo)
@@ -175,12 +200,12 @@ def marca(nombre, lugar, padre=None):
     return nodo
 
 
-def exportar(ruta, animado=False):
+def exportar(ruta, animado=False, camuflaje=False):
     destino = os.path.join(RAIZ, "arte", ruta)
     os.makedirs(os.path.dirname(destino), exist_ok=True)
     bpy.ops.export_scene.gltf(
         filepath=destino, export_format='GLB', export_yup=True, export_materials='NONE',
-        export_vertex_color='ACTIVE', export_texcoords=False, export_animations=animado,
+        export_vertex_color='ACTIVE', export_texcoords=camuflaje, export_animations=animado,
         export_animation_mode='NLA_TRACKS', export_force_sampling=True, export_skins=animado,
         export_def_bones=False, export_optimize_animation_size=True)
     print("EXPORTADO", ruta)

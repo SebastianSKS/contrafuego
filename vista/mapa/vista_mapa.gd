@@ -4,13 +4,14 @@ extends Node3D
 
 const Celda := MapaSim.Celda
 
-const COLOR_SUELO := Color("6f7d4e")
-const COLOR_CAMINO := Color("a08c68")
-const COLOR_PUENTE := Color("8a6d4c")
-const COLOR_CIMIENTO := Color("77705f")
-const COLOR_BANQUETA := Color("948f82")
-const COLOR_AFUERA := Color("39422f")
-const ARBOLES: Array[String] = ["arbol_pino", "arbol_pino", "arbol_roble", "arbol_roble", "arbol_alamo", "arbol_jacaranda"]
+## Qué hay en cada celda, para suelo.gdshader: R tierra, G pasto, B cemento.
+## Tierra y cemento a la vez son las tablas del puente. A = 0 es agua.
+const PASTO := Color(0, 1, 0)
+const TIERRA := Color(1, 0, 0)
+const CEMENTO := Color(0, 0, 1)
+const PUENTE := Color(1, 0, 1)
+const ARBOLES: Array[String] = ["arbol_pino", "arbol_pino", "arbol_roble", "arbol_roble", "arbol_roble", "arbol_roble",
+	"arbol_roble", "arbol_alamo", "arbol_alamo", "arbol_pino", "arbol_jacaranda", "arbol_quemado"]
 ## Cuánto suelo se dibuja más allá del borde, para no ver el vacío.
 const EXTRA := 150.0
 
@@ -37,12 +38,13 @@ func _suelo(mapa: MapaSim) -> void:
 	for y in mapa.alto:
 		for x in mapa.ancho:
 			var celda := Vector2i(x, y)
-			imagen.set_pixel(x, y, COLOR_BANQUETA if _es_banqueta(mapa, celda) else _color_de(mapa.tipo(celda)))
+			imagen.set_pixel(x, y, CEMENTO if _es_banqueta(mapa, celda) else _color_de(mapa.tipo(celda)))
 	var material := ShaderMaterial.new()
 	material.shader = preload("res://vista/mapa/suelo.gdshader")
 	material.set_shader_parameter(&"terreno", ImageTexture.create_from_image(imagen))
 	material.set_shader_parameter(&"tamano", Vector2(mapa.ancho, mapa.alto))
-	material.set_shader_parameter(&"color_afuera", COLOR_AFUERA)
+	material.set_shader_parameter(&"detalle", preload("res://arte/texturas/suelo.png"))
+	material.set_shader_parameter(&"desgaste", preload("res://arte/texturas/desgaste.png"))
 	var plano := PlaneMesh.new()
 	plano.size = Vector2(mapa.ancho + EXTRA * 2.0, mapa.alto + EXTRA * 2.0)
 	plano.material = material
@@ -68,15 +70,15 @@ func _es_banqueta(mapa: MapaSim, celda: Vector2i) -> bool:
 func _color_de(tipo: MapaSim.Celda) -> Color:
 	match tipo:
 		Celda.CAMINO:
-			return COLOR_CAMINO
+			return TIERRA
 		Celda.PUENTE:
-			return COLOR_PUENTE
+			return PUENTE
 		Celda.AGUA:
-			return Color(COLOR_SUELO, 0.0)
+			return Color(PASTO, 0.0)
 		Celda.EDIFICIO, Celda.MURO_ALTO:
-			return COLOR_CIMIENTO
+			return CEMENTO
 		_:
-			return COLOR_SUELO
+			return PASTO
 
 
 ## Un tramo de un metro por celda, girado a lo largo del muro.
@@ -95,7 +97,7 @@ func _arboles(mapa: MapaSim) -> void:
 				continue
 			var variante := VistaCasas.variante_de(Vector2i(x, y))
 			var escala := 0.8 + (variante % 100) / 200.0
-			# Pinos y robles revueltos, con alguna jacaranda en flor.
+			# Pinos y robles revueltos, con alguna jacaranda en flor y algún quemado.
 			var pieza: String = ARBOLES[variante / 100 % ARBOLES.size()]
 			_piezas.poner(pieza, Transform3D(Basis(Vector3.UP, variante % 6).scaled(Vector3.ONE * escala),
 				Vector3(x + 0.5, 0.0, y + 0.5)), Color.WHITE.darkened((variante / 1000 % 5) * 0.045))
