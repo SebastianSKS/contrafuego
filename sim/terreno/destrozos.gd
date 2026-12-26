@@ -68,6 +68,7 @@ func tirar_puente(sim: Simulacion, puente: Puente) -> void:
 	sim.rutas_vehiculo.cerrar_celdas(puente.celdas)
 	sim.rutas_tanque.cerrar_celdas(puente.celdas)
 	sim.ia_soldado.olvidar_sitios()
+	sim.iniciativa.olvidar_sitios()
 	for unidad in sim.unidades:
 		if puente.alcanzada_en(unidad.posicion):
 			if unidad.datos.es_vehiculo:
@@ -154,6 +155,7 @@ func _romper(sim: Simulacion, celda: Vector2i, desde: Vector2) -> void:
 	sim.rutas_tanque.abrir_bloque(zona.grow(1))
 	sim.rutas_tanque.pesar(zona.grow(1).intersection(Rect2i(0, 0, sim.mapa.ancho, sim.mapa.alto)))
 	sim.ia_soldado.olvidar_sitios()
+	sim.iniciativa.olvidar_sitios()
 	sim.anotar({tipo = Simulacion.Evento.ROTURA, celda = celda, era = era,
 		lugar = Vector2(celda) + Vector2(0.5, 0.5)})
 
@@ -191,6 +193,7 @@ func _deshacer_tronco(sim: Simulacion, rota: Dictionary) -> void:
 		_tronco_de.erase(rota.celdas[i])
 		sim.mapa.cambiar(rota.celdas[i], rota.suelos[i])
 	sim.ia_soldado.olvidar_sitios()
+	sim.iniciativa.olvidar_sitios()
 
 
 static func _distancia(lugar: Vector2, celda: Vector2i) -> float:

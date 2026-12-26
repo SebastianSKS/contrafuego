@@ -41,7 +41,7 @@ func avanzar(sim: Simulacion) -> void:
 ## Quien puede dejar lo que hace: a pie, sin órdenes ni otro trabajo.
 static func desocupado(unidad: Unidad) -> bool:
 	return unidad.tarea == null and not unidad.mantener and unidad.dentro == 0 and unidad.arrastra == 0 \
-		and unidad.va_por == 0 and puede_arrastrar(unidad.datos)
+		and unidad.va_por == 0 and unidad.iniciativa == 0 and puede_arrastrar(unidad.datos)
 
 
 ## El médico tiene algo mejor que hacer; el ingeniero y el operador, su propio trabajo.

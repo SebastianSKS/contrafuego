@@ -35,7 +35,7 @@ Camión: trabaja solo. Clic derecho en un punto tuyo: esa es su ruta
 Camión enemigo cargado: destrúyelo y te quedas con la mitad
 Encadenar órdenes: Mayús + clic derecho
 Alto: S     Pausa: Espacio
-Mantener posición, sin cubrirse: H
+Mantener posición, sin hacer nada por su cuenta: H
 Crear grupo: Ctrl + 1 a 9     Llamarlo: 1 a 9
 
 Cámara: flechas, bordes o botón central

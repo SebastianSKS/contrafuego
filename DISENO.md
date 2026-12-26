@@ -161,6 +161,18 @@ Los números son los de la Guardia del Litoral y viven en Resources. Los del Man
 - Los soldados sin órdenes van solos por un rendido a menos de 10 m de su lugar, si no ven enemigos cerca, y vuelven.
 - **Queda fuera:** ejecutar o canjear prisioneros, y que se rindan vehículos o quien está en una casa.
 
+### Iniciativa (Entrega 11g)
+
+Pedido del usuario el 2026-12-26: más autonomía. Un soldado **sin órdenes** decide además:
+
+- **Apoyar:** si un compañero a menos de 25 m de su puesto pelea y él no tiene a quién tirarle, va a una cobertura desde donde sí pueda. Hasta tres contra el mismo enemigo.
+- **Flanquear:** si su blanco está cubierto y al menos dos compañeros le tiran, uno solo lo rodea hasta un sitio donde el muro no lo tape. Ocurre poco: con 15 m de límite solo alcanza a rodear a enemigos próximos.
+- **Replegarse:** con menos del 40 % de su vida y bajo fuego, se va a donde ningún enemigo lo vea. Si ya lo clavaron, no puede.
+- **Límites:** nunca a más de 15 m de su puesto. Vuelve tras 6 segundos de calma. Quien cuida un punto de suministro no sale de él.
+- **La orden gana:** cualquier orden la cancela en el mismo tick. **H (mantener) la apaga por completo**.
+- No aplica a vehículos, médicos, ingenieros, operadores de dron, morteros ni a quien está en una casa: tienen su propio trabajo.
+- El panel de abajo dice qué hace cada quien por su cuenta; F4 enseña el motivo y hasta dónde puede ir.
+
 ### Nombre, rango y ascensos (Entrega 10c)
 
 - Cada soldado tiene nombre y apellido propios. No se repiten entre los que siguen en la partida. Los vehículos no llevan nombre ni rango.
@@ -304,7 +316,7 @@ Reglas que se comprueban con pruebas automáticas:
 - Toda orden se acusa en pantalla en el mismo cuadro y la unidad reacciona en 100 ms o menos.
 - Con orden de *mover*, el soldado llega. Puede disparar en marcha, pero no se detiene a pelear.
 - Si el destino es inalcanzable, va al punto alcanzable más cercano y lo indica.
-- Al llegar, cada soldado ocupa la mejor cobertura a menos de 4 m del punto pedido. No se aleja más. El médico y el ingeniero son la excepción: hasta 12 m por un herido o una obra, y vuelven. Desde la 11d también quien arrastra a un herido o va por un rendido, solo mientras lo hace y solo sin órdenes.
+- Al llegar, cada soldado ocupa la mejor cobertura a menos de 4 m del punto pedido. No se aleja más. El médico y el ingeniero son la excepción: hasta 12 m por un herido o una obra, y vuelven. Desde la 11d también quien arrastra a un herido o va por un rendido, solo mientras lo hace y solo sin órdenes. Desde la 11g, hasta 15 m por iniciativa propia, con las mismas condiciones.
 - Sin órdenes, defiende su puesto y vuelve a él. No persigue por todo el mapa.
 
 ## 8. Controles

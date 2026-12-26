@@ -99,6 +99,9 @@ static func resumen(simulacion: Simulacion, seleccion: Seleccion) -> String:
 		drones += int(unidad.datos.dron != null)
 		listos += int(unidad.dron == 0 and Vuelo.disponible(simulacion, unidad))
 	var dentro := Array(seleccion.ids()).filter(func(id: int) -> bool: return simulacion.unidad(id).dentro != 0).size()
+	var solos := Array(seleccion.ids()).filter(func(id: int) -> bool: return simulacion.unidad(id).iniciativa != 0).size()
+	if solos:
+		partes.append("(por su cuenta: %d)" % solos)
 	if dentro:
 		partes.append("(en casas: %d)" % dentro)
 	if drones:
@@ -127,7 +130,8 @@ static func _ficha(simulacion: Simulacion, unidad: Unidad) -> String:
 		falta = "Experiencia: %d de %d para %s" % [unidad.experiencia,
 			Escalafon.UMBRALES[unidad.rango + 1], Escalafon.RANGOS[unidad.rango + 1].to_lower()]
 	return "%s   %s\nDerribados: %d   %s%s" % [Escalafon.tratamiento(unidad), unidad.datos.nombre,
-		unidad.derribados, falta, _especialidad(simulacion, unidad)]
+		unidad.derribados, falta, _especialidad(simulacion, unidad)] \
+		+ ("\nPor su cuenta: %s" % Iniciativa.NOMBRES[unidad.iniciativa] if unidad.iniciativa else "")
 
 
 ## Qué está haciendo un camión.

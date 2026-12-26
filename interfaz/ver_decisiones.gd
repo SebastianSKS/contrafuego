@@ -33,7 +33,8 @@ func _anotar(unidad: Unidad, camara: Camera3D, fraccion: float) -> void:
 	var lugar := VistaUnidades.lugar_visible(unidad, fraccion)
 	var borde: PackedVector2Array = []
 	for i in LADOS + 1:
-		var punto := unidad.ancla + Vector2.from_angle(TAU * i / LADOS) * IASoldado.RADIO
+		var punto := unidad.ancla + Vector2.from_angle(TAU * i / LADOS) \
+			* (Iniciativa.RADIO if unidad.iniciativa else IASoldado.RADIO)
 		borde.append(camara.unproject_position(Vector3(punto.x, 0.0, punto.y)))
 	_notas.append({
 		soldado = camara.unproject_position(Vector3(lugar.x, 0.0, lugar.y)),

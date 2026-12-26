@@ -44,6 +44,7 @@ var rutas_tanque: BuscadorRutas
 var movimiento: Movimiento
 var combate: Combate
 var ia_soldado := IASoldado.new()
+var iniciativa := Iniciativa.new()
 var sanidad := Sanidad.new()
 var vuelo := Vuelo.new()
 var ingenieria := Ingenieria.new()
@@ -265,6 +266,7 @@ func _levantar(datos: DatosEdificio, bando: int, zona: Rect2i) -> Edificio:
 		rutas_vehiculo.revisar_mapa()
 		rutas_tanque.revisar_mapa()
 	ia_soldado.olvidar_sitios()
+	iniciativa.olvidar_sitios()
 	apartar_destinos()
 	var nuevo := Edificio.new()
 	nuevo.id = -edificios.size() - 1
@@ -316,6 +318,7 @@ func _retirar_ruinas() -> void:
 			rutas_vehiculo.abrir_bloque(zona.grow(1))
 			rutas_tanque.abrir_bloque(zona.grow(1))
 			ia_soldado.olvidar_sitios()
+			iniciativa.olvidar_sitios()
 		elif evento.tipo == Evento.DERRUMBE_CASA:
 			_caer(casa(evento.id))
 		elif evento.tipo == Evento.DERRUMBE_PUENTE:
@@ -328,6 +331,7 @@ func _caer(caida: Casa) -> void:
 	# Para los vehículos sigue siendo un obstáculo: sus rutas no cambian.
 	rutas.abrir_bloque(caida.zona)
 	ia_soldado.olvidar_sitios()
+	iniciativa.olvidar_sitios()
 	guarnicion.aplastar(self, caida)
 	for actual in unidades:
 		if caida.fachada(actual.posicion).distance_to(actual.posicion) \
@@ -485,6 +489,7 @@ func avanzar() -> void:
 	economia.avanzar(self)
 	acarreo.avanzar(self)
 	ia_soldado.avanzar(self)
+	iniciativa.avanzar(self)
 	_revisar_final()
 	tick += 1
 
@@ -607,6 +612,7 @@ func huella() -> int:
 			actual.disparo_en, actual.dron, actual.dron_listo_en,
 			actual.dentro, actual.acarrea, actual.punto, actual.carga, actual.faena, actual.labora, actual.repara_hasta,
 			actual.arrastra, actual.sujeta, actual.abrigo, actual.va_por,
+			actual.iniciativa, actual.contra, actual.calma_en, actual.piensa_en,
 			actual.tarea.resumen() if actual.tarea else [],
 			actual.pendientes.map(func(t: Tarea) -> Array: return t.resumen())])
 	return hash(estado)
@@ -848,11 +854,13 @@ func _empezar(actual: Unidad, tarea: Tarea) -> void:
 		actual.ancla = actual.posicion
 
 
-## Una orden nueva: suelta al herido que arrastraba y olvida al rendido por el que iba.
+## Una orden nueva: suelta al herido que arrastraba, olvida al rendido por el que iba y
+## deja lo que hacía por iniciativa propia.
 func _dejar_a_quien_ayuda(actual: Unidad) -> void:
 	actual.arrastra = 0
 	actual.sujeta = false
 	actual.va_por = 0
+	actual.iniciativa = 0
 
 
 func _celdas_reservadas(excepto: Array[Unidad]) -> Dictionary[Vector2i, bool]:

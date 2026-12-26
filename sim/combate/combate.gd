@@ -182,7 +182,7 @@ func _mirar(unidad: Unidad) -> void:
 			comprobado = int(casa == null)
 		if distancia <= alcance:
 			candidatos.append((int(distancia * 1000000.0) << 17) | (i << 1) | comprobado
-				| (0 if _prefiere(unidad, otra) else ULTIMO))
+				| (0 if prefiere(unidad, otra) else ULTIMO))
 	for edificio in _sim.edificios:
 		if not edificio.descubierto and edificio.bando != unidad.bando:
 			if casa:
@@ -209,7 +209,7 @@ func _elegir_blanco(unidad: Unidad, enemigos: Array[Unidad], candidatos: PackedI
 	for id: int in [ordenado, unidad.objetivo]:
 		var blanco := _sim.unidad(id)
 		# Suelta al que tenía si aparece otro para el que su arma sí sirve.
-		if id != ordenado and blanco and not _prefiere(unidad, blanco) \
+		if id != ordenado and blanco and not prefiere(unidad, blanco) \
 				and not candidatos.is_empty() and candidatos[0] < ULTIMO:
 			continue
 		if blanco and _sim.es_visible(blanco) and _a_tiro(unidad, blanco):
@@ -310,7 +310,7 @@ func _dron_a_tiro(unidad: Unidad) -> Dron:
 
 
 ## Los cohetes son para los vehículos y las balas, para lo que no tiene blindaje.
-func _prefiere(unidad: Unidad, blanco: Unidad) -> bool:
+static func prefiere(unidad: Unidad, blanco: Unidad) -> bool:
 	if unidad.datos.arma.radio_explosion > 0.0:
 		# Un cañón sirve contra todo.
 		return true

@@ -62,6 +62,7 @@ func derribar(sim: Simulacion, unidad: Unidad) -> void:
 	unidad.arrastra = 0
 	unidad.sujeta = false
 	unidad.va_por = 0
+	unidad.iniciativa = 0
 	unidad.dron = 0
 	unidad.objetivo = 0
 	unidad.supresion = 0.0

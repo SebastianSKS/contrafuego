@@ -99,6 +99,15 @@ var captor := -1
 ## El rendido por el que va, sin que nadie se lo ordene. 0 si ninguno.
 var va_por := 0
 
+## --- Iniciativa (la lleva Iniciativa) ---
+## Lo que decidió hacer por su cuenta lejos de su puesto. 0 si nada.
+var iniciativa := 0
+## Al apoyar o flanquear, el enemigo por el que fue.
+var contra := 0
+## Tick en que vuelve si todo sigue en calma, y desde el que puede decidir otra cosa.
+var calma_en := 0
+var piensa_en := 0
+
 ## --- Ingeniero (lo lleva Ingenieria) ---
 ## La defensa en la que trabaja o a la que va por su cuenta. 0 si ninguna.
 var labora := 0

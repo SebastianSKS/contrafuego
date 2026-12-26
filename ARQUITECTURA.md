@@ -250,11 +250,18 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 - El arma del preso se encoge en `ModeloSoldado`: enterrada no basta, porque lo tapado se dibuja en silueta.
 - El guardado sigue en la versión 2: las partidas anteriores se abren sin rendidos.
 
+## 4w. Iniciativa
+
+- `Iniciativa` (`sim/ia/iniciativa.gd`) decide apoyar, flanquear y replegarse. `Unidad.iniciativa` dice cuál; mientras no sea 0, `IASoldado` no lo toca.
+- `ancla` no cambia: es a donde vuelve y desde donde se mide el límite. No crea tareas, así que para todo lo demás sigue siendo alguien sin órdenes.
+- `_dejar_a_quien_ayuda` también la cancela: es el único lugar donde una orden interrumpe lo que se hace por cuenta propia.
+- Cada soldado lo piensa 2 veces por segundo y espera 3 s si no halló nada. Los sitios con cobertura a 15 m se calculan una vez por celda y se olvidan cuando cambia el mapa; línea de visión y ruta se comprueban solo en los mejores.
+
 ## 5. IA en tres niveles
 
 | Nivel | Decide | Frecuencia |
 |---|---|---|
-| Soldado (hecho) | Blanco y cobertura | Blanco 4 veces/s, cobertura 1 vez/s, escalonado |
+| Soldado (hecho) | Blanco, cobertura e iniciativa | Blanco 4 veces/s, cobertura 1 vez/s, iniciativa 2 veces/s, escalonado |
 | Escuadra (sin hacer) | Quién cubre y quién avanza | 1 vez/s |
 | Comandante enemigo (hecho) | Qué construir, capturar y atacar | cada 2 s |
 
@@ -384,6 +391,12 @@ Los modelos cuestan cerca de un tercio de los FPS de media y bastante menos en e
 | Explosiones seguidas | 187 | 178 | |
 
 La simulación no cambió. El costo es de la tarjeta gráfica: texturas, árboles con hojas y mugre calculada en cada píxel.
+
+### Entrega 11g (iniciativa)
+
+Medido alternando dos veces con la 11d. Combate de 50 contra 50 con blindados: Paso de Varn, 193 y 190 FPS de media, y 85 y 89 en el peor 1 %, contra 195 y 188, y 90 y 87. Puerto Coral, 205 y 206, y 99 y 101, contra 208 y 209, y 101 y 102.
+
+El peor caso para la iniciativa es otro: 100 soldados peleando sin ninguna orden. Tick, 4.2 a 4.7 ms de mediana y 12.2 a 14.1 en el peor 1 %, en 3 semillas; la 11d daba de 2.0 a 8.2 y de 11.7 a 19.6. Pasa un poco de los 4 ms de presupuesto, igual que antes.
 
 ### Entrega 11d (heridos a cuestas y prisioneros)
 

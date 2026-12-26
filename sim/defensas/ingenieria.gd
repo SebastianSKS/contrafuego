@@ -390,3 +390,4 @@ func _asentar(sim: Simulacion, zona: Rect2i, datos: DatosDefensa) -> void:
 	sim.mapa.fortificar(zona, datos)
 	sim.rutas.pesar(zona)
 	sim.ia_soldado.olvidar_sitios()
+	sim.iniciativa.olvidar_sitios()

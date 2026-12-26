@@ -181,7 +181,7 @@ func _batalla(datos_mapa: DatosMapa, semilla: int) -> Dictionary:
 		var datos: DatosUnidad = [FUSILERO, FUSILERO, AMETRALLADOR, ANTIBLINDAJE][i / 2 % 4].duplicate()
 		datos.vida *= 6.0
 		sim.crear_unidad(datos, i % 2, Vector2(52.5, 78.5) if i % 2 == 0 else Vector2(80.5, 56.5))
-	var r := {desobedece = 0, lejos = 0, movio = 0, sin_llegar = 0, cubiertos = 0, ordenes = 0, ayudaron = 0}
+	var r := {desobedece = 0, lejos = 0, movio = 0, sin_llegar = 0, cubiertos = 0, ordenes = 0, ayudaron = 0, iniciativas = 0}
 	var fijas: Dictionary[int, Vector2] = {}
 	for i in 160 * Simulacion.TICKS_POR_SEGUNDO:
 		# Ya sin órdenes nuevas, se espera a que todos los que van de camino lleguen.
@@ -194,6 +194,8 @@ func _batalla(datos_mapa: DatosMapa, semilla: int) -> Dictionary:
 		sim.avanzar()
 		for unidad in sim.unidades:
 			var tarea := unidad.tarea
+			# Ni con orden ni manteniendo la posición hace nada por su cuenta.
+			r.desobedece += int(unidad.iniciativa != 0 and (tarea != null or unidad.mantener))
 			if tarea and tarea.tipo == Orden.Tipo.MOVER:
 				# Con orden de mover, ni se planta ni se desvía.
 				r.desobedece += int(unidad.plantada or tarea.desviada or not unidad.se_mueve())
@@ -201,7 +203,13 @@ func _batalla(datos_mapa: DatosMapa, semilla: int) -> Dictionary:
 				# Quien va por un herido o un rendido puede ir más lejos, pero solo mientras ayuda.
 				var ayuda := unidad.arrastra != 0 or unidad.va_por != 0
 				r.ayudaron += int(ayuda)
-				r.lejos += int(unidad.puesto.distance_to(unidad.ancla) > (Rescate.RADIO + 1.0 if ayuda else IASoldado.RADIO + 0.01) \
+				r.iniciativas += int(unidad.iniciativa != 0)
+				var permitido := IASoldado.RADIO + 0.01
+				if ayuda:
+					permitido = Rescate.RADIO + 1.0
+				elif unidad.iniciativa:
+					permitido = Iniciativa.RADIO
+				r.lejos += int(unidad.puesto.distance_to(unidad.ancla) > permitido \
 					and not unidad.puesto_flexible)
 				if unidad.se_mueve():
 					r.cubiertos += 1
@@ -255,16 +263,19 @@ func prueba_el_contrato_se_cumple_en_batallas_con_ordenes_al_azar() -> void:
 	WorkerThreadPool.wait_for_group_task_completion(tarea)
 	var ordenes := 0
 	var ayudaron := 0
+	var iniciativas := 0
 	for i in resultados.size():
 		var r := resultados[i]
 		ordenes += r.ordenes
 		ayudaron += r.ayudaron
+		iniciativas += r.iniciativas
 		verificar_igual(r.desobedece, 0, "semilla %d: ticks sin obedecer un mover" % (i + 1))
 		verificar_igual(r.lejos, 0, "semilla %d: ticks con el puesto más lejos de lo permitido" % (i + 1))
 		verificar_igual(r.movio, 0, "semilla %d: ticks fuera de una posición mantenida" % (i + 1))
 		verificar_igual(r.sin_llegar, 0, "semilla %d: soldados que no llegaron" % (i + 1))
 		verificar(r.cubiertos > 0, "semilla %d: hubo quien se cubrió solo" % (i + 1))
 	verificar(ayudaron > 0, "en alguna hubo quien ayudó a un caído")
+	verificar(iniciativas > 0, "y quien peleó por iniciativa propia")
 	print("         %d órdenes al azar en %d batallas" % [ordenes, resultados.size()])
 
 

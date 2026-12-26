@@ -1,6 +1,6 @@
 # Progreso
 
-**Ahora:** Entrega 11d, soldados más humanos, terminada; espera tu aprobación. También falta aprobar la 10i-1 y la 10i-2.
+**Ahora:** Entrega 11g, más autonomía para los soldados, terminada; espera tu aprobación junto con la 11d. También falta aprobar la 10i-1 y la 10i-2.
 **Sigue:** Entrega 11e, informe al terminar la partida. Las ciudades de 384 m (10i-3 en adelante) esperan a que terminen las 11. El sonido (8b) queda para después por decisión del usuario; ya hay permiso para descargar sonidos CC0.
 
 ## Entregas
@@ -61,6 +61,7 @@ El usuario pidió el 2026-12-25 sumarlas antes de agrandar las ciudades.
 | 11b | Transporte de tropas y base avanzada | Suben, bajan y se pierden con el vehículo | Aprobada |
 | 11c | Más destrucción: puentes, muros que un tanque atraviesa, árboles que caen | Nadie queda atascado al cambiar el mapa | Aprobada |
 | 11d | Soldados más humanos: arrastran heridos, se rinden, prisioneros | Nunca pasan por encima de una orden | Por aprobar |
+| 11g | Más autonomía: apoyan, flanquean y se repliegan (la pidió el usuario el 2026-12-26) | Cualquier orden la cancela en el mismo tick | Por aprobar |
 | 11e | Informe al terminar la partida | Sus números cuadran con lo que pasó | Pendiente |
 | 11f | Mapas generados | Cada uno es justo y se termina | Pendiente |
 
@@ -83,6 +84,12 @@ El multijugador no está: el juego es de una persona contra la computadora.
 | Disco C: con 92 GB libres | Alcanza de sobra; el proyecto será pequeño |
 
 ## Bitácora
+
+### 2026-12-26: Entrega 11g
+- **Más autonomía, pedida por el usuario.** Sin órdenes, los soldados apoyan a un compañero que pelea cerca, flanquean a un enemigo cubierto y se repliegan malheridos. Hasta 15 m de su puesto, y vuelven. Reglas en DISENO.md, sección 6.
+- **La orden gana:** cualquier orden lo cancela en el mismo tick y H lo apaga. En 12 batallas con 1080 órdenes al azar, ninguna desobediencia.
+- **Cuánto pasa:** en 8 partidas entre computadoras, 115 apoyos, 69 repliegues y solo 2 flanqueos. Con 15 m casi nunca se alcanza a rodear a un enemigo a 25 m; aceptar sitios con menos cobertura no cambió nada. Haría falta dejarlos ir más lejos.
+- **Equilibrio:** 96 partidas con los lados alternados, todas terminan, entre 9 y 44 minutos. Litoral gana 50 y la base de abajo, 46.
 
 ### 2026-12-26: Entrega 11d
 - **Arrastran heridos:** por su cuenta, para quitarlos del fuego, o con clic derecho, hasta el médico o el Hospital más cercano. Reglas en DISENO.md, sección 6.

@@ -73,6 +73,7 @@ func _rendir(sim: Simulacion, unidad: Unidad) -> void:
 	unidad.atiende = 0
 	unidad.labora = 0
 	unidad.va_por = 0
+	unidad.iniciativa = 0
 	unidad.supresion = 0.0
 	unidad.rendida_en = sim.tick
 	unidad.captor = NADIE
