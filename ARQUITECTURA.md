@@ -265,6 +265,16 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 - `Tarea` de tipo PATRULLAR nunca queda activa: `_empezar` la cambia por la pertenencia. Así se puede encadenar con Mayús.
 - Se guarda completa. Las partidas anteriores cargan sin patrullas, sin migración.
 
+## 4z. Mapas generados
+
+- `GeneradorMapas.crear(numero)` (`sim/terreno/`) devuelve un `DatosMapa` común: el resto del juego no distingue uno generado de uno hecho a mano. No usa más azar que su número.
+- Orden: río, puntos, caminos (buscan ruta sobre lomas inventadas, para no salir rectos), casas junto a los caminos, muros y árboles. `_poner` escribe cada celda y su pareja girada 180 grados.
+- `GeneradorMapas.sirve` comprueba antes de entregarlo que soldados y vehículos lleguen a las bases y a los cuatro puntos. Si no, traza otro intento con el mismo número, y así el número sigue dando siempre el mismo mapa.
+- Tarda cerca de un segundo, casi todo en esa comprobación. `inicio.gd` lo hace en otro hilo.
+- **Guardado:** la partida guarda entero el mapa generado y no su número (`EstadoPartida.guardar_mapa`). Así sigue abriendo si el generador cambia. Las ciudades se siguen guardando por su ruta, y las partidas viejas cargan igual.
+- **Al cambiar el generador**, los números dan otros mapas; las partidas guardadas no se afectan.
+- `prueba_generador.gd` revisa 80 números, y `prueba_ciudades.gd` somete dos a lo mismo que a cualquier ciudad. `medir.gd` acepta un número en vez de una ciudad.
+
 ## 4y. Informe final
 
 - `Informe` (`sim/informe.gd`) solo anota; nada de la partida lo lee. Se guarda con ella y entra en la huella.
@@ -408,6 +418,10 @@ Los modelos cuestan cerca de un tercio de los FPS de media y bastante menos en e
 | Explosiones seguidas | 187 | 178 | |
 
 La simulación no cambió. El costo es de la tarjeta gráfica: texturas, árboles con hojas y mugre calculada en cada píxel.
+
+### Entrega 11f (mapas generados)
+
+Combate de 50 contra 50 con 12 blindados, dos corridas de cada uno: mapa 777 (con río), 207 FPS; mapa 4 (campo abierto), 227; Paso de Varn, 190 contra 184 de la versión anterior. El peor 1 %, 87.
 
 ### Entrega 11e (informe final)
 

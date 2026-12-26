@@ -158,6 +158,23 @@ static func restaurar(datos: Dictionary, mapa: MapaSim) -> Simulacion:
 	return sim
 
 
+## Una ciudad se guarda por su ruta. Un mapa generado, entero: así la partida sigue
+## abriendo aunque después cambie el generador.
+static func guardar_mapa(datos: DatosMapa) -> Variant:
+	return datos.resource_path if datos.resource_path else bytes_to_var(var_to_bytes(campos(datos)))
+
+
+## Devuelve null si no es un mapa que este juego pueda abrir.
+static func restaurar_mapa(guardado: Variant) -> DatosMapa:
+	if guardado is String:
+		return load(guardado) as DatosMapa if guardado.begins_with(CARPETA_DATOS) and ResourceLoader.exists(guardado) else null
+	if not guardado is Dictionary:
+		return null
+	var datos := DatosMapa.new()
+	poner_campos(datos, guardado)
+	return datos if MapaSim.problemas_de(datos).is_empty() else null
+
+
 ## Las variables de un objeto, por nombre.
 static func campos(objeto: Object) -> Dictionary:
 	var copia := {}

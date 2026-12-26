@@ -77,7 +77,7 @@ func _ready() -> void:
 	var guardada := por_continuar
 	por_continuar = {}
 	if not guardada.is_empty():
-		ciudad = load(guardada.mapa)
+		ciudad = EstadoPartida.restaurar_mapa(guardada.mapa)
 	if ciudad:
 		datos_mapa = ciudad
 	mapa = MapaSim.desde_datos(datos_mapa)
@@ -437,7 +437,7 @@ func guardar_partida() -> void:
 		_avisos.decir("La partida ya terminó.")
 		return
 	var fallo := Guardado.escribir({
-		mapa = datos_mapa.resource_path,
+		mapa = EstadoPartida.guardar_mapa(datos_mapa),
 		simulacion = EstadoPartida.guardar(simulacion),
 		comandante = comandante.estado(),
 		seleccion = seleccion.estado(),
@@ -464,8 +464,7 @@ static func leer_guardada() -> Dictionary:
 	if leida.has("problema"):
 		return leida
 	var datos: Dictionary = leida.datos
-	if not String(datos.mapa).begins_with(EstadoPartida.CARPETA_DATOS) \
-			or not ResourceLoader.exists(datos.mapa) \
-			or EstadoPartida.restaurar(datos.simulacion, MapaSim.desde_datos(load(datos.mapa))) == null:
+	var suyo := EstadoPartida.restaurar_mapa(datos.mapa)
+	if suyo == null or EstadoPartida.restaurar(datos.simulacion, MapaSim.desde_datos(suyo)) == null:
 		return {problema = "La partida usa datos que este juego no tiene."}
 	return leida

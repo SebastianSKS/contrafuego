@@ -6,6 +6,8 @@ extends Resource
 @export var nombre: String
 ## Qué tiene de particular, en una o dos frases.
 @export_multiline var descripcion: String
+## Con el que lo trazó GeneradorMapas. 0 si está hecho a mano.
+@export var numero := 0
 @export var inicio_jugador: Vector2i
 @export var inicio_enemigo: Vector2i
 ## Primera celda, arriba a la izquierda, del Puesto de Mando de cada bando.

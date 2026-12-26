@@ -317,6 +317,17 @@ Se elige al abrir el juego. Cambian el terreno, no las reglas.
 - Faltan la frontera, el centro colonial y la colonia en el cerro (ver PROGRESO.md).
 - **Queda fuera:** barcos que naveguen, grúas que se muevan y tanques de combustible que exploten.
 
+### Mapas generados (Entrega 11f)
+
+La tercera ficha de la pantalla de inicio trae un mapa nuevo cada vez que se abre el juego.
+
+- **Otro mapa** traza uno distinto. Cada uno tiene su **número**, del 1 al 999999: quien escriba el mismo recibe el mismo mapa.
+- Miden 128 m por lado, con cuatro puntos de suministro. Dos de cada tres, más o menos, tienen un río con tres puentes; los demás son campo abierto.
+- Cambian las bases, los caminos, los puntos, las casas y bodegas, los muros, los árboles y el nombre.
+- **Son justos por construcción:** la mitad de un bando es la del otro, girada 180 grados.
+- "Jugar otra vez" repite el mismo mapa, y una partida guardada abre siempre en el suyo.
+- **Queda fuera:** elegir el tamaño o el estilo, y mapas generados de puerto.
+
 ### Informe final (Entrega 11e)
 
 Al terminar, además del resultado:

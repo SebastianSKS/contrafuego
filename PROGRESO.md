@@ -1,7 +1,7 @@
 # Progreso
 
-**Ahora:** Entrega 11f, mapas generados, en marcha. También falta aprobar la 10i-1 y la 10i-2.
-**Sigue:** las ciudades de 384 m (10i-3 en adelante) esperan a que terminen las 11. El sonido (8b) queda para después por decisión del usuario; ya hay permiso para descargar sonidos CC0.
+**Ahora:** Entrega 11f, mapas generados, terminada; espera tu aprobación. También falta aprobar la 10i-1 y la 10i-2.
+**Sigue:** dos mapas principales muy trabajados, basados en lugares reales de una guerra y con nombres y marcas cambiados (los pidió el usuario el 2026-12-26). Falta que elija los lugares y decida qué pasa con las ciudades 10i que faltan. Las ciudades de 384 m (10i-3 en adelante) esperan a que terminen las 11. El sonido (8b) queda para después por decisión del usuario; ya hay permiso para descargar sonidos CC0.
 
 ## Entregas
 
@@ -64,7 +64,7 @@ El usuario pidió el 2026-12-25 sumarlas antes de agrandar las ciudades.
 | 11g | Más autonomía: apoyan, flanquean y se repliegan (la pidió el usuario el 2026-12-26) | Cualquier orden la cancela en el mismo tick | Aprobada |
 | 11h | Patrullar una zona edificio por edificio, en equipos (la pidió el usuario el 2026-12-26) | Registran todas las casas y cualquier orden la cancela en el mismo tick | Aprobada |
 | 11e | Informe al terminar la partida | Sus números cuadran con lo que pasó | Aprobada |
-| 11f | Mapas generados | Cada uno es justo y se termina | Pendiente |
+| 11f | Mapas generados | Cada uno es justo y se termina | Por aprobar |
 
 El multijugador no está: el juego es de una persona contra la computadora.
 
@@ -85,6 +85,13 @@ El multijugador no está: el juego es de una persona contra la computadora.
 | Disco C: con 92 GB libres | Alcanza de sobra; el proyecto será pequeño |
 
 ## Bitácora
+
+### 2026-12-26: Entrega 11f
+- **Mapas generados:** una tercera ficha al empezar, con "Otro mapa" y un número para repetir el que gustó. Reglas en DISENO.md, sección 6.
+- **Justos:** cada mitad es la otra girada. En 48 mapas jugados por los dos lados, las 96 partidas terminaron (la más larga, 40 minutos): 49 las ganó el lado izquierdo y 47 el derecho.
+- **Guardado:** la partida lleva el mapa entero, y las de antes siguen cargando.
+- 361 pruebas sin fallas. FPS en ARQUITECTURA.md, sección 8.
+- **Decisión del usuario:** además de los generados habrá dos mapas principales basados en lugares reales de una guerra, adaptados y con marcas ficticias.
 
 ### 2026-12-26: Entrega 11e
 - **Informe al terminar la partida:** comparación con el enemigo, suministros, gráfica de tropas, momentos clave, destacados y tabla por tipo de tropa. Reglas en DISENO.md, sección 6.

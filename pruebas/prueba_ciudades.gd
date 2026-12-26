@@ -8,6 +8,7 @@ const FUSILERO := preload("res://datos/unidades/fusilero.tres")
 const VARN := "res://datos/mapas/paso_de_varn.tres"
 const TIPOS: Array[String] = ["fusilero", "fusilero", "ametrallador", "blindado", "fusilero", "camion", "fusilero", "tanque"]
 const VIAJES := 12
+const GENERADAS: Array[int] = [1, 4]
 const PARTIDAS := 6
 const TICKS_MAXIMOS := 60 * 60 * Simulacion.TICKS_POR_SEGUNDO
 
@@ -16,6 +17,9 @@ func _ciudades() -> Array[DatosMapa]:
 	var inicio: Control = load("res://inicio.tscn").instantiate()
 	var lista: Array[DatosMapa] = inicio.ciudades.duplicate()
 	inicio.free()
+	# También dos trazadas por el generador: con río y sin él.
+	for numero: int in GENERADAS:
+		lista.append(GeneradorMapas.crear(numero))
 	return lista
 
 
@@ -190,7 +194,7 @@ func prueba_se_elige_ciudad_se_juega_ahi_y_se_puede_cambiar() -> void:
 		DirAccess.remove_absolute(Guardado.ruta)
 	var inicio := _abrir_inicio()
 	verificar(not inicio.get_node("Centro/Columna/Botones/Continuar").visible, "sin partida guardada no ofrece seguirla")
-	verificar_igual(inicio.get_node("Centro/Columna/Ciudades").get_child_count(), inicio.ciudades.size(), "una ficha por ciudad")
+	verificar_igual(inicio.get_node("Centro/Columna/Ciudades").get_child_count(), inicio.ciudades.size() + 1, "una ficha por ciudad y la del mapa nuevo")
 	inicio.get_node("Centro/Columna/Ciudades/puerto_coral").find_child("Jugar", true, false).pressed.emit()
 	await esperar_cuadros(4)
 	var juego := arbol.current_scene

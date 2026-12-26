@@ -73,7 +73,8 @@ func _medir() -> void:
 		ocho.append(load("res://datos/unidades/%s.tres" % tipo))
 	juego.unidades_iniciales = ocho
 	var ciudad := argumentos[2] if argumentos.size() > 2 else "paso_de_varn"
-	juego.datos_mapa = load("res://datos/mapas/%s.tres" % ciudad)
+	juego.datos_mapa = GeneradorMapas.crear(int(ciudad)) if ciudad.is_valid_int() \
+		else load("res://datos/mapas/%s.tres" % ciudad)
 	root.add_child(juego)
 	# Los modelos se crean al dibujar el primer cuadro.
 	await process_frame
