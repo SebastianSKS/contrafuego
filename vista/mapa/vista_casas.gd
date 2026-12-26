@@ -16,6 +16,10 @@ const COLOR_LOSA := Color("6f6b62")
 const MARCAS: Array[String] = ["comercio_litoral_%d", "comercio_interior_%d"]
 const MARCAS_POR_BANDO := 4
 const ALTURA_PISO := 2.9
+## Desde este ancho ya no es casa sino bodega: una sola nave de lámina.
+const ANCHO_BODEGA := 10
+const COLORES_BODEGA: Array[Color] = [Color("7f8d92"), Color("a59c86"), Color("6f7f74"), Color("8a6a58")]
+const COLORES_TECHO_BODEGA: Array[Color] = [Color("8c8f8e"), Color("7c6a5c"), Color("6d7f86")]
 const HOLLIN := 0.24
 ## Parte del largo de la casa que ya se vino abajo cuando está dañada.
 const PARTE_CAIDA := 0.4
@@ -40,8 +44,17 @@ static func altura_de(zona: Rect2i) -> float:
 	return _pisos_de(zona) * ALTURA_PISO + 0.3
 
 
+static func es_bodega(zona: Rect2i) -> bool:
+	return mini(zona.size.x, zona.size.y) >= ANCHO_BODEGA
+
+
+static func _color_de(zona: Rect2i) -> Color:
+	var colores := COLORES_BODEGA if es_bodega(zona) else COLORES_FACHADA
+	return colores[variante_de(zona.position) / 11 % colores.size()]
+
+
 static func _pisos_de(zona: Rect2i) -> int:
-	return 1 + variante_de(zona.position) % 2
+	return 2 if es_bodega(zona) else 1 + variante_de(zona.position) % 2
 
 
 ## El bando cuya base queda más cerca.
@@ -137,7 +150,7 @@ func _levantar(piezas: PiezasMapa, zona: Rect2i, marcas: String, danada: bool) -
 	var variante := variante_de(zona.position)
 	var pisos := _pisos_de(zona)
 	var altura := altura_de(zona)
-	var fachada := COLORES_FACHADA[variante / 11 % COLORES_FACHADA.size()]
+	var fachada := _color_de(zona)
 	var zocalo := COLORES_GUARDAPOLVO[variante / 5 % COLORES_GUARDAPOLVO.size()]
 	var en_pie := zona
 	var caido := Rect2i()
@@ -152,6 +165,10 @@ func _levantar(piezas: PiezasMapa, zona: Rect2i, marcas: String, danada: bool) -
 	piezas.poner("casa_muro", _estirado(Rect2(en_pie), 0.0, altura), fachada)
 	# El guardapolvo: la franja baja pintada de otro color.
 	piezas.poner("casa_zocalo", _estirado(Rect2(zona).grow(0.05), 0.0, minf(0.95, alto_caido)), zocalo)
+	if es_bodega(zona):
+		_naves(piezas, zona, altura, fachada, Rect2(caido), alto_caido)
+		_techo_de_nave(piezas, en_pie, altura, fachada, variante)
+		return
 	_fachadas(piezas, zona, pisos, variante, marcas, Rect2(caido), alto_caido)
 	if variante / 3 % 4 == 0:
 		_techo(piezas, en_pie, altura, fachada, variante)
@@ -208,7 +225,7 @@ func _parte_rota(piezas: PiezasMapa, zona: Rect2i, en_pie: Rect2i, caido: Rect2i
 ## Lo que queda al final: cascajo parejo, muros a la rodilla y losas caídas.
 func _escombro(piezas: PiezasMapa, zona: Rect2i) -> void:
 	var variante := variante_de(zona.position)
-	var fachada := COLORES_FACHADA[variante / 11 % COLORES_FACHADA.size()].darkened(HOLLIN)
+	var fachada := _color_de(zona).darkened(HOLLIN)
 	_montones(piezas, Rect2(zona).grow(-0.4), 0.0, 1.0)
 	for lado in 4:
 		var ancho := _ancho_de(zona, lado)
@@ -281,6 +298,39 @@ func _fachadas(piezas: PiezasMapa, zona: Rect2i, pisos: int, variante: int, marc
 						piezas.poner("casa_postigos", sitio, postigo)
 				if suerte % 3 == 0 and i < huecos - 1 and not caido.has_area():
 					piezas.poner("esquirlas", sitio.translated_local(Vector3(1.0, 0.5 - suerte % 7 * 0.15, 0.0)))
+
+
+## Lámina en las cuatro caras, ventanas altas y un portón en medio de cada una.
+func _naves(piezas: PiezasMapa, zona: Rect2i, altura: float, fachada: Color, caido: Rect2, alto_caido: float) -> void:
+	for lado in 4:
+		var huecos := _ancho_de(zona, lado) / 2
+		for i in huecos:
+			var sitio := _en_pared(zona, lado, (i - (huecos - 1) / 2.0) * 2.0)
+			var suerte := absi(hash([zona.position, lado, i])) % 100
+			var adentro := sitio * Vector3(0.0, 0.0, -0.5)
+			var roto := caido.has_area() and caido.grow(0.6).has_point(Vector2(adentro.x, adentro.z))
+			piezas.poner("bodega_lamina", sitio.scaled_local(Vector3(1.0, alto_caido if roto else altura, 1.0)), fachada)
+			if roto:
+				piezas.poner("escombro", sitio)
+				continue
+			if suerte < 12:
+				piezas.poner("boquete", sitio.translated_local(Vector3(0.0, 1.9, 0.06)))
+			elif suerte < 70:
+				piezas.poner("bodega_ventana", sitio.translated_local(Vector3(0.0, altura - 0.9, 0.03)))
+		var porton := _en_pared(zona, lado, 0.0)
+		var detras := porton * Vector3(0.0, 0.0, -0.5)
+		if not caido.grow(2.0).has_point(Vector2(detras.x, detras.z)):
+			piezas.poner("bodega_porton", porton)
+
+
+func _techo_de_nave(piezas: PiezasMapa, zona: Rect2i, altura: float, fachada: Color, variante: int) -> void:
+	var largo := maxf(zona.size.x, zona.size.y)
+	var corto := minf(zona.size.x, zona.size.y)
+	var centro := Rect2(zona).get_center()
+	var sitio := Transform3D(Basis(Vector3.UP, 0.0 if zona.size.x >= zona.size.y else PI / 2.0)
+		* Basis.from_scale(Vector3(largo + 0.7, corto * 0.2, corto + 0.9)), Vector3(centro.x, altura, centro.y))
+	piezas.poner("bodega_techo", sitio, COLORES_TECHO_BODEGA[variante / 7 % COLORES_TECHO_BODEGA.size()])
+	piezas.poner("casa_hastial", sitio, fachada)
 
 
 func _techo(piezas: PiezasMapa, zona: Rect2i, altura: float, fachada: Color, variante: int) -> void:

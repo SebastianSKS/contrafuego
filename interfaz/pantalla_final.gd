@@ -17,6 +17,7 @@ func _ready() -> void:
 	fondo.set_content_margin_all(32)
 	add_theme_stylebox_override(&"panel", fondo)
 	$Columna/Botones/Otra.pressed.connect(func() -> void: get_tree().reload_current_scene())
+	$Columna/Botones/Ciudad.pressed.connect(func() -> void: get_tree().change_scene_to_file("res://inicio.tscn"))
 	$Columna/Botones/Salir.pressed.connect(func() -> void: get_tree().quit())
 
 

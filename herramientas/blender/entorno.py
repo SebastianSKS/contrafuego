@@ -7,6 +7,7 @@ import math
 import random
 
 from comun import BANDO, Malla, color, exportar, girar, limpiar, mover, tono
+import puerto
 from edificios import saco, tinaco, varillas
 
 BLANCO = (1.0, 1.0, 1.0)
@@ -489,4 +490,5 @@ def crear():
     arboles()
     punto()
     defensas()
+    puerto.crear()
     exportar("entorno/entorno.glb")

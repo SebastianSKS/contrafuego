@@ -1,0 +1,69 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://inicio.gd" id="1"]
+[ext_resource type="Script" path="res://datos/mapas/datos_mapa.gd" id="2"]
+[ext_resource type="Resource" path="res://datos/mapas/paso_de_varn.tres" id="3"]
+[ext_resource type="Resource" path="res://datos/mapas/puerto_coral.tres" id="4"]
+[ext_resource type="Script" path="res://datos/facciones/datos_faccion.gd" id="5"]
+[ext_resource type="Resource" path="res://datos/facciones/guardia_litoral.tres" id="6"]
+[ext_resource type="Resource" path="res://datos/facciones/mando_interior.tres" id="7"]
+
+[node name="Inicio" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1")
+ciudades = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4")])
+facciones = Array[ExtResource("5")]([ExtResource("6"), ExtResource("7")])
+
+[node name="Fondo" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.09, 0.11, 0.11, 1)
+
+[node name="Centro" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Columna" type="VBoxContainer" parent="Centro"]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="Titulo" type="Label" parent="Centro/Columna"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 52
+text = "CONTRAFUEGO"
+horizontal_alignment = 1
+
+[node name="Aviso" type="Label" parent="Centro/Columna"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Elige en qué ciudad pelear"
+horizontal_alignment = 1
+
+[node name="Ciudades" type="HBoxContainer" parent="Centro/Columna"]
+layout_mode = 2
+theme_override_constants/separation = 24
+alignment = 1
+
+[node name="Botones" type="HBoxContainer" parent="Centro/Columna"]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="Continuar" type="Button" parent="Centro/Columna/Botones"]
+custom_minimum_size = Vector2(260, 46)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Continuar partida guardada"
+
+[node name="Salir" type="Button" parent="Centro/Columna/Botones"]
+custom_minimum_size = Vector2(120, 46)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Salir"

@@ -31,6 +31,9 @@ audio/       reproduce sonidos a partir de eventos
 datos/       Resources: unidades, armas, edificios, facciones, mapas
 arte/        modelos .glb listos para el juego y texturas (unidades/, edificios/, entorno/, texturas/)
 herramientas/blender/   scripts que generan y exportan modelos
+herramientas/mapas/     scripts que trazan las ciudades
+inicio.tscn             lo primero que abre: elegir ciudad
+principal.tscn          la partida
 pruebas/     se ejecutan sin ventana
 ```
 
@@ -195,6 +198,15 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 - La simulación no sabe de facciones: solo ve `construibles` y los Resources de cada unidad.
 - `Comandante._lugar_para` busca sitio con el rival siempre "adelante", para que las dos bases construyan en espejo. Antes una ponía el Cuartel hacia el frente y la otra, detrás. Una prueba lo revisa.
 
+## 4q. Ciudades
+
+- Cada una es un `DatosMapa` en `datos/mapas/`. Paso de Varn se hizo a mano; las demás las traza un script de `herramientas/mapas/` (`python herramientas/mapas/puerto.py`), que escribe el `.tres`. `dibujo.py` copia cada cosa girada 180 grados, así los dos bandos reciben lo mismo.
+- Símbolos: `.` suelo, `=` camino, `P` puente, `~` agua, `+` muro bajo, `#` muro alto, `B` casa, `T` árbol, `,` patio de concreto, `:` asfalto y `X` estorbo. Los tres últimos llegaron con el puerto. `X` no se cruza, tapa la vista y cubre; lo que se ve ahí es un adorno.
+- **Aspecto:** `DatosMapa` dice qué árboles salen, si el agua es de mar y qué adornos hay (grúas, barcos, tanques). Los adornos son solo dibujo.
+- `VistaMapa` reconoce por la forma: un bloque de `#` de dos metros o más de ancho son contenedores, y una casa de 10 metros o más por lado es una bodega. Se derrumban con las reglas de cualquier casa.
+- **Agregar una ciudad:** crear su `.tres` y sumarlo a la lista `ciudades` de `inicio.tscn`. `prueba_ciudades.gd` la toma de ahí: revisa que sea justa, sin rincones encerrados, que lo que estorba se vea, que los grupos con vehículos la crucen y que las partidas terminen.
+- `Principal.ciudad` recuerda la elegida, y por eso "Jugar otra vez" repite ciudad. Una partida guardada abre siempre la suya.
+
 ## 5. IA en tres niveles
 
 | Nivel | Decide | Frecuencia |
@@ -330,6 +342,12 @@ Los modelos cuestan cerca de un tercio de los FPS de media y bastante menos en e
 
 La simulación no cambió. El costo es de la tarjeta gráfica: texturas, árboles con hojas y mugre calculada en cada píxel.
 
+### Entrega 10i-1 (Puerto Coral)
+
+En el puerto, combate de 50 contra 50: 199 FPS de media y 92 en el peor 1 %. Con 12 blindados: 203 y 103. Con 8 tanques, 12 morteros y 6 obuses: 158 y 87. El puerto entero a la vista, sin ejércitos: 251 y 220. En Paso de Varn, el mismo combate da 156 y 95: casi igual que antes.
+
+Tick en combate: 3.6 ms de mediana, 8.2 en el peor 1 % y 13.4 de máximo. Con tanques y artillería: 3.8, 8.4 y 17.9. El máximo más alto fue de 20.6, con camionetas y camiones.
+
 ### Entrega 10h (con dos bandos distintos)
 
 Combate de 50 contra 50, cada bando con sus modelos: 160 FPS de media y 97 en el peor 1 %. Con 12 blindados: 155 y 90. Con 60 defensas: 149 y 88. Con 8 tanques, 12 morteros y 6 obuses: 138 y 77.
@@ -386,7 +404,7 @@ Tick en combate: 2.9 ms de mediana, 7.2 en el peor 1 % y 12.0 de máximo. Con 14
 ## 9. Pruebas
 
 - `PROBAR.bat` corre todo sin ventana, en cerca de dos minutos. Para una parte: `godot --headless --path . -s pruebas/correr.gd -- rutas`. Un error del motor durante una prueba también cuenta como fallo.
-- `godot --path . -s pruebas/medir.gd -- carpeta` mide FPS y guarda capturas. Con el nombre de una toma al final, hace solo esa; varias, separadas con comas.
+- `godot --path . -s pruebas/medir.gd -- carpeta` mide FPS y guarda capturas. Con el nombre de una toma al final, hace solo esa; varias, separadas con comas. Un tercer dato cambia de ciudad: `... carpeta 50v50 puerto_coral`. Las tomas 40 a 42 son del puerto.
 - Una prueba nueva es un método `prueba_...` en un archivo `pruebas/prueba_*.gd` que hereda de `Caso`.
 
 ## 10. Decisiones

@@ -4,6 +4,8 @@ extends Resource
 ## Los símbolos válidos están en MapaSim.SIMBOLOS.
 
 @export var nombre: String
+## Qué tiene de particular, en una o dos frases.
+@export_multiline var descripcion: String
 @export var inicio_jugador: Vector2i
 @export var inicio_enemigo: Vector2i
 ## Primera celda, arriba a la izquierda, del Puesto de Mando de cada bando.
@@ -11,4 +13,16 @@ extends Resource
 @export var puesto_enemigo: Vector2i
 ## Centro de cada punto de suministro.
 @export var puntos_suministro: PackedVector2Array
+
+@export_group("Aspecto")
+## Piezas que salen donde hay un árbol, al azar. Repetir una la hace más común.
+@export var arboles: PackedStringArray = ["arbol_pino", "arbol_pino", "arbol_roble", "arbol_roble", "arbol_roble",
+	"arbol_roble", "arbol_roble", "arbol_alamo", "arbol_alamo", "arbol_pino", "arbol_jacaranda", "arbol_quemado"]
+## El agua es de mar y no de río.
+@export var mar := false
+## Piezas sueltas: su nombre y, de cada copia, dónde va (x, z) y su giro en grados.
+## Solo son dibujo. Lo que deba estorbar lleva debajo celdas "X".
+@export var adornos: Dictionary[String, PackedVector3Array]
+
+@export_group("")
 @export var filas: PackedStringArray

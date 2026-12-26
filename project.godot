@@ -4,7 +4,7 @@ config_version=5
 
 config/name="CONTRAFUEGO"
 config/version="0.1.0"
-run/main_scene="res://principal.tscn"
+run/main_scene="res://inicio.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 
 [debug]

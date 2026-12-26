@@ -1,0 +1,234 @@
+extends Caso
+## Lo que toda ciudad debe cumplir, y la pantalla donde se elige. Las ciudades
+## salen de inicio.tscn: una nueva queda probada con solo agregarla ahí.
+
+const Principal := preload("res://principal.gd")
+const BLINDADO := preload("res://datos/unidades/blindado.tres")
+const FUSILERO := preload("res://datos/unidades/fusilero.tres")
+const VARN := "res://datos/mapas/paso_de_varn.tres"
+const TIPOS: Array[String] = ["fusilero", "fusilero", "ametrallador", "blindado", "fusilero", "camion", "fusilero", "tanque"]
+const VIAJES := 12
+const PARTIDAS := 6
+const TICKS_MAXIMOS := 60 * 60 * Simulacion.TICKS_POR_SEGUNDO
+
+
+func _ciudades() -> Array[DatosMapa]:
+	var inicio: Control = load("res://inicio.tscn").instantiate()
+	var lista: Array[DatosMapa] = inicio.ciudades.duplicate()
+	inicio.free()
+	return lista
+
+
+func prueba_cada_ciudad_es_valida_y_justa() -> void:
+	for datos in _ciudades():
+		verificar_igual(MapaSim.problemas_de(datos), PackedStringArray(), "%s es válida" % datos.nombre)
+		verificar(not datos.nombre.is_empty() and not datos.descripcion.is_empty(), "tiene nombre y descripción")
+		var mapa := MapaSim.desde_datos(datos)
+		var esquina := Vector2i(mapa.ancho - 1, mapa.alto - 1)
+		verificar_igual(mapa.inicio_enemigo, esquina - mapa.inicio_jugador, "inicios opuestos")
+		var distintas := 0
+		for y in mapa.alto:
+			for x in mapa.ancho:
+				distintas += int(mapa.tipo(Vector2i(x, y)) != mapa.tipo(esquina - Vector2i(x, y)))
+		verificar_igual(distintas, 0, "%s: mismo terreno para los dos" % datos.nombre)
+		for punto in datos.puntos_suministro:
+			verificar(datos.puntos_suministro.has(Vector2(mapa.ancho, mapa.alto) - punto), "el punto %s tiene pareja" % punto)
+			verificar(mapa.es_transitable(Vector2i(punto)), "y se puede pisar")
+
+
+func prueba_en_cada_ciudad_se_llega_a_todos_lados() -> void:
+	for datos in _ciudades():
+		var mapa := MapaSim.desde_datos(datos)
+		var sim := Simulacion.new(mapa)
+		for tipo: DatosUnidad in [FUSILERO, BLINDADO]:
+			var rutas := sim.rutas_de(tipo)
+			var base := rutas.zona(mapa.inicio_jugador)
+			verificar(base != 0, "%s: %s cabe en la base" % [datos.nombre, tipo.nombre])
+			verificar_igual(rutas.zona(mapa.inicio_enemigo), base, "y llega a la enemiga")
+			for punto in datos.puntos_suministro:
+				verificar_igual(rutas.zona(Vector2i(punto)), base, "y al punto %s" % punto)
+		var encerradas := 0
+		for y in mapa.alto:
+			for x in mapa.ancho:
+				encerradas += int(mapa.es_transitable(Vector2i(x, y))
+					and sim.rutas.zona(Vector2i(x, y)) != sim.rutas.zona(mapa.inicio_jugador))
+		verificar_igual(encerradas, 0, "%s: sin rincones encerrados" % datos.nombre)
+
+
+func prueba_cada_ciudad_se_dibuja_completa() -> void:
+	for datos in _ciudades():
+		var mapa := MapaSim.desde_datos(datos)
+		var vista := VistaMapa.new()
+		vista.dibujar(mapa, datos)
+		var arboles := 0
+		for nodo in vista.get_children():
+			if nodo is MultiMeshInstance3D:
+				verificar(nodo.multimesh.mesh != null and nodo.multimesh.mesh.get_surface_count() == 1, "%s tiene malla" % nodo.name)
+				if String(nodo.name) in datos.arboles:
+					arboles += nodo.multimesh.instance_count
+		var esperados := 0
+		var cubos: Array[AABB] = []
+		for pieza in datos.adornos:
+			var caja := Figuras.malla(PiezasMapa.FIGURAS, pieza).get_aabb()
+			for sitio in datos.adornos[pieza]:
+				verificar(Array(datos.adornos[pieza]).any(func(otro: Vector3) -> bool:
+					return Vector2(otro.x, otro.y).distance_to(Vector2(mapa.ancho - sitio.x, mapa.alto - sitio.y)) < 0.01),
+					"%s: %s tiene pareja en el otro lado" % [datos.nombre, pieza])
+				cubos.append(Transform3D(Basis(Vector3.UP, deg_to_rad(sitio.z)), Vector3(sitio.x, 0, sitio.y)) * caja)
+		for y in mapa.alto:
+			for x in mapa.ancho:
+				var tipo := mapa.tipo(Vector2i(x, y))
+				esperados += int(tipo == MapaSim.Celda.ARBOL)
+				if tipo == MapaSim.Celda.ESTORBO:
+					verificar(cubos.any(func(cubo: AABB) -> bool: return cubo.has_point(Vector3(x + 0.5, 0.5, y + 0.5))),
+						"%s: lo que estorba en %d, %d se ve" % [datos.nombre, x, y])
+		verificar_igual(arboles, esperados, "%s: un árbol por celda de árbol" % datos.nombre)
+		vista.free()
+
+
+func prueba_grupos_mixtos_cruzan_cada_ciudad_sin_atorarse() -> void:
+	# Se cargan aquí: hacerlo dentro de un hilo bloquea a Godot.
+	var tipos: Array[DatosUnidad] = []
+	for tipo in TIPOS:
+		tipos.append(load("res://datos/unidades/%s.tres" % tipo))
+	for datos in _ciudades():
+		var viajes: Array[Dictionary] = []
+		viajes.resize(VIAJES)
+		var tarea := WorkerThreadPool.add_group_task(func(i: int) -> void:
+			viajes[i] = _viajar(datos, tipos, i + 1), VIAJES)
+		WorkerThreadPool.wait_for_group_task_completion(tarea)
+		var largo := 0.0
+		for viaje in viajes:
+			verificar_igual(viaje.faltan, 0, "%s: de %s a %s llegan todos" % [datos.nombre, viaje.desde, viaje.hasta])
+			largo = maxf(largo, viaje.segundos)
+		print("         %s: %d viajes de 24 unidades, el más largo de %.0f s" % [datos.nombre, VIAJES, largo])
+
+
+func _viajar(datos: DatosMapa, tipos: Array[DatosUnidad], semilla: int) -> Dictionary:
+	var azar := RandomNumberGenerator.new()
+	azar.seed = semilla
+	var mapa := MapaSim.desde_datos(datos)
+	var sim := Simulacion.new(mapa, semilla)
+	var extremos: Array[Vector2i] = []
+	while extremos.size() < 2:
+		var celda := Vector2i(azar.randi() % mapa.ancho, azar.randi() % mapa.alto)
+		if mapa.es_transitable(celda) and (extremos.is_empty() or Vector2(extremos[0]).distance_to(celda) > 60.0):
+			extremos.append(celda)
+	var ids: PackedInt32Array = []
+	for i in 24:
+		var nueva := sim.crear_unidad(tipos[i % tipos.size()], 0, Vector2(extremos[0]) + Vector2(0.5, 0.5))
+		if nueva:
+			ids.append(nueva.id)
+	var meta := Vector2(extremos[1]) + Vector2(0.5, 0.5)
+	sim.ordenar(Orden.mover(0, ids, meta))
+	sim.avanzar()
+	while sim.tick < 120 * Simulacion.TICKS_POR_SEGUNDO \
+			and sim.unidades.any(func(unidad: Unidad) -> bool: return unidad.tarea != null):
+		sim.avanzar()
+	var faltan := 24 - ids.size()
+	for unidad in sim.unidades:
+		faltan += int(unidad.tarea != null or unidad.posicion.distance_to(meta) > 22.0)
+	return {faltan = faltan, segundos = sim.tick / float(Simulacion.TICKS_POR_SEGUNDO), desde = extremos[0], hasta = extremos[1]}
+
+
+## Con el juego de verdad, para que facciones, soldados y puntos sean los suyos.
+func prueba_en_cada_ciudad_las_partidas_terminan() -> void:
+	for datos in _ciudades():
+		if datos.resource_path == VARN:
+			continue # Ya la juega prueba_partida.
+		var juego: Node3D = load("res://principal.tscn").instantiate()
+		juego.datos_mapa = datos
+		arbol.root.add_child(juego)
+		verificar_igual(juego.simulacion.edificios.size(), 2, "%s: caben los dos Puestos" % datos.nombre)
+		var soldados: Array[Array] = []
+		for unidad: Unidad in juego.simulacion.unidades:
+			soldados.append([unidad.datos, unidad.bando, unidad.posicion])
+		var facciones: Array[DatosFaccion] = juego.facciones.duplicate()
+		juego.free()
+		var finales: Array[Dictionary] = []
+		finales.resize(PARTIDAS)
+		var tarea := WorkerThreadPool.add_group_task(func(i: int) -> void:
+			finales[i] = _jugar(datos, facciones, soldados, i + 1), PARTIDAS)
+		WorkerThreadPool.wait_for_group_task_completion(tarea)
+		var largo := 0
+		var gana: PackedInt32Array = [0, 0]
+		for final in finales:
+			verificar(final.ganador != -9, "%s: la partida termina" % datos.nombre)
+			if final.ganador >= 0:
+				gana[final.ganador] += 1
+			largo = maxi(largo, final.tick)
+		print("         %s: %d partidas, %d y %d; la más larga, %.1f min"
+			% [datos.nombre, PARTIDAS, gana[0], gana[1], largo / 1200.0])
+
+
+func _jugar(datos: DatosMapa, facciones: Array[DatosFaccion], soldados: Array[Array], semilla: int) -> Dictionary:
+	var mapa := MapaSim.desde_datos(datos)
+	var sim := Simulacion.new(mapa, semilla)
+	sim.crear_edificio(facciones[0].puesto, 0, mapa.puesto_jugador)
+	sim.crear_edificio(facciones[1].puesto, 1, mapa.puesto_enemigo)
+	for lugar in datos.puntos_suministro:
+		var punto := PuntoSuministro.new()
+		punto.lugar = lugar
+		sim.economia.puntos.append(punto)
+	sim.construibles = [facciones[0].edificios, facciones[1].edificios]
+	for soldado in soldados:
+		sim.crear_unidad(soldado[0], soldado[1], soldado[2])
+	var mandos: Array[Comandante] = []
+	for bando in 2:
+		mandos.append(Comandante.new(bando, mapa, semilla + 100 * (bando + 1), facciones[bando]))
+	while sim.desenlace.is_empty() and sim.tick < TICKS_MAXIMOS:
+		for mando in mandos:
+			mando.avanzar(sim)
+		sim.avanzar()
+	return {ganador = sim.desenlace.get("ganador", -9), tick = sim.tick}
+
+
+func prueba_se_elige_ciudad_se_juega_ahi_y_se_puede_cambiar() -> void:
+	var ruta := Guardado.ruta
+	Guardado.ruta = "user://prueba_ciudades.guardado"
+	if Guardado.existe():
+		DirAccess.remove_absolute(Guardado.ruta)
+	var inicio := _abrir_inicio()
+	verificar(not inicio.get_node("Centro/Columna/Botones/Continuar").visible, "sin partida guardada no ofrece seguirla")
+	verificar_igual(inicio.get_node("Centro/Columna/Ciudades").get_child_count(), inicio.ciudades.size(), "una ficha por ciudad")
+	inicio.get_node("Centro/Columna/Ciudades/puerto_coral").find_child("Jugar", true, false).pressed.emit()
+	await esperar_cuadros(4)
+	var juego := arbol.current_scene
+	verificar_igual(juego.datos_mapa.nombre, "Puerto Coral", "se juega en la elegida")
+	juego.guardar_partida()
+	arbol.reload_current_scene()
+	await esperar_cuadros(4)
+	verificar_igual(arbol.current_scene.datos_mapa.nombre, "Puerto Coral", "otra partida sigue en la misma ciudad")
+	arbol.current_scene.get_node("Interfaz/Final/Columna/Botones/Ciudad").pressed.emit()
+	await esperar_cuadros(4)
+	inicio = arbol.current_scene
+	verificar_igual(inicio.name, &"Inicio", "Otra ciudad regresa a elegir")
+	# La guardada manda sobre lo último que se eligió.
+	Principal.ciudad = load(VARN)
+	var continuar: Button = inicio.get_node("Centro/Columna/Botones/Continuar")
+	verificar(continuar.visible, "ahora sí ofrece seguir la guardada")
+	continuar.pressed.emit()
+	await esperar_cuadros(4)
+	verificar_igual(arbol.current_scene.datos_mapa.nombre, "Puerto Coral", "y la abre en su ciudad")
+	verificar(arbol.current_scene.pausado, "en pausa")
+	arbol.current_scene.free()
+	# Una guardada que no sirve se avisa sin salir de ahí.
+	var dañada := FileAccess.open(Guardado.ruta, FileAccess.WRITE)
+	dañada.store_string("no es una partida")
+	dañada.close()
+	inicio = _abrir_inicio()
+	inicio.get_node("Centro/Columna/Botones/Continuar").pressed.emit()
+	await esperar_cuadros(3)
+	verificar_igual(arbol.current_scene, inicio, "sigue en la pantalla de inicio")
+	verificar(inicio.get_node("Centro/Columna/Aviso").text != "Elige en qué ciudad pelear", "y dice qué pasó")
+	inicio.free()
+	Principal.ciudad = null
+	DirAccess.remove_absolute(Guardado.ruta)
+	Guardado.ruta = ruta
+
+
+func _abrir_inicio() -> Control:
+	var inicio: Control = load("res://inicio.tscn").instantiate()
+	arbol.root.add_child(inicio)
+	arbol.current_scene = inicio
+	return inicio

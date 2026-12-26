@@ -1,8 +1,9 @@
 extends SceneTree
 ## Abre el juego, mide los FPS sin límite y guarda capturas:
-##   godot --path . -s pruebas/medir.gd -- carpeta_de_capturas [toma]
+##   godot --path . -s pruebas/medir.gd -- carpeta_de_capturas [toma] [ciudad]
 ## Con el nombre de una toma, o parte de él, hace solo esa. Varias, con comas.
-## "ticks" mide solo el costo de la simulación.
+## "ticks" mide solo el costo de la simulación. La ciudad es el nombre de su
+## archivo, como puerto_coral. Sin ella, y para casi todas las tomas, Paso de Varn.
 
 const TOMAS: Array[Dictionary] = [
 	{nombre = "1_seleccion", foco = Vector2(24, 107), pasos = 5, giro = 0},
@@ -42,6 +43,9 @@ const TOMAS: Array[Dictionary] = [
 	{nombre = "37_50v50_con_artilleria", foco = Vector2(68, 64), pasos = 2, giro = 0},
 	{nombre = "38_cuartel", foco = Vector2(24, 103), pasos = 3, giro = 0},
 	{nombre = "39_bandos", foco = Vector2(28.5, 98.5), pasos = 6, giro = 0},
+	{nombre = "40_puerto", foco = Vector2(64, 64), pasos = -8, giro = 0, ciudad = "puerto_coral"},
+	{nombre = "41_muelle", foco = Vector2(44, 28), pasos = 0, giro = 0, ciudad = "puerto_coral"},
+	{nombre = "42_bodegas", foco = Vector2(42, 72), pasos = 0, giro = 0, ciudad = "puerto_coral"},
 	{nombre = "14_base_atacada", foco = Vector2(19, 105), pasos = 3, giro = 0},
 	{nombre = "15_victoria", foco = Vector2(113, 21), pasos = 2, giro = 0},
 ]
@@ -68,6 +72,8 @@ func _medir() -> void:
 			"ametrallador", "antiblindaje", "antiblindaje"]:
 		ocho.append(load("res://datos/unidades/%s.tres" % tipo))
 	juego.unidades_iniciales = ocho
+	var ciudad := argumentos[2] if argumentos.size() > 2 else "paso_de_varn"
+	juego.datos_mapa = load("res://datos/mapas/%s.tres" % ciudad)
 	root.add_child(juego)
 	# Los modelos se crean al dibujar el primer cuadro.
 	await process_frame
@@ -83,6 +89,8 @@ func _medir() -> void:
 	var solo := argumentos[1] if argumentos.size() > 1 else ""
 	for toma in TOMAS:
 		if solo and not Array(solo.split(",")).any(func(parte: String) -> bool: return parte in toma.nombre):
+			continue
+		if toma.get("ciudad", ciudad) != ciudad:
 			continue
 		camara.preparar(Rect2(0, 0, juego.mapa.ancho, juego.mapa.alto), toma.foco)
 		camara.acercar(-100.0, root.size / 2.0)
@@ -501,6 +509,11 @@ func _preparar_toma(juego: Node3D, nombre: String) -> void:
 			var casa_de_tropas := sim.crear_edificio(load("res://datos/edificios/cuartel.tres"), 0, Vector2i(25, 98))
 			if casa_de_tropas:
 				juego.seleccion.elegir_edificio(casa_de_tropas.id)
+		"40_puerto", "41_muelle", "42_bodegas":
+			_limpiar(juego)
+			juego.seleccion.elegir([])
+			juego.get_node("Niebla").visible = false
+			juego.get_node("Interfaz").visible = false
 		"39_bandos":
 			_limpiar(juego)
 			juego.seleccion.elegir([])

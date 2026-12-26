@@ -226,6 +226,19 @@ Los dos bandos tienen las mismas clases de tropa y los mismos edificios, con nú
 - El límite sigue siendo de 50 tropas para los dos.
 - **Queda fuera:** elegir bando (irá en los menús, 8c), modelos propios para sus vehículos y armas exclusivas de un bando.
 
+### Ciudades (Entrega 10i)
+
+Se elige al abrir el juego. Cambian el terreno, no las reglas.
+
+| Ciudad | Qué tiene | Cómo se pelea |
+|---|---|---|
+| Paso de Varn | Pueblo minero, río con tres puentes, campo abierto | De todo un poco |
+| Puerto Coral (10i-1) | Canal con tres puentes, dos muelles con barco y grúas, seis bodegas, contenedores y barrios con palmeras | Los puentes deciden. Los contenedores tapan la vista y obligan a pelear de cerca; las avenidas son largas y las aprovechan tiradores y ametralladoras |
+
+- **Las bodegas** se derrumban como las casas. Los contenedores, las grúas y los tanques de combustible no se rompen: son cobertura fija.
+- Faltan la frontera (10i-2), el centro colonial (10i-3) y la colonia en el cerro (10i-4).
+- **Queda fuera:** barcos que naveguen, grúas que se muevan y tanques de combustible que exploten.
+
 ## 7. Contrato de obediencia
 
 Es la regla más importante. La prioridad va de mayor a menor:

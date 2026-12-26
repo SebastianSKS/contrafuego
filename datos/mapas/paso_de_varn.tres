@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1")
 nombre = "Paso de Varn"
+descripcion = "Un pueblo minero junto al río. Tres puentes, casas y campo abierto."
 inicio_jugador = Vector2i(22, 106)
 inicio_enemigo = Vector2i(105, 21)
 puesto_jugador = Vector2i(12, 104)

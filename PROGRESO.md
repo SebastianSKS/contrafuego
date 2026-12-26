@@ -1,7 +1,7 @@
 # Progreso
 
-**Ahora:** Entrega 10h, bandos distintos, terminada; espera tu aprobación.
-**Sigue:** Entrega 10i, más ciudades. El sonido (8b) queda para después por decisión del usuario; ya hay permiso para descargar sonidos CC0.
+**Ahora:** Entrega 10i-1, Puerto Coral, terminada; espera tu aprobación.
+**Sigue:** Entrega 10i-2, la frontera. El sonido (8b) queda para después por decisión del usuario; ya hay permiso para descargar sonidos CC0.
 
 ## Entregas
 
@@ -39,8 +39,11 @@ El usuario pidió el 2026-12-25 usar todo lo de [REFERENCIA.md](REFERENCIA.md), 
 | 10e | Camioneta artillada y camión de suministros | Hay rutas que cuidar y emboscar | Aprobada |
 | 10f | Ingeniero, costales, alambre, minas y trincheras | Una defensa preparada cambia el resultado | Aprobada |
 | 10g | Tanque, morteros y artillería | Se pueden frenar con lo que ya existe | Aprobada |
-| 10h | Bandos distintos: Litoral caro y preciso, Interior barato y numeroso | Entre dos comandantes, ninguno gana más del 60 % | Por aprobar |
-| 10i | Más ciudades: puerto, frontera, centro colonial y colonia en el cerro | Cada una se termina sin atascos | Pendiente |
+| 10h | Bandos distintos: Litoral caro y preciso, Interior barato y numeroso | Entre dos comandantes, ninguno gana más del 60 % | Aprobada |
+| 10i-1 | Ciudad: puerto (Puerto Coral), y pantalla para elegir ciudad | Se termina sin atascos | Por aprobar |
+| 10i-2 | Ciudad: frontera | Se termina sin atascos | Pendiente |
+| 10i-3 | Ciudad: centro colonial | Se termina sin atascos | Pendiente |
+| 10i-4 | Ciudad: colonia en el cerro | Se termina sin atascos | Pendiente |
 | 10j | Helicópteros, ataques aéreos y antiaéreos | Todo lo que vuela se puede derribar | Pendiente |
 | 10k | Modos: oleadas y guerra por pueblos | Cada modo se gana y se pierde | Pendiente |
 | 10l | Túneles | Se entra, se sale y se destruyen | Pendiente |
@@ -64,6 +67,15 @@ El multijugador no está: el juego es de una persona contra la computadora.
 | Disco C: con 92 GB libres | Alcanza de sobra; el proyecto será pequeño |
 
 ## Bitácora
+
+### 2026-12-25: Entrega 10i-1
+- **Puerto Coral:** canal con tres puentes, dos muelles con carguero y grúas, bodegas de lámina, contenedores, barcos de pesca y barrios con palmeras. Todos los modelos son propios. Las bodegas se dañan y se derrumban como las casas.
+- **Elegir ciudad:** el juego abre en una pantalla con el plano de cada ciudad y, si hay partida guardada, un botón para continuarla. Al terminar, "Otra ciudad" regresa ahí.
+- **La 10i se partió en cuatro,** una ciudad por entrega.
+- **Sin atascos:** 32 viajes de 24 unidades mezcladas (con tanques, blindados y camiones) entre lugares al azar: llegan todas, y el más largo tarda 57 s.
+- **Equilibrio:** en 160 partidas entre dos comandantes todas terminan, entre 7 y 42 minutos; la mitad, antes de 15. La base de abajo gana 81 y el Litoral, 87.
+- **Herramienta nueva:** las ciudades se trazan con un script que copia todo en espejo (ARQUITECTURA.md, sección 4q).
+- **Límites:** solo se cambia de ciudad al abrir el juego o al terminar; el menú de pausa es la 8c. Los contenedores no se rompen y los barcos no se mueven.
 
 ### 2026-12-25: Entrega 10h
 - **Bandos distintos:** el Mando Interior paga entre 13 y 25 % menos por todo y recluta más rápido, pero sus armas aciertan menos y sus blindados aguantan menos. Tabla en DISENO.md, sección 6. Sus soldados tienen modelos propios: gorra, cartuchera y pantalón de civil.

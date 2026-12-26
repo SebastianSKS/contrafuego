@@ -5,13 +5,18 @@ extends Node3D
 const Celda := MapaSim.Celda
 
 ## Qué hay en cada celda, para suelo.gdshader: R tierra, G pasto, B cemento.
-## Tierra y cemento a la vez son las tablas del puente. A = 0 es agua.
+## Tierra y cemento a la vez son las tablas del puente; pasto y cemento, asfalto.
+## A = 0 es agua.
 const PASTO := Color(0, 1, 0)
 const TIERRA := Color(1, 0, 0)
 const CEMENTO := Color(0, 0, 1)
 const PUENTE := Color(1, 0, 1)
-const ARBOLES: Array[String] = ["arbol_pino", "arbol_pino", "arbol_roble", "arbol_roble", "arbol_roble", "arbol_roble",
-	"arbol_roble", "arbol_alamo", "arbol_alamo", "arbol_pino", "arbol_jacaranda", "arbol_quemado"]
+const ASFALTO := Color(0, 1, 1)
+const LARGO_CONTENEDOR := 6
+const COLORES_CONTENEDOR: Array[Color] = [Color("8f3f31"), Color("3d6478"), Color("5d6b48"), Color("a07a35"),
+	Color("8b8f8e"), Color("6d4a3a"), Color("35525a")]
+## Cada cuántos metros de muelle hay una bita para amarrar.
+const ENTRE_BITAS := 6
 ## Cuánto suelo se dibuja más allá del borde, para no ver el vacío.
 const EXTRA := 150.0
 
@@ -20,20 +25,26 @@ var casas: VistaCasas
 var _piezas := PiezasMapa.new()
 
 
-func dibujar(mapa: MapaSim) -> void:
+## "datos" trae el aspecto. Sin él, el de un pueblo de tierra adentro.
+func dibujar(mapa: MapaSim, datos := DatosMapa.new()) -> void:
 	for hijo in get_children():
 		hijo.queue_free()
-	_suelo(mapa)
+	_suelo(mapa, datos.mar)
+	if datos.mar:
+		_muelles(mapa)
 	_muros(mapa.rectangulos(Celda.MURO_BAJO), "sacos")
 	_muros(mapa.rectangulos(Celda.MURO_ALTO), "muro")
-	_arboles(mapa)
+	_arboles(mapa, datos.arboles)
+	for pieza in datos.adornos:
+		for sitio in datos.adornos[pieza]:
+			_piezas.poner(pieza, Transform3D(Basis(Vector3.UP, deg_to_rad(sitio.z)), Vector3(sitio.x, 0.0, sitio.y)))
 	_piezas.volcar(self)
 	casas = VistaCasas.new()
 	add_child(casas)
 	casas.preparar(mapa)
 
 
-func _suelo(mapa: MapaSim) -> void:
+func _suelo(mapa: MapaSim, mar: bool) -> void:
 	var imagen := Image.create_empty(mapa.ancho, mapa.alto, false, Image.FORMAT_RGBA8)
 	for y in mapa.alto:
 		for x in mapa.ancho:
@@ -43,6 +54,7 @@ func _suelo(mapa: MapaSim) -> void:
 	material.shader = preload("res://vista/mapa/suelo.gdshader")
 	material.set_shader_parameter(&"terreno", ImageTexture.create_from_image(imagen))
 	material.set_shader_parameter(&"tamano", Vector2(mapa.ancho, mapa.alto))
+	material.set_shader_parameter(&"mar", float(mar))
 	material.set_shader_parameter(&"detalle", preload("res://arte/texturas/suelo.png"))
 	material.set_shader_parameter(&"desgaste", preload("res://arte/texturas/desgaste.png"))
 	var plano := PlaneMesh.new()
@@ -75,29 +87,68 @@ func _color_de(tipo: MapaSim.Celda) -> Color:
 			return PUENTE
 		Celda.AGUA:
 			return Color(PASTO, 0.0)
-		Celda.EDIFICIO, Celda.MURO_ALTO:
+		Celda.ASFALTO:
+			return ASFALTO
+		Celda.EDIFICIO, Celda.MURO_ALTO, Celda.PATIO, Celda.ESTORBO:
 			return CEMENTO
 		_:
 			return PASTO
 
 
-## Un tramo de un metro por celda, girado a lo largo del muro.
+## Un tramo de un metro por celda, girado a lo largo del muro. Los que miden dos
+## metros o más de ancho son contenedores.
 func _muros(zonas: Array[Rect2i], pieza: String) -> void:
 	for zona in zonas:
+		if mini(zona.size.x, zona.size.y) > 1:
+			_contenedores(zona)
+			continue
 		var giro := PI / 2.0 if zona.size.y > zona.size.x else 0.0
 		for y in range(zona.position.y, zona.end.y):
 			for x in range(zona.position.x, zona.end.x):
 				_piezas.poner(pieza, Transform3D(Basis(Vector3.UP, giro), Vector3(x + 0.5, 0.0, y + 0.5)))
 
 
-func _arboles(mapa: MapaSim) -> void:
+## Uno por cada seis metros, y a veces otro encima.
+func _contenedores(zona: Rect2i) -> void:
+	var a_lo_ancho := zona.size.x > zona.size.y
+	var cuantos := maxi(zona.size.x, zona.size.y) / LARGO_CONTENEDOR
+	for i in cuantos:
+		var corrido := (i - (cuantos - 1) / 2.0) * LARGO_CONTENEDOR
+		var centro := Rect2(zona).get_center() + (Vector2(corrido, 0) if a_lo_ancho else Vector2(0, corrido))
+		var suerte := VistaCasas.variante_de(zona.position + Vector2i(i, 0))
+		for nivel in 2 if suerte % 3 == 0 else 1:
+			var giro := (0.0 if a_lo_ancho else PI / 2.0) + PI * (suerte / 7 % 2) + nivel * 0.05
+			_piezas.poner("contenedor", Transform3D(Basis(Vector3.UP, giro), Vector3(centro.x, nivel * 2.46, centro.y)),
+				COLORES_CONTENEDOR[(suerte / 13 + nivel * 3) % COLORES_CONTENEDOR.size()])
+
+
+## La orilla de concreto donde el suelo firme da al mar.
+func _muelles(mapa: MapaSim) -> void:
+	for y in mapa.alto:
+		for x in mapa.ancho:
+			var celda := Vector2i(x, y)
+			if not mapa.tipo(celda) in [Celda.PATIO, Celda.ASFALTO, Celda.SUELO, Celda.ARBOL, Celda.EDIFICIO, Celda.ESTORBO]:
+				continue
+			for lado in 4:
+				# Al girar, el +Z de la pieza apunta a (seno, coseno).
+				var giro := lado * PI / 2.0
+				var afuera := Vector2(sin(giro), cos(giro)).round()
+				var vecina := celda + Vector2i(afuera)
+				if not mapa.contiene(vecina) or mapa.tipo(vecina) != Celda.AGUA:
+					continue
+				var orilla := Vector2(celda) + Vector2(0.5, 0.5) + afuera * 0.5
+				_piezas.poner("muelle", Transform3D(Basis(Vector3.UP, giro), Vector3(orilla.x, 0.0, orilla.y)))
+				if (x + y) % ENTRE_BITAS == 0:
+					_piezas.poner("bita", Transform3D(Basis(Vector3.UP, giro), Vector3(orilla.x, 0.0, orilla.y)))
+
+
+func _arboles(mapa: MapaSim, cuales: PackedStringArray) -> void:
 	for y in mapa.alto:
 		for x in mapa.ancho:
 			if mapa.tipo(Vector2i(x, y)) != Celda.ARBOL:
 				continue
 			var variante := VistaCasas.variante_de(Vector2i(x, y))
 			var escala := 0.8 + (variante % 100) / 200.0
-			# Pinos y robles revueltos, con alguna jacaranda en flor y algún quemado.
-			var pieza: String = ARBOLES[variante / 100 % ARBOLES.size()]
+			var pieza := cuales[variante / 100 % cuales.size()]
 			_piezas.poner(pieza, Transform3D(Basis(Vector3.UP, variante % 6).scaled(Vector3.ONE * escala),
 				Vector3(x + 0.5, 0.0, y + 0.5)), Color.WHITE.darkened((variante / 1000 % 5) * 0.045))

@@ -3,7 +3,7 @@ extends RefCounted
 ## Terreno de la partida: una rejilla de celdas de 1 metro. Solo datos.
 ## La celda (x, y) ocupa el cuadrado que va de (x, y) a (x + 1, y + 1).
 
-enum Celda { SUELO, CAMINO, PUENTE, AGUA, MURO_BAJO, MURO_ALTO, EDIFICIO, ARBOL, ESCOMBRO }
+enum Celda { SUELO, CAMINO, PUENTE, AGUA, MURO_BAJO, MURO_ALTO, EDIFICIO, ARBOL, ESCOMBRO, PATIO, ASFALTO, ESTORBO }
 
 const SIMBOLOS: Dictionary[String, Celda] = {
 	".": Celda.SUELO,
@@ -14,9 +14,13 @@ const SIMBOLOS: Dictionary[String, Celda] = {
 	"#": Celda.MURO_ALTO,
 	"B": Celda.EDIFICIO,
 	"T": Celda.ARBOL,
+	",": Celda.PATIO,
+	":": Celda.ASFALTO,
+	"X": Celda.ESTORBO,
 }
-const TRANSITABLES: Array[Celda] = [Celda.SUELO, Celda.CAMINO, Celda.PUENTE, Celda.ESCOMBRO]
-const OPACAS: Array[Celda] = [Celda.MURO_ALTO, Celda.EDIFICIO, Celda.ARBOL]
+const TRANSITABLES: Array[Celda] = [Celda.SUELO, Celda.CAMINO, Celda.PUENTE, Celda.ESCOMBRO,
+	Celda.PATIO, Celda.ASFALTO]
+const OPACAS: Array[Celda] = [Celda.MURO_ALTO, Celda.EDIFICIO, Celda.ARBOL, Celda.ESTORBO]
 ## La trinchera cubre por los cuatro lados a quien está dentro.
 enum Cobertura { NINGUNA, BAJA, TRINCHERA, ALTA }
 ## Fracción de los impactos que evita cada cobertura.

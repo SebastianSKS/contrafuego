@@ -18,6 +18,8 @@ const PAUSA_FINAL := 2.5
 ## Si no está vacía, los dos empiezan con esto. La usan las pruebas.
 @export var unidades_iniciales: Array[DatosUnidad]
 
+## Ciudad que se eligió al empezar. Sin ella se juega en la de la escena.
+static var ciudad: DatosMapa
 ## Partida que debe continuar la próxima escena que se abra. Vacía: empieza una nueva.
 static var por_continuar := {}
 
@@ -69,7 +71,9 @@ func _ready() -> void:
 	var guardada := por_continuar
 	por_continuar = {}
 	if not guardada.is_empty():
-		datos_mapa = load(guardada.mapa)
+		ciudad = load(guardada.mapa)
+	if ciudad:
+		datos_mapa = ciudad
 	mapa = MapaSim.desde_datos(datos_mapa)
 	if mapa == null:
 		var detalle := "\n".join(MapaSim.problemas_de(datos_mapa))
@@ -79,7 +83,7 @@ func _ready() -> void:
 		get_tree().quit(1)
 		return
 	# Antes de poner edificios y de cargar: aquí el pueblo está entero.
-	_vista_mapa.dibujar(mapa)
+	_vista_mapa.dibujar(mapa, datos_mapa)
 	_camara.preparar(Rect2(0, 0, mapa.ancho, mapa.alto), Vector2(mapa.inicio_jugador))
 	if guardada.is_empty():
 		_empezar_partida()
@@ -361,16 +365,23 @@ func guardar_partida() -> void:
 
 
 func cargar_partida() -> void:
-	var leida := Guardado.leer()
+	# Se comprueba antes de dejar la partida actual.
+	var leida := leer_guardada()
 	if leida.has("problema"):
 		_avisos.decir(leida.problema)
 		return
-	# Se comprueba antes de dejar la partida actual. El mapa de prueba se descarta.
+	por_continuar = leida.datos
+	get_tree().reload_current_scene()
+
+
+## Devuelve {datos} o {problema}. El mapa con que se comprueba se descarta.
+static func leer_guardada() -> Dictionary:
+	var leida := Guardado.leer()
+	if leida.has("problema"):
+		return leida
 	var datos: Dictionary = leida.datos
 	if not String(datos.mapa).begins_with(EstadoPartida.CARPETA_DATOS) \
 			or not ResourceLoader.exists(datos.mapa) \
 			or EstadoPartida.restaurar(datos.simulacion, MapaSim.desde_datos(load(datos.mapa))) == null:
-		_avisos.decir("La partida usa datos que este juego no tiene.")
-		return
-	por_continuar = datos
-	get_tree().reload_current_scene()
+		return {problema = "La partida usa datos que este juego no tiene."}
+	return leida
