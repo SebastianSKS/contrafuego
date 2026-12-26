@@ -18,6 +18,9 @@ const MARCAS_POR_BANDO := 4
 const ALTURA_PISO := 2.9
 ## Desde este ancho ya no es casa sino bodega: una sola nave de lámina.
 const ANCHO_BODEGA := 10
+## Desde este largo, y sin ser bodega, es un edificio de departamentos.
+const LARGO_DEPARTAMENTOS := 16
+const PISOS_DEPARTAMENTOS := 4
 const COLORES_BODEGA: Array[Color] = [Color("7f8d92"), Color("a59c86"), Color("6f7f74"), Color("8a6a58")]
 const COLORES_TECHO_BODEGA: Array[Color] = [Color("8c8f8e"), Color("7c6a5c"), Color("6d7f86")]
 const HOLLIN := 0.24
@@ -55,6 +58,8 @@ static func _color_de(zona: Rect2i) -> Color:
 
 
 static func _pisos_de(zona: Rect2i) -> int:
+	if maxi(zona.size.x, zona.size.y) >= LARGO_DEPARTAMENTOS and not es_bodega(zona):
+		return PISOS_DEPARTAMENTOS
 	return 2 if es_bodega(zona) else 1 + variante_de(zona.position) % 2
 
 
@@ -171,7 +176,7 @@ func _levantar(piezas: PiezasMapa, zona: Rect2i, marcas: String, danada: bool) -
 		_techo_de_nave(piezas, en_pie, altura, fachada, variante)
 		return
 	_fachadas(piezas, zona, pisos, variante, marcas, Rect2(caido), alto_caido)
-	if variante / 3 % 4 == 0:
+	if variante / 3 % 4 == 0 and pisos < PISOS_DEPARTAMENTOS:
 		_techo(piezas, en_pie, altura, fachada, variante)
 	else:
 		_azotea(piezas, en_pie, altura, fachada, variante)

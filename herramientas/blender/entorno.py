@@ -8,6 +8,7 @@ import random
 
 from comun import BANDO, Malla, color, exportar, girar, limpiar, mover, tono
 import puerto
+import salitre
 from edificios import saco, tinaco, varillas
 
 BLANCO = (1.0, 1.0, 1.0)
@@ -568,4 +569,5 @@ def crear():
     defensas()
     ventana_tomada()
     puerto.crear()
+    salitre.crear()
     exportar("entorno/entorno.glb")

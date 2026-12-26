@@ -1,7 +1,7 @@
 # Progreso
 
-**Ahora:** Entrega 12a, base para mapas de 512 m con minimapa, terminada; espera tu aprobación. También falta aprobar la 10i-1 y la 10i-2.
-**Sigue:** Entrega 12b, Villa Salitre. El sonido (8b) queda para después por decisión del usuario; ya hay permiso para descargar sonidos CC0.
+**Ahora:** Entrega 12b, Villa Salitre, terminada; espera tu aprobación. También falta aprobar la 10i-1 y la 10i-2.
+**Sigue:** Entrega 12c, marcas graciosas y huellas de la gente que vivía ahí. El sonido (8b) queda para después por decisión del usuario; ya hay permiso para descargar sonidos CC0.
 
 ## Entregas
 
@@ -65,8 +65,8 @@ El usuario pidió el 2026-12-25 sumarlas antes de agrandar las ciudades.
 | 11h | Patrullar una zona edificio por edificio, en equipos (la pidió el usuario el 2026-12-26) | Registran todas las casas y cualquier orden la cancela en el mismo tick | Aprobada |
 | 11e | Informe al terminar la partida | Sus números cuadran con lo que pasó | Aprobada |
 | 11f | Mapas generados | Cada uno es justo y se termina | Aprobada |
-| 12a | Base para mapas de 512 m: carga rápida y minimapa | Abre en menos de 3 s y a más de 60 FPS | Por aprobar |
-| 12b | Villa Salitre (basada en Bajmut), de 512 m | Justa, sin atascos, y **todas** las partidas terminan | Pendiente |
+| 12a | Base para mapas de 512 m: carga rápida y minimapa | Abre en menos de 3 s y a más de 60 FPS | Aprobada |
+| 12b | Villa Salitre (basada en Bajmut), de 512 m | Justa, sin atascos, y **todas** las partidas terminan | Por aprobar |
 | 12c | Marcas graciosas y huellas de la gente que vivía ahí | Se ven sin estorbar las órdenes ni bajar de 60 FPS | Pendiente |
 | 12d | Puerto Acero (basado en Azovstal), de 512 m | Lo mismo que la 12b | Pendiente |
 
@@ -89,6 +89,15 @@ El multijugador no está: el juego es de una persona contra la computadora.
 | Disco C: con 92 GB libres | Alcanza de sobra; el proyecto será pequeño |
 
 ## Bitácora
+
+### 2026-12-26: Entrega 12b
+- **Villa Salitre,** de 512 m: unas 300 casas y edificios, cinco puentes, 12 puntos de suministro, mina de sal con castillete, patio de tren, bodega de vino con viñedos, dos plazas con fuente, centro con departamentos de cuatro pisos y barrios con calles de tierra. Está primera en la pantalla de inicio.
+- **Se genera** con `python herramientas/mapas/salitre.py`. Piezas nuevas en `herramientas/blender/salitre.py`.
+- **Todas las partidas terminan:** 88 entre computadoras con la ciudad final; la más larga, 40 minutos, y las primeras 48 promedian 18. El atasco visto en la 12a era del mosaico de prueba y no se repitió.
+- **El terreno es justo:** 43 victorias de un lado y 45 del otro.
+- **Límite conocido:** el Mando Interior gana 61 de esas 88 (69 %), más del 60 % que nos pusimos en la 10h; en Paso de Varn era 45 %. Probado sin éxito: 8 puntos en vez de 12 (41 de 64) y esperar más a que se junte el grupo (23 de 32). No se tocó el equilibrio de las unidades porque cambiaría los otros mapas.
+- **FPS** con 50 contra 50: 155 de cerca y 133 de lejos.
+- La prueba de viajes da más tiempo en proporción al tamaño del mapa.
 
 ### 2026-12-26: Entrega 12a
 - **El usuario eligió** Bajmut y Azovstal como base de los dos mapas principales, con marcas inventadas y graciosas, huellas de vida cotidiana y el mayor tamaño posible. Sustituyen a las ciudades 10i-3 a 10i-7. Diseño en DISENO.md, sección 6.

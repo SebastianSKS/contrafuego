@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://datos/mapas/datos_mapa.gd" id="2"]
 [ext_resource type="Resource" path="res://datos/mapas/paso_de_varn.tres" id="3"]
 [ext_resource type="Resource" path="res://datos/mapas/puerto_coral.tres" id="4"]
+[ext_resource type="Resource" path="res://datos/mapas/villa_salitre.tres" id="villa_salitre"]
 [ext_resource type="Script" path="res://datos/facciones/datos_faccion.gd" id="5"]
 [ext_resource type="Resource" path="res://datos/facciones/guardia_litoral.tres" id="6"]
 [ext_resource type="Resource" path="res://datos/facciones/mando_interior.tres" id="7"]
@@ -14,7 +15,7 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 script = ExtResource("1")
-ciudades = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4")])
+ciudades = Array[ExtResource("2")]([ExtResource("villa_salitre"), ExtResource("3"), ExtResource("4")])
 facciones = Array[ExtResource("5")]([ExtResource("6"), ExtResource("7")])
 
 [node name="Fondo" type="ColorRect" parent="."]

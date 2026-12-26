@@ -178,9 +178,12 @@ func _poner_jugar(columna: Node, al_pulsar: Callable) -> Button:
 ## Un píxel por metro, con las bases y los puntos de suministro marcados.
 func plano_de(ciudad: DatosMapa) -> Image:
 	var imagen := PlanoMapa.imagen_de(ciudad)
+	# En una ciudad grande, las marcas crecen para verse igual en la ficha.
+	var veces := maxi(imagen.get_width() / 128, 1)
 	for punto in ciudad.puntos_suministro:
-		imagen.fill_rect(Rect2i(Vector2i(punto) - Vector2i(2, 2), Vector2i(4, 4)), Color.WHITE)
+		imagen.fill_rect(Rect2i(Vector2i(punto) - Vector2i(2, 2) * veces, Vector2i(4, 4) * veces), Color.WHITE)
 	for bando in 2:
 		var esquina := ciudad.puesto_jugador if bando == 0 else ciudad.puesto_enemigo
-		imagen.fill_rect(Rect2i(esquina - Vector2i.ONE, Vector2i(7, 7)), facciones[bando].color.lightened(0.3))
+		var centro := esquina + Vector2i(2, 2)
+		imagen.fill_rect(Rect2i(centro - Vector2i(3, 3) * veces, Vector2i(7, 7) * veces), facciones[bando].color.lightened(0.3))
 	return imagen

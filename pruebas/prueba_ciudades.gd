@@ -126,7 +126,8 @@ func _viajar(datos: DatosMapa, tipos: Array[DatosUnidad], semilla: int) -> Dicti
 	var meta := Vector2(extremos[1]) + Vector2(0.5, 0.5)
 	sim.ordenar(Orden.mover(0, ids, meta))
 	sim.avanzar()
-	while sim.tick < 120 * Simulacion.TICKS_POR_SEGUNDO \
+	# Dos minutos en un mapa de 128 m, y en proporción en los más grandes.
+	while sim.tick < maxi(mapa.ancho, 128) * 120 / 128 * Simulacion.TICKS_POR_SEGUNDO \
 			and sim.unidades.any(func(unidad: Unidad) -> bool: return unidad.tarea != null):
 		sim.avanzar()
 	var faltan := 24 - ids.size()

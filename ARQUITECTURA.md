@@ -273,6 +273,9 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 - Los clics pasan por `ControlOrdenes.pulsar_minimapa()`, que usa las mismas órdenes que un clic en el suelo.
 - **Por qué 512 y no más:** ver DISENO.md, "Las dos ciudades principales".
 
+- **Ciudades grandes:** `Mapa(fondo, semilla, lado)` de `herramientas/mapas/dibujo.py`. Se dibuja una mitad y la otra sale girada. `salitre.py` avisa de rincones encerrados y despeja los puntos para que quepa un blindado.
+- **Departamentos:** una casa de 16 m o más de largo y menos de 10 de ancho se dibuja con cuatro pisos (`VistaCasas._pisos_de`). Para la simulación es una casa más.
+
 ## 4z. Mapas generados
 
 - `GeneradorMapas.crear(numero)` (`sim/terreno/`) devuelve un `DatosMapa` común: el resto del juego no distingue uno generado de uno hecho a mano. No usa más azar que su número.
@@ -426,6 +429,10 @@ Los modelos cuestan cerca de un tercio de los FPS de media y bastante menos en e
 | Explosiones seguidas | 187 | 178 | |
 
 La simulación no cambió. El costo es de la tarjeta gráfica: texturas, árboles con hojas y mugre calculada en cada píxel.
+
+### Entrega 12b (Villa Salitre)
+
+50 contra 50 en tres lugares de la ciudad: 155 FPS de cerca (peor 1 %, 84) y de 132 a 135 de lejos (peor 1 %, 80). Paso de Varn no cambia: 173 contra 162 de la versión anterior, dos corridas de cada una.
 
 ### Entrega 12a (512 m y minimapa)
 
