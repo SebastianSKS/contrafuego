@@ -8,7 +8,7 @@ Un RTS isométrico de guerra moderna donde das la intención y tus soldados resu
 
 ## 2. Referencia y en qué nos diferenciamos
 
-Investigado otra vez el 2026-12-25 en [su página de Steam](https://store.steampowered.com/app/5246700/Defilade/), sus noticias, [la página del autor](https://defiladerts.com/) y las reseñas más votadas. No lo hemos jugado.
+Investigado otra vez el 2026-12-25 en [su página de Steam](https://store.steampowered.com/app/5246700/Defilade/), sus noticias, [la página del autor](https://defiladerts.com/) y las reseñas más votadas. No lo hemos jugado. El detalle de unidades, mapas y opiniones está en [REFERENCIA.md](REFERENCIA.md).
 
 - Salió en acceso anticipado el 15 de diciembre de 2026. Lo hace RBGames, también con Godot. Tiene cinco modos, tres facciones, trincheras, túneles, helicópteros, drones y multijugador.
 - **Destrucción:** su autor anuncia campos de batalla totalmente destruibles. Las casas caen piso por piso con humo, los tanques atraviesan muros, los árboles tirados sirven de cobertura, las trincheras se derrumban con bombas y los puentes se rompen.

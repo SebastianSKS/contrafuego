@@ -1,0 +1,110 @@
+# Investigación de Defilade (2026-12-25)
+
+Sirve para entender el género, no para copiarlo. No hemos jugado Defilade.
+
+**Qué tan seguro es cada dato:** lo marcado [O] viene del autor (su página, Steam o notas de parche). Lo marcado [G] viene de guías de aficionados, casi todo de la versión 0.1.249, y puede haber cambiado. Los precios son los básicos; en Escaramuza varios vehículos cuestan el doble.
+
+## Bandos
+
+| | Oeste | Este | Rebeldes |
+|---|---|---|---|
+| Estilo | Ejército regular tipo OTAN [O] | Ejército regular tipo ruso [G] | Irregulares: túneles, emboscadas, minas caseras [O] |
+| Infantería | Precio normal | Precio normal | A mitad de precio, pero apunta 1.5 veces peor [G] |
+| Aire | Helicópteros y ataques aéreos [O] | Helicópteros y ataques aéreos [O] | Ninguno [G] |
+| Investigación | Necesaria para el tanque | Necesaria para el tanque | No la necesita [G] |
+
+## Soldados
+
+Se compran por escuadra [G]:
+
+| Escuadra | Hombres | Costo | Para qué |
+|---|---|---|---|
+| Fusileros | 9 | 275 | De todo: ametralladoras, cohete, médico y tirador |
+| Ametralladoras | 5 | 190 | Sostener terreno |
+| Antitanque | 3 | 145 | Cohetes de cerca |
+| Misil antitanque | 3 | 1000 (700 en Escaramuza desde la 0.1.250 [O]) | Tanques de lejos |
+| Reconocimiento | 4 | 420 | Tirador y operador de dron |
+| Ingenieros | 6 | 440 | Reparar y cavar |
+| Antiaérea portátil | 2 | 400 | Helicópteros |
+| Morteros | 4 | 440 | Tras muros y en trincheras |
+| Francotirador y observador | 2 | 600 | Sigilo; necesita Investigación |
+| Apoyo | 3 | 60 | Construir barato |
+| Camilleros | 1 | 42 | Llevar heridos a la carpa médica |
+| Fuerzas especiales | 5 | 750 | Caen en paracaídas; los Rebeldes no tienen |
+
+- Cada soldado tiene nombre, rango y carácter. Al ascender reacciona y apunta mejor [O].
+- Se cubren solos, se agachan o se asoman según la altura del muro, y se mueven si los flanquean [O].
+- Arrastran heridos, les lanzan cuerdas, devuelven granadas, se rinden y toman prisioneros [O].
+
+## Vehículos
+
+| Tipo | Oeste | Este | Rebeldes |
+|---|---|---|---|
+| Tanque | Leopard 2 (610) | T-90 (672) | T-72 (672) |
+| Combate de infantería | Bradley (421) | BMP (421) | |
+| Transporte blindado | Stryker (215) | BTR-80 (215) | |
+| Antiminas o ligero | MRAP (220) | MRAP (205) | 4x4 (150), camioneta artillada (195) |
+| Artillería | Obús M119 (650) | Grad (671), TOS-1A (2000) | Katyusha (186), Scud (1500; 2200 desde la 0.1.261 [O]) |
+| Antiaéreo | Gepard (400) | Kub (285) | |
+| Helicóptero | Apache (1552), Black Hawk (1287) | Hind y Ka-52 (1552) | |
+| Dron grande | | De un solo uso | De un solo uso y terrestre explosivo (270) |
+
+- Todos tienen excavadora, camión de suministros, camión de munición y tanque puente [G].
+- Ataques aéreos: avión, bomba guiada, napalm, minas y bombardeo en línea [O].
+- El blindaje depende del lado: un tanque aguantaba 3 cohetes de frente, 2 de costado y 1 por detrás [G]; desde la 0.1.250 son 4 de frente [O].
+
+## Ciudades y mapas
+
+| Mapa [G] | Clima | Qué es |
+|---|---|---|
+| Eastern Front Village | Nieve | Pueblo con trincheras; versiones de 7 y 10 pueblos |
+| Soviet City | Nieve | Ciudad grande, 3 puntos |
+| Desert | Desierto | Una ciudad y cuatro pueblos, pasos entre cerros |
+| Desert River | Desierto | Ciudad de río, puentes que defender |
+| Realistic Autumn | Otoño | Una ciudad y cuatro pueblos |
+| Industrial Town | | Solo en línea por ahora |
+
+- Miden de 1.1 a 2.2 km. Un generador arma mapas con ciudades, industria, ríos, cerros y bosque a elegir [G].
+- Se entra a edificios de varios pisos y a las azoteas. Las casas caen piso por piso [O].
+
+## Base y suministros
+
+- Edificios: Puesto, base avanzada (210), Cuartel (170), Fábrica (340), Investigación (260), Helipuerto (300), Carpa médica (160) y puesto avanzado (100) [G].
+- Defensas: trinchera gratis, alambre, minas, muros, trampas para tanques, nido de ametralladora, búnker y red contra drones [G].
+- El dinero llega en camiones por la carretera. Si los emboscan, esa base deja de cobrar [O].
+
+## Modos
+
+Escaramuza, Frontlines (una guerra larga por pueblos, con moral) y Defend (oleadas) se pueden jugar. También anunció Squads y Search and Destroy. No hay campaña ni editor de mapas; el autor los planea para la versión final, en unos ocho meses.
+
+## Qué dice la gente
+
+- Steam: cerca de 81 % positivas de 3,284 reseñas al 22 de diciembre [G].
+- **Gusta:** soldados con vida propia, sonido, explosiones, trincheras y el informe tras la batalla.
+- **Molesta:** soldados que se quedan atrás, no saber a quién tienes elegido ni si está herido, lentitud en batallas grandes, cargas largas y textos hechos con IA.
+
+## Propuesta para nuestro juego (sin aprobar)
+
+Nada de esto entra antes de aprobar la base. Cada línea sería una entrega.
+
+1. **Médico:** levanta heridos en el campo. Da valor a cada soldado y sirve a la campaña.
+2. **Nombre, rango y ascensos:** la base de una campaña donde importa quién sobrevive.
+3. **Tirador y operador de dron:** ver lejos y pegar de lejos.
+4. **Camioneta artillada y camión de suministros:** baratos, y dan algo que emboscar en las carreteras.
+5. **Ingeniero:** repara, pone costales y minas, y limpia escombro.
+6. **Tanque:** al final, cuando ya existan suficientes formas de frenarlo.
+
+**Bandos distintos:** la Guardia del Litoral, cara y precisa; el Mando Interior, barato, numeroso y con camionetas.
+
+**Ciudades propias, todas ficticias:** pueblo minero (el actual), puerto con bodegas y grúas, ciudad de frontera con maquiladoras, centro colonial con plaza y mercado, y colonia en el cerro con callejones y escaleras.
+
+**No conviene por ahora:** helicópteros, aviones, túneles, trincheras libres y multijugador. Son lo más caro de hacer y es donde Defilade ya es fuerte.
+
+## Fuentes
+
+- [Página del autor](https://defiladerts.com/) y [Steam](https://store.steampowered.com/app/5246700/Defilade/)
+- [Lista de unidades](https://defiladerts.wiki/units/) y [comparación de bandos](https://defiladerts.wiki/guides/factions-and-units/)
+- [Mapas](https://wikily.gg/defilade/maps), [Rebeldes](https://wikily.gg/defilade/rebels) y [Frontlines](https://wikily.gg/defilade/frontlines)
+- [Generador de mapas](https://defiladewalkthrough.com/modes/maps-generator/)
+- [NamuWiki](https://en.namu.wiki/w/Defilade) (edificios y escuadras)
+- [Reseña de Game8](https://game8.co/reviews/defilade/defilade-review-early-access), [avance de GamesCheck](https://gamefo.cz/en/2026/12/06/defilade-rts-preview/) y [datos de Steam](https://defiladeguide.wiki/defilade-review/)
