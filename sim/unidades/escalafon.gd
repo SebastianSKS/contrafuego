@@ -13,6 +13,7 @@ const POR_EDIFICIO := 20.0
 const POR_DRON := 8.0
 const POR_CAPTURAR := 8.0
 const POR_SALVAR := 10.0
+const POR_DEFENSA := 2.0
 
 ## Lo que mejora con cada ascenso.
 const PUNTERIA := 0.03

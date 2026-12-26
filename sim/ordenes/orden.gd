@@ -30,6 +30,11 @@ enum Tipo {
 	## Mandar un dron a "destino" o, si "objetivo" no es 0, contra ese enemigo. Va
 	## uno solo, el más próximo, y su operador sigue con lo que hacía.
 	DRON,
+	## Levantar una defensa con el centro en "destino". "objetivo" es el doble de su
+	## lugar en DatosUnidad.defensas, más 1 si va a lo largo de Y. Solo ingenieros.
+	FORTIFICAR,
+	## Quitar la defensa "objetivo", propia o del rival. Solo ingenieros.
+	RETIRAR,
 }
 
 var tipo: Tipo
@@ -59,6 +64,15 @@ static func atender(de_bando: int, ids: PackedInt32Array, a_quien: int, encadena
 
 static func dron(de_bando: int, ids: PackedInt32Array, a: Vector2, contra := 0) -> Orden:
 	return _crear(Tipo.DRON, de_bando, ids, a, contra, false)
+
+
+static func fortificar(de_bando: int, ids: PackedInt32Array, cual: int, vertical: bool, centro: Vector2,
+		encadenada := false) -> Orden:
+	return _crear(Tipo.FORTIFICAR, de_bando, ids, centro, cual * 2 + int(vertical), encadenada)
+
+
+static func retirar(de_bando: int, ids: PackedInt32Array, defensa: int, encadenada := false) -> Orden:
+	return _crear(Tipo.RETIRAR, de_bando, ids, Vector2.ZERO, defensa, encadenada)
 
 
 static func alto(de_bando: int, ids: PackedInt32Array) -> Orden:

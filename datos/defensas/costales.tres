@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="DatosDefensa" format=3]
+
+[ext_resource type="Script" path="res://datos/defensas/datos_defensa.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Costales"
+descripcion = "Cobertura baja a los dos lados. Los blindados los aplastan."
+costo = 15
+duracion = 6.0
+vida = 250.0
+freno = 0.5
+parapeto = true
+aplastable = true
+adelanto = 4.0
+pieza = "costales"

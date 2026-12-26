@@ -9,7 +9,7 @@ const RETROCESO := 0.05
 const COLOR_CAIDO := Color(0.66, 0.66, 0.66)
 const CARRERAS: Array[StringName] = [&"correr", &"avanzar"]
 const EN_CICLO: Array[StringName] = [&"quieto", &"apuntar", &"agachado", &"correr", &"avanzar",
-	&"herido", &"atender", &"pilotar"]
+	&"herido", &"atender", &"pilotar", &"trabajar"]
 ## Segundos que tarda en ponerse de pie quien estaba herido.
 const LEVANTARSE := 0.8
 
@@ -25,6 +25,7 @@ var _con_blanco := false
 var _tendido := false
 var _atiende := false
 var _pilota := false
+var _trabaja := false
 var _empuje := 0.0
 
 
@@ -45,7 +46,7 @@ func _preparar() -> void:
 	# Avanza a mano desde animar(): así respeta la pausa y no gasta si no se ve.
 	_animador.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	for nombre in EN_CICLO:
-		# Solo el médico sabe atender y solo el operador, pilotar.
+		# Atender, pilotar y trabajar solo los sabe quien los necesita.
 		if _animador.has_animation(nombre):
 			_animador.get_animation(nombre).loop_mode = Animation.LOOP_LINEAR
 	_animador.play(&"quieto")
@@ -67,6 +68,8 @@ func animar(velocidad: float, delta: float) -> void:
 		postura = &"atender"
 	elif _pilota:
 		postura = &"pilotar"
+	elif _trabaja:
+		postura = &"trabajar"
 	elif _agachado:
 		postura = &"agachado"
 	elif _con_blanco:
@@ -98,6 +101,10 @@ func atender(atiende: bool) -> void:
 
 func pilotar(pilotando: bool) -> void:
 	_pilota = pilotando
+
+
+func trabajar(trabaja: bool) -> void:
+	_trabaja = trabaja
 
 
 func tender(herido: bool) -> void:

@@ -37,6 +37,8 @@ var _de_heridos: Array[Dictionary] = []
 var _de_edificios: Array[Dictionary] = []
 ## De puntos que se están capturando: {lugar, dominio, color}.
 var _de_puntos: Array[Dictionary] = []
+## De defensas propias en obra: {lugar, avance}.
+var _de_defensas: Array[Dictionary] = []
 
 
 func actualizar(simulacion: Simulacion, facciones: Array[DatosFaccion], elegidas: Seleccion,
@@ -102,6 +104,11 @@ func actualizar(simulacion: Simulacion, facciones: Array[DatosFaccion], elegidas
 				color = COLOR_DISPUTA if punto.disputado
 					else facciones[0 if punto.dominio > 0.0 else 1].color,
 			})
+	_de_defensas.clear()
+	for defensa in simulacion.defensas:
+		if defensa.bando == 0 and not defensa.terminada():
+			_de_defensas.append({avance = defensa.avance(),
+				lugar = camara.unproject_position(Vector3(defensa.centro().x, 1.4, defensa.centro().y))})
 	queue_redraw()
 
 
@@ -155,6 +162,8 @@ func _draw() -> void:
 		_barra(esquina, TAMANO_EDIFICIO, barra.vida)
 		if barra.avance < 1.0:
 			_llenar(esquina + Vector2(0.0, TAMANO_EDIFICIO.y), Vector2(TAMANO_EDIFICIO.x, 6.0), barra.avance, COLOR_OBRA)
+	for barra in _de_defensas:
+		_llenar((barra.lugar - TAMANO_PUNTO / 2.0).round(), TAMANO_PUNTO, barra.avance, COLOR_OBRA)
 	for barra in _de_puntos:
 		_llenar((barra.lugar - TAMANO_PUNTO / 2.0).round(), TAMANO_PUNTO, barra.dominio, barra.color)
 

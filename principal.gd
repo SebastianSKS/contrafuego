@@ -34,12 +34,14 @@ var _explico_heridos := false
 var _explico_drones := false
 var _explico_tiradores := false
 var _explico_camiones := false
+var _explico_minas := false
 
 @onready var _camara: CamaraRts = $Camara
 @onready var _sol: DirectionalLight3D = $Sol
 @onready var _vista_mapa: VistaMapa = $VistaMapa
 @onready var _vista_unidades: VistaUnidades = $VistaUnidades
 @onready var _vista_drones: VistaDrones = $VistaDrones
+@onready var _vista_defensas: VistaDefensas = $VistaDefensas
 @onready var _vista_puntos: VistaPuntos = $VistaPuntos
 @onready var _vista_edificios: VistaEdificios = $VistaEdificios
 @onready var _vista_ordenes: VistaOrdenes = $VistaOrdenes
@@ -87,11 +89,12 @@ func _ready() -> void:
 	_vista_puntos.preparar(simulacion.economia.puntos)
 	_panel_economia.preparar(facciones[ControlOrdenes.BANDO].edificios)
 	_panel_economia.construir.connect(_control.colocar)
+	_panel_seleccion.fortificar.connect(_control.fortificar)
 	_panel_edificio.reclutar.connect(_control.reclutar)
 	_panel_edificio.cancelar.connect(_control.cancelar_recluta)
 	_control.aviso.connect(_avisos.decir)
 	_niebla.preparar(mapa)
-	_control.preparar(simulacion, seleccion, _camara, _vista_ordenes, _vista_edificios)
+	_control.preparar(simulacion, seleccion, _camara, _vista_ordenes, _vista_edificios, _vista_defensas)
 	if not guardada.is_empty():
 		comandante.restaurar(guardada.comandante)
 		seleccion.restaurar(guardada.seleccion)
@@ -147,6 +150,7 @@ func _process(delta: float) -> void:
 	_vista_unidades.actualizar(simulacion, facciones, seleccion, fraccion, delta_vista)
 	_vista_drones.actualizar(simulacion, facciones, fraccion, delta_vista)
 	_vista_edificios.actualizar(simulacion, facciones)
+	_vista_defensas.actualizar(simulacion, facciones)
 	_vista_mapa.casas.actualizar(simulacion.casas)
 	_vista_puntos.actualizar(simulacion.economia.puntos, facciones)
 	_panel_economia.actualizar(simulacion)
@@ -205,7 +209,20 @@ func _atender_eventos() -> void:
 					_avisos.decir("Perdiste un dron.")
 			Simulacion.Evento.DRON_ESTALLA:
 				_vista_drones.quitar(evento.id)
-				_vista_combate.estallar_dron(evento.lugar, simulacion.mapa)
+				_vista_combate.estallar(evento.lugar, simulacion.mapa)
+			Simulacion.Evento.MINA:
+				_vista_combate.estallar(evento.lugar, simulacion.mapa)
+				_avisar_mina(evento.bando)
+			Simulacion.Evento.DEFENSA_LISTA:
+				var lista := simulacion.defensa(evento.id)
+				if lista and evento.bando == ControlOrdenes.BANDO:
+					_avisos.decir("Defensa lista: %s." % lista.datos.nombre.to_lower())
+			Simulacion.Evento.DEFENSA_CAE:
+				if evento.a_la_vista:
+					_vista_combate.deshacer(evento.lugar)
+			Simulacion.Evento.DEFENSA_IMPEDIDA:
+				if evento.bando == ControlOrdenes.BANDO:
+					_control.avisar_defensa(evento.motivo)
 			Simulacion.Evento.DISPARO:
 				_avisar_tirador(simulacion.unidad(evento.id))
 				_vista_combate.mostrar(evento, simulacion, _vista_unidades)
@@ -240,6 +257,14 @@ func _avisar_camion_enemigo() -> void:
 			return u.bando != ControlOrdenes.BANDO and Acarreo.es_camion(u.datos) and simulacion.es_visible(u)):
 		_explico_camiones = true
 		_avisos.decir("Camión enemigo. Si lo destruyes cargado, te quedas con la mitad.")
+
+
+func _avisar_mina(de_quien: int) -> void:
+	if de_quien == ControlOrdenes.BANDO:
+		_avisos.decir("El enemigo pisó tus minas.")
+	elif not _explico_minas:
+		_explico_minas = true
+		_avisos.decir("¡Minas enemigas! Un ingeniero las descubre a %d metros y las quita." % Ingenieria.DETECCION)
 
 
 func _avisar_tirador(quien: Unidad) -> void:

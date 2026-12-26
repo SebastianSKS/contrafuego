@@ -33,6 +33,9 @@ const TOMAS: Array[Dictionary] = [
 	{nombre = "28_camion_carga", foco = Vector2(38, 91), pasos = 5, giro = 0},
 	{nombre = "29_emboscada", foco = Vector2(33, 95), pasos = 4, giro = 0},
 	{nombre = "30_50v50_con_ligeros", foco = Vector2(68, 64), pasos = 2, giro = 0},
+	{nombre = "31_defensa", foco = Vector2(30, 95), pasos = 5, giro = 0},
+	{nombre = "32_fortificar", foco = Vector2(28, 97), pasos = 6, giro = 0},
+	{nombre = "33_50v50_con_defensas", foco = Vector2(68, 64), pasos = 2, giro = 0},
 	{nombre = "14_base_atacada", foco = Vector2(19, 105), pasos = 3, giro = 0},
 	{nombre = "15_victoria", foco = Vector2(113, 21), pasos = 2, giro = 0},
 ]
@@ -116,6 +119,7 @@ func _cronometrar_ticks(juego: Node3D) -> void:
 			[true, false, "en combate, 12 tiradores y 14 operadores con su dron en el aire"],
 			[true, true, "en combate, 14 de ellos blindados"],
 			[true, false, "en combate, 20 de ellos camionetas y camiones"],
+			[true, false, "en combate, 12 ingenieros y 60 defensas"],
 			[true, false, "en combate, con el pueblo en ruinas"]]:
 		var mapa := MapaSim.desde_datos(juego.datos_mapa)
 		if "ruinas" in caso[2]:
@@ -136,10 +140,14 @@ func _cronometrar_ticks(juego: Node3D) -> void:
 				datos = load("res://datos/unidades/%s.tres" % ("tirador" if i / 2 % 8 else "operador_dron")).duplicate()
 			if "camionetas" in caso[2] and i / 2 % 5 == 0:
 				datos = load("res://datos/unidades/%s.tres" % ("camioneta" if i / 2 % 2 else "camion")).duplicate()
+			if "ingenieros" in caso[2] and i / 2 % 8 == 0:
+				datos = load("res://datos/unidades/ingeniero.tres").duplicate()
 			# Con heridos: que caigan durante la medición.
 			datos.vida *= 2.0 if "médicos" in caso[2] else 20.0
 			bandos[bando].append(sim.crear_unidad(datos, bando,
 				Vector2(52, 78) if bando == 0 else Vector2(80, 56)).id)
+		if "defensas" in caso[2]:
+			_fortificar_campo(sim)
 		var tiempos: PackedFloat64Array = []
 		var en_vuelo := 0
 		for i in 600:
@@ -161,6 +169,31 @@ func _cronometrar_ticks(juego: Node3D) -> void:
 			% [caso[2], tiempos[300], tiempos[594], tiempos[-1]])
 		if en_vuelo:
 			print("  con hasta %d drones a la vez" % en_vuelo)
+
+
+## Treinta defensas por bando repartidas donde se pelea.
+func _fortificar_campo(sim: Simulacion) -> void:
+	var azar := RandomNumberGenerator.new()
+	azar.seed = 5
+	var puestas := [0, 0]
+	for intento in 4000:
+		var bando := intento % 2
+		if puestas[bando] < Ingenieria.MAXIMO:
+			var lugar := Vector2(azar.randf_range(50, 68), azar.randf_range(66, 82)) if bando == 0 \
+				else Vector2(azar.randf_range(68, 86), azar.randf_range(50, 66))
+			puestas[bando] += int(_poner(sim, puestas[bando] % 4, bando, lugar, azar.randf() < 0.5) != null)
+
+
+## Una defensa ya terminada, o null si no cabe.
+func _poner(sim: Simulacion, cual: int, bando: int, lugar: Vector2, vertical: bool) -> Defensa:
+	var datos: DatosDefensa = load("res://datos/unidades/ingeniero.tres").defensas[cual]
+	var zona := Ingenieria.zona_de(datos, vertical, lugar)
+	sim.economia.suministros[bando] = 900
+	if sim.ingenieria.impedimento(sim, datos, bando, zona) != Simulacion.Impedimento.NINGUNO:
+		return null
+	var defensa := sim.ingenieria.empezar(sim, datos, bando, zona)
+	sim.ingenieria.terminar(sim, defensa)
+	return defensa
 
 
 func _preparar_toma(juego: Node3D, nombre: String) -> void:
@@ -386,6 +419,43 @@ func _preparar_toma(juego: Node3D, nombre: String) -> void:
 				for tipo: String in ["camioneta", "camion"]:
 					for i in 5:
 						ids.append(sim.crear_unidad(_duro(load("res://datos/unidades/%s.tres" % tipo)), bando, lugar).id)
+				sim.ordenar(Orden.avanzar(bando, ids, Vector2(138, 130) - lugar))
+			juego.seleccion.elegir([])
+		"31_defensa":
+			_limpiar(juego)
+			for caso: Array in [[0, 28.0, 93.5], [0, 33.0, 93.5], [1, 27.5, 88.5], [1, 32.5, 88.5], [2, 30.5, 85.5], [3, 27.5, 97.5]]:
+				_poner(sim, caso[0], 0, Vector2(caso[1], caso[2]), false)
+			for x: float in [26.5, 28.5, 32.5, 34.5]:
+				_poblar(juego, 0, 1, Vector2(x, 94.5))
+			for x: float in [26.5, 28.5]:
+				_poblar(juego, 0, 1, Vector2(x, 97.5))
+			_poblar(juego, 1, 4, Vector2(37, 74))
+			var ingeniero := sim.crear_unidad(load("res://datos/unidades/ingeniero.tres"), 0, Vector2(33.5, 99.0))
+			sim.ordenar(Orden.fortificar(0, [ingeniero.id], 3, false, Vector2(33.5, 97.5)))
+			juego.seleccion.elegir([])
+		"32_fortificar":
+			_limpiar(juego)
+			sim.economia.suministros[0] = 260
+			var obreros: PackedInt32Array = []
+			for x: float in [25.5, 27.0]:
+				obreros.append(sim.crear_unidad(load("res://datos/unidades/ingeniero.tres"), 0, Vector2(x, 102)).id)
+			var tanque := sim.crear_unidad(load(BLINDADO), 0, Vector2(23, 97))
+			tanque.vida *= 0.5
+			juego.seleccion.elegir(obreros)
+			sim.ordenar(Orden.fortificar(0, obreros, 3, false, Vector2(26.5, 100.5)))
+			sim.ordenar(Orden.fortificar(0, obreros, 1, false, Vector2(33.5, 104.5), true))
+			juego.get_node("Interfaz/Control").fortificar(0)
+			juego.get_node("Interfaz/Control")._raton = juego.get_node("Camara") \
+				.unproject_position(Vector3(32.0, 0.0, 99.5))
+		"33_50v50_con_defensas":
+			_limpiar(juego)
+			juego.get_node("Interfaz/Control").dejar_de_colocar()
+			_fortificar_campo(sim)
+			for bando in 2:
+				var lugar := Vector2(58, 74) if bando == 0 else Vector2(80, 56)
+				var ids := _poblar(juego, bando, 46, lugar)
+				for i in 4:
+					ids.append(sim.crear_unidad(_duro(load("res://datos/unidades/ingeniero.tres")), bando, lugar).id)
 				sim.ordenar(Orden.avanzar(bando, ids, Vector2(138, 130) - lugar))
 			juego.seleccion.elegir([])
 		"16_casa_danada":

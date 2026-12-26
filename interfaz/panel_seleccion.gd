@@ -1,13 +1,27 @@
 extends PanelContainer
-## Resumen de lo seleccionado, abajo al centro. Sin selección se oculta.
+## Resumen de lo seleccionado, abajo al centro. Sin selección se oculta. Con
+## ingenieros elegidos trae los botones de lo que pueden construir.
+
+signal fortificar(cual: int)
 
 var _texto := Label.new()
+var _fila := HBoxContainer.new()
+var _botones: Array[Button] = []
+## De quién son los botones que se ven.
+var _datos: DatosUnidad
 
 
 func _ready() -> void:
 	add_theme_stylebox_override(&"panel", Estilo.fondo_panel())
 	_texto.add_theme_font_size_override(&"font_size", 18)
-	add_child(_texto)
+	var columna := VBoxContainer.new()
+	columna.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	columna.add_theme_constant_override(&"separation", 8)
+	_fila.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fila.add_theme_constant_override(&"separation", 8)
+	add_child(columna)
+	columna.add_child(_texto)
+	columna.add_child(_fila)
 	hide()
 
 
@@ -15,6 +29,32 @@ func actualizar(simulacion: Simulacion, seleccion: Seleccion) -> void:
 	visible = not seleccion.esta_vacia()
 	if visible:
 		_texto.text = resumen(simulacion, seleccion)
+		_poner_botones(simulacion, seleccion)
+
+
+func _poner_botones(simulacion: Simulacion, seleccion: Seleccion) -> void:
+	var datos: DatosUnidad = null
+	for id in seleccion.ids():
+		if datos == null and Ingenieria.es_ingeniero(simulacion.unidad(id).datos):
+			datos = simulacion.unidad(id).datos
+	_fila.visible = datos != null
+	if datos == null:
+		return
+	if datos != _datos:
+		_datos = datos
+		for boton in _botones:
+			boton.queue_free()
+		_botones.clear()
+		for i in datos.defensas.size():
+			var defensa := datos.defensas[i]
+			var boton := Estilo.boton("%s: %s   (%s)" % [defensa.nombre, defensa.costo if defensa.costo else "gratis",
+				Estilo.tecla(ControlOrdenes.TECLAS_RECLUTAR[i])], func() -> void: fortificar.emit(i))
+			boton.tooltip_text = defensa.descripcion
+			_fila.add_child(boton)
+			_botones.append(boton)
+	for i in _botones.size():
+		_botones[i].modulate = Color.WHITE \
+			if simulacion.economia.suministros[ControlOrdenes.BANDO] >= datos.defensas[i].costo else Estilo.COLOR_IMPEDIDO
 
 
 static func resumen(simulacion: Simulacion, seleccion: Seleccion) -> String:
@@ -71,11 +111,25 @@ static func _labor(simulacion: Simulacion, camion: Unidad) -> String:
 	return "Va por %d suministros" % trae
 
 
-## Lo que hay que saber del tirador y del operador de dron en este momento.
+## Qué está haciendo un ingeniero.
+static func _obra(simulacion: Simulacion, unidad: Unidad) -> String:
+	var defensa := simulacion.defensa(unidad.labora)
+	if defensa and not unidad.camina():
+		return "Construyendo %s: %d %%" % [defensa.datos.nombre.to_lower(), 100 * defensa.avance()] \
+			if defensa.bando == unidad.bando and defensa.retiro == 0.0 \
+			else "Quitando %s: %d %%" % [defensa.datos.nombre.to_lower(), 100 * defensa.retiro / Ingenieria.TICKS_AL_RETIRAR]
+	if unidad.repara_hasta > simulacion.tick:
+		return "Reparando un vehículo"
+	return "Repara vehículos a su lado y descubre minas a %d m" % Ingenieria.DETECCION
+
+
+## Lo que hay que saber del tirador, del ingeniero y del operador de dron en este momento.
 static func _especialidad(simulacion: Simulacion, unidad: Unidad) -> String:
 	if unidad.datos.sigilo > 0.0:
 		return "\nOculto: solo lo ven de cerca" if Combate.escondida(simulacion, unidad) \
 			else "\nA la vista: se oculta quieto y sin disparar"
+	if Ingenieria.es_ingeniero(unidad.datos):
+		return "\n" + _obra(simulacion, unidad)
 	if unidad.datos.dron == null:
 		return ""
 	var volando := simulacion.dron(unidad.dron)

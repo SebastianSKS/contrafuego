@@ -13,6 +13,7 @@ const POSTURAS: Array[Dictionary] = [
 	{nombre = "corriendo", corre = true, agachado = false, blanco = false},
 	{nombre = "corriendo y apuntando", corre = true, agachado = false, blanco = true},
 	{nombre = "manejando el dron", corre = false, agachado = false, blanco = false, pilota = true},
+	{nombre = "ingeniero trabajando", corre = false, agachado = false, blanco = false, trabaja = true},
 	{nombre = "herido, y el médico atendiendo", corre = false, agachado = false, blanco = false, herido = true},
 ]
 
@@ -45,6 +46,7 @@ func _process(delta: float) -> void:
 			modelo.atender(herido and medico)
 			modelo.cargar(postura.corre)
 			modelo.pilotar(postura.has("pilota") and "Operador" in modelo.name)
+			modelo.trabajar(postura.has("trabaja") and "Ingeniero" in modelo.name)
 			modelo.animar(VELOCIDAD if postura.corre else 0.0, delta)
 
 
@@ -66,7 +68,7 @@ func _unhandled_input(evento: InputEvent) -> void:
 
 func posar(cual: int) -> void:
 	_postura = cual % POSTURAS.size()
-	_texto.text = "Fusilero, ametrallador, antiblindaje, médico, tirador, operador de dron, blindado, camioneta y camión. Postura: %s\n" % POSTURAS[_postura].nombre \
+	_texto.text = "Fusilero, ametrallador, antiblindaje, médico, tirador, operador de dron, ingeniero, blindado, camioneta y camión. Postura: %s\n" % POSTURAS[_postura].nombre \
 		+ "Arrastrar: girar     Rueda: acercar     Espacio: otra postura"
 
 

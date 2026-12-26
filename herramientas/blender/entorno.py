@@ -413,6 +413,69 @@ def piezas_derrumbe():
     m.objeto("vigas_caidas")
 
 
+def defensas():
+    """Lo que levanta el ingeniero: tramos de 1 m a lo largo de X, centrados en su celda."""
+    azar = random.Random(11)
+    tierra = color("7a6545")
+    m = Malla()
+    for fila in range(5):
+        corrido = 0.25 if fila % 2 else 0.0
+        for z in (-0.17, 0.17) if fila < 4 else (0.0,):
+            for i in range(2):
+                saco(m, (-0.37 + i * 0.5 + corrido, fila * 0.155, z * (1.0 - fila * 0.08)), math.pi / 2)
+    m.objeto("costales")
+
+    m = Malla()
+    # Dos rollos de concertina, uno detrás del otro, sostenidos por estacas cruzadas.
+    alambre = color("8d8f8c")
+    for z, fase in ((-0.2, 0.0), (0.2, 0.5)):
+        puntos = []
+        pasos = 28
+        for i in range(pasos + 1):
+            a = i * math.tau * 3.5 / pasos + fase
+            puntos.append((-0.5 + i / pasos, 0.36 + 0.34 * math.sin(a), z + 0.34 * math.cos(a)))
+        for i, (a, b) in enumerate(zip(puntos, puntos[1:])):
+            m.tubo(a, b, 0.017, 0.017, tono(alambre, 0.8 if i % 3 else 1.15), 4)
+            if i % 2:
+                m.caja((0.09, 0.02, 0.02), a, tono(alambre, 1.25), 0, girar(y=i * 0.9, z=0.7))
+    for lado in (-1, 1):
+        m.caja((0.07, 1.15, 0.07), (0, 0.44, 0), tono(MADERA, 0.75), 0, girar(x=0.62 * lado))
+    m.objeto("alambre")
+
+    m = Malla()
+    # Apenas asoma: tierra removida, el plato y una estaca con el color de quien la puso.
+    m.anillos([(0.0, 0.42, 0.4), (0.05, 0.3, 0.28)], (0, 0, 0), tono(tierra, 0.85))
+    m.anillos([(0.04, 0.2, 0.2), (0.12, 0.2, 0.2), (0.14, 0.17, 0.17)], (0, 0, 0), color("4d523a"))
+    m.anillos([(0.13, 0.08, 0.08), (0.17, 0.07, 0.07)], (0, 0, 0), color("2b2d28"))
+    m.tubo((0.3, 0, 0.28), (0.3, 0.62, 0.28), 0.014, 0.014, METAL, 5)
+    m.perfil([(0.3, 0.62), (0.3, 0.42), (0.56, 0.52)], 0.27, 0.29, BANDO)
+    m.objeto("mina")
+
+    m = Malla()
+    # El suelo es plano: el hueco lo sugieren el fondo oscuro y los taludes a los lados.
+    m.caja((1.0, 0.03, 0.96), (0, 0.02, 0), color("3b3022"))
+    for z in (-1, 1):
+        perfil = [(0.4 * z, 0.0), (0.46 * z, 0.5), (0.68 * z, 0.62), (0.95 * z, 0.4), (1.3 * z, 0.0)]
+        m.perfil(perfil, -0.5, 0.5, tierra, 'x')
+        # Tablas que contienen la tierra.
+        for y in (0.13, 0.36):
+            m.caja((0.98, 0.17, 0.04), (0, y, 0.4 * z), tono(MADERA, azar.uniform(0.6, 0.85)))
+        m.caja((0.08, 0.6, 0.06), (0.1 * z, 0.3, 0.36 * z), tono(MADERA, 0.55))
+        for k in range(5):
+            t = azar.uniform(0.1, 0.22)
+            m.caja((t, t * 0.7, t), (azar.uniform(-0.45, 0.45), azar.uniform(0.3, 0.52), azar.uniform(0.62, 0.95) * z),
+                   tono(tierra, azar.uniform(0.75, 1.15)), 0, girar(azar.uniform(-1, 1), azar.uniform(0, 3), 0))
+    m.objeto("trinchera")
+
+    m = Malla()
+    # Cierra la trinchera por el lado +X.
+    m.perfil([(0.44, 0.0), (0.5, 0.45), (0.66, 0.55), (0.9, 0.3), (1.15, 0.0)], -0.62, 0.62, tierra)
+    for z in (-1, 1):
+        m.tramos([(0.6 * z, [(0.44, 0), (0.5, 0.45), (0.66, 0.55), (0.9, 0.3), (1.15, 0)]),
+                  (1.2 * z, [(0.44, 0), (0.46, 0.06), (0.5, 0.07), (0.55, 0.05), (0.6, 0)])], tierra)
+    m.objeto("trinchera_punta")
+
+
 def crear():
     limpiar()
     muro_casa()
@@ -425,4 +488,5 @@ def crear():
     muros()
     arboles()
     punto()
+    defensas()
     exportar("entorno/entorno.glb")

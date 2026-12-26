@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="DatosDefensa" format=3]
+
+[ext_resource type="Script" path="res://datos/defensas/datos_defensa.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Alambre"
+descripcion = "Frena a soldados, camionetas y camiones. Los blindados lo aplastan."
+largo = 5
+costo = 15
+duracion = 6.0
+vida = 120.0
+freno = 0.25
+aplastable = true
+adelanto = 10.0
+pieza = "alambre"

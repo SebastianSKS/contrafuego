@@ -1,7 +1,7 @@
 extends Caso
 ## Los modelos hechos en Blender traen todo lo que el juego les pide.
 
-const SOLDADOS: Array[String] = ["fusilero", "ametrallador", "antiblindaje", "medico", "tirador", "operador_dron"]
+const SOLDADOS: Array[String] = ["fusilero", "ametrallador", "antiblindaje", "medico", "tirador", "operador_dron", "ingeniero"]
 const VEHICULOS: Array[String] = ["blindado", "camioneta", "camion"]
 const EDIFICIOS: Array[String] = ["puesto_de_mando", "cuartel", "taller", "hospital_litoral", "hospital_interior"]
 const AZUL := Color(0.1, 0.52, 0.56)
@@ -67,6 +67,11 @@ func prueba_un_herido_se_acuesta_y_se_levanta() -> void:
 				modelo.animar(0.0, 0.05)
 			verificar_igual(String(modelo.postura()), "atender", nombre)
 			verificar(esqueleto.get_bone_global_pose(cabeza).origin.y < 1.1, "de rodillas")
+		if nombre == "ingeniero":
+			modelo.trabajar(true)
+			for i in 20:
+				modelo.animar(0.0, 0.05)
+			verificar_igual(String(modelo.postura()), "trabajar", nombre)
 		if nombre == "operador_dron":
 			modelo.pilotar(true)
 			for i in 20:

@@ -198,6 +198,24 @@ func prueba_dos_comandantes_siempre_terminan_y_cualquiera_gana() -> void:
 		% [PARTIDAS, gana[0], gana[1], largas / 1200.0])
 
 
+func prueba_un_asalto_estancado_recibe_a_los_demas() -> void:
+	for minutos: int in [1, 5]:
+		var mapa := MapaSim.desde_datos(MAPA)
+		var sim := Simulacion.new(mapa, 1)
+		sim.crear_edificio(PUESTO, 0, mapa.puesto_jugador)
+		sim.crear_edificio(PUESTO, 1, mapa.puesto_enemigo)
+		var solo := sim.crear_unidad(FUSILERO, 1, Vector2(80, 56))
+		for i in 10:
+			sim.crear_unidad(FUSILERO, 1, Vector2(mapa.inicio_enemigo) + Vector2(i % 5, i / 5))
+		var comandante := Comandante.new(1, mapa, 2)
+		comandante.fase = Comandante.Fase.ASALTO
+		comandante._grupo = [solo.id]
+		comandante._tamano_inicial = 1
+		comandante._fase_desde = -minutos * 60 * Simulacion.TICKS_POR_SEGUNDO
+		comandante.avanzar(sim)
+		verificar_igual(comandante._grupo.size() > 5, minutos == 5, "a los %d minutos van %d" % [minutos, comandante._grupo.size()])
+
+
 func prueba_misma_semilla_misma_partida() -> void:
 	var inicio := _inicio_del_juego()
 	var huellas: Array[int] = [0, 0, 0]

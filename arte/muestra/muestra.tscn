@@ -10,6 +10,7 @@
 [ext_resource type="PackedScene" path="res://vista/unidades/operador_dron.tscn" id="11"]
 [ext_resource type="PackedScene" path="res://vista/unidades/camioneta.tscn" id="12"]
 [ext_resource type="PackedScene" path="res://vista/unidades/camion.tscn" id="13"]
+[ext_resource type="PackedScene" path="res://vista/unidades/ingeniero.tscn" id="14"]
 
 [sub_resource type="Environment" id="1"]
 background_mode = 1
@@ -98,6 +99,14 @@ rotation_degrees = Vector3(0, 205, 0)
 
 [node name="TiradorB" parent="Modelos" instance=ExtResource("10")]
 position = Vector3(4.51, 0, -0.46)
+rotation_degrees = Vector3(0, 205, 0)
+
+[node name="IngenieroA" parent="Modelos" instance=ExtResource("14")]
+position = Vector3(1.44, 0, 4.39)
+rotation_degrees = Vector3(0, 205, 0)
+
+[node name="IngenieroB" parent="Modelos" instance=ExtResource("14")]
+position = Vector3(4.41, 0, 1.42)
 rotation_degrees = Vector3(0, 205, 0)
 
 [node name="Blindado" parent="Modelos" instance=ExtResource("5")]

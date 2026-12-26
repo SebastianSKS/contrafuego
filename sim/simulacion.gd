@@ -6,10 +6,15 @@ extends RefCounted
 ## Lo que pasó en un tick, para que la vista y el sonido lo muestren.
 enum Evento { DISPARO, IMPACTO, BAJA, DERRUMBE, CAPTURA, OBRA, OBRA_TERMINADA, DERRUMBE_CASA,
 	HERIDO, SALVADO, ASCENSO, DRON_CAE, DRON_ESTALLA,
-	ENTREGA }
+	ENTREGA,
+	DEFENSA_LISTA, DEFENSA_CAE, DEFENSA_IMPEDIDA, MINA }
 ## Por qué no se puede construir en un lugar o reclutar en un edificio.
 enum Impedimento { NINGUNO, SIN_SUMINISTROS, OCUPADO, LEJOS, HAY_SOLDADOS, EN_PUNTO,
-	SIN_TERMINAR, COLA_LLENA, MUCHAS_TROPAS, CIERRA_PASO, SIN_SALIDA }
+	SIN_TERMINAR, COLA_LLENA, MUCHAS_TROPAS, CIERRA_PASO, SIN_SALIDA,
+	MUCHAS_DEFENSAS, SIN_CAMINO }
+## Tareas que no terminan al dejar de caminar: cada una tiene quien la dé por cumplida.
+const CON_ENCARGADO: Array[Orden.Tipo] = [Orden.Tipo.ATACAR, Orden.Tipo.ATENDER, Orden.Tipo.FORTIFICAR,
+	Orden.Tipo.RETIRAR]
 
 ## Ganador cuando los dos bandos caen en el mismo tick.
 const EMPATE := -1
@@ -30,6 +35,7 @@ var combate: Combate
 var ia_soldado := IASoldado.new()
 var sanidad := Sanidad.new()
 var vuelo := Vuelo.new()
+var ingenieria := Ingenieria.new()
 var economia := Economia.new()
 var acarreo := Acarreo.new()
 ## Por bando, los edificios que puede levantar.
@@ -40,6 +46,8 @@ var unidades: Array[Unidad] = []
 var heridos: Array[Unidad] = []
 ## Los que están en el aire. No son unidades: nada de lo que pasa en el suelo les afecta.
 var drones: Array[Dron] = []
+## Las que levantaron los ingenieros, también las que están en obra.
+var defensas: Array[Defensa] = []
 ## Incluye los destruidos, que ya no estorban, para que los ids no cambien.
 var edificios: Array[Edificio] = []
 ## Las del pueblo, también las caídas. No son de ningún bando.
@@ -127,6 +135,8 @@ func impedimento(datos: DatosEdificio, bando: int, esquina: Vector2i) -> Impedim
 	# Con un paso libre alrededor, ningún edificio puede encerrar a nadie.
 	if not mapa.esta_despejado(zona.grow(1)):
 		return Impedimento.OCUPADO
+	if defensas.any(func(d: Defensa) -> bool: return d.la_conoce(bando) and d.zona.intersects(zona.grow(1))):
+		return Impedimento.OCUPADO
 	for punto in economia.puntos:
 		var cerca := punto.lugar.clamp(Vector2(zona.position), Vector2(zona.end))
 		if punto.contiene(cerca):
@@ -208,6 +218,8 @@ func _hay_soldados(zona: Rect2i) -> bool:
 
 
 func _levantar(datos: DatosEdificio, bando: int, zona: Rect2i) -> Edificio:
+	# Si quedaban minas que nadie vio, la obra acaba con ellas.
+	ingenieria.quitar_en(self, zona)
 	var rodeable := mapa.esta_despejado(zona.grow(1))
 	mapa.edificar(zona)
 	if rodeable:
@@ -236,7 +248,7 @@ func _apartar_destinos() -> void:
 		var suyas := rutas_de(actual.datos)
 		var zona := suyas.zona(Vector2i(actual.posicion.floor()))
 		for tarea: Tarea in [actual.tarea] + actual.pendientes:
-			if tarea and tarea.tipo != Orden.Tipo.ATACAR:
+			if tarea and tarea.tipo not in CON_ENCARGADO:
 				tarea.destino = _fuera_de_muros(tarea.destino, zona, suyas)
 		actual.ancla = _fuera_de_muros(actual.ancla, zona, suyas)
 		if not actual.se_mueve():
@@ -347,6 +359,14 @@ func herido(id: int) -> Unidad:
 	return null
 
 
+## La defensa con ese id, o null.
+func defensa(id: int) -> Defensa:
+	for actual in defensas:
+		if actual.id == id:
+			return actual
+	return null
+
+
 ## Devuelve null si no existe, está herido o ya murió.
 func unidad(id: int) -> Unidad:
 	return _por_id.get(id)
@@ -375,10 +395,11 @@ func avanzar() -> void:
 	_ordenes.clear()
 	movimiento.avanzar(unidades, tick)
 	for actual in unidades:
-		if actual.tarea and actual.tarea.tipo not in [Orden.Tipo.ATACAR, Orden.Tipo.ATENDER] \
+		if actual.tarea and actual.tarea.tipo not in CON_ENCARGADO \
 				and not actual.se_mueve() and not actual.tarea.desviada:
 			terminar_tarea(actual)
 	vuelo.avanzar(self)
+	ingenieria.avanzar(self)
 	combate.avanzar(self)
 	sanidad.avanzar(self)
 	_retirar_ruinas()
@@ -465,6 +486,9 @@ func huella() -> int:
 	for actual in drones:
 		estado.append_array([actual.id, actual.posicion, actual.destino, actual.objetivo, actual.vida,
 			actual.bateria, actual.regresa, actual.visto_hasta])
+	for actual in defensas:
+		estado.append_array([actual.id, actual.bando, actual.zona, actual.vida, actual.trabajo, actual.retiro,
+			actual.descubierta, actual.autor, actual.cargas])
 	for actual in heridos:
 		estado.append_array([actual.id, actual.posicion, actual.muere_en, actual.atencion,
 			actual.nombre, actual.experiencia])
@@ -476,7 +500,7 @@ func huella() -> int:
 			actual.ancla, actual.mantener, actual.recien_llegada, actual.atiende,
 			actual.nombre, actual.experiencia, actual.rango, actual.derribados,
 			actual.disparo_en, actual.dron, actual.dron_listo_en,
-			actual.acarrea, actual.punto, actual.carga, actual.faena,
+			actual.acarrea, actual.punto, actual.carga, actual.faena, actual.labora, actual.repara_hasta,
 			actual.tarea.resumen() if actual.tarea else [],
 			actual.pendientes.map(func(t: Tarea) -> Array: return t.resumen())])
 	return hash(estado)
@@ -516,6 +540,7 @@ func _aplicar(orden: Orden) -> void:
 				actual.plantada = false
 				actual.recien_llegada = false
 				actual.atiende = 0
+				actual.labora = 0
 				actual.mantener = orden.tipo == Orden.Tipo.MANTENER
 				if Acarreo.es_camion(actual.datos):
 					Acarreo.detener(actual)
@@ -531,6 +556,16 @@ func _aplicar(orden: Orden) -> void:
 				_asignar(actual, Tarea.new(orden.tipo, destinos[actual.id]), orden.encadenar)
 		Orden.Tipo.DRON:
 			vuelo.mandar(self, obedecen, orden.destino, orden.objetivo)
+		Orden.Tipo.FORTIFICAR:
+			for actual in obedecen:
+				if orden.objetivo >= 0 and orden.objetivo / 2 < actual.datos.defensas.size():
+					_asignar(actual, Tarea.new(orden.tipo, orden.destino, orden.objetivo), orden.encadenar)
+		Orden.Tipo.RETIRAR:
+			var pedida := defensa(orden.objetivo)
+			if pedida and pedida.la_conoce(orden.bando):
+				for actual in obedecen:
+					if Ingenieria.es_ingeniero(actual.datos):
+						_asignar(actual, Tarea.new(orden.tipo, pedida.centro(), pedida.id), orden.encadenar)
 		Orden.Tipo.ATENDER:
 			var caido := herido(orden.objetivo)
 			if caido and caido.bando == orden.bando:
@@ -612,7 +647,12 @@ func _empezar(actual: Unidad, tarea: Tarea) -> void:
 	actual.mantener = false
 	actual.recien_llegada = false
 	actual.atiende = 0
+	actual.labora = 0
 	actual.tarea = tarea
+	if tarea.tipo in [Orden.Tipo.FORTIFICAR, Orden.Tipo.RETIRAR]:
+		# Sale de inmediato; Ingenieria lo detiene al llegar.
+		movimiento.ir_a(actual, Vector2(tarea.destino.floor()) + Vector2(0.5, 0.5))
+		return
 	if tarea.tipo == Orden.Tipo.ATENDER:
 		# Si ya murió o lo levantó otro, Sanidad da la tarea por terminada.
 		actual.atiende = tarea.objetivo
@@ -636,4 +676,9 @@ func _celdas_reservadas(excepto: Array[Unidad]) -> Dictionary[Vector2i, bool]:
 	for actual in unidades:
 		if not fuera.has(actual.id):
 			Formacion.reservar(actual.destino_final(), reservadas, actual.datos.radio)
+	for actual in defensas:
+		# Nadie se queda parado sobre los costales ni en el alambre.
+		if actual.datos.freno < 1.0:
+			for celda in actual.celdas():
+				reservadas[celda] = true
 	return reservadas

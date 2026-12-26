@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="DatosUnidad" format=3]
+
+[ext_resource type="Script" path="res://datos/unidades/datos_unidad.gd" id="1"]
+[ext_resource type="PackedScene" path="res://vista/unidades/ingeniero.tscn" id="2"]
+[ext_resource type="Resource" path="res://datos/armas/carabina.tres" id="3"]
+[ext_resource type="Script" path="res://datos/defensas/datos_defensa.gd" id="4"]
+[ext_resource type="Resource" path="res://datos/defensas/costales.tres" id="5"]
+[ext_resource type="Resource" path="res://datos/defensas/alambre.tres" id="6"]
+[ext_resource type="Resource" path="res://datos/defensas/minas.tres" id="7"]
+[ext_resource type="Resource" path="res://datos/defensas/trinchera.tres" id="8"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Ingeniero"
+nombre_plural = "Ingenieros"
+velocidad = 3.7
+modelo = ExtResource("2")
+vida = 90.0
+arma = ExtResource("3")
+defensas = Array[ExtResource("4")]([ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8")])
+costo = 80
+duracion = 12.0

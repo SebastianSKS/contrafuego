@@ -50,6 +50,7 @@ func derribar(sim: Simulacion, unidad: Unidad) -> void:
 	unidad.muere_en = sim.tick + TICKS_DE_VIDA
 	unidad.atencion = 0.0
 	unidad.atiende = 0
+	unidad.labora = 0
 	unidad.dron = 0
 	unidad.objetivo = 0
 	unidad.supresion = 0.0

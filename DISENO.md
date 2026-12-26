@@ -60,6 +60,7 @@ Los números son el punto de partida y viven en Resources. Se ajustarán jugando
 | Antiblindaje | Cohete contra vehículos y edificios, débil contra infantería | 90 | 34 m | 110 |
 | Tirador (10d) | Pega fuerte y de lejos; quieto y callado casi no se ve. Lento y frágil | 80 | 60 m | 130 |
 | Operador de dron (10d) | Vigila y ataca con un dron. Solo lleva pistola | 80 | 15 m; el dron, 70 m | 150 |
+| Ingeniero (10f) | Levanta defensas, quita minas y repara vehículos. Carabina corta | 90 | 24 m | 80 |
 | Médico (10b) | Levanta heridos y cura a medias. Solo lleva pistola | 90 | 15 m | 80 |
 
 | Vehículo | Papel | Vida | Costo |
@@ -71,7 +72,7 @@ Los números son el punto de partida y viven en Resources. Se ajustarán jugando
 | Edificio | Función | Costo |
 |---|---|---|
 | Puesto de Mando | Núcleo, recluta fusileros | inicial |
-| Cuartel | Recluta los tres soldados, al médico, al tirador y al operador de dron | 150 |
+| Cuartel | Recluta los tres soldados, al médico, al tirador, al operador de dron y al ingeniero | 150 |
 | Taller | Produce los tres vehículos y repara | 250 |
 | Hospital | Cura a los soldados cercanos que lleven 6 s sin recibir fuego | 200 |
 
@@ -154,6 +155,24 @@ Los números son el punto de partida y viven en Resources. Se ajustarán jugando
 - Los dos cuentan entre las 50 tropas y se reparan en el Taller.
 - **Queda fuera:** munición, escoltas automáticas y puentes o caminos que se corten.
 
+### Ingeniero y defensas (Entrega 10f)
+
+| Defensa | Mide | Costo | Tarda | Qué hace |
+|---|---|---|---|---|
+| Costales | 4 m | 15 | 6 s | Cobertura baja por los dos lados. Se saltan a la mitad de velocidad. Caen con unos 250 de daño de explosivos |
+| Alambre | 5 m | 15 | 6 s | Se cruza a la cuarta parte de la velocidad. Cae con 120 de daño de explosivos |
+| Minas | 5 m, 3 cargas | 45 | 9 s | Hasta 90 a un soldado y 260 a un blindado. Solo estallan con el rival, que no las ve |
+| Trinchera | 5 m | gratis | 24 s | Quien está dentro tiene 65 % de protección por todos lados y la mitad del daño de los drones |
+
+- **Ninguna cierra el paso:** nadie puede quedar encerrado. Los soldados rodean costales y alambre si el rodeo es corto.
+- Se paga al empezar a trabajar, no al ordenar. Varios ingenieros juntos tardan menos. Una obra a medias no sirve, pero cualquier ingeniero propio la termina.
+- Los blindados aplastan costales y alambre del rival. A camionetas y camiones, el alambre los frena.
+- **Contra las minas:** un ingeniero las descubre a 10 m y las quita. Si una estalla, las demás de esa línea quedan a la vista.
+- **Por su cuenta**, sin órdenes y sin enemigos cerca, el ingeniero termina obras propias, quita minas descubiertas a 12 m o menos y vuelve a su lugar. Si está quieto junto a un vehículo propio, lo repara (6 de vida por segundo).
+- Cada bando tiene hasta 30 defensas.
+- El enemigo lleva 1 o 2 ingenieros y fortifica sus puntos y su Puesto de Mando del lado por donde llegarías.
+- **Queda fuera:** limpiar escombro, puentes y minas contra vehículos aparte.
+
 ## 7. Contrato de obediencia
 
 Es la regla más importante. La prioridad va de mayor a menor:
@@ -167,7 +186,7 @@ Reglas que se comprueban con pruebas automáticas:
 - Toda orden se acusa en pantalla en el mismo cuadro y la unidad reacciona en 100 ms o menos.
 - Con orden de *mover*, el soldado llega. Puede disparar en marcha, pero no se detiene a pelear.
 - Si el destino es inalcanzable, va al punto alcanzable más cercano y lo indica.
-- Al llegar, cada soldado ocupa la mejor cobertura a menos de 4 m del punto pedido. No se aleja más. El médico es la excepción: hasta 12 m por un herido, y vuelve.
+- Al llegar, cada soldado ocupa la mejor cobertura a menos de 4 m del punto pedido. No se aleja más. El médico y el ingeniero son la excepción: hasta 12 m por un herido o una obra, y vuelven.
 - Sin órdenes, defiende su puesto y vuelve a él. No persigue por todo el mapa.
 
 ## 8. Controles
@@ -183,9 +202,12 @@ Reglas que se comprueban con pruebas automáticas:
 | Avanzar atacando | A + clic |
 | Mandar el dron a vigilar | D + clic |
 | Estrellar el dron | Clic derecho en un enemigo con un operador elegido |
+| Poner una defensa | Con un ingeniero elegido, Z, X, V o B, o su botón, y clic. R la gira; Mayús + clic pone varias |
+| Quitar una defensa enemiga o terminar una propia | Clic derecho sobre ella con un ingeniero |
+| Quitar una defensa propia | Ctrl + clic derecho con un ingeniero |
 | Dar su ruta a un camión | Clic derecho en un punto tuyo |
 | Construir Cuartel / Taller | C / T, o su botón, y clic |
-| Reclutar | Clic en el edificio y Z, X, V, B, N o G, o su botón |
+| Reclutar | Clic en el edificio y Z, X, V, B, N, G o F, o su botón |
 | Punto de reunión | Clic derecho con el edificio elegido |
 | Guardar / cargar | F5 / F9 |
 | Alto / mantener posición | S / H |

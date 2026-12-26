@@ -36,6 +36,8 @@ extends Resource
 ## Suministros que trae por cada metro entre el punto y el Puesto. Con más de 0 es
 ## un camión: ver Acarreo.
 @export var carga_por_metro := 0.0
+## Ingeniero: las defensas que sabe levantar. Vacío en los demás.
+@export var defensas: Array[DatosDefensa] = []
 ## El dron que maneja, o nada.
 @export var dron: DatosDron
 ## Escena que la representa. Su raíz hereda de ModeloUnidad. La simulación no la usa.

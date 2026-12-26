@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="DatosArma" format=3]
+
+[ext_resource type="Script" path="res://datos/armas/datos_arma.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Carabina"
+alcance = 24.0
+dano = 9.0
+precision = 0.4
+disparos_por_rafaga = 2
+intervalo = 0.15
+pausa = 1.4
+supresion = 0.02
+contra_drones = true

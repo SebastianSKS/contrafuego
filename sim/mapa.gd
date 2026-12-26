@@ -17,9 +17,10 @@ const SIMBOLOS: Dictionary[String, Celda] = {
 }
 const TRANSITABLES: Array[Celda] = [Celda.SUELO, Celda.CAMINO, Celda.PUENTE, Celda.ESCOMBRO]
 const OPACAS: Array[Celda] = [Celda.MURO_ALTO, Celda.EDIFICIO, Celda.ARBOL]
-enum Cobertura { NINGUNA, BAJA, ALTA }
+## La trinchera cubre por los cuatro lados a quien está dentro.
+enum Cobertura { NINGUNA, BAJA, TRINCHERA, ALTA }
 ## Fracción de los impactos que evita cada cobertura.
-const PROTECCION: Array[float] = [0.0, 0.5, 0.75]
+const PROTECCION: Array[float] = [0.0, 0.5, 0.65, 0.75]
 ## Los cuatro lados de una celda.
 const LADOS: Array[Vector2i] = [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP]
 ## Coseno del ángulo máximo, 60°, entre la cobertura y el tirador.
@@ -42,6 +43,12 @@ var _opacas: PackedByteArray
 var _coberturas: PackedByteArray
 ## 1 en el escombro y en las celdas que lo tocan: ahí no cabe un vehículo.
 var _junto_a_escombro: PackedByteArray
+## --- Defensas de los ingenieros ---
+## Parte de su velocidad a la que se cruza cada celda.
+var _frenos: PackedFloat32Array
+## 1 donde hay costales y 1 donde hay trinchera.
+var _parapetos: PackedByteArray
+var _zanjas: PackedByteArray
 
 
 ## Devuelve los problemas del mapa. Una lista vacía significa que es válido.
@@ -85,6 +92,10 @@ static func desde_datos(datos: DatosMapa) -> MapaSim:
 			var celda := SIMBOLOS[datos.filas[y][x]]
 			mapa._celdas[y * mapa.ancho + x] = celda
 			mapa._opacas[y * mapa.ancho + x] = 1 if celda in OPACAS else 0
+	mapa._frenos.resize(mapa.ancho * mapa.alto)
+	mapa._frenos.fill(1.0)
+	mapa._parapetos.resize(mapa.ancho * mapa.alto)
+	mapa._zanjas.resize(mapa.ancho * mapa.alto)
 	mapa._coberturas.resize(mapa.ancho * mapa.alto * 4)
 	mapa._marcar_coberturas(Rect2i(0, 0, mapa.ancho, mapa.alto))
 	mapa._junto_a_escombro.resize(mapa.ancho * mapa.alto)
@@ -133,6 +144,25 @@ func derrumbar(zona: Rect2i) -> void:
 	for y in range(alrededor.position.y, alrededor.end.y):
 		for x in range(alrededor.position.x, alrededor.end.x):
 			_junto_a_escombro[y * ancho + x] = 1
+
+
+## Pone una defensa terminada en esas celdas. Con null la quita.
+func fortificar(zona: Rect2i, datos: DatosDefensa) -> void:
+	for y in range(zona.position.y, zona.end.y):
+		for x in range(zona.position.x, zona.end.x):
+			_frenos[y * ancho + x] = datos.freno if datos else 1.0
+			_parapetos[y * ancho + x] = int(datos != null and datos.parapeto)
+			_zanjas[y * ancho + x] = int(datos != null and datos.zanja)
+	_marcar_coberturas(zona.grow(1).intersection(Rect2i(0, 0, ancho, alto)))
+
+
+## Parte de su velocidad a la que se puede cruzar esa celda.
+func freno(celda: Vector2i) -> float:
+	return _frenos[celda.y * ancho + celda.x]
+
+
+func es_zanja(celda: Vector2i) -> bool:
+	return contiene(celda) and _zanjas[celda.y * ancho + celda.x] == 1
 
 
 ## Si el escombro impide que un vehículo pase por esa celda.
@@ -230,7 +260,8 @@ func _marcar_coberturas(zona: Rect2i) -> void:
 	for y in range(zona.position.y, zona.end.y):
 		for x in range(zona.position.x, zona.end.x):
 			for lado in 4:
-				_coberturas[(y * ancho + x) * 4 + lado] = _cobertura_de(Vector2i(x, y) + LADOS[lado])
+				_coberturas[(y * ancho + x) * 4 + lado] = maxi(_cobertura_de(Vector2i(x, y) + LADOS[lado]),
+					Cobertura.TRINCHERA if _zanjas[y * ancho + x] else Cobertura.NINGUNA)
 
 
 ## Lo que da estar parado junto a esa celda.
@@ -239,7 +270,8 @@ func _cobertura_de(celda: Vector2i) -> Cobertura:
 		return Cobertura.NINGUNA
 	if tapa_vista(celda):
 		return Cobertura.ALTA
-	return Cobertura.BAJA if tipo(celda) in [Celda.MURO_BAJO, Celda.ESCOMBRO] else Cobertura.NINGUNA
+	return Cobertura.BAJA if tipo(celda) in [Celda.MURO_BAJO, Celda.ESCOMBRO] \
+		or _parapetos[celda.y * ancho + celda.x] else Cobertura.NINGUNA
 
 
 ## Cobertura que hay en un lado de la celda. "lado" es un índice de LADOS.

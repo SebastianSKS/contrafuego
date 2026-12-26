@@ -44,6 +44,13 @@ const TROPAS_POR_TIRADOR := 8
 const TIRADORES_MAXIMOS := 3
 const TROPAS_POR_OPERADOR := 8
 const OPERADORES_MAXIMOS := 2
+const TROPAS_POR_INGENIERO := 7
+const INGENIEROS_MAXIMOS := 2
+## No fortifica un lugar si ve enemigos a menos de esto, ni si le queda menos dinero.
+const OBRA_SEGURA := 35.0
+const AHORRO_AL_FORTIFICAR := 30
+## Celdas que puede correr una defensa que no cabe donde la quería.
+const CORRIMIENTO := 3
 ## En un asalto, el dron se adelanta estos metros al operador.
 const ADELANTO_DEL_DRON := 40.0
 ## Con un taller, quiere un vehículo por cada tantos soldados.
@@ -70,6 +77,8 @@ const EVITAR_PUNTO := 45 * Simulacion.TICKS_POR_SEGUNDO
 const TROPAS_PARA_PUNTOS_LEJANOS := 12
 const DISTANCIA_OBRA := 24
 const DESCANSO := 25 * Simulacion.TICKS_POR_SEGUNDO
+## Si un asalto dura más que esto y en casa hay más gente que en él, empieza otro con todos.
+const ASALTO_LARGO := 240 * Simulacion.TICKS_POR_SEGUNDO
 ## Si alguien se retrasa, no se le espera más que esto.
 const ESPERA_MAXIMA := 40 * Simulacion.TICKS_POR_SEGUNDO
 const PARTE_DE_GUARDIA := 0.3
@@ -113,6 +122,8 @@ var _camion_desde := 0
 var _vehiculos_vistos := 0
 ## Si ya vio a un tirador enemigo: pide un operador antes que nada.
 var _vio_tirador := false
+## Cuántas defensas ya encargó en cada punto de suministro. -1 es el Puesto.
+var _fortificado: Dictionary[int, int] = {}
 ## Centro de cada puente.
 var _pasos: PackedVector2Array = []
 
@@ -150,6 +161,7 @@ func avanzar(sim: Simulacion) -> void:
 	_atender_heridos(sim, tropas)
 	_mandar_medicos(sim, tropas)
 	_emboscar(sim, casa, tropas)
+	_fortificar(sim, casa, meta, tropas)
 	match fase:
 		Fase.ESPERA:
 			var suficientes := mini(
@@ -160,7 +172,7 @@ func avanzar(sim: Simulacion) -> void:
 		Fase.REUNION:
 			_esperar_al_grupo(sim, casa, meta)
 		Fase.ASALTO:
-			_asaltar(sim, casa, meta)
+			_asaltar(sim, casa, meta, tropas)
 
 
 ## Para continuar una partida guardada.
@@ -346,6 +358,11 @@ func _a_quien_reclutar(sim: Simulacion, edificio: Edificio, cuantos: int, captor
 		for i in opciones.size():
 			if opciones[i].sana:
 				return i
+	# El primer ingeniero, cuanto antes: lo que construye sirve toda la partida.
+	for i in opciones.size():
+		if Ingenieria.es_ingeniero(opciones[i]) and cuantos >= TROPAS_POR_INGENIERO \
+				and _cuantos_tiene(sim, opciones[i]) == 0:
+			return i
 	if _vio_tirador:
 		# Con uno basta para empezar a buscarlo. Los demás, como siempre.
 		for i in opciones.size():
@@ -356,7 +373,7 @@ func _a_quien_reclutar(sim: Simulacion, edificio: Edificio, cuantos: int, captor
 		var especialistas: PackedInt32Array = []
 		for i in opciones.size():
 			if _quiere_otro(sim, opciones[i], cuantos):
-				if opciones[i].sigilo > 0.0 or opciones[i].dron:
+				if opciones[i].sigilo > 0.0 or opciones[i].dron or Ingenieria.es_ingeniero(opciones[i]):
 					especialistas.append(i)
 				else:
 					combatientes.append(i)
@@ -370,6 +387,8 @@ func _a_quien_reclutar(sim: Simulacion, edificio: Edificio, cuantos: int, captor
 func _quiere_otro(sim: Simulacion, datos: DatosUnidad, cuantos: int) -> bool:
 	if datos.sana:
 		return false
+	if Ingenieria.es_ingeniero(datos):
+		return _cuantos_tiene(sim, datos) < mini(cuantos / TROPAS_POR_INGENIERO, INGENIEROS_MAXIMOS)
 	if datos.sigilo == 0.0 and datos.dron == null:
 		return true
 	return _cuantos_tiene(sim, datos) < (mini(cuantos / TROPAS_POR_OPERADOR, OPERADORES_MAXIMOS) if datos.dron
@@ -540,6 +559,70 @@ func _emboscar(sim: Simulacion, casa: Edificio, tropas: Array[Unidad]) -> void:
 			sim.ordenar(Orden.avanzar(bando, [camioneta.id], acecho))
 
 
+## Sus ingenieros preparan lo que ya domina, de lo más cercano al rival a su
+## Puesto: una defensa de cada tipo sobre el camino por el que llegaría.
+func _fortificar(sim: Simulacion, casa: Edificio, meta: Edificio, tropas: Array[Unidad]) -> void:
+	var puntos := sim.economia.puntos
+	for i: int in _fortificado.keys():
+		if i >= 0 and puntos[i].bando != bando:
+			_fortificado.erase(i)
+	for ingeniero in tropas:
+		if not Ingenieria.es_ingeniero(ingeniero.datos) or ingeniero.tarea or ingeniero.labora \
+				or _grupo.has(ingeniero.id):
+			continue
+		var catalogo := ingeniero.datos.defensas
+		var elegido := -2
+		var lugar := Vector2.INF
+		for i in range(-1, puntos.size()):
+			if (i >= 0 and puntos[i].bando != bando) or _fortificado.get(i, 0) >= catalogo.size():
+				continue
+			var suyo := puntos[i].lugar if i >= 0 else casa.fachada(meta.centro())
+			if (elegido == -2 or suyo.distance_squared_to(meta.centro()) < lugar.distance_squared_to(meta.centro())) \
+					and not sim.unidades.any(func(u: Unidad) -> bool: return u.bando != bando \
+						and sim.es_visible(u) and u.posicion.distance_to(suyo) < OBRA_SEGURA):
+				elegido = i
+				lugar = suyo
+		if elegido == -2:
+			return
+		var cual: int = _fortificado.get(elegido, 0)
+		if sim.economia.suministros[bando] < catalogo[cual].costo + AHORRO_AL_FORTIFICAR and catalogo[cual].costo > 0:
+			return
+		_fortificado[elegido] = cual + 1
+		var orden := _orden_de_defensa(sim, ingeniero, cual, lugar, meta)
+		if orden:
+			sim.ordenar(orden)
+		# Una por decisión: así dos no eligen el mismo sitio.
+		return
+
+
+## Atravesada en el camino entre ese lugar y el Puesto rival, o null si no cabe.
+func _orden_de_defensa(sim: Simulacion, ingeniero: Unidad, cual: int, lugar: Vector2, meta: Edificio) -> Orden:
+	var zona := sim.rutas.zona(Vector2i(ingeniero.posicion.floor()))
+	var desde := sim.rutas.celda_cercana(lugar, zona, {})
+	var hasta := sim.rutas.celda_cercana(meta.fachada(lugar), zona, {})
+	if desde == BuscadorRutas.NINGUNA or hasta == BuscadorRutas.NINGUNA:
+		return null
+	var camino := sim.rutas.ruta(Vector2(desde) + Vector2(0.5, 0.5), Vector2(hasta) + Vector2(0.5, 0.5))
+	var datos := ingeniero.datos.defensas[cual]
+	var i := 0
+	while i < camino.size() - 1 and camino[i].distance_to(lugar) < datos.adelanto:
+		i += 1
+	if camino.is_empty():
+		return null
+	var rumbo := lugar.direction_to(camino[mini(i + 4, camino.size() - 1)])
+	var vertical := absf(rumbo.x) > absf(rumbo.y)
+	var cerca := INF
+	var centro := Vector2.INF
+	for y in range(-CORRIMIENTO, CORRIMIENTO + 1):
+		for x in range(-CORRIMIENTO, CORRIMIENTO + 1):
+			var corrido := Vector2(x, y)
+			if corrido.length() < cerca and sim.ingenieria.impedimento(sim, datos, bando,
+					Ingenieria.zona_de(datos, vertical, camino[i] + corrido)) == Simulacion.Impedimento.NINGUNO:
+				cerca = corrido.length()
+				centro = camino[i] + corrido
+	return Orden.fortificar(bando, [ingeniero.id], cual, vertical, centro) if centro != Vector2.INF else null
+
+
 static func _es_cazadora(unidad: Unidad) -> bool:
 	return unidad.datos.es_vehiculo and not unidad.datos.blindado
 
@@ -590,7 +673,7 @@ func _reunir(sim: Simulacion, casa: Edificio, tropas: Array[Unidad]) -> void:
 	var a_todo := retiradas >= MAXIMO_RETIRADAS
 	# Se quedan de guardia los que ya están más cerca de casa.
 	var por_cercania := tropas.filter(func(u: Unidad) -> bool:
-		return a_todo or not (_en_equipo(u.id) or _es_cazadora(u)))
+		return a_todo or not (_en_equipo(u.id) or _es_cazadora(u) or Ingenieria.es_ingeniero(u.datos)))
 	if a_todo:
 		_equipos.clear()
 	por_cercania.sort_custom(func(a: Unidad, b: Unidad) -> bool:
@@ -632,10 +715,14 @@ func _esperar_al_grupo(sim: Simulacion, casa: Edificio, meta: Edificio) -> void:
 	sim.ordenar(Orden.avanzar(bando, _grupo, meta.centro(), not _pasos.is_empty()))
 
 
-func _asaltar(sim: Simulacion, casa: Edificio, meta: Edificio) -> void:
+func _asaltar(sim: Simulacion, casa: Edificio, meta: Edificio, tropas: Array[Unidad]) -> void:
 	if _grupo.is_empty():
 		retiradas += 1
 		_descansar(sim)
+		return
+	if sim.tick - _fase_desde >= ASALTO_LARGO and tropas.size() > _grupo.size() * 2:
+		# Unos pocos pueden quedarse peleando ante su base sin poder tomarla.
+		_reunir(sim, casa, tropas)
 		return
 	var enemigos := 0
 	for unidad in sim.unidades:

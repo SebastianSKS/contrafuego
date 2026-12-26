@@ -50,6 +50,11 @@ func pilotar(_pilotando: bool) -> void:
 	pass
 
 
+## Si un ingeniero está trabajando.
+func trabajar(_trabaja: bool) -> void:
+	pass
+
+
 ## Si un camión va lleno.
 func cargar(_lleno: bool) -> void:
 	pass

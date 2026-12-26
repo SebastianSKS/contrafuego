@@ -109,10 +109,12 @@ func _enderezar_algunas(unidades: Array[Unidad]) -> void:
 
 func _caminar(unidad: Unidad) -> void:
 	var paso := unidad.velocidad() * Simulacion.DURACION_TICK
+	if not unidad.datos.blindado:
+		paso *= _rutas.freno_en(unidad.posicion)
 	# En grupo nadie pisa justo la esquina: basta con ver ya el punto que sigue.
 	while unidad.ruta.size() > 1 and (unidad.posicion.distance_to(unidad.ruta[0]) < 0.05
 			or (unidad.posicion.distance_to(unidad.ruta[0]) < CERCA
-			and _rutas_de(unidad).paso_libre(unidad.posicion, unidad.ruta[1]))):
+			and _rutas_de(unidad).atajo_libre(unidad.posicion, unidad.ruta[1]))):
 		unidad.ruta.remove_at(0)
 	var tramo := unidad.ruta[0] - unidad.posicion
 	var largo := tramo.length()

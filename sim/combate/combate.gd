@@ -73,7 +73,8 @@ func avanzar(simulacion: Simulacion) -> void:
 				unidad.supresion - REPOSICION * Escalafon.temple(unidad) * Simulacion.DURACION_TICK, 0.0)
 		if unidad.datos.es_vehiculo and unidad.objetivo and not unidad.camina():
 			_encarar(unidad)
-		if unidad.objetivo and _sim.tick >= unidad.listo_en and unidad.atiende == 0 and unidad.dron == 0:
+		if unidad.objetivo and _sim.tick >= unidad.listo_en and unidad.atiende == 0 and unidad.dron == 0 \
+				and (unidad.labora == 0 or unidad.camina()):
 			_disparar(unidad)
 	_sim.retirar_bajas()
 	_enemigos.clear()
@@ -428,6 +429,8 @@ func _impactar(impacto: Dictionary) -> void:
 			if impacto.proyectil or not unidad.datos.es_vehiculo:
 				unidad.supresion = minf(unidad.supresion + impacto.supresion, 1.0)
 			unidad.bajo_fuego_en = _sim.tick
+	if impacto.proyectil:
+		_sim.ingenieria.golpear(_sim, impacto.hasta, impacto.get("dano_casa", 0.0))
 	if impacto.acierta:
 		var blanco := _sim.unidad(impacto.objetivo)
 		# Quien disparó ya pudo caer, y las partidas viejas no traen este dato.

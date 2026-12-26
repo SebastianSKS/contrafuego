@@ -1,7 +1,7 @@
 # Progreso
 
-**Ahora:** Entrega 10e, camioneta artillada y camión de suministros, terminada; espera tu aprobación.
-**Sigue:** Entrega 10f, ingeniero, costales, alambre, minas y trincheras. El sonido (8b) queda para después por decisión del usuario; ya hay permiso para descargar sonidos CC0.
+**Ahora:** Entrega 10f, ingeniero y defensas, terminada; espera tu aprobación.
+**Sigue:** Entrega 10g, tanque, morteros y artillería. El sonido (8b) queda para después por decisión del usuario; ya hay permiso para descargar sonidos CC0.
 
 ## Entregas
 
@@ -36,8 +36,8 @@ El usuario pidió el 2026-12-25 usar todo lo de [REFERENCIA.md](REFERENCIA.md), 
 | 10b | Médico y heridos | Un herido se salva si llega el médico y muere si no | Aprobada |
 | 10c | Nombre, rango y ascensos de cada soldado | Quien sobrevive mejora y se guarda | Aprobada |
 | 10d | Tirador y operador de dron | Se ve y se pega de lejos, y hay cómo responder | Aprobada |
-| 10e | Camioneta artillada y camión de suministros | Hay rutas que cuidar y emboscar | Por aprobar |
-| 10f | Ingeniero, costales, alambre, minas y trincheras | Una defensa preparada cambia el resultado | Pendiente |
+| 10e | Camioneta artillada y camión de suministros | Hay rutas que cuidar y emboscar | Aprobada |
+| 10f | Ingeniero, costales, alambre, minas y trincheras | Una defensa preparada cambia el resultado | Por aprobar |
 | 10g | Tanque, morteros y artillería | Se pueden frenar con lo que ya existe | Pendiente |
 | 10h | Bandos distintos: Litoral caro y preciso, Interior barato y numeroso | Entre dos comandantes, ninguno gana más del 60 % | Pendiente |
 | 10i | Más ciudades: puerto, frontera, centro colonial y colonia en el cerro | Cada una se termina sin atascos | Pendiente |
@@ -64,6 +64,14 @@ El multijugador no está: el juego es de una persona contra la computadora.
 | Disco C: con 92 GB libres | Alcanza de sobra; el proyecto será pequeño |
 
 ## Bitácora
+
+### 2026-12-25: Entrega 10f
+- **Ingeniero** (80, tecla F en el Cuartel): levanta costales, alambre, minas y trincheras, quita minas y repara vehículos. Reglas en DISENO.md, sección 6.
+- **Cambia el resultado:** cuatro fusileros contra seis aguantan 0 % de las veces en campo abierto y 89 % en una posición preparada (80 combates de cada uno).
+- **El enemigo también:** fortifica sus puntos y su Puesto con las cuatro defensas.
+- **Equilibrio:** 72 partidas entre dos comandantes: 31 a 41, todas terminan, entre 7 y 36 minutos. Con los lados cambiados (antes del último arreglo) fue 39 a 33: la base enemiga del mapa tiene una ventaja leve. Se revisa en la 10h.
+- **Encontrado al probar:** los soldados recortaban la esquina y se metían en el alambre que iban rodeando, y el enemigo pedía a su ingeniero demasiado tarde. Además había un atasco anterior a esta entrega: si un solo blindado se quedaba peleando ante la base rival, el resto del ejército esperaba en casa sin fin. Corregido.
+- **Límites:** el ingeniero no limpia escombro. Con soldados dentro de una trinchera, sus piernas se ven con la silueta clara de "oculto".
 
 ### 2026-12-25: Entrega 10e
 - **Camión de suministros** (100, tecla V en el Taller): trabaja solo entre tus puntos y tu Puesto. Trae más cuanto más lejos va. Con clic derecho en un punto tuyo eliges su ruta.

@@ -299,7 +299,7 @@ func prueba_la_computadora_solo_tira_la_que_le_estorba() -> void:
 		for i in 3:
 			comandante._grupo.append(sim.crear_unidad(ANTIBLINDAJE, 1, Vector2(30, 18 + i * 2)).id)
 		comandante._tamano_inicial = 3
-		comandante._asaltar(sim, sim.edificios[0], meta)
+		comandante._asaltar(sim, sim.edificios[0], meta, [])
 		sim.avanzar()
 		var van := comandante._grupo.size() if estorba else 0
 		for id in comandante._grupo:

@@ -26,6 +26,7 @@
 [ext_resource type="Script" path="res://interfaz/panel_economia.gd" id="26"]
 [ext_resource type="Script" path="res://interfaz/panel_edificio.gd" id="27"]
 [ext_resource type="Script" path="res://vista/unidades/vista_drones.gd" id="vista_drones"]
+[ext_resource type="Script" path="res://vista/defensas/vista_defensas.gd" id="vista_defensas"]
 
 [sub_resource type="Environment" id="1"]
 background_mode = 1
@@ -67,6 +68,9 @@ script = ExtResource("25")
 
 [node name="VistaEdificios" type="Node3D" parent="."]
 script = ExtResource("22")
+
+[node name="VistaDefensas" type="Node3D" parent="."]
+script = ExtResource("vista_defensas")
 
 [node name="VistaDrones" type="Node3D" parent="."]
 script = ExtResource("vista_drones")

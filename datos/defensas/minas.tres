@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="DatosDefensa" format=3]
+
+[ext_resource type="Script" path="res://datos/defensas/datos_defensa.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Minas"
+descripcion = "El enemigo no las ve. Hieren a soldados y dañan mucho a los blindados. Tus tropas pasan sin peligro."
+largo = 5
+costo = 45
+duracion = 9.0
+dano = 90.0
+dano_a_blindado = 260.0
+adelanto = 13.0
+pieza = "mina"

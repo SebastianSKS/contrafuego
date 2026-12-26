@@ -10,10 +10,13 @@ Avanzar atacando: A y clic
 Derribar una casa: Ctrl + clic derecho
 Capturar: mover fusileros a una bandera
 Construir: C, T o M y clic
-Reclutar: clic en el edificio y Z, X, V, B, N o G
+Reclutar: clic en el edificio y Z, X, V, B, N, G o F
+Fortificar: elige un ingeniero, Z, X, V o B y clic. Girar: R
 Salvar a un herido: clic derecho con un médico
 Mandar un dron a vigilar: D y clic
 Estrellarlo: clic derecho en un enemigo
+Quitar minas o defensas: clic derecho con un ingeniero
+Quitar una tuya: Ctrl + clic derecho con un ingeniero
 Tirador: quieto y callado no lo ven
 Galones amarillos: rango. Clic para ver su ficha
 Escudo: a cubierto. Rojo: lo flanquean

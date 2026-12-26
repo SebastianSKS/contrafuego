@@ -67,10 +67,16 @@ func _estallido(lugar: Vector3, tamano: float) -> void:
 		_bola(lugar + Vector3.UP * (0.7 + 0.7 * i) * tamano, 1.8 + 0.6 * i, COLOR_HUMO, 0.6 * tamano, (1.4 + 0.3 * i) * tamano, SUBIDA)
 
 
-## Un dron que se estrelló contra alguien.
-func estallar_dron(lugar: Vector2, mapa: MapaSim) -> void:
+## Un dron que se estrelló o una mina.
+func estallar(lugar: Vector2, mapa: MapaSim) -> void:
 	_estallido(Vector3(lugar.x, 0.1, lugar.y), 1.3)
 	_crateres.marcar(mapa, lugar, 1.4)
+
+
+## Costales o alambre que se deshacen.
+func deshacer(lugar: Vector2) -> void:
+	for i in 5:
+		_bola(Vector3(lugar.x + sin(i * 2.4), 0.4, lugar.y + cos(i * 2.4)), 0.7 + 0.1 * i, COLOR_POLVO, 0.3, 1.2)
 
 
 ## El humo de un dron derribado, en el aire.

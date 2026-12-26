@@ -21,6 +21,8 @@ var _rejilla := AStarGrid2D.new()
 var _zonas: PackedInt32Array
 ## 1 si la celda y sus ocho vecinas son transitables.
 var _despejadas: PackedByteArray
+## Celdas que se cruzan despacio. Las rutas las rodean si conviene.
+var _pesadas: Dictionary[Vector2i, bool] = {}
 
 
 func _init(mapa: MapaSim, base: BuscadorRutas = null) -> void:
@@ -53,6 +55,19 @@ func cerrar_bloque(bloque: Rect2i) -> void:
 			_rejilla.set_point_solid(Vector2i(x, y), true)
 			_zonas[y * _mapa.ancho + x] = 0
 	_revisar_despejadas(bloque.grow(1).intersection(Rect2i(0, 0, _mapa.ancho, _mapa.alto)))
+
+
+## Vuelve a leer qué tan despacio se cruzan esas celdas.
+func pesar(zona: Rect2i) -> void:
+	for y in range(zona.position.y, zona.end.y):
+		for x in range(zona.position.x, zona.end.x):
+			var celda := Vector2i(x, y)
+			var freno := _mapa.freno(celda)
+			_rejilla.set_point_weight_scale(celda, 1.0 / freno)
+			if freno < 1.0:
+				_pesadas[celda] = true
+			else:
+				_pesadas.erase(celda)
 
 
 ## Se quitó un obstáculo: suma a la zona vecina lo que ahora se puede pisar, también
@@ -239,6 +254,10 @@ func paso_libre(desde: Vector2, hasta: Vector2) -> bool:
 	return true
 
 
+func freno_en(punto: Vector2) -> float:
+	return 1.0 if _pesadas.is_empty() else _mapa.freno(Vector2i(punto.floor()))
+
+
 ## Si la unidad puede estar parada ahí sin tocar obstáculos.
 func cabe(punto: Vector2) -> bool:
 	var x := floori(punto.x)
@@ -272,11 +291,26 @@ func _enderezar(puntos: PackedVector2Array) -> PackedVector2Array:
 	var actual := 0
 	while actual < puntos.size() - 1:
 		var siguiente := actual + 1
-		while siguiente + 1 < puntos.size() and paso_libre(puntos[actual], puntos[siguiente + 1]):
+		while siguiente + 1 < puntos.size() and atajo_libre(puntos[actual], puntos[siguiente + 1]):
 			siguiente += 1
 		resultado.append(puntos[siguiente])
 		actual = siguiente
 	return resultado
+
+
+## Si se puede ir en recta sin meterse en algo que la ruta quizá rodeaba, como alambre.
+func atajo_libre(desde: Vector2, hasta: Vector2) -> bool:
+	return paso_libre(desde, hasta) and not _cruza_pesadas(desde, hasta)
+
+
+func _cruza_pesadas(desde: Vector2, hasta: Vector2) -> bool:
+	if _pesadas.is_empty():
+		return false
+	var pasos := ceili(desde.distance_to(hasta) / PASO)
+	for i in pasos + 1:
+		if _pesadas.has(Vector2i(desde.lerp(hasta, float(i) / maxi(pasos, 1)).floor())):
+			return true
+	return false
 
 
 func _marcar_zonas() -> void:

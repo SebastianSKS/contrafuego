@@ -6,6 +6,8 @@ const RAPIDEZ_GIRO := 12.0
 const DURACION_CUERPO := 25.0
 ## Sobre el escombro se camina un poco más arriba, para no hundirse en él.
 const ALTURA_ESCOMBRO := 0.38
+## Y sobre los costales, al saltarlos.
+const ALTURA_COSTALES := 0.5
 const RAPIDEZ_SUBIDA := 9.0
 const COLOR_ANILLO := Color(0.55, 1.0, 0.75, 0.9)
 
@@ -37,7 +39,7 @@ func actualizar(simulacion: Simulacion, facciones: Array[DatosFaccion], elegidas
 		var modelo := _modelos[unidad.id]
 		modelo.visible = la_ve_el_jugador(simulacion, unidad)
 		var lugar := lugar_visible(unidad, fraccion)
-		var piso := ALTURA_ESCOMBRO if simulacion.mapa.tipo(Vector2i(lugar.floor())) == MapaSim.Celda.ESCOMBRO else 0.0
+		var piso := _altura_del_piso(simulacion, unidad, Vector2i(lugar.floor()))
 		modelo.position = Vector3(lugar.x,
 			lerpf(modelo.position.y, piso, 1.0 - exp(-RAPIDEZ_SUBIDA * delta)), lugar.y)
 		var frente := _frente(simulacion, unidad)
@@ -51,6 +53,7 @@ func actualizar(simulacion: Simulacion, facciones: Array[DatosFaccion], elegidas
 		modelo.atender(caido != null)
 		modelo.pilotar(unidad.dron != 0)
 		modelo.cargar(unidad.carga > 0)
+		modelo.trabajar(trabaja(simulacion, unidad))
 		modelo.encarar(caido == null and unidad.dron == 0 and _apunta(simulacion, unidad))
 		modelo.agachar(_se_agacha(simulacion, unidad))
 		modelo.animar(unidad.posicion.distance_to(unidad.posicion_anterior)
@@ -65,6 +68,19 @@ func actualizar(simulacion: Simulacion, facciones: Array[DatosFaccion], elegidas
 		_modelos[herido.id].tender(true)
 		_modelos[herido.id].animar(0.0, delta)
 		_anillos[herido.id].visible = false
+
+
+static func _altura_del_piso(simulacion: Simulacion, unidad: Unidad, celda: Vector2i) -> float:
+	if simulacion.mapa.tipo(celda) == MapaSim.Celda.ESCOMBRO:
+		return ALTURA_ESCOMBRO
+	var defensa := simulacion.ingenieria.en_celda(celda)
+	return ALTURA_COSTALES * defensa.avance() if defensa and defensa.datos.parapeto \
+		and not unidad.datos.es_vehiculo else 0.0
+
+
+## Si ese ingeniero tiene las manos ocupadas ahora mismo.
+static func trabaja(simulacion: Simulacion, unidad: Unidad) -> bool:
+	return not unidad.camina() and (unidad.labora != 0 or unidad.repara_hasta > simulacion.tick)
 
 
 ## El herido que ese médico está atendiendo ahora mismo, o null.
@@ -99,7 +115,7 @@ static func la_ve_el_jugador(simulacion: Simulacion, unidad: Unidad) -> bool:
 ## Quieto tras un muro bajo o clavado por el fuego. Tras una casa sigue de pie.
 func _se_agacha(simulacion: Simulacion, unidad: Unidad) -> bool:
 	return not unidad.camina() and (unidad.esta_suprimida() or simulacion.mapa.mejor_cobertura(
-		Vector2i(unidad.posicion.floor())) == MapaSim.Cobertura.BAJA)
+		Vector2i(unidad.posicion.floor())) in [MapaSim.Cobertura.BAJA, MapaSim.Cobertura.TRINCHERA])
 
 
 ## Mira a quien le dispara; si no dispara, hacia donde camina.
@@ -111,7 +127,7 @@ func _frente(simulacion: Simulacion, unidad: Unidad) -> Vector2:
 		var volando := simulacion.dron(unidad.dron)
 		if volando and not unidad.camina() and volando.posicion != unidad.posicion:
 			return volando.posicion - unidad.posicion
-	elif _apunta(simulacion, unidad):
+	elif _apunta(simulacion, unidad) and not trabaja(simulacion, unidad):
 		return simulacion.punto_de_mira(unidad.objetivo, unidad.posicion) - unidad.posicion
 	return unidad.mirando
 

@@ -19,7 +19,7 @@ const DOBLE_PULSACION := 350
 const TECLAS_CONSTRUIR: Array[StringName] = [&"construir_1", &"construir_2", &"construir_3"]
 ## Tecla de cada soldado, en el orden de DatosEdificio.recluta.
 const TECLAS_RECLUTAR: Array[StringName] = [&"reclutar_1", &"reclutar_2", &"reclutar_3", &"reclutar_4",
-	&"reclutar_5", &"reclutar_6"]
+	&"reclutar_5", &"reclutar_6", &"reclutar_7"]
 const MOTIVOS: Dictionary[Simulacion.Impedimento, String] = {
 	Simulacion.Impedimento.SIN_SUMINISTROS: "Faltan suministros.",
 	Simulacion.Impedimento.OCUPADO: "Ahí no cabe: hace falta un metro libre alrededor.",
@@ -31,7 +31,10 @@ const MOTIVOS: Dictionary[Simulacion.Impedimento, String] = {
 	Simulacion.Impedimento.MUCHAS_TROPAS: "Ya tienes el máximo de tropas.",
 	Simulacion.Impedimento.CIERRA_PASO: "Ahí cerraría el paso a los vehículos.",
 	Simulacion.Impedimento.SIN_SALIDA: "No hay espacio para que salga un vehículo.",
+	Simulacion.Impedimento.MUCHAS_DEFENSAS: "Ya tienes el máximo de defensas.",
+	Simulacion.Impedimento.SIN_CAMINO: "El ingeniero no puede llegar ahí.",
 }
+const SIN_LUGAR_PARA_DEFENSA := "Ahí no cabe: busca suelo libre."
 const COLOR_CAJA := Color(0.55, 1.0, 0.75)
 
 var _simulacion: Simulacion
@@ -39,6 +42,7 @@ var _seleccion: Seleccion
 var _camara: CamaraRts
 var _vista_ordenes: VistaOrdenes
 var _vista_edificios: VistaEdificios
+var _vista_defensas: VistaDefensas
 var _fraccion := 1.0
 
 var _presionado := false
@@ -55,15 +59,20 @@ var _eligiendo_avance := false
 var _eligiendo_dron := false
 ## Edificio que se está colocando, según el catálogo. -1 si ninguno.
 var _colocando := -1
+## Defensa que se está colocando, según el catálogo del ingeniero. -1 si ninguna.
+var _fortificando := -1
+## A lo largo de Y en vez de X. Se recuerda de una a otra.
+var _vertical := false
 
 
 func preparar(simulacion: Simulacion, seleccion: Seleccion, camara: CamaraRts,
-		vista_ordenes: VistaOrdenes, vista_edificios: VistaEdificios) -> void:
+		vista_ordenes: VistaOrdenes, vista_edificios: VistaEdificios, vista_defensas: VistaDefensas) -> void:
 	_simulacion = simulacion
 	_seleccion = seleccion
 	_camara = camara
 	_vista_ordenes = vista_ordenes
 	_vista_edificios = vista_edificios
+	_vista_defensas = vista_defensas
 
 
 func actualizar(fraccion: float) -> void:
@@ -87,6 +96,13 @@ func actualizar(fraccion: float) -> void:
 		var esquina := _esquina_en(_raton)
 		_vista_edificios.mostrar_silueta(_simulacion, datos, esquina,
 			_simulacion.impedimento(datos, BANDO, esquina) == Simulacion.Impedimento.NINGUNO)
+	if _fortificando != -1:
+		if _ingenieros().is_empty():
+			dejar_de_colocar()
+		else:
+			var zona := _zona_en(_raton)
+			_vista_defensas.mostrar_silueta(zona, _simulacion.ingenieria.impedimento(
+				_simulacion, _por_fortificar(), BANDO, zona) == Simulacion.Impedimento.NINGUNO)
 	if _es_caja:
 		queue_redraw()
 
@@ -97,9 +113,91 @@ func colocar(indice: int) -> void:
 		aviso.emit(MOTIVOS[Simulacion.Impedimento.SIN_SUMINISTROS])
 		return
 	_cancelar_caja()
+	dejar_de_colocar()
 	_eligiendo_avance = false
 	_eligiendo_dron = false
 	_colocando = indice
+
+
+## Empieza a colocar una defensa: el siguiente clic manda a los ingenieros elegidos.
+func fortificar(cual: int) -> void:
+	var ingenieros := _ingenieros()
+	if ingenieros.is_empty() or cual >= _simulacion.unidad(ingenieros[0]).datos.defensas.size():
+		return
+	if _simulacion.economia.suministros[BANDO] < _simulacion.unidad(ingenieros[0]).datos.defensas[cual].costo:
+		aviso.emit(MOTIVOS[Simulacion.Impedimento.SIN_SUMINISTROS])
+		return
+	_cancelar_caja()
+	dejar_de_colocar()
+	_eligiendo_avance = false
+	_eligiendo_dron = false
+	_fortificando = cual
+
+
+## Los ingenieros elegidos.
+func _ingenieros() -> PackedInt32Array:
+	var suyos: PackedInt32Array = []
+	for id in _seleccion.ids():
+		var unidad := _simulacion.unidad(id)
+		if unidad and Ingenieria.es_ingeniero(unidad.datos):
+			suyos.append(id)
+	return suyos
+
+
+func _por_fortificar() -> DatosDefensa:
+	return _simulacion.unidad(_ingenieros()[0]).datos.defensas[_fortificando]
+
+
+func _zona_en(en_pantalla: Vector2) -> Rect2i:
+	return Ingenieria.zona_de(_por_fortificar(), _vertical, _camara.punto_en_suelo(en_pantalla))
+
+
+## Con Mayús se encadenan varias sin volver a pulsar la tecla.
+func _fortificar_en(en_pantalla: Vector2, seguir: bool) -> void:
+	var zona := _zona_en(en_pantalla)
+	var motivo := _simulacion.ingenieria.impedimento(_simulacion, _por_fortificar(), BANDO, zona)
+	if motivo != Simulacion.Impedimento.NINGUNO:
+		avisar_defensa(motivo)
+		return
+	_simulacion.ordenar(Orden.fortificar(BANDO, _ingenieros(), _fortificando, _vertical, Rect2(zona).get_center(), seguir))
+	_vista_ordenes.marcar(Rect2(zona).get_center(), VistaOrdenes.COLOR_ORDEN)
+	if not seguir:
+		dejar_de_colocar()
+
+
+## Por qué una defensa no se puede poner.
+func avisar_defensa(motivo: Simulacion.Impedimento) -> void:
+	aviso.emit(SIN_LUGAR_PARA_DEFENSA if motivo == Simulacion.Impedimento.OCUPADO else MOTIVOS[motivo])
+
+
+## La defensa que el jugador conoce bajo el cursor, o null.
+func defensa_en(en_pantalla: Vector2) -> Defensa:
+	var defensa := _simulacion.ingenieria.en_celda(Vector2i(_camara.punto_en_suelo(en_pantalla).floor()))
+	return defensa if defensa and defensa.la_conoce(BANDO) else null
+
+
+## Los ingenieros van a esa defensa: terminan la propia a medias y quitan la del
+## rival. Devuelve a los demás, que solo caminan hasta ahí.
+func _mandar_ingenieros(ids: PackedInt32Array, defensa: Defensa, encadenar: bool) -> PackedInt32Array:
+	var ingenieros := _ingenieros()
+	if defensa.bando == BANDO and defensa.terminada():
+		return ids
+	if ingenieros.is_empty():
+		if defensa.bando != BANDO and defensa.datos.es_mina():
+			aviso.emit("Ahí hay minas: manda a un ingeniero a quitarlas.")
+		return ids
+	if defensa.bando == BANDO:
+		var cual := _simulacion.unidad(ingenieros[0]).datos.defensas.find(defensa.datos)
+		_simulacion.ordenar(Orden.fortificar(BANDO, ingenieros, cual, defensa.zona.size.y > defensa.zona.size.x,
+			defensa.centro(), encadenar))
+	else:
+		_simulacion.ordenar(Orden.retirar(BANDO, ingenieros, defensa.id, encadenar))
+	_vista_ordenes.marcar(defensa.centro(), VistaOrdenes.COLOR_ORDEN)
+	var otros: PackedInt32Array = []
+	for id in ids:
+		if not ingenieros.has(id):
+			otros.append(id)
+	return otros
 
 
 ## Recluta en el edificio elegido. Sin edificio, o si no tiene ese soldado, no hace nada.
@@ -120,6 +218,8 @@ func cancelar_recluta() -> void:
 
 func dejar_de_colocar() -> void:
 	_colocando = -1
+	_fortificando = -1
+	_vista_defensas.ocultar_silueta()
 	_vista_edificios.ocultar_silueta()
 
 
@@ -155,7 +255,7 @@ func _unhandled_input(evento: InputEvent) -> void:
 			elif _presionado:
 				_terminar(boton)
 		elif boton.button_index == MOUSE_BUTTON_RIGHT and boton.pressed:
-			if _colocando != -1:
+			if _colocando != -1 or _fortificando != -1:
 				dejar_de_colocar()
 			elif _eligiendo_avance or _eligiendo_dron:
 				_eligiendo_avance = false
@@ -178,6 +278,8 @@ func _unhandled_input(evento: InputEvent) -> void:
 		dejar_de_colocar()
 		_eligiendo_dron = false
 		_eligiendo_avance = not _seleccion.esta_vacia()
+	elif evento.is_action_pressed(&"girar_defensa"):
+		_vertical = not _vertical
 	elif evento.is_action_pressed(&"orden_dron"):
 		_pedir_dron()
 	elif evento.is_action_pressed(&"cancelar"):
@@ -188,8 +290,12 @@ func _unhandled_input(evento: InputEvent) -> void:
 		colocar(TECLAS_CONSTRUIR.find_custom(
 			func(accion: StringName) -> bool: return evento.is_action_pressed(accion)))
 	elif TECLAS_RECLUTAR.any(func(accion: StringName) -> bool: return evento.is_action_pressed(accion)):
-		reclutar(TECLAS_RECLUTAR.find_custom(
-			func(accion: StringName) -> bool: return evento.is_action_pressed(accion)))
+		# Las mismas teclas: en un edificio reclutan y con un ingeniero, fortifican.
+		var cual := TECLAS_RECLUTAR.find_custom(func(accion: StringName) -> bool: return evento.is_action_pressed(accion))
+		if _seleccion.edificio:
+			reclutar(cual)
+		else:
+			fortificar(cual)
 	elif tecla and tecla.pressed and not tecla.echo:
 		var numero := tecla.physical_keycode - KEY_0
 		if numero >= 1 and numero <= 9:
@@ -205,6 +311,9 @@ func _empezar(boton: InputEventMouseButton) -> void:
 	_raton = boton.position
 	if _colocando != -1:
 		_construir_en(boton.position, boton.shift_pressed)
+		return
+	if _fortificando != -1 and not _ingenieros().is_empty():
+		_fortificar_en(boton.position, boton.shift_pressed)
 		return
 	if _eligiendo_avance:
 		# Con Mayús se pueden encadenar varios sin volver a pulsar A.
@@ -293,6 +402,11 @@ func _ordenar_en(en_pantalla: Vector2, tipo: Orden.Tipo, encadenar: bool) -> voi
 	var caido := herido_en(en_pantalla)
 	if caido and tipo == Orden.Tipo.MOVER:
 		ids = _mandar_medicos(ids, caido, encadenar)
+		if ids.is_empty():
+			return
+	var defensa := defensa_en(en_pantalla)
+	if defensa and tipo == Orden.Tipo.MOVER:
+		ids = _mandar_ingenieros(ids, defensa, encadenar)
 		if ids.is_empty():
 			return
 	var punto := _camara.punto_en_suelo(en_pantalla)
@@ -424,6 +538,11 @@ func herido_en(en_pantalla: Vector2) -> Unidad:
 ## Tirar una casa se pide aparte: con el clic normal se camina junto a ella.
 func _derribar_en(en_pantalla: Vector2, encadenar: bool) -> void:
 	if _seleccion.esta_vacia():
+		return
+	var defensa := defensa_en(en_pantalla)
+	if defensa and not _ingenieros().is_empty():
+		_simulacion.ordenar(Orden.retirar(BANDO, _ingenieros(), defensa.id, encadenar))
+		_vista_ordenes.marcar(defensa.centro(), VistaOrdenes.COLOR_ATAQUE)
 		return
 	var casa := casa_en(en_pantalla)
 	if casa == null:

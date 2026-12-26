@@ -139,6 +139,7 @@ func _mirar(sim: Simulacion, dron: Dron) -> void:
 
 func _estallar(sim: Simulacion, dron: Dron, operador: Unidad) -> void:
 	sim.anotar({tipo = Simulacion.Evento.DRON_ESTALLA, id = dron.id, lugar = dron.posicion, bando = dron.bando})
+	sim.ingenieria.golpear(sim, dron.posicion, dron.datos.dano)
 	for unidad in sim.unidades:
 		var lejos := unidad.posicion.distance_to(dron.posicion)
 		if unidad.bando == dron.bando or unidad.vida <= 0.0 or lejos > dron.datos.radio:
@@ -148,6 +149,8 @@ func _estallar(sim: Simulacion, dron: Dron, operador: Unidad) -> void:
 			dano *= 1.0 - 0.5 * lejos / dron.datos.radio
 		if unidad.datos.es_vehiculo:
 			dano *= dron.datos.contra_vehiculos
+		if not unidad.datos.es_vehiculo and sim.mapa.es_zanja(Vector2i(unidad.posicion.floor())):
+			dano *= Ingenieria.EN_ZANJA
 		Escalafon.premiar_dano(sim, operador, unidad, dano)
 		unidad.vida -= dano
 		unidad.sin_remedio = unidad.vida <= 0.0

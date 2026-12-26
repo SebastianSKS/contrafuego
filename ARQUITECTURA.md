@@ -23,7 +23,7 @@ De aquí salen casi gratis las pruebas sin ventana, el guardado, las repeticione
 
 ```
 sim/         mundo, tick, unidades, azar con semilla
-  ordenes/   ia/   combate/   rutas/   economia/
+  ordenes/   ia/   combate/   rutas/   economia/   defensas/
 guardado/    archivo de partida: firma, versión y migraciones
 vista/       camara/  unidades/  mapa/  efectos/
 interfaz/    HUD, menús, tutorial
@@ -169,6 +169,16 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 - Quien no combate lleva `sin_arma.tres`, de alcance 0. Así ninguna regla de combate necesita preguntar si hay arma.
 - `ModeloVehiculo` (`vista/unidades/modelo_vehiculo.gd`) sirve a los tres: ruedas, torreta y carga son datos de su escena.
 
+## 4n. Ingeniero y defensas
+
+- Cada defensa es un `DatosDefensa` (`datos/defensas/`), y `DatosUnidad.defensas` dice cuáles sabe levantar una unidad. Agregar otra es un `.tres` y una pieza en `entorno.glb`: los botones, las teclas y la computadora la toman de esa lista.
+- `Ingenieria` (`sim/defensas/`) hace todo: construir, quitar, reparar, descubrir y hacer estallar. Guarda qué `Defensa` hay en cada celda.
+- El efecto sobre el terreno va en `MapaSim.fortificar`: freno, parapeto y zanja. No cambia el tipo de celda, así que quitarla deja el terreno como estaba y las zonas conectadas no se recalculan.
+- `Cobertura.TRINCHERA` vale por los cuatro lados de su propia celda, a diferencia de un muro, que vale para las vecinas.
+- `BuscadorRutas.pesar` hace más cara la celda para A*, y `atajo_libre` impide que al enderezar la ruta se pise lo que la ruta rodeaba. Los vehículos no rodean.
+- Las tareas de `Simulacion.CON_ENCARGADO` no terminan al dejar de caminar: alguien más las da por cumplidas.
+- Las minas que un bando no conoce no se delatan: `impedimento` las ignora, y la obra que se ponga encima las retira.
+
 ## 5. IA en tres niveles
 
 | Nivel | Decide | Frecuencia |
@@ -191,6 +201,8 @@ Cómo se garantiza la obediencia:
 - **Gasta:** primero el cuartel, luego soldados; con 10 soldados quiere un taller y con 3 puntos, otro cuartel. No tiene nombres escritos: mira en los Resources qué recluta y qué repara cada edificio.
 - **Captura:** manda parejas de fusileros a los puntos que no domina, empezando por los cercanos. Si pierde una, espera 45 s antes de insistir.
 - **Espera a tener fuerza:** 8 soldados para el primer asalto y 3 más en cada uno, hasta 24. Si no los junta en 2 minutos, ataca con lo que haya.
+- **No se estanca:** si un asalto pasa de 4 minutos y en casa hay más gente que en él, empieza otro con todos.
+- **Fortifica:** pide su primer ingeniero al tener 7 soldados y pone una defensa de cada tipo en cada punto propio y en su Puesto, sobre la ruta hacia el rival.
 - Cobra y paga lo mismo que el jugador.
 
  Tras dos retiradas ataca con todo, para que ninguna partida quede en espera. Como sirve para cualquier bando, las pruebas enfrentan a dos.
@@ -298,6 +310,12 @@ Los modelos cuestan cerca de un tercio de los FPS de media y bastante menos en e
 | Explosiones seguidas | 187 | 178 | |
 
 La simulación no cambió. El costo es de la tarjeta gráfica: texturas, árboles con hojas y mugre calculada en cada píxel.
+
+### Entrega 10f (con ingenieros y defensas)
+
+Combate de 50 contra 50: 161 FPS de media y 101 en el peor 1 %. Con 8 ingenieros y 60 defensas: 147 y 86. Con 12 blindados: 157 y 95.
+
+Tick en combate: 3.4 ms de mediana, 8.0 en el peor 1 % y 12.5 de máximo. Con 12 ingenieros y 60 defensas: 3.4, 8.4 y 15.7 ms. Con blindados: 3.8, 7.3 y 18.2 ms.
 
 ### Entrega 10e (con camionetas y camiones)
 

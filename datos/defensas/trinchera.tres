@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="DatosDefensa" format=3]
+
+[ext_resource type="Script" path="res://datos/defensas/datos_defensa.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Trinchera"
+descripcion = "Gratis, pero tarda. Cubre por todos lados a quien esté dentro."
+largo = 5
+costo = 0
+duracion = 24.0
+zanja = true
+adelanto = 2.0
+pieza = "trinchera"

@@ -75,6 +75,12 @@ var atencion := 0.0
 ## Médico: el herido por el que va o al que atiende. 0 si ninguno.
 var atiende := 0
 
+## --- Ingeniero (lo lleva Ingenieria) ---
+## La defensa en la que trabaja o a la que va por su cuenta. 0 si ninguna.
+var labora := 0
+## Hasta este tick está reparando un vehículo.
+var repara_hasta := -1
+
 ## --- Operador de dron (lo lleva Drones) ---
 ## Id del que tiene en vuelo, o 0.
 var dron := 0
