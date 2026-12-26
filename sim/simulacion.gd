@@ -5,7 +5,7 @@ extends RefCounted
 
 ## Lo que pasó en un tick, para que la vista y el sonido lo muestren.
 enum Evento { DISPARO, IMPACTO, BAJA, DERRUMBE, CAPTURA, OBRA, OBRA_TERMINADA, DERRUMBE_CASA,
-	HERIDO, SALVADO }
+	HERIDO, SALVADO, ASCENSO }
 ## Por qué no se puede construir en un lugar o reclutar en un edificio.
 enum Impedimento { NINGUNO, SIN_SUMINISTROS, OCUPADO, LEJOS, HAY_SOLDADOS, EN_PUNTO,
 	SIN_TERMINAR, COLA_LLENA, MUCHAS_TROPAS, CIERRA_PASO, SIN_SALIDA }
@@ -88,6 +88,7 @@ func crear_unidad(datos: DatosUnidad, bando: int, cerca_de: Vector2) -> Unidad:
 	nueva.posicion_anterior = nueva.posicion
 	nueva.puesto = nueva.posicion
 	nueva.ancla = nueva.posicion
+	Escalafon.bautizar(self, nueva)
 	_siguiente_id += 1
 	unidades.append(nueva)
 	_por_id[nueva.id] = nueva
@@ -411,8 +412,8 @@ func retirar_bajas() -> void:
 
 
 func dar_por_muerta(actual: Unidad) -> void:
-	anotar({tipo = Evento.BAJA, id = actual.id, lugar = actual.posicion,
-		vehiculo = actual.datos.es_vehiculo})
+	anotar({tipo = Evento.BAJA, id = actual.id, lugar = actual.posicion, bando = actual.bando,
+		quien = Escalafon.tratamiento(actual), rango = actual.rango, vehiculo = actual.datos.es_vehiculo})
 	bajas[actual.bando] += 1
 
 
@@ -421,7 +422,8 @@ func reincorporar(actual: Unidad) -> void:
 	unidades.append(actual)
 	_por_id[actual.id] = actual
 	salvados[actual.bando] += 1
-	anotar({tipo = Evento.SALVADO, id = actual.id, lugar = actual.posicion, bando = actual.bando})
+	anotar({tipo = Evento.SALVADO, id = actual.id, lugar = actual.posicion, bando = actual.bando,
+		quien = Escalafon.tratamiento(actual)})
 
 
 ## Número que resume el estado. Dos partidas iguales dan la misma huella.
@@ -433,13 +435,15 @@ func huella() -> int:
 	for actual in casas:
 		estado.append_array([actual.vida, actual.atacado_en])
 	for actual in heridos:
-		estado.append_array([actual.id, actual.posicion, actual.muere_en, actual.atencion])
+		estado.append_array([actual.id, actual.posicion, actual.muere_en, actual.atencion,
+			actual.nombre, actual.experiencia])
 	for actual in unidades:
 		estado.append_array([actual.id, actual.bando, actual.vida, actual.posicion, actual.mirando,
 			actual.ruta, actual.puesto, actual.atasco, actual.plantada, actual.objetivo,
 			actual.disparos_restantes, actual.listo_en, actual.visto_hasta,
 			actual.supresion, actual.bajo_fuego_en, actual.flanqueada_hasta,
 			actual.ancla, actual.mantener, actual.recien_llegada, actual.atiende,
+			actual.nombre, actual.experiencia, actual.rango, actual.derribados,
 			actual.tarea.resumen() if actual.tarea else [],
 			actual.pendientes.map(func(t: Tarea) -> Array: return t.resumen())])
 	return hash(estado)

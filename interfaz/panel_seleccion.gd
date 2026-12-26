@@ -18,6 +18,10 @@ func actualizar(simulacion: Simulacion, seleccion: Seleccion) -> void:
 
 
 static func resumen(simulacion: Simulacion, seleccion: Seleccion) -> String:
+	if seleccion.ids().size() == 1:
+		var unidad := simulacion.unidad(seleccion.ids()[0])
+		if not unidad.datos.es_vehiculo:
+			return _ficha(unidad)
 	var cuantos: Dictionary[DatosUnidad, int] = {}
 	for id in seleccion.ids():
 		var datos := simulacion.unidad(id).datos
@@ -27,3 +31,13 @@ static func resumen(simulacion: Simulacion, seleccion: Seleccion) -> String:
 		partes.append("%d %s" % [cuantos[datos],
 			datos.nombre if cuantos[datos] == 1 else datos.nombre_plural])
 	return "   ".join(partes)
+
+
+## Quién es, qué ha hecho y cuánto le falta para ascender.
+static func _ficha(unidad: Unidad) -> String:
+	var falta := "Rango máximo"
+	if unidad.rango < Escalafon.UMBRALES.size() - 1:
+		falta = "Experiencia: %d de %d para %s" % [unidad.experiencia,
+			Escalafon.UMBRALES[unidad.rango + 1], Escalafon.RANGOS[unidad.rango + 1].to_lower()]
+	return "%s   %s\nDerribados: %d   %s" % [
+		Escalafon.tratamiento(unidad), unidad.datos.nombre, unidad.derribados, falta]

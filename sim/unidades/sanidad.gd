@@ -48,7 +48,7 @@ func avanzar(sim: Simulacion) -> void:
 func derribar(sim: Simulacion, unidad: Unidad) -> void:
 	unidad.vida = 0.0
 	unidad.muere_en = sim.tick + TICKS_DE_VIDA
-	unidad.atencion = 0
+	unidad.atencion = 0.0
 	unidad.atiende = 0
 	unidad.objetivo = 0
 	unidad.supresion = 0.0
@@ -79,7 +79,7 @@ static func puede_tocar(sim: Simulacion, medico: Unidad, caido: Unidad) -> bool:
 func _levantar(sim: Simulacion, caido: Unidad) -> void:
 	caido.vida = caido.datos.vida * VIDA_AL_LEVANTARSE
 	caido.muere_en = -1
-	caido.atencion = 0
+	caido.atencion = 0.0
 	caido.puesto = caido.posicion
 	caido.puesto_flexible = true
 	caido.ancla = caido.posicion
@@ -103,7 +103,9 @@ func _trabajar(sim: Simulacion, medico: Unidad, en_manos: Dictionary[int, bool])
 		if not en_manos.has(caido.id):
 			# Entre dos no van más rápido.
 			en_manos[caido.id] = true
-			caido.atencion += 1
+			caido.atencion += Escalafon.rapidez_al_atender(medico)
+			if caido.atencion >= TICKS_DE_ATENCION:
+				Escalafon.premiar(sim, medico, Escalafon.POR_SALVAR)
 	elif not medico.se_mueve():
 		if not medico.mantener:
 			sim.movimiento.ir_a(medico, caido.posicion)

@@ -142,6 +142,14 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 - Eventos `HERIDO` y `SALVADO`. `BAJA` sale solo al morir.
 - El guardado sigue en la versión 1: las partidas anteriores se abren sin heridos.
 
+## 4k. Nombre y rango
+
+- `Escalafon` (`sim/unidades/escalafon.gd`) tiene los rangos, los umbrales, lo que da cada acción y lo que mejora. No guarda nada: los datos van en `Unidad`.
+- Los nombres salen de `datos/nombres.tres` según la semilla y el id. No gastan el azar del combate.
+- Cada impacto lleva `autor`, el id de quien disparó. Si ya cayó cuando llega el cohete, nadie gana la experiencia.
+- Evento `ASCENSO`. `BAJA` y `SALVADO` dicen de quién se trata, porque al leerlos el soldado puede ya no existir.
+- Las partidas anteriores se abren con soldados rasos y les ponen nombre.
+
 ## 5. IA en tres niveles
 
 | Nivel | Decide | Frecuencia |
@@ -272,6 +280,10 @@ Los modelos cuestan cerca de un tercio de los FPS de media y bastante menos en e
 
 La simulación no cambió. El costo es de la tarjeta gráfica: texturas, árboles con hojas y mugre calculada en cada píxel.
 
+### Entrega 10c (con rangos)
+
+Combate de 50 contra 50: 162 FPS de media y 105 en el peor 1 %. Con 12 blindados: 158 y 100. Tick en combate: 3.0 ms de mediana, 7.4 en el peor 1 % y 12.1 de máximo.
+
 ### Entrega 10b (con médicos y heridos)
 
 Combate de 50 contra 50: 163 FPS de media y 106 en el peor 1 %. Con 4 médicos y 8 heridos por bando: 166 y 116. Con 12 blindados: 158 y 99. Con 100 al puente: 154 y 100.
@@ -359,3 +371,6 @@ Tick en combate: 2.9 ms de mediana, 7.2 en el peor 1 % y 12.0 de máximo. Con 14
 | 56 | Los explosivos matan sin dejar herido | Le da un peso propio a los cohetes y evita campos llenos de heridos |
 | 57 | Nadie remata heridos | Es más limpio de leer y no premia gastar tiros en el suelo |
 | 58 | El médico no se adelanta a quien pelea | Su pistola alcanza 15 m: avanzando igual que los demás, acabaría delante de todos |
+| 59 | La experiencia se reparte por daño, no por el último tiro | Con el último tiro casi no ascenderían el ametrallador ni el antiblindaje |
+| 60 | El rango no da más vida | Perder a un veterano tiene que ser posible y doler |
+| 61 | Mejoras de 3 %, 2 % y 10 % por rango | Con 8 %, 6 % y 20 % el veterano ganaba 97 de cada 100 duelos |

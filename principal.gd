@@ -165,6 +165,8 @@ func _atender_eventos() -> void:
 				if evento.vehiculo and _vista_unidades.modelo_de(evento.id).visible:
 					_vista_combate.explotar(evento.lugar, simulacion.mapa)
 				_vista_unidades.dar_de_baja(evento.id)
+				if evento.bando == ControlOrdenes.BANDO and evento.rango > 0:
+					_avisos.decir("Murió: %s." % evento.quien)
 			Simulacion.Evento.HERIDO:
 				seleccion.soltar(evento.id)
 				if evento.bando == ControlOrdenes.BANDO and not _explico_heridos:
@@ -172,7 +174,10 @@ func _atender_eventos() -> void:
 					_avisos.decir("Cayó un herido. Un médico del Cuartel puede salvarlo en menos de 45 segundos.")
 			Simulacion.Evento.SALVADO:
 				if evento.bando == ControlOrdenes.BANDO:
-					_avisos.decir("Tu médico salvó a un soldado.")
+					_avisos.decir("Tu médico salvó a %s." % evento.quien)
+			Simulacion.Evento.ASCENSO:
+				if evento.bando == ControlOrdenes.BANDO:
+					_avisos.decir("Ascenso: %s." % evento.quien)
 			Simulacion.Evento.DERRUMBE:
 				_atender_derrumbe(simulacion.edificios[-evento.id - 1])
 			Simulacion.Evento.DERRUMBE_CASA:

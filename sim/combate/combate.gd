@@ -40,8 +40,12 @@ var _azar := RandomNumberGenerator.new()
 var _en_vuelo: Array[Dictionary] = []
 
 
-func _init(semilla: int) -> void:
-	_azar.seed = semilla
+func _init(con_semilla: int) -> void:
+	_azar.seed = con_semilla
+
+
+func semilla() -> int:
+	return _azar.seed
 
 
 func estado() -> Array:
@@ -59,7 +63,7 @@ func avanzar(simulacion: Simulacion) -> void:
 	for unidad in _sim.unidades:
 		if unidad.supresion > 0.0 and _sim.tick > unidad.bajo_fuego_en + TICKS_CLAVADA:
 			unidad.supresion = maxf(
-				unidad.supresion - REPOSICION * Simulacion.DURACION_TICK, 0.0)
+				unidad.supresion - REPOSICION * Escalafon.temple(unidad) * Simulacion.DURACION_TICK, 0.0)
 		if unidad.datos.es_vehiculo and unidad.objetivo and not unidad.camina():
 			_encarar(unidad)
 		if unidad.objetivo and _sim.tick >= unidad.listo_en and unidad.atiende == 0:
@@ -278,7 +282,7 @@ func _disparar(unidad: Unidad) -> void:
 	var impacto := {objetivo = blanco.id, dano = dano_a(unidad, blanco), acierta = acierta, hasta = hasta,
 		# De un vehículo saltan chispas, no sangre.
 		en_cobertura = tirada < habria_acertado and (not acierta or blanco.datos.es_vehiculo),
-		bando = unidad.bando, supresion = arma.supresion,
+		autor = unidad.id, bando = unidad.bando, supresion = arma.supresion,
 		dano_casa = arma.dano * arma.contra_casas,
 		proyectil = arma.velocidad_proyectil > 0.0}
 	_lanzar(unidad, impacto, distancia)
@@ -302,7 +306,7 @@ func _disparar_a_pared(unidad: Unidad) -> void:
 	_lanzar(unidad, {objetivo = pared.id,
 		dano = dano_casa if pared is Casa else arma.dano * arma.contra_edificios,
 		dano_casa = dano_casa, acierta = acierta, hasta = hasta, en_cobertura = true,
-		bando = unidad.bando, supresion = arma.supresion,
+		autor = unidad.id, bando = unidad.bando, supresion = arma.supresion,
 		proyectil = arma.velocidad_proyectil > 0.0}, distancia)
 
 
@@ -311,7 +315,8 @@ func _gastar_disparo(unidad: Unidad) -> void:
 	if unidad.disparos_restantes <= 0:
 		unidad.disparos_restantes = arma.disparos_por_rafaga
 	unidad.disparos_restantes -= 1
-	var espera := arma.intervalo if unidad.disparos_restantes > 0 else arma.pausa
+	var espera := arma.intervalo if unidad.disparos_restantes > 0 \
+		else arma.pausa * Escalafon.pausa(unidad)
 	unidad.listo_en = _sim.tick + maxi(roundi(espera * Simulacion.TICKS_POR_SEGUNDO), 1)
 
 
@@ -331,7 +336,7 @@ func _lanzar(unidad: Unidad, impacto: Dictionary, distancia: float) -> void:
 ## Probabilidad de acertar a esa distancia, tal como está la unidad ahora.
 func probabilidad(unidad: Unidad, distancia: float) -> float:
 	var arma := unidad.datos.arma
-	var resultado := arma.precision * (1.0 - PERDIDA_POR_DISTANCIA * distancia / arma.alcance)
+	var resultado := arma.precision * Escalafon.punteria(unidad) * (1.0 - PERDIDA_POR_DISTANCIA * distancia / arma.alcance)
 	resultado *= 1.0 - PERDIDA_POR_SUPRESION * unidad.supresion
 	return resultado * PUNTERIA_EN_MARCHA if unidad.camina() else resultado
 
@@ -363,9 +368,15 @@ func _impactar(impacto: Dictionary) -> void:
 			unidad.bajo_fuego_en = _sim.tick
 	if impacto.acierta:
 		var blanco := _sim.unidad(impacto.objetivo)
+		# Quien disparó ya pudo caer, y las partidas viejas no traen este dato.
+		var autor := _sim.unidad(impacto.get("autor", 0))
 		if blanco:
+			if autor:
+				Escalafon.premiar_dano(_sim, autor, blanco, impacto.dano)
 			blanco.vida -= impacto.dano
 			blanco.sin_remedio = impacto.proyectil and blanco.vida <= 0.0
+		if autor:
+			Escalafon.premiar_asedio(_sim, autor, _sim.edificio(impacto.objetivo), impacto.dano)
 		_danar(_sim.construccion(impacto.objetivo), impacto.dano)
 	elif impacto.proyectil:
 		# El cohete perdido estalla donde cae. Las partidas viejas no traen este dato.

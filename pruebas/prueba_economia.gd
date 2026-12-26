@@ -63,7 +63,7 @@ func prueba_capturar_un_punto_y_quitarselo_al_rival() -> void:
 			capturas += int(evento.tipo == Simulacion.Evento.CAPTURA)
 	verificar_igual(punto.bando, 0, "un fusilero lo toma en el tiempo previsto")
 	verificar_igual(capturas, 1, "y se avisa una vez")
-	sim.ordenar(Orden.mover(0, [unidad.id], Vector2(20.5, 10.5)))
+	sim.ordenar(Orden.mover(0, [unidad.id], Vector2(3.5, 3.5)))
 	_segundos(sim, 15.0)
 	verificar_igual(punto.bando, 0, "sigue siendo suyo al irse")
 	sim.crear_unidad(FUSILERO, 1, PUNTO)

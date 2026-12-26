@@ -101,6 +101,26 @@ Los números son el punto de partida y viven en Resources. Se ajustarán jugando
 - El enemigo usa médicos con las mismas reglas: uno por cada 8 soldados, hasta 4.
 - La marca del médico es una cruz blanca sobre el color de su bando. La cruz roja es un emblema protegido.
 
+### Nombre, rango y ascensos (Entrega 10c)
+
+- Cada soldado tiene nombre y apellido propios. No se repiten entre los que siguen en la partida. Los vehículos no llevan nombre ni rango.
+- La **experiencia** sale de lo que cada quien aporta, no de dar el último tiro:
+
+| Acción | Experiencia |
+|---|---|
+| Quitarle toda la vida a un soldado enemigo (en parte, si fue entre varios) | 10 |
+| Lo mismo con un vehículo | 30 |
+| Lo mismo con un edificio enemigo | 20 |
+| Estar entre los fusileros que capturan un punto | 8 |
+| Levantar a un herido (médico) | 10 |
+
+- **Rangos:** Soldado, Cabo (15), Sargento segundo (40) y Sargento primero (80).
+- **Cada ascenso da:** 3 % más de puntería, 2 % menos de pausa entre ráfagas y 10 % más rapidez para reponerse de la supresión. Parece poco, pero se acumula: en duelos contra un recluta, el cabo gana 60 de cada 100; el sargento segundo, 74, y el sargento primero, 78. El médico, además, levanta heridos 15 % más rápido. La vida no cambia: un veterano muere igual que un recluta.
+- El rango se ve como galones amarillos junto a la barra de vida. Al ascender, la barra aparece unos segundos y un aviso lo dice.
+- Un herido salvado conserva nombre, rango y experiencia. Si muere, se pierde para siempre: por eso vale la pena el médico.
+- El enemigo asciende con las mismas reglas. Todo se guarda con la partida.
+- **Queda fuera:** carácter de cada soldado, elegir mejoras y pasar veteranos de una misión a otra. Lo último es de la campaña.
+
 ## 7. Contrato de obediencia
 
 Es la regla más importante. La prioridad va de mayor a menor:

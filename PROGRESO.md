@@ -1,7 +1,7 @@
 # Progreso
 
-**Ahora:** Entrega 10b, médico y heridos, terminada; espera tu aprobación.
-**Sigue:** Entrega 10c, nombre, rango y ascensos. El sonido (8b) queda para después por decisión del usuario; ya hay permiso para descargar sonidos CC0.
+**Ahora:** Entrega 10c, nombre, rango y ascensos, terminada; espera tu aprobación.
+**Sigue:** Entrega 10d, tirador y operador de dron. El sonido (8b) queda para después por decisión del usuario; ya hay permiso para descargar sonidos CC0.
 
 ## Entregas
 
@@ -33,8 +33,8 @@ El usuario pidió el 2026-12-25 usar todo lo de [REFERENCIA.md](REFERENCIA.md), 
 | # | Contenido | Se da por buena si | Estado |
 |---|---|---|---|
 | 10a | Estilo visual: tierra, desgaste, camuflaje, humo y cráteres | Se ve a guerra, los bandos se distinguen y hay más de 60 FPS | Aprobada |
-| 10b | Médico y heridos | Un herido se salva si llega el médico y muere si no | Por aprobar |
-| 10c | Nombre, rango y ascensos de cada soldado | Quien sobrevive mejora y se guarda | Pendiente |
+| 10b | Médico y heridos | Un herido se salva si llega el médico y muere si no | Aprobada |
+| 10c | Nombre, rango y ascensos de cada soldado | Quien sobrevive mejora y se guarda | Por aprobar |
 | 10d | Tirador y operador de dron | Se ve y se pega de lejos, y hay cómo responder | Pendiente |
 | 10e | Camioneta artillada y camión de suministros | Hay rutas que cuidar y emboscar | Pendiente |
 | 10f | Ingeniero, costales, alambre, minas y trincheras | Una defensa preparada cambia el resultado | Pendiente |
@@ -64,6 +64,16 @@ El multijugador no está: el juego es de una persona contra la computadora.
 | Disco C: con 92 GB libres | Alcanza de sobra; el proyecto será pequeño |
 
 ## Bitácora
+
+### 2026-12-25: Entrega 10c
+- Cada soldado tiene nombre propio y cuatro rangos posibles: soldado, cabo, sargento segundo y sargento primero.
+- Gana experiencia por el daño que hace, por capturar y, si es médico, por salvar. Reglas en DISENO.md, sección 6.
+- Clic en un soldado abre su ficha. Los galones se ven junto a la barra de vida. Se avisa cada ascenso y la muerte de un veterano; al final se nombra al más destacado.
+- **Ajustado al medir:** con la primera propuesta (8 % de puntería por rango) un sargento primero ganaba el 97 % de los duelos. Quedó en 3 % y gana el 78 %.
+- En 12 partidas entre dos comandantes: 7 a 5, todas terminan, entre 10 y 34 minutos. Al final suele haber varios cabos, pocos sargentos y a veces un sargento primero.
+- FPS con 100 soldados: 162 de media y 105 en el peor 1 %, igual que antes.
+- Una prueba de captura fallaba porque sus dos fusileros se disparaban de lejos y un ascenso cambiaba quién ganaba. Se alejó al primero.
+- **Límites:** los blindados no ascienden. Los veteranos no pasan de una partida a otra: eso es de la campaña.
 
 ### 2026-12-25: Entrega 10b
 - Un soldado sin vida cae herido y muere a los 45 segundos. Un médico lo levanta en 4 con el 40 % de su vida. Reglas en DISENO.md, sección 6.

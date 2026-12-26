@@ -85,6 +85,10 @@ func _revisar_puntos(sim: Simulacion) -> void:
 				capturan[unidad.bando] += int(unidad.datos.captura)
 		if punto.avanzar(capturan, presentes, TICKS_POR_REVISION * Simulacion.DURACION_TICK):
 			sim.anotar({tipo = Simulacion.Evento.CAPTURA, punto = i, bando = punto.bando})
+			if punto.bando != PuntoSuministro.NADIE:
+				for unidad in sim.unidades:
+					if unidad.bando == punto.bando and unidad.datos.captura and punto.contiene(unidad.posicion):
+						Escalafon.premiar(sim, unidad, Escalafon.POR_CAPTURAR)
 
 
 ## La vida crece con la obra, pero el daño recibido no se perdona.

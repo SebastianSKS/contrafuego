@@ -86,6 +86,10 @@ static func restaurar(datos: Dictionary, mapa: MapaSim) -> Simulacion:
 	sim.combate._en_vuelo.assign(datos.en_vuelo)
 	sim.combate._azar.seed = datos.azar[0]
 	sim.combate._azar.state = datos.azar[1]
+	# Las partidas anteriores a los rangos traen soldados sin nombre.
+	for unidad: Unidad in sim.unidades + sim.heridos:
+		if unidad.nombre.is_empty():
+			Escalafon.bautizar(sim, unidad)
 	return sim
 
 

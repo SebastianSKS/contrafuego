@@ -23,6 +23,8 @@ const TOMAS: Array[Dictionary] = [
 	{nombre = "19_explosiones", foco = Vector2(66, 66), pasos = 4, giro = 0},
 	{nombre = "20_heridos", foco = Vector2(27, 97), pasos = 7, giro = 0},
 	{nombre = "21_50v50_con_medicos", foco = Vector2(68, 64), pasos = 2, giro = 0},
+	{nombre = "22_veteranos", foco = Vector2(27, 97), pasos = 7, giro = 0},
+	{nombre = "23_ficha", foco = Vector2(27, 97), pasos = 7, giro = 0},
 	{nombre = "14_base_atacada", foco = Vector2(19, 105), pasos = 3, giro = 0},
 	{nombre = "15_victoria", foco = Vector2(113, 21), pasos = 2, giro = 0},
 ]
@@ -264,6 +266,23 @@ func _preparar_toma(juego: Node3D, nombre: String) -> void:
 				if sim.unidades.any(func(u: Unidad) -> bool: return u.datos.sana and u.posicion.distance_to(caido.posicion) < 3.0):
 					# Para que en la foto sigan atendiéndolo.
 					caido.atencion = -40
+		"22_veteranos":
+			_limpiar(juego)
+			var grupo := PackedInt32Array()
+			for i in 8:
+				var unidad := sim.crear_unidad(juego.unidades_iniciales[i], 0, Vector2(23.5 + i % 4 * 2.2, 95.5 + i / 4 * 2.5))
+				Escalafon.premiar(sim, unidad, [0.0, 18.0, 45.0, 90.0][i % 4])
+				unidad.ascendio_en = -1000
+				grupo.append(unidad.id)
+			sim.eventos.clear()
+			juego.seleccion.elegir(grupo)
+		"23_ficha":
+			_limpiar(juego)
+			var cabo := sim.crear_unidad(juego.unidades_iniciales[0], 0, Vector2(27, 97))
+			cabo.derribados = 3
+			Escalafon.premiar(sim, cabo, 32.0)
+			juego._atender_eventos()
+			juego.seleccion.elegir([cabo.id])
 		"21_50v50_con_medicos":
 			_limpiar(juego)
 			var medico: DatosUnidad = _duro(load("res://datos/unidades/medico.tres"))

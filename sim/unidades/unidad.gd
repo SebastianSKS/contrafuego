@@ -68,10 +68,19 @@ var sin_remedio := false
 ## --- Heridos y médicos (los lleva Sanidad) ---
 ## Estando herido, tick en que muere si nadie lo atiende.
 var muere_en := -1
-## Ticks que un médico ya le dedicó.
-var atencion := 0
+## Ticks que un médico ya le dedicó. Uno con rango avanza más de uno por tick.
+var atencion := 0.0
 ## Médico: el herido por el que va o al que atiende. 0 si ninguno.
 var atiende := 0
+
+## --- Escalafón (lo lleva Escalafon). Los vehículos no tienen ---
+var nombre := ""
+var experiencia := 0.0
+## Lugar en Escalafon.RANGOS.
+var rango := 0
+## Enemigos que derribó con su último tiro.
+var derribados := 0
+var ascendio_en := -1000
 
 
 ## Metros por segundo a los que puede ir ahora.

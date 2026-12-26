@@ -40,5 +40,8 @@ func mostrar(simulacion: Simulacion) -> void:
 		segundos / 60, segundos % 60,
 		simulacion.bajas[ControlOrdenes.RIVAL], simulacion.bajas[ControlOrdenes.BANDO],
 		simulacion.salvados[ControlOrdenes.BANDO]]
+	var mejor := Escalafon.mas_destacado(simulacion, ControlOrdenes.BANDO)
+	if mejor:
+		_datos.text += "\nMás destacado: %s (derribados: %d)" % [Escalafon.tratamiento(mejor), mejor.derribados]
 	show()
 	$Columna/Botones/Otra.grab_focus()

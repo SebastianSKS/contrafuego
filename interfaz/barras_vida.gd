@@ -24,6 +24,9 @@ const ALTO_SUPRESION := 3.0
 const RADIO_RELOJ := 10.0
 ## Metros sobre el suelo donde va la señal de un herido.
 const ALTO_HERIDO := 1.3
+const COLOR_GALON := Color(1.0, 0.82, 0.3)
+## Cuánto se ve la barra de quien acaba de ascender.
+const TICKS_ASCENSO := 4 * Simulacion.TICKS_POR_SEGUNDO
 const ESCUDO: PackedVector2Array = [Vector2(-5, -6), Vector2(5, -6), Vector2(5, 1), Vector2(0, 7), Vector2(-5, 1)]
 
 ## Lo que toca dibujar por unidad.
@@ -41,13 +44,17 @@ func actualizar(simulacion: Simulacion, facciones: Array[DatosFaccion], elegidas
 	_barras.clear()
 	for unidad in simulacion.unidades:
 		var llena := unidad.vida / unidad.datos.vida
-		if (llena >= 1.0 and unidad.supresion == 0.0 and not elegidas.contiene(unidad.id)) \
+		var recien_ascendido := simulacion.tick < unidad.ascendio_en + TICKS_ASCENSO
+		if (llena >= 1.0 and unidad.supresion == 0.0 and not elegidas.contiene(unidad.id)
+				and not recien_ascendido) \
 				or not VistaUnidades.la_ve_el_jugador(simulacion, unidad):
 			continue
 		var lugar := VistaUnidades.lugar_visible(unidad, fraccion)
 		_barras.append({
 			lugar = camara.unproject_position(Vector3(lugar.x, unidad.datos.altura + MARGEN, lugar.y)),
 			vida = llena,
+			rango = unidad.rango,
+			ascenso = recien_ascendido,
 			ancho = ANCHO_VEHICULO if unidad.datos.es_vehiculo else ANCHO,
 			herido_por_detras = unidad.datos.es_vehiculo and unidad.flanqueada_hasta >= simulacion.tick,
 			supresion = unidad.supresion,
@@ -102,6 +109,10 @@ func heridos_visibles() -> int:
 	return _de_heridos.size()
 
 
+func galones_visibles() -> int:
+	return _barras.filter(func(b: Dictionary) -> bool: return b.rango > 0).size()
+
+
 func barras_visibles() -> int:
 	return _barras.size()
 
@@ -131,6 +142,8 @@ func _draw() -> void:
 				Vector2((ancho - 2.0) * barra.supresion, ALTO_SUPRESION - 1.0)), COLOR_SUPRESION)
 		if barra.herido_por_detras:
 			draw_rect(Rect2(esquina, Vector2(ancho, ALTO)).grow(2.0), COLOR_GRAVE, false, 2.0)
+		if barra.rango:
+			_galones(esquina + Vector2(ancho / 2.0, -5.0), barra.rango, 2.2 if barra.ascenso else 1.5)
 		if barra.mantiene:
 			draw_rect(Rect2(esquina + Vector2(ancho + 4.0, -1.0), Vector2(7.0, 7.0)), Color.WHITE)
 		if barra.cobertura:
@@ -144,6 +157,16 @@ func _draw() -> void:
 			_llenar(esquina + Vector2(0.0, TAMANO_EDIFICIO.y), Vector2(TAMANO_EDIFICIO.x, 6.0), barra.avance, COLOR_OBRA)
 	for barra in _de_puntos:
 		_llenar((barra.lugar - TAMANO_PUNTO / 2.0).round(), TAMANO_PUNTO, barra.dominio, barra.color)
+
+
+## Un galón por ascenso, uno sobre otro. "abajo" es la punta de abajo del primero.
+func _galones(abajo: Vector2, cuantos: int, escala: float) -> void:
+	for i in cuantos:
+		var centro := abajo - Vector2(0.0, i * 5.0 * escala)
+		var forma: PackedVector2Array = [centro + Vector2(-6, 0) * escala,
+			centro + Vector2(0, -4) * escala, centro + Vector2(6, 0) * escala]
+		draw_polyline(forma, Color(COLOR_FONDO, 1.0), 4.6 * escala)
+		draw_polyline(forma, COLOR_GALON, 2.4 * escala, true)
 
 
 ## Una cruz con el tiempo que le queda alrededor. Al atenderlo se llena de verde.

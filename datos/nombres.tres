@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="DatosNombres" format=3]
+
+[ext_resource type="Script" path="res://datos/datos_nombres.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+nombres = PackedStringArray("Adrián", "Alejandra", "Alonso", "Andrea", "Arturo", "Beatriz", "Bruno", "Carlos", "Carmen", "César", "Clara", "Daniel", "Daniela", "Diego", "Elena", "Emilio", "Esteban", "Fernanda", "Gabriel", "Gloria", "Héctor", "Hugo", "Inés", "Irene", "Iván", "Javier", "Jimena", "Joaquín", "Jorge", "Julia", "Laura", "Leonardo", "Lucía", "Manuel", "Marcos", "Mariana", "Mateo", "Miguel", "Mónica", "Natalia", "Nicolás", "Óscar", "Pablo", "Patricia", "Raúl", "Rebeca", "Ricardo", "Rodrigo", "Rosa", "Samuel", "Sara", "Sergio", "Sofía", "Tomás", "Valeria", "Verónica", "Víctor", "Ximena")
+apellidos = PackedStringArray("Aguilar", "Alcántara", "Arriaga", "Barrera", "Becerra", "Bravo", "Cabrera", "Camacho", "Cárdenas", "Castillo", "Cervantes", "Contreras", "Cordero", "Delgado", "Domínguez", "Escobedo", "Espinosa", "Estrada", "Figueroa", "Fuentes", "Galindo", "Gallegos", "Guerrero", "Herrera", "Ibarra", "Juárez", "Lara", "Ledesma", "Lozano", "Luna", "Macías", "Maldonado", "Márquez", "Medina", "Mendoza", "Miranda", "Montes", "Navarro", "Nieto", "Ochoa", "Olvera", "Orozco", "Pacheco", "Palacios", "Peralta", "Quintero", "Ramírez", "Rentería", "Robles", "Rosales", "Salazar", "Sandoval", "Serrano", "Solís", "Tapia", "Trejo", "Valdez", "Vargas", "Villegas", "Zamora", "Zavala")

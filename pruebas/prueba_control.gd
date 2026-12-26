@@ -370,6 +370,39 @@ func prueba_un_medico_salva_a_un_herido_con_un_clic() -> void:
 	_juego.free()
 
 
+func prueba_se_ve_quien_es_y_su_rango() -> void:
+	_abrir()
+	var sim: Simulacion = _juego.simulacion
+	var panel: Control = _juego.get_node("Interfaz/PanelSeleccion")
+	var barras: Control = _juego.get_node("Interfaz/BarrasVida")
+	var soldado := sim.unidad(2)
+	_clic(_en_pantalla(2))
+	_avanzar(0.1)
+	verificar("Soldado " + soldado.nombre in panel._texto.text and "0 de 15 para cabo" in panel._texto.text,
+		"la ficha dice quién es: %s" % panel._texto.text)
+	_juego.seleccion.elegir([])
+	_avanzar(0.1)
+	verificar_igual([barras.barras_visibles(), barras.galones_visibles()], [0, 0], "nadie destaca")
+	Escalafon.premiar(sim, soldado, 20.0)
+	_juego._atender_eventos()
+	_avanzar(0.1)
+	verificar_igual(barras.galones_visibles(), 1, "al ascender se ven sus galones")
+	verificar("Cabo " + soldado.nombre in _juego.get_node("Interfaz/Avisos").text, "y se avisa")
+	_avanzar(5.0)
+	verificar_igual(barras.galones_visibles(), 0, "luego se quitan")
+	_juego.seleccion.elegir([2])
+	_avanzar(0.1)
+	verificar_igual(barras.galones_visibles(), 1, "y vuelven al elegirlo")
+	_juego.seleccion.elegir([2, 3])
+	_avanzar(0.1)
+	verificar("2 Fusileros" in panel._texto.text, "de varios se dice cuántos: %s" % panel._texto.text)
+	soldado.vida = 0.0
+	soldado.sin_remedio = true
+	_avanzar(0.1)
+	verificar("Murió: Cabo " + soldado.nombre in _juego.get_node("Interfaz/Avisos").text, "se dice qué veterano murió")
+	_juego.free()
+
+
 func prueba_la_niebla_sigue_a_los_soldados() -> void:
 	_abrir()
 	var niebla: NieblaGuerra = _juego.get_node("Niebla")
