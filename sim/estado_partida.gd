@@ -31,6 +31,8 @@ static func guardar(sim: Simulacion) -> Dictionary:
 		a_bordo = sim.a_bordo.map(campos),
 		rendidos = sim.rendidos.map(campos),
 		presos = sim.presos,
+		cuentas = sim.economia.cuentas,
+		informe = campos(sim.informe),
 		patrullas = sim.patrullas.map(campos),
 		drones = sim.drones.map(campos),
 		defensas = sim.defensas.map(campos),
@@ -121,6 +123,7 @@ static func restaurar(datos: Dictionary, mapa: MapaSim) -> Simulacion:
 		if not poner_campos(defensa, guardada) or not defensa.datos is DatosDefensa:
 			return null
 		sim.defensas.append(defensa)
+	sim.tick = datos.tick
 	sim.ingenieria.restaurar(sim)
 	for guardada: Dictionary in datos.get("patrullas", []):
 		var patrulla := Patrulla.new()
@@ -131,9 +134,15 @@ static func restaurar(datos: Dictionary, mapa: MapaSim) -> Simulacion:
 		poner_campos(punto, guardado)
 		sim.economia.puntos.append(punto)
 	sim.economia.suministros.assign(datos.suministros)
+	if datos.has("informe"):
+		poner_campos(sim.informe, datos.informe)
+		sim.economia.cuentas.assign(datos.cuentas)
+	else:
+		sim.informe.empezar_a_media(sim)
+		for bando in 2:
+			sim.economia.cuentas[bando]["antes"] = sim.economia.suministros[bando] - Economia.INICIALES
 	for guardada: Dictionary in datos.ordenes:
 		sim.ordenar(Orden.desde_diccionario(guardada))
-	sim.tick = datos.tick
 	sim._siguiente_id = datos.siguiente_id
 	sim.bajas = datos.bajas
 	sim.salvados = datos.get("salvados", sim.salvados)

@@ -1,7 +1,7 @@
 # Progreso
 
-**Ahora:** Entrega 11h, patrullar una zona casa por casa, terminada; espera tu aprobación junto con la 11d y la 11g. También falta aprobar la 10i-1 y la 10i-2.
-**Sigue:** Entrega 11e, informe al terminar la partida. Las ciudades de 384 m (10i-3 en adelante) esperan a que terminen las 11. El sonido (8b) queda para después por decisión del usuario; ya hay permiso para descargar sonidos CC0.
+**Ahora:** Entrega 11f, mapas generados, en marcha. También falta aprobar la 10i-1 y la 10i-2.
+**Sigue:** las ciudades de 384 m (10i-3 en adelante) esperan a que terminen las 11. El sonido (8b) queda para después por decisión del usuario; ya hay permiso para descargar sonidos CC0.
 
 ## Entregas
 
@@ -60,10 +60,10 @@ El usuario pidió el 2026-12-25 sumarlas antes de agrandar las ciudades.
 | 11a | Entrar a casas y bodegas y disparar desde las ventanas | Adentro se aguanta más, y hay cómo sacarlos | Aprobada |
 | 11b | Transporte de tropas y base avanzada | Suben, bajan y se pierden con el vehículo | Aprobada |
 | 11c | Más destrucción: puentes, muros que un tanque atraviesa, árboles que caen | Nadie queda atascado al cambiar el mapa | Aprobada |
-| 11d | Soldados más humanos: arrastran heridos, se rinden, prisioneros | Nunca pasan por encima de una orden | Por aprobar |
-| 11g | Más autonomía: apoyan, flanquean y se repliegan (la pidió el usuario el 2026-12-26) | Cualquier orden la cancela en el mismo tick | Por aprobar |
-| 11h | Patrullar una zona edificio por edificio, en equipos (la pidió el usuario el 2026-12-26) | Registran todas las casas y cualquier orden la cancela en el mismo tick | Por aprobar |
-| 11e | Informe al terminar la partida | Sus números cuadran con lo que pasó | Pendiente |
+| 11d | Soldados más humanos: arrastran heridos, se rinden, prisioneros | Nunca pasan por encima de una orden | Aprobada |
+| 11g | Más autonomía: apoyan, flanquean y se repliegan (la pidió el usuario el 2026-12-26) | Cualquier orden la cancela en el mismo tick | Aprobada |
+| 11h | Patrullar una zona edificio por edificio, en equipos (la pidió el usuario el 2026-12-26) | Registran todas las casas y cualquier orden la cancela en el mismo tick | Aprobada |
+| 11e | Informe al terminar la partida | Sus números cuadran con lo que pasó | Aprobada |
 | 11f | Mapas generados | Cada uno es justo y se termina | Pendiente |
 
 El multijugador no está: el juego es de una persona contra la computadora.
@@ -85,6 +85,13 @@ El multijugador no está: el juego es de una persona contra la computadora.
 | Disco C: con 92 GB libres | Alcanza de sobra; el proyecto será pequeño |
 
 ## Bitácora
+
+### 2026-12-26: Entrega 11e
+- **Informe al terminar la partida:** comparación con el enemigo, suministros, gráfica de tropas, momentos clave, destacados y tabla por tipo de tropa. Reglas en DISENO.md, sección 6.
+- **Los números cuadran:** seis partidas completas se recuentan por fuera y coinciden todo el tiempo, no solo al final.
+- 357 pruebas sin fallas. La primera corrida tuvo una: la huella dependía del orden de un diccionario, que cambia al guardar. Corregido.
+- Los FPS y el equilibrio no cambian: es una cuenta aparte.
+- **Límite:** las partidas guardadas antes de esta entrega cuentan desde que se cargan.
 
 ### 2026-12-26: Entrega 11h
 - **Patrullar una zona con P**, pedida por el usuario. Se parten en equipos, unos cubren y otros entran, y siguen con la próxima casa hasta recibir otra orden. Reglas en DISENO.md, sección 6.

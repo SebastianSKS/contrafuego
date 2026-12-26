@@ -557,6 +557,7 @@ func prueba_la_partida_termina_y_se_puede_jugar_otra() -> void:
 		_avanzar(2.0)
 		verificar(final.visible, "aparece el resultado")
 		verificar_igual(final.get_node("Columna/Titulo").text, "VICTORIA" if gana else "DERROTA", "título")
+		_verificar_informe(final)
 		var tick: int = _juego.simulacion.tick
 		_tecla(KEY_SPACE)
 		_avanzar(0.5)
@@ -570,6 +571,28 @@ func prueba_la_partida_termina_y_se_puede_jugar_otra() -> void:
 		if nueva:
 			verificar(nueva.simulacion.desenlace.is_empty(), "y está por jugarse")
 			nueva.free()
+
+
+func _textos(nodo: Node) -> PackedStringArray:
+	var todos: PackedStringArray = []
+	for letrero: Label in nodo.find_children("*", "Label", true, false):
+		todos.append(letrero.text)
+	return todos
+
+
+func _verificar_informe(final: Control) -> void:
+	var textos := _textos(final)
+	for esperado in ["Tropas que llegaron", "Al empezar", "Sin usar al final", "Tus tropas", "Fusilero", "Momentos clave"]:
+		verificar(textos.has(esperado), "el informe dice: %s" % esperado)
+	final.get_node("Columna/Informe").get_child(2).get_node("Cambiar").pressed.emit()
+	verificar(_textos(final).has("Tropas del enemigo"), "y enseña las del enemigo")
+	var caben: Vector2 = final.get_combined_minimum_size()
+	verificar(caben.x <= 1600 and caben.y <= 900, "cabe en la pantalla: %s" % caben)
+	var raton := InputEventMouseMotion.new()
+	raton.position = Vector2(9999, 50)
+	final.grafica._gui_input(raton)
+	var ultima: Array = _juego.simulacion.informe.muestras[-1]
+	verificar_igual(final.grafica.leyenda(final.grafica._senalada)[1], "Tú: %d" % ultima[1], "la gráfica dice cuántos había")
 
 
 func prueba_construir_con_tecla_y_con_boton() -> void:

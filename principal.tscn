@@ -184,16 +184,16 @@ script = ExtResource("24")
 theme_override_constants/separation = 16
 
 [node name="Titulo" type="Label" parent="Interfaz/Final/Columna"]
-theme_override_font_sizes/font_size = 52
+theme_override_font_sizes/font_size = 40
 horizontal_alignment = 1
 
 [node name="Motivo" type="Label" parent="Interfaz/Final/Columna"]
 theme_override_font_sizes/font_size = 20
 horizontal_alignment = 1
 
-[node name="Datos" type="Label" parent="Interfaz/Final/Columna"]
-theme_override_font_sizes/font_size = 18
-horizontal_alignment = 1
+[node name="Informe" type="HBoxContainer" parent="Interfaz/Final/Columna"]
+theme_override_constants/separation = 40
+alignment = 1
 
 [node name="Botones" type="HBoxContainer" parent="Interfaz/Final/Columna"]
 theme_override_constants/separation = 16

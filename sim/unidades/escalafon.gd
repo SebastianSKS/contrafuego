@@ -79,7 +79,9 @@ static func premiar(sim: Simulacion, unidad: Unidad, puntos: float) -> void:
 static func premiar_dano(sim: Simulacion, autor: Unidad, blanco: Unidad, dano: float) -> void:
 	if blanco.vida <= 0.0:
 		return
-	autor.derribados += int(dano >= blanco.vida)
+	if dano >= blanco.vida:
+		autor.derribados += 1
+		sim.informe.derribo(autor)
 	premiar(sim, autor, minf(dano, blanco.vida) / blanco.datos.vida
 		* (POR_VEHICULO if blanco.datos.es_vehiculo else POR_SOLDADO))
 

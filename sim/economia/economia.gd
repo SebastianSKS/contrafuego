@@ -23,13 +23,22 @@ const VIDA_DE_OBRA := 0.1
 
 var suministros: Array[int] = [INICIALES, INICIALES]
 var puntos: Array[PuntoSuministro] = []
+## Por bando y concepto, lo que entró o salió. Con INICIALES suma lo que hay en caja.
+var cuentas: Array[Dictionary] = [{}, {}]
+
+
+## Única forma de cobrar o gastar: así el informe final siempre cuadra.
+func mover(bando: int, concepto: String, cuanto: int) -> void:
+	suministros[bando] += cuanto
+	cuentas[bando][concepto] = cuentas[bando].get(concepto, 0) + cuanto
 
 
 func avanzar(sim: Simulacion) -> void:
 	if (sim.tick + 1) % TICKS_POR_PAGO == 0:
 		for bando in 2:
 			if sim.nucleo(bando):
-				suministros[bando] += pago(bando)
+				mover(bando, "base", PAGO_BASE)
+				mover(bando, "puntos", pago(bando) - PAGO_BASE)
 	if sim.tick % TICKS_POR_REVISION == 0:
 		_revisar_puntos(sim)
 	for edificio in sim.edificios:

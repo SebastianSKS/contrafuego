@@ -123,7 +123,8 @@ func _caminar(sim: Simulacion, preso: Unidad) -> bool:
 	var puerta := base.fachada(preso.posicion)
 	if puerta.distance_to(preso.posicion) <= EN_LA_PUERTA:
 		sim.presos[preso.captor] += 1
-		sim.economia.suministros[preso.captor] += INFORMES
+		sim.economia.mover(preso.captor, "presos", INFORMES)
+		sim.informe.perdio(sim, preso, true)
 		sim.anotar({tipo = Simulacion.Evento.ENTREGADO, id = preso.id, bando = preso.bando, cantidad = INFORMES,
 			quien = Escalafon.tratamiento(preso)})
 		return true

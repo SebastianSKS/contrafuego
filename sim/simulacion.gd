@@ -53,6 +53,7 @@ var ingenieria := Ingenieria.new()
 var guarnicion := Guarnicion.new()
 var transporte := Transporte.new()
 var registro := Patrullas.new()
+var informe := Informe.new()
 var rescate := Rescate.new()
 var cautivos := Cautivos.new()
 var destrozos := Destrozos.new()
@@ -137,6 +138,7 @@ func crear_unidad(datos: DatosUnidad, bando: int, cerca_de: Vector2) -> Unidad:
 	_siguiente_id += 1
 	unidades.append(nueva)
 	_por_id[nueva.id] = nueva
+	informe.llego(nueva)
 	return nueva
 
 
@@ -505,6 +507,7 @@ func avanzar() -> void:
 	ia_soldado.avanzar(self)
 	iniciativa.avanzar(self)
 	_revisar_final()
+	informe.avanzar(self)
 	tick += 1
 
 
@@ -548,6 +551,7 @@ func retirar_bajas() -> void:
 	for actual in unidades:
 		if actual.vida <= 0.0:
 			_por_id.erase(actual.id)
+			informe.derribadas[actual.bando] += 1
 			if actual.datos.es_vehiculo or actual.sin_remedio:
 				dar_por_muerta(actual)
 			else:
@@ -558,7 +562,8 @@ func retirar_bajas() -> void:
 func dar_por_muerta(actual: Unidad) -> void:
 	# Lo que llevaba un camión se pierde; una parte se la queda quien lo emboscó.
 	var botin := roundi(actual.carga * Acarreo.BOTIN)
-	economia.suministros[1 - actual.bando] += botin
+	economia.mover(1 - actual.bando, "botin", botin)
+	informe.perdio(self, actual)
 	anotar({tipo = Evento.BAJA, id = actual.id, lugar = actual.posicion, bando = actual.bando,
 		quien = Escalafon.tratamiento(actual), rango = actual.rango, vehiculo = actual.datos.es_vehiculo,
 		camion = Acarreo.es_camion(actual.datos), carga = actual.carga, botin = botin,
@@ -594,7 +599,7 @@ func reincorporar(actual: Unidad) -> void:
 
 ## Número que resume el estado. Dos partidas iguales dan la misma huella.
 func huella() -> int:
-	var estado: Array = [tick, combate.estado(), economia.estado(), bajas, salvados, presos, desenlace]
+	var estado: Array = [tick, combate.estado(), economia.estado(), bajas, salvados, presos, desenlace, informe.estado()]
 	for actual in edificios:
 		estado.append_array([actual.id, actual.bando, actual.vida, actual.zona, actual.atacado_en,
 			actual.avance, actual.descubierto, actual.cola, actual.avance_recluta, actual.reunion])
@@ -796,7 +801,7 @@ func _construir(orden: Orden) -> void:
 	# Pudo cambiar algo desde que se dio la orden.
 	if impedimento(datos, orden.bando, Vector2i(orden.destino)) != Impedimento.NINGUNO:
 		return
-	economia.suministros[orden.bando] -= datos.costo
+	economia.mover(orden.bando, "edificios", -datos.costo)
 	var obra := _levantar(datos, orden.bando, Rect2i(Vector2i(orden.destino), datos.tamano))
 	obra.avance = 0.0
 	obra.vida = datos.vida * Economia.VIDA_DE_OBRA
@@ -809,12 +814,12 @@ func _atender_cola(en: Edificio, orden: Orden) -> void:
 			var cual := int(orden.destino.x)
 			if cual >= 0 and cual < en.datos.recluta.size() \
 					and impedimento_recluta(en, cual) == Impedimento.NINGUNO:
-				economia.suministros[en.bando] -= en.datos.recluta[cual].costo
+				economia.mover(en.bando, "tropas", -en.datos.recluta[cual].costo)
 				en.cola.append(cual)
 		Orden.Tipo.CANCELAR_RECLUTA:
 			if not en.cola.is_empty():
 				var ultimo := en.cola.size() - 1
-				economia.suministros[en.bando] += en.datos.recluta[en.cola[ultimo]].costo
+				economia.mover(en.bando, "tropas", en.datos.recluta[en.cola[ultimo]].costo)
 				en.cola.remove_at(ultimo)
 				if ultimo == 0:
 					en.avance_recluta = 0.0

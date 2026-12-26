@@ -180,7 +180,7 @@ func _fortificar(sim: Simulacion, unidad: Unidad) -> void:
 		if motivo != Simulacion.Impedimento.NINGUNO:
 			_renunciar(sim, unidad, motivo)
 			return
-		sim.economia.suministros[unidad.bando] -= datos.costo
+		sim.economia.mover(unidad.bando, "defensas", -datos.costo)
 		defensa = empezar(sim, datos, unidad.bando, zona, unidad.id)
 	_construir(sim, unidad, defensa)
 

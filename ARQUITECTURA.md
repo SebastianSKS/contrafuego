@@ -265,6 +265,15 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 - `Tarea` de tipo PATRULLAR nunca queda activa: `_empezar` la cambia por la pertenencia. Así se puede encadenar con Mayús.
 - Se guarda completa. Las partidas anteriores cargan sin patrullas, sin migración.
 
+## 4y. Informe final
+
+- `Informe` (`sim/informe.gd`) solo anota; nada de la partida lo lee. Se guarda con ella y entra en la huella.
+- El dinero se mueve únicamente con `Economia.mover(bando, concepto, cuanto)`, que lo apunta en `cuentas`. **No tocar `suministros` directamente** en `sim/`: el informe dejaría de cuadrar.
+- Dos igualdades se cumplen en todo momento: llegaron − perdidos = los que siguen en la partida; `INICIALES` + cuentas = suministros. `prueba_informe.gd` recuenta seis partidas completas por fuera y las compara.
+- La gráfica toma una muestra cada 10 segundos y otra al terminar.
+- Una partida guardada antes del informe cuenta desde que se carga, y la pantalla lo dice.
+- `DatosFaccion.color_grafica` es el color del bando, más vivo: el normal se ve gris en una línea delgada sobre fondo oscuro.
+
 ## 5. IA en tres niveles
 
 | Nivel | Decide | Frecuencia |
@@ -399,6 +408,10 @@ Los modelos cuestan cerca de un tercio de los FPS de media y bastante menos en e
 | Explosiones seguidas | 187 | 178 | |
 
 La simulación no cambió. El costo es de la tarjeta gráfica: texturas, árboles con hojas y mugre calculada en cada píxel.
+
+### Entrega 11e (informe final)
+
+Combate de 50 contra 50 con 12 blindados, dos corridas alternadas con la versión anterior: Paso de Varn, 190 FPS contra 184; Puerto Coral, 206 contra 202. El peor 1 %, 89. Las 96 partidas entre computadoras salen idénticas a las de antes.
 
 ### Entrega 11h (patrullas)
 

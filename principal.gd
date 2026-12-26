@@ -165,7 +165,10 @@ func _process(delta: float) -> void:
 		_control.dejar_de_colocar()
 		_desde_el_final += delta
 		if _desde_el_final >= PAUSA_FINAL:
-			_final.mostrar(simulacion)
+			_final.mostrar(simulacion, facciones)
+			# Se transparentan, no se ocultan: algunos deciden solos si se ven.
+			for panel: Control in [_panel_economia, _panel_seleccion, _panel_edificio, _barras, _decisiones, $Interfaz/Panel]:
+				panel.modulate.a = 0.0
 	var fraccion := _acumulado / Simulacion.DURACION_TICK
 	var delta_vista := 0.0 if pausado else delta
 	_control.actualizar(fraccion)

@@ -3,6 +3,8 @@ extends Resource
 
 @export var nombre: String
 @export var color: Color
+## Su color, más vivo, para que se lea en una gráfica sobre fondo oscuro.
+@export var color_grafica: Color
 ## En qué se distingue, en una frase. Se dice al empezar.
 @export var descripcion: String
 ## Con lo que empieza. Los soldados iniciales son los primeros que recluta.

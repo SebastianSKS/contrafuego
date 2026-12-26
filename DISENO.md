@@ -317,6 +317,18 @@ Se elige al abrir el juego. Cambian el terreno, no las reglas.
 - Faltan la frontera, el centro colonial y la colonia en el cerro (ver PROGRESO.md).
 - **Queda fuera:** barcos que naveguen, grúas que se muevan y tanques de combustible que exploten.
 
+### Informe final (Entrega 11e)
+
+Al terminar, además del resultado:
+
+- **Comparación** con el enemigo: tropas que llegaron y se perdieron, heridos salvados, prisioneros, puntos capturados y edificios.
+- **Suministros:** de dónde salió cada uno y en qué se gastó. Lo de arriba suma siempre lo que quedó sin usar.
+- **Gráfica** de tropas en el campo, con los edificios perdidos. Al pasar el cursor dice cuántas había.
+- **Momentos clave:** la primera baja de cada bando, el minuto con más bajas de cada uno y los últimos tres edificios perdidos.
+- **Tus más destacados:** los tres de más experiencia, aunque hayan muerto.
+- **Por tipo de tropa:** cuántos llegaron, cuántos se perdieron y a cuántos derribaron. Un botón enseña las del enemigo: la partida ya terminó y no hay nada que ocultar.
+- Derribar no es matar: a un derribado lo puede levantar un médico. "Quien ya había caído" son los derribos de una mina o un proyectil cuyo autor ya no estaba.
+
 ## 7. Contrato de obediencia
 
 Es la regla más importante. La prioridad va de mayor a menor:
