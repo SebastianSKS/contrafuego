@@ -50,6 +50,7 @@ func derribar(sim: Simulacion, unidad: Unidad) -> void:
 	unidad.muere_en = sim.tick + TICKS_DE_VIDA
 	unidad.atencion = 0.0
 	unidad.atiende = 0
+	unidad.dron = 0
 	unidad.objetivo = 0
 	unidad.supresion = 0.0
 	unidad.tarea = null
@@ -67,7 +68,8 @@ func derribar(sim: Simulacion, unidad: Unidad) -> void:
 ## Si algún combatiente cercano de su bando está detenido disparando.
 static func pelean_a_su_lado(sim: Simulacion, medico: Unidad) -> bool:
 	return sim.unidades.any(func(u: Unidad) -> bool:
-		return u.objetivo != 0 and u.bando == medico.bando and not u.datos.sana and not u.camina() \
+		return u.objetivo != 0 and u.bando == medico.bando and not u.datos.sana and not u.datos.dron \
+			and not u.camina() \
 			and u.posicion.distance_squared_to(medico.posicion) <= RADIO * RADIO)
 
 

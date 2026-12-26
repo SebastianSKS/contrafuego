@@ -5,7 +5,7 @@ extends RefCounted
 
 ## Lo que pasó en un tick, para que la vista y el sonido lo muestren.
 enum Evento { DISPARO, IMPACTO, BAJA, DERRUMBE, CAPTURA, OBRA, OBRA_TERMINADA, DERRUMBE_CASA,
-	HERIDO, SALVADO, ASCENSO }
+	HERIDO, SALVADO, ASCENSO, DRON_CAE, DRON_ESTALLA }
 ## Por qué no se puede construir en un lugar o reclutar en un edificio.
 enum Impedimento { NINGUNO, SIN_SUMINISTROS, OCUPADO, LEJOS, HAY_SOLDADOS, EN_PUNTO,
 	SIN_TERMINAR, COLA_LLENA, MUCHAS_TROPAS, CIERRA_PASO, SIN_SALIDA }
@@ -28,6 +28,7 @@ var movimiento: Movimiento
 var combate: Combate
 var ia_soldado := IASoldado.new()
 var sanidad := Sanidad.new()
+var vuelo := Vuelo.new()
 var economia := Economia.new()
 ## Por bando, los edificios que puede levantar.
 var construibles: Array[Array] = [[], []]
@@ -35,6 +36,8 @@ var tick := 0
 var unidades: Array[Unidad] = []
 ## Los que cayeron y aún se pueden salvar. No están en "unidades": nadie les tira.
 var heridos: Array[Unidad] = []
+## Los que están en el aire. No son unidades: nada de lo que pasa en el suelo les afecta.
+var drones: Array[Dron] = []
 ## Incluye los destruidos, que ya no estorban, para que los ids no cambien.
 var edificios: Array[Edificio] = []
 ## Las del pueblo, también las caídas. No son de ningún bando.
@@ -93,6 +96,11 @@ func crear_unidad(datos: DatosUnidad, bando: int, cerca_de: Vector2) -> Unidad:
 	unidades.append(nueva)
 	_por_id[nueva.id] = nueva
 	return nueva
+
+
+func nuevo_id() -> int:
+	_siguiente_id += 1
+	return _siguiente_id - 1
 
 
 func rutas_de(datos: DatosUnidad) -> BuscadorRutas:
@@ -312,9 +320,20 @@ func nucleo(de_bando: int) -> Edificio:
 func punto_de_mira(id: int, desde: Vector2) -> Vector2:
 	if id > 0:
 		var viva := unidad(id)
-		return viva.posicion if viva else Vector2.INF
+		if viva:
+			return viva.posicion
+		var volando := dron(id)
+		return volando.posicion if volando else Vector2.INF
 	var en_pie := construccion(id)
 	return en_pie.fachada(desde) if en_pie else Vector2.INF
+
+
+## El dron en vuelo con ese id, o null.
+func dron(id: int) -> Dron:
+	for actual in drones:
+		if actual.id == id:
+			return actual
+	return null
 
 
 ## El herido con ese id, o null.
@@ -356,6 +375,7 @@ func avanzar() -> void:
 		if actual.tarea and actual.tarea.tipo not in [Orden.Tipo.ATACAR, Orden.Tipo.ATENDER] \
 				and not actual.se_mueve() and not actual.tarea.desviada:
 			terminar_tarea(actual)
+	vuelo.avanzar(self)
 	combate.avanzar(self)
 	sanidad.avanzar(self)
 	_retirar_ruinas()
@@ -434,6 +454,9 @@ func huella() -> int:
 			actual.avance, actual.descubierto, actual.cola, actual.avance_recluta, actual.reunion])
 	for actual in casas:
 		estado.append_array([actual.vida, actual.atacado_en])
+	for actual in drones:
+		estado.append_array([actual.id, actual.posicion, actual.destino, actual.objetivo, actual.vida,
+			actual.bateria, actual.regresa, actual.visto_hasta])
 	for actual in heridos:
 		estado.append_array([actual.id, actual.posicion, actual.muere_en, actual.atencion,
 			actual.nombre, actual.experiencia])
@@ -444,6 +467,7 @@ func huella() -> int:
 			actual.supresion, actual.bajo_fuego_en, actual.flanqueada_hasta,
 			actual.ancla, actual.mantener, actual.recien_llegada, actual.atiende,
 			actual.nombre, actual.experiencia, actual.rango, actual.derribados,
+			actual.disparo_en, actual.dron, actual.dron_listo_en,
 			actual.tarea.resumen() if actual.tarea else [],
 			actual.pendientes.map(func(t: Tarea) -> Array: return t.resumen())])
 	return hash(estado)
@@ -492,6 +516,8 @@ func _aplicar(orden: Orden) -> void:
 				obedecen, orden.destino, rutas, rutas_vehiculo, _celdas_reservadas(obedecen))
 			for actual in obedecen:
 				_asignar(actual, Tarea.new(orden.tipo, destinos[actual.id]), orden.encadenar)
+		Orden.Tipo.DRON:
+			vuelo.mandar(self, obedecen, orden.destino, orden.objetivo)
 		Orden.Tipo.ATENDER:
 			var caido := herido(orden.objetivo)
 			if caido and caido.bando == orden.bando:

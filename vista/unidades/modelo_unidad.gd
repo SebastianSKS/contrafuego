@@ -45,6 +45,11 @@ func atender(_atiende: bool) -> void:
 	pass
 
 
+## Si está manejando un dron.
+func pilotar(_pilotando: bool) -> void:
+	pass
+
+
 ## Murió: cae al suelo y ya no se actualiza más.
 func caer() -> void:
 	pass

@@ -723,7 +723,7 @@ func prueba_el_panel_sigue_a_cada_edificio() -> void:
 			func(b: Button) -> bool: return b.is_visible_in_tree() and not b.is_queued_for_deletion()).size()
 	_juego.seleccion.elegir_edificio(cuartel.id)
 	_avanzar(0.1)
-	verificar_igual(visibles.call(), 4, "el cuartel ofrece tres soldados y el médico")
+	verificar_igual(visibles.call(), 6, "el cuartel ofrece los seis tipos de soldado")
 	cuartel.avance = 0.5
 	_avanzar(0.1)
 	verificar_igual(visibles.call(), 0, "en obra no ofrece nada")
@@ -872,3 +872,45 @@ func _ctrl_derecho(donde: Vector2) -> void:
 		evento.pressed = pulsado
 		evento.ctrl_pressed = true
 		arbol.root.push_input(evento)
+
+
+func prueba_el_dron_se_manda_con_d_y_se_estrella_con_un_clic() -> void:
+	_abrir()
+	var sim: Simulacion = _juego.simulacion
+	var drones: VistaDrones = _juego.get_node("VistaDrones")
+	var avisos: Label = _juego.get_node("Interfaz/Avisos")
+	var panel: PanelContainer = _juego.get_node("Interfaz/PanelSeleccion")
+	var operador := sim.crear_unidad(load("res://datos/unidades/operador_dron.tres"), 0, Vector2(28.5, 100.5))
+	var victima := sim.crear_unidad(load("res://datos/unidades/fusilero.tres").duplicate(), 1, Vector2(20.5, 90.5))
+	victima.datos.arma = victima.datos.arma.duplicate()
+	victima.datos.arma.alcance = 0.1
+	# Que no lo maten antes los demás.
+	victima.vida = 100000.0
+	_avanzar(0.5)
+	_juego.seleccion.elegir([2])
+	_tecla(KEY_D)
+	_clic(_suelo(Vector2(24.5, 106.5)), MOUSE_BUTTON_LEFT)
+	_avanzar(0.1)
+	verificar(sim.drones.is_empty(), "un fusilero no tiene dron")
+	_juego.seleccion.elegir([operador.id])
+	_avanzar(0.1)
+	verificar("Dron listo" in panel._texto.text, "la ficha lo dice: %s" % panel._texto.text)
+	_tecla(KEY_D)
+	_clic(_suelo(Vector2(24.5, 106.5)), MOUSE_BUTTON_LEFT)
+	_avanzar(1.5)
+	verificar_igual(sim.drones.size(), 1, "D y clic lo lanza")
+	verificar_igual(_elegidas(), [operador.id], "sin perder la selección")
+	verificar(sim.drones[0].posicion.distance_to(Vector2(24.5, 106.5)) < 1.0, "va a donde se pidió")
+	verificar(drones.modelo_de(sim.drones[0].id).position.y > 5.0, "vuela alto")
+	verificar_igual(String(_juego.get_node("VistaUnidades").modelo_de(operador.id).postura()), "pilotar", "lo maneja")
+	victima.visto_hasta = sim.tick + 200
+	_clic(_suelo(victima.posicion), MOUSE_BUTTON_RIGHT)
+	_avanzar(3.0)
+	verificar(sim.drones.is_empty() and operador.dron_listo_en > sim.tick + 40 * Simulacion.TICKS_POR_SEGUNDO,
+		"clic derecho: se estrella contra él")
+	verificar(operador.tarea == null, "y el operador no salió a pelear")
+	avisos.text = ""
+	_tecla(KEY_D)
+	_avanzar(0.1)
+	verificar("listo en" in avisos.text, "si aún no hay otro, avisa: %s" % avisos.text)
+	_juego.free()

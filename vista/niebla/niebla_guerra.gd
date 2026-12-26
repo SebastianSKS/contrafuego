@@ -23,6 +23,7 @@ var _material := ShaderMaterial.new()
 var _tarea := -1
 var _reloj := INTERVALO
 
+## Los que vuelan llevan la visión en negativo: nada les tapa la vista.
 ## Lo de abajo lo usa el hilo mientras _tarea está activa, y nadie más.
 var _miradores: Array[Vector3] = []
 var _explorado: PackedByteArray
@@ -94,6 +95,9 @@ func actualizar(simulacion: Simulacion, delta: float) -> void:
 	for unidad in simulacion.unidades:
 		if unidad.bando == 0:
 			_miradores.append(Vector3(unidad.posicion.x, unidad.posicion.y, unidad.datos.vision))
+	for dron in simulacion.drones:
+		if dron.bando == 0:
+			_miradores.append(Vector3(dron.posicion.x, dron.posicion.y, -dron.datos.vision))
 	_tarea = WorkerThreadPool.add_task(_calcular)
 
 
@@ -175,15 +179,18 @@ func _calcular() -> void:
 func _campo_de_vision(clave: Vector3i) -> PackedInt32Array:
 	var pixeles: Dictionary[int, bool] = {}
 	var centro := Vector2(clave.x + 0.5, clave.y + 0.5)
-	for r in RAYOS:
-		var paso := Vector2.from_angle(TAU * r / RAYOS) * PASO
+	var alcance := absi(clave.z)
+	# Quien ve más lejos necesita más rayos para no dejar huecos en la orilla.
+	var rayos := maxi(RAYOS, ceili(TAU * alcance / ESCALA))
+	for r in rayos:
+		var paso := Vector2.from_angle(TAU * r / rayos) * PASO
 		var punto := centro
-		for i in clave.z:
+		for i in alcance:
 			var celda := Vector2i(punto.floor())
 			if not _mapa.contiene(celda):
 				break
 			pixeles[(celda.y / ESCALA) * _ancho + celda.x / ESCALA] = true
-			if _tapa[celda.y * _mapa.ancho + celda.x]:
+			if clave.z > 0 and _tapa[celda.y * _mapa.ancho + celda.x]:
 				var bloque: int = _bloque_de.get(celda.y * _mapa.ancho + celda.x, -1)
 				if bloque != -1:
 					for pixel in _bloques[bloque]:

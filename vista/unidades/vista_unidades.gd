@@ -49,7 +49,8 @@ func actualizar(simulacion: Simulacion, facciones: Array[DatosFaccion], elegidas
 		var caido := _en_sus_manos(simulacion, unidad)
 		modelo.tender(false)
 		modelo.atender(caido != null)
-		modelo.encarar(caido == null and _apunta(simulacion, unidad))
+		modelo.pilotar(unidad.dron != 0)
+		modelo.encarar(caido == null and unidad.dron == 0 and _apunta(simulacion, unidad))
 		modelo.agachar(_se_agacha(simulacion, unidad))
 		modelo.animar(unidad.posicion.distance_to(unidad.posicion_anterior)
 			* Simulacion.TICKS_POR_SEGUNDO, delta)
@@ -105,7 +106,11 @@ func _frente(simulacion: Simulacion, unidad: Unidad) -> Vector2:
 	var caido := _en_sus_manos(simulacion, unidad)
 	if caido:
 		return caido.posicion - unidad.posicion if caido.posicion != unidad.posicion else unidad.mirando
-	if _apunta(simulacion, unidad):
+	if unidad.dron:
+		var volando := simulacion.dron(unidad.dron)
+		if volando and not unidad.camina() and volando.posicion != unidad.posicion:
+			return volando.posicion - unidad.posicion
+	elif _apunta(simulacion, unidad):
 		return simulacion.punto_de_mira(unidad.objetivo, unidad.posicion) - unidad.posicion
 	return unidad.mirando
 

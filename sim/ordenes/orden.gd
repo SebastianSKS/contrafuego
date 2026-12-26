@@ -27,6 +27,9 @@ enum Tipo {
 	REUNIR,
 	## Ir por el herido "objetivo" y levantarlo. Solo la cumplen los médicos.
 	ATENDER,
+	## Mandar un dron a "destino" o, si "objetivo" no es 0, contra ese enemigo. Va
+	## uno solo, el más próximo, y su operador sigue con lo que hacía.
+	DRON,
 }
 
 var tipo: Tipo
@@ -52,6 +55,10 @@ static func atacar(de_bando: int, ids: PackedInt32Array, a_quien: int, encadenad
 
 static func atender(de_bando: int, ids: PackedInt32Array, a_quien: int, encadenada := false) -> Orden:
 	return _crear(Tipo.ATENDER, de_bando, ids, Vector2.ZERO, a_quien, encadenada)
+
+
+static func dron(de_bando: int, ids: PackedInt32Array, a: Vector2, contra := 0) -> Orden:
+	return _crear(Tipo.DRON, de_bando, ids, a, contra, false)
 
 
 static func alto(de_bando: int, ids: PackedInt32Array) -> Orden:

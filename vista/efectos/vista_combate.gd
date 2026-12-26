@@ -67,6 +67,19 @@ func _estallido(lugar: Vector3, tamano: float) -> void:
 		_bola(lugar + Vector3.UP * (0.7 + 0.7 * i) * tamano, 1.8 + 0.6 * i, COLOR_HUMO, 0.6 * tamano, (1.4 + 0.3 * i) * tamano, SUBIDA)
 
 
+## Un dron que se estrelló contra alguien.
+func estallar_dron(lugar: Vector2, mapa: MapaSim) -> void:
+	_estallido(Vector3(lugar.x, 0.1, lugar.y), 1.3)
+	_crateres.marcar(mapa, lugar, 1.4)
+
+
+## El humo de un dron derribado, en el aire.
+func averia(lugar: Vector2) -> void:
+	var alto := Vector3(lugar.x, VistaDrones.ALTURA, lugar.y)
+	_bola(alto, 0.25, COLOR_EXPLOSION, 0.2, 0.7)
+	_bola(alto, 1.4, COLOR_HUMO, 0.3, 1.0, SUBIDA)
+
+
 ## Explosiones repartidas por todo el edificio que cae.
 func derrumbe(edificio: Edificio) -> void:
 	var centro := Vector3(edificio.centro().x, 0.8, edificio.centro().y)
@@ -139,6 +152,8 @@ func _disparo(evento: Dictionary, simulacion: Simulacion, unidades: VistaUnidade
 	var boca := modelo.boca_del_arma()
 	modelo.disparar()
 	var hasta := Vector3(evento.hasta.x, ALTURA_BLANCO, evento.hasta.y)
+	if simulacion.dron(evento.blanco):
+		hasta.y = VistaDrones.ALTURA
 	if boca.distance_to(hasta) < 0.5:
 		return
 	var es_cohete: bool = evento.velocidad > 0.0

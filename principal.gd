@@ -31,11 +31,14 @@ var _acumulado := 0.0
 var _desde_el_final := 0.0
 ## Ya se explicó qué hacer con los heridos.
 var _explico_heridos := false
+var _explico_drones := false
+var _explico_tiradores := false
 
 @onready var _camara: CamaraRts = $Camara
 @onready var _sol: DirectionalLight3D = $Sol
 @onready var _vista_mapa: VistaMapa = $VistaMapa
 @onready var _vista_unidades: VistaUnidades = $VistaUnidades
+@onready var _vista_drones: VistaDrones = $VistaDrones
 @onready var _vista_puntos: VistaPuntos = $VistaPuntos
 @onready var _vista_edificios: VistaEdificios = $VistaEdificios
 @onready var _vista_ordenes: VistaOrdenes = $VistaOrdenes
@@ -141,6 +144,7 @@ func _process(delta: float) -> void:
 	var delta_vista := 0.0 if pausado else delta
 	_control.actualizar(fraccion)
 	_vista_unidades.actualizar(simulacion, facciones, seleccion, fraccion, delta_vista)
+	_vista_drones.actualizar(simulacion, facciones, fraccion, delta_vista)
 	_vista_edificios.actualizar(simulacion, facciones)
 	_vista_mapa.casas.actualizar(simulacion.casas)
 	_vista_puntos.actualizar(simulacion.economia.puntos, facciones)
@@ -158,6 +162,7 @@ func _process(delta: float) -> void:
 
 
 func _atender_eventos() -> void:
+	_avisar_dron_enemigo()
 	for evento in simulacion.eventos:
 		match evento.tipo:
 			Simulacion.Evento.BAJA:
@@ -190,10 +195,35 @@ func _atender_eventos() -> void:
 				var obra := simulacion.edificio(evento.id)
 				if obra and obra.bando == ControlOrdenes.BANDO:
 					_avisos.decir("%s terminado." % obra.datos.nombre)
+			Simulacion.Evento.DRON_CAE:
+				if _vista_drones.derribar(evento.id):
+					_vista_combate.averia(evento.lugar)
+				if evento.bando == ControlOrdenes.BANDO:
+					_avisos.decir("Perdiste un dron.")
+			Simulacion.Evento.DRON_ESTALLA:
+				_vista_drones.quitar(evento.id)
+				_vista_combate.estallar_dron(evento.lugar, simulacion.mapa)
+			Simulacion.Evento.DISPARO:
+				_avisar_tirador(simulacion.unidad(evento.id))
+				_vista_combate.mostrar(evento, simulacion, _vista_unidades)
 			Simulacion.Evento.CAPTURA:
 				_avisar_captura(evento.bando)
 			_:
 				_vista_combate.mostrar(evento, simulacion, _vista_unidades)
+
+
+## La primera vez que aparece uno se dice cómo responder.
+func _avisar_dron_enemigo() -> void:
+	if not _explico_drones and simulacion.drones.any(func(dron: Dron) -> bool:
+			return dron.bando != ControlOrdenes.BANDO and VistaDrones.lo_ve_el_jugador(simulacion, dron)):
+		_explico_drones = true
+		_avisos.decir("Dron enemigo. Tus soldados le tiran solos: mantenlos juntos.")
+
+
+func _avisar_tirador(quien: Unidad) -> void:
+	if not _explico_tiradores and quien and quien.bando != ControlOrdenes.BANDO and quien.datos.sigilo > 0.0:
+		_explico_tiradores = true
+		_avisos.decir("Un tirador enemigo dispara de lejos. Mándale un dron o acércate entre las casas.")
 
 
 func _atender_derrumbe(edificio: Edificio) -> void:

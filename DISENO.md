@@ -58,6 +58,8 @@ Los números son el punto de partida y viven en Resources. Se ajustarán jugando
 | Fusilero | Equilibrado, captura puntos | 100 | 30 m | 50 |
 | Ametrallador | Suprime: frena y baja la puntería enemiga | 110 | 38 m | 90 |
 | Antiblindaje | Cohete contra vehículos y edificios, débil contra infantería | 90 | 34 m | 110 |
+| Tirador (10d) | Pega fuerte y de lejos; quieto y callado casi no se ve. Lento y frágil | 80 | 60 m | 130 |
+| Operador de dron (10d) | Vigila y ataca con un dron. Solo lleva pistola | 80 | 15 m; el dron, 70 m | 150 |
 | Médico (10b) | Levanta heridos y cura a medias. Solo lleva pistola | 90 | 15 m | 80 |
 
 | Vehículo | Papel | Vida | Costo |
@@ -67,7 +69,7 @@ Los números son el punto de partida y viven en Resources. Se ajustarán jugando
 | Edificio | Función | Costo |
 |---|---|---|
 | Puesto de Mando | Núcleo, recluta fusileros | inicial |
-| Cuartel | Recluta los tres soldados y al médico | 150 |
+| Cuartel | Recluta los tres soldados, al médico, al tirador y al operador de dron | 150 |
 | Taller | Produce el blindado y repara | 250 |
 | Hospital | Cura a los soldados cercanos que lleven 6 s sin recibir fuego | 200 |
 
@@ -121,6 +123,23 @@ Los números son el punto de partida y viven en Resources. Se ajustarán jugando
 - El enemigo asciende con las mismas reglas. Todo se guarda con la partida.
 - **Queda fuera:** carácter de cada soldado, elegir mejoras y pasar veteranos de una misión a otra. Lo último es de la campaña.
 
+### Tirador (Entrega 10d)
+
+- Alcanza 60 m y ve a 62; los demás ven a 42. Cada tiro quita 60 de vida y tarda 4.5 segundos en dar otro. No dispara caminando y casi no daña vehículos.
+- **Sigilo:** quieto y con 5 segundos sin disparar, solo lo descubre quien esté a menos de 18 m o un dron. Al caminar se ve como cualquiera.
+- **Al disparar se delata:** el bando rival lo ve durante 3 segundos, esté a la distancia que esté.
+- **Cómo responder:** cubrirse, que los soldados hacen solos; acercarse con casas de por medio; un dron, que lo descubre y lo ataca; otro tirador, o un blindado, al que casi no le hace nada.
+
+### Operador de dron (Entrega 10d)
+
+- Con D y clic, el dron vuela a ese punto y vigila 26 m a la redonda, por encima de casas y muros. Llega hasta 70 m del operador y su batería dura 45 segundos. Luego regresa y tarda 15 en estar listo.
+- Con clic derecho sobre un enemigo a la vista, el dron se estrella contra él: 100 de daño, 300 contra vehículos y hasta la mitad a quien esté a menos de 2.5 m. El operador tarda 45 segundos en preparar otro, sin costo. Si lo pierde de vista, va a donde estaba y ahí lo busca.
+- Mientras el dron vuela, el operador no dispara. Puede caminar.
+- **Cómo responder:** fusileros, ametralladores y blindados le tiran solos si no tienen a otro enemigo enfrente. A un grupo es difícil llegarle; a un soldado solo, fácil. Si cae el operador, cae el dron.
+- No daña edificios ni casas.
+- El enemigo usa los dos con las mismas reglas: un tirador por cada 8 soldados, hasta 3, y un operador por cada 8, hasta 2. Si ve a un tirador, pide un operador antes que nada.
+- **Queda fuera:** interferencia, redes contra drones y drones terrestres.
+
 ## 7. Contrato de obediencia
 
 Es la regla más importante. La prioridad va de mayor a menor:
@@ -148,8 +167,10 @@ Reglas que se comprueban con pruebas automáticas:
 | Derribar una casa | Ctrl + clic derecho |
 | Atender a un herido | Clic derecho sobre él con un médico elegido |
 | Avanzar atacando | A + clic |
+| Mandar el dron a vigilar | D + clic |
+| Estrellar el dron | Clic derecho en un enemigo con un operador elegido |
 | Construir Cuartel / Taller | C / T, o su botón, y clic |
-| Reclutar | Clic en el edificio y Z, X, V o B, o su botón |
+| Reclutar | Clic en el edificio y Z, X, V, B, N o G, o su botón |
 | Punto de reunión | Clic derecho con el edificio elegido |
 | Guardar / cargar | F5 / F9 |
 | Alto / mantener posición | S / H |

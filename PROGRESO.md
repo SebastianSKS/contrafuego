@@ -1,7 +1,7 @@
 # Progreso
 
-**Ahora:** Entrega 10c, nombre, rango y ascensos, terminada; espera tu aprobación.
-**Sigue:** Entrega 10d, tirador y operador de dron. El sonido (8b) queda para después por decisión del usuario; ya hay permiso para descargar sonidos CC0.
+**Ahora:** Entrega 10d, tirador y operador de dron, terminada; espera tu aprobación.
+**Sigue:** Entrega 10e, camioneta artillada y camión de suministros. El sonido (8b) queda para después por decisión del usuario; ya hay permiso para descargar sonidos CC0.
 
 ## Entregas
 
@@ -34,8 +34,8 @@ El usuario pidió el 2026-12-25 usar todo lo de [REFERENCIA.md](REFERENCIA.md), 
 |---|---|---|---|
 | 10a | Estilo visual: tierra, desgaste, camuflaje, humo y cráteres | Se ve a guerra, los bandos se distinguen y hay más de 60 FPS | Aprobada |
 | 10b | Médico y heridos | Un herido se salva si llega el médico y muere si no | Aprobada |
-| 10c | Nombre, rango y ascensos de cada soldado | Quien sobrevive mejora y se guarda | Por aprobar |
-| 10d | Tirador y operador de dron | Se ve y se pega de lejos, y hay cómo responder | Pendiente |
+| 10c | Nombre, rango y ascensos de cada soldado | Quien sobrevive mejora y se guarda | Aprobada |
+| 10d | Tirador y operador de dron | Se ve y se pega de lejos, y hay cómo responder | Por aprobar |
 | 10e | Camioneta artillada y camión de suministros | Hay rutas que cuidar y emboscar | Pendiente |
 | 10f | Ingeniero, costales, alambre, minas y trincheras | Una defensa preparada cambia el resultado | Pendiente |
 | 10g | Tanque, morteros y artillería | Se pueden frenar con lo que ya existe | Pendiente |
@@ -64,6 +64,16 @@ El multijugador no está: el juego es de una persona contra la computadora.
 | Disco C: con 92 GB libres | Alcanza de sobra; el proyecto será pequeño |
 
 ## Bitácora
+
+### 2026-12-25: Entrega 10d
+- **Tirador** (130, tecla N): pega a 60 m. Quieto y sin disparar, solo lo descubren a menos de 18 m o con un dron. Cada tiro lo delata 3 segundos.
+- **Operador de dron** (150, tecla G): con D y clic vigila por encima de las casas; con clic derecho lo estrella contra un enemigo. Los soldados y blindados les tiran solos. Reglas en DISENO.md, sección 6.
+- El enemigo recluta y usa los dos. Si ve a un tirador, pide un operador para buscarlo.
+- **Cómo se responde, medido:** a campo abierto un tirador le gana a un fusilero 86 de cada 100 veces, a dos 28 y a tres ninguna. La prueba de los drones exige que a un soldado solo le lleguen al menos 16 de 20, y a un grupo de ocho no más de 8.
+- **Ajustado al medir:** el tirador era demasiado fuerte (75 bajas entre dos) y el enemigo casi no usaba drones. En 12 partidas entre dos comandantes: 6 a 6, todas terminan, entre 11 y 23 minutos.
+- FPS con 100 soldados y 10 drones: 160 de media y 106 en el peor 1 %.
+- El dron derribado mostraba una silueta blanca bajo el suelo. Corregido.
+- **Límites:** a un dron no se le puede ordenar atacar edificios, ni a los soldados elegir un dron como blanco: lo hacen solos. El comandante manda al tirador con el resto del grupo, no lo aposta aparte.
 
 ### 2026-12-25: Entrega 10c
 - Cada soldado tiene nombre propio y cuatro rangos posibles: soldado, cabo, sargento segundo y sargento primero.

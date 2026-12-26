@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="DatosArma" format=3]
+
+[ext_resource type="Script" path="res://datos/armas/datos_arma.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Fusil de precisión"
+alcance = 60.0
+dano = 60.0
+contra_edificios = 0.1
+contra_vehiculos = 0.15
+precision = 0.85
+disparos_por_rafaga = 1
+pausa = 4.5
+dispara_en_marcha = false
+supresion = 0.25

@@ -13,3 +13,4 @@ intervalo = 0.1
 pausa = 1.7
 dispara_en_marcha = false
 supresion = 0.06
+contra_drones = true

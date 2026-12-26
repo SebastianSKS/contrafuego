@@ -163,7 +163,8 @@ func _amenazas(sim: Simulacion, unidad: Unidad) -> Array[Unidad]:
 		if otra.bando == unidad.bando or not sim.es_visible(otra):
 			continue
 		var distancia := unidad.posicion.distance_to(otra.posicion)
-		if distancia <= DISTANCIA_AMENAZA:
+		# De un tirador también se cubren cuando los alcanza desde más lejos.
+		if distancia <= maxf(DISTANCIA_AMENAZA, otra.datos.arma.alcance):
 			orden.append((int(distancia * 1000000.0) << 16) | i)
 	orden.sort()
 	var cercanas: Array[Unidad] = []

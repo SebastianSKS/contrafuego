@@ -23,6 +23,10 @@ const ANCHO_MARCO := 0.16
 const RADIO_REUNION := 0.8
 const RADIO_DESTINO := 0.36
 const LADOS_ARO := 20
+const LADOS_ALCANCE := 96
+
+## Operadores de los que se enseña hasta dónde llega su dron.
+var alcances: PackedInt32Array = []
 
 var _marcas: Array[Dictionary] = []
 var _franjas: MultiMesh
@@ -105,6 +109,10 @@ func actualizar(simulacion: Simulacion, elegidas: Seleccion, fraccion: float, de
 			_franja(anterior, tarea.destino, color)
 			_aro(tarea.destino, RADIO_DESTINO, color)
 			anterior = tarea.destino
+	for id in alcances:
+		var operador := simulacion.unidad(id)
+		if operador:
+			_circulo(VistaUnidades.lugar_visible(operador, fraccion), operador.datos.dron.alcance)
 	var edificio := simulacion.edificio(elegidas.edificio)
 	if edificio:
 		_senalar_edificio(edificio)
@@ -117,6 +125,13 @@ func actualizar(simulacion: Simulacion, elegidas: Seleccion, fraccion: float, de
 			Color(marca.color, 1.0 - avance * avance))
 	_volcar(_franjas, _lista_franjas)
 	_volcar(_aros, _lista_aros)
+
+
+## Círculo a rayas.
+func _circulo(centro: Vector2, radio: float) -> void:
+	for i in range(0, LADOS_ALCANCE, 2):
+		_franja(centro + Vector2.from_angle(TAU * i / LADOS_ALCANCE) * radio,
+			centro + Vector2.from_angle(TAU * (i + 1) / LADOS_ALCANCE) * radio, Color(COLOR_ORDEN, 0.8), ANCHO_MARCO * 2.0)
 
 
 ## Un marco alrededor y, si lo tiene, el camino a su punto de reunión.

@@ -18,7 +18,8 @@ const DOBLE_PULSACION := 350
 ## Tecla de cada edificio, en el orden del catálogo de la facción.
 const TECLAS_CONSTRUIR: Array[StringName] = [&"construir_1", &"construir_2", &"construir_3"]
 ## Tecla de cada soldado, en el orden de DatosEdificio.recluta.
-const TECLAS_RECLUTAR: Array[StringName] = [&"reclutar_1", &"reclutar_2", &"reclutar_3", &"reclutar_4"]
+const TECLAS_RECLUTAR: Array[StringName] = [&"reclutar_1", &"reclutar_2", &"reclutar_3", &"reclutar_4",
+	&"reclutar_5", &"reclutar_6"]
 const MOTIVOS: Dictionary[Simulacion.Impedimento, String] = {
 	Simulacion.Impedimento.SIN_SUMINISTROS: "Faltan suministros.",
 	Simulacion.Impedimento.OCUPADO: "Ahí no cabe: hace falta un metro libre alrededor.",
@@ -50,6 +51,8 @@ var _ultimo_grupo := 0
 var _momento_grupo := 0
 ## Se pulsó A: el siguiente clic izquierdo ordena avanzar atacando.
 var _eligiendo_avance := false
+## Se pulsó D: el siguiente clic izquierdo manda el dron.
+var _eligiendo_dron := false
 ## Edificio que se está colocando, según el catálogo. -1 si ninguno.
 var _colocando := -1
 
@@ -67,11 +70,14 @@ func actualizar(fraccion: float) -> void:
 	_fraccion = fraccion
 	if _seleccion.esta_vacia():
 		_eligiendo_avance = false
+	if _eligiendo_dron and _operadores().is_empty():
+		_eligiendo_dron = false
+	_vista_ordenes.alcances = _operadores() if _eligiendo_dron else PackedInt32Array()
 	var sobre_enemigo := not _seleccion.esta_vacia() \
 		and (unidad_en(_raton, RIVAL) != 0 or edificio_en(_raton, RIVAL) != null
 		or (Input.is_key_pressed(KEY_CTRL) and casa_en(_raton) != null))
 	Input.set_default_cursor_shape(
-		Input.CURSOR_CROSS if _eligiendo_avance or sobre_enemigo else Input.CURSOR_ARROW)
+		Input.CURSOR_CROSS if _eligiendo_avance or _eligiendo_dron or sobre_enemigo else Input.CURSOR_ARROW)
 	# Con soldados elegidos, el cursor enseña dónde quedarían a cubierto.
 	_vista_ordenes.senalar_cobertura(_simulacion.mapa,
 		BuscadorRutas.NINGUNA if _seleccion.esta_vacia() or _es_caja
@@ -92,6 +98,7 @@ func colocar(indice: int) -> void:
 		return
 	_cancelar_caja()
 	_eligiendo_avance = false
+	_eligiendo_dron = false
 	_colocando = indice
 
 
@@ -150,8 +157,9 @@ func _unhandled_input(evento: InputEvent) -> void:
 		elif boton.button_index == MOUSE_BUTTON_RIGHT and boton.pressed:
 			if _colocando != -1:
 				dejar_de_colocar()
-			elif _eligiendo_avance:
+			elif _eligiendo_avance or _eligiendo_dron:
 				_eligiendo_avance = false
+				_eligiendo_dron = false
 			elif boton.ctrl_pressed:
 				_derribar_en(boton.position, boton.shift_pressed)
 			else:
@@ -168,9 +176,13 @@ func _unhandled_input(evento: InputEvent) -> void:
 			_simulacion.ordenar(Orden.mantener(BANDO, _seleccion.ids()))
 	elif evento.is_action_pressed(&"orden_avanzar"):
 		dejar_de_colocar()
+		_eligiendo_dron = false
 		_eligiendo_avance = not _seleccion.esta_vacia()
+	elif evento.is_action_pressed(&"orden_dron"):
+		_pedir_dron()
 	elif evento.is_action_pressed(&"cancelar"):
 		_eligiendo_avance = false
+		_eligiendo_dron = false
 		dejar_de_colocar()
 	elif TECLAS_CONSTRUIR.any(func(accion: StringName) -> bool: return evento.is_action_pressed(accion)):
 		colocar(TECLAS_CONSTRUIR.find_custom(
@@ -198,6 +210,10 @@ func _empezar(boton: InputEventMouseButton) -> void:
 		# Con Mayús se pueden encadenar varios sin volver a pulsar A.
 		_eligiendo_avance = boton.shift_pressed
 		_ordenar_en(boton.position, Orden.Tipo.AVANZAR, boton.shift_pressed)
+		return
+	if _eligiendo_dron:
+		_eligiendo_dron = false
+		_volar_a(_camara.punto_en_suelo(boton.position))
 		return
 	if boton.double_click:
 		_elegir_tipo(boton.position, boton.shift_pressed)
@@ -258,6 +274,9 @@ func _ordenar_en(en_pantalla: Vector2, tipo: Orden.Tipo, encadenar: bool) -> voi
 	var ids := _seleccion.ids()
 	var enemigo := unidad_en(en_pantalla, RIVAL)
 	if enemigo:
+		ids = _estrellar_dron(ids, enemigo)
+		if ids.is_empty():
+			return
 		_simulacion.ordenar(Orden.atacar(BANDO, ids, enemigo, encadenar))
 		_vista_ordenes.marcar(_simulacion.unidad(enemigo).posicion, VistaOrdenes.COLOR_ATAQUE)
 		return
@@ -288,6 +307,81 @@ func _ordenar_en(en_pantalla: Vector2, tipo: Orden.Tipo, encadenar: bool) -> voi
 		_vista_ordenes.marcar(posible, VistaOrdenes.COLOR_DESVIO)
 	else:
 		_vista_ordenes.marcar(punto, color)
+
+
+## Los operadores elegidos.
+func _operadores() -> PackedInt32Array:
+	var suyos: PackedInt32Array = []
+	for id in _seleccion.ids():
+		var unidad := _simulacion.unidad(id)
+		if unidad and unidad.datos.dron:
+			suyos.append(id)
+	return suyos
+
+
+## Se pulsó D. Si no hay dron que mandar, dice por qué.
+func _pedir_dron() -> void:
+	var operadores := _operadores()
+	if operadores.is_empty():
+		if not _seleccion.esta_vacia():
+			aviso.emit("Solo un operador de dron puede volarlo.")
+		return
+	var motivo := _sin_dron(operadores)
+	if motivo:
+		aviso.emit(motivo)
+		return
+	dejar_de_colocar()
+	_eligiendo_avance = false
+	_eligiendo_dron = true
+
+
+## Por qué ninguno de ellos puede mandar un dron ahora, o nada si alguno puede.
+func _sin_dron(operadores: PackedInt32Array) -> String:
+	var espera := INF
+	for id in operadores:
+		var unidad := _simulacion.unidad(id)
+		if Vuelo.disponible(_simulacion, unidad):
+			return ""
+		if unidad.dron == 0:
+			espera = minf(espera, unidad.dron_listo_en - _simulacion.tick)
+	if espera == INF:
+		return "El dron va de regreso: ya no tiene batería."
+	return "El dron estará listo en %d segundos." % ceili(espera / Simulacion.TICKS_POR_SEGUNDO)
+
+
+func _volar_a(punto: Vector2) -> void:
+	var operadores := _operadores()
+	var motivo := _sin_dron(operadores)
+	if motivo:
+		aviso.emit(motivo)
+		return
+	_simulacion.ordenar(Orden.dron(BANDO, operadores, punto))
+	_vista_ordenes.marcar(punto, VistaOrdenes.COLOR_ORDEN)
+
+
+## Manda un dron contra ese enemigo. Devuelve a los que no son operadores: ellos
+## atacan como siempre.
+func _estrellar_dron(ids: PackedInt32Array, enemigo: int) -> PackedInt32Array:
+	var operadores := _operadores()
+	if operadores.is_empty():
+		return ids
+	var otros: PackedInt32Array = []
+	for id in ids:
+		if not operadores.has(id):
+			otros.append(id)
+	var blanco := _simulacion.unidad(enemigo).posicion
+	var motivo := _sin_dron(operadores)
+	if motivo.is_empty() and not Array(operadores).any(func(id: int) -> bool:
+			var unidad := _simulacion.unidad(id)
+			return Vuelo.disponible(_simulacion, unidad) \
+				and unidad.posicion.distance_to(blanco) <= unidad.datos.dron.alcance):
+		motivo = "Está fuera del alcance del dron: acerca al operador."
+	if motivo:
+		aviso.emit(motivo)
+	else:
+		_simulacion.ordenar(Orden.dron(BANDO, operadores, blanco, enemigo))
+		_vista_ordenes.marcar(blanco, VistaOrdenes.COLOR_ATAQUE)
+	return otros
 
 
 ## Los médicos van por el herido. Devuelve a los demás, que solo caminan hasta ahí.

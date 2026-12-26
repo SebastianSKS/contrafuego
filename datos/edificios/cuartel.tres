@@ -7,6 +7,8 @@
 [ext_resource type="Resource" path="res://datos/unidades/ametrallador.tres" id="5"]
 [ext_resource type="Resource" path="res://datos/unidades/antiblindaje.tres" id="6"]
 [ext_resource type="Resource" path="res://datos/unidades/medico.tres" id="7"]
+[ext_resource type="Resource" path="res://datos/unidades/tirador.tres" id="8"]
+[ext_resource type="Resource" path="res://datos/unidades/operador_dron.tres" id="9"]
 
 [resource]
 script = ExtResource("1")
@@ -18,4 +20,4 @@ altura = 3.0
 costo = 150
 duracion = 20.0
 modelo = ExtResource("2")
-recluta = Array[ExtResource("3")]([ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7")])
+recluta = Array[ExtResource("3")]([ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8"), ExtResource("9")])

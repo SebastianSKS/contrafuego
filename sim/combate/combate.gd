@@ -28,6 +28,13 @@ const PUNTERIA_A_VEHICULO := 1.8
 const POR_DETRAS := -0.5
 ## Hace que un candidato quede después de todos los preferidos al ordenarlos.
 const ULTIMO := 1 << 60
+## Disparar delata a quien se escondía: el rival lo ve este tiempo.
+const TICKS_DELATADO := 3 * Simulacion.TICKS_POR_SEGUNDO
+## Y tarda esto sin disparar en volver a esconderse.
+const TICKS_PARA_ESCONDERSE := 5 * Simulacion.TICKS_POR_SEGUNDO
+## Un dron es chico, rápido y solo se le tira de cerca.
+const PUNTERIA_A_DRON := 0.3
+const ALCANCE_A_DRON := 32.0
 const TICKS_AVISO_FLANCO := 2 * Simulacion.TICKS_POR_SEGUNDO
 
 ## Solo tiene valor durante avanzar(). Guardarla siempre crearía un ciclo de
@@ -66,7 +73,7 @@ func avanzar(simulacion: Simulacion) -> void:
 				unidad.supresion - REPOSICION * Escalafon.temple(unidad) * Simulacion.DURACION_TICK, 0.0)
 		if unidad.datos.es_vehiculo and unidad.objetivo and not unidad.camina():
 			_encarar(unidad)
-		if unidad.objetivo and _sim.tick >= unidad.listo_en and unidad.atiende == 0:
+		if unidad.objetivo and _sim.tick >= unidad.listo_en and unidad.atiende == 0 and unidad.dron == 0:
 			_disparar(unidad)
 	_sim.retirar_bajas()
 	_enemigos.clear()
@@ -113,7 +120,11 @@ func _mirar(unidad: Unidad) -> void:
 			continue
 		# Si un compañero lo acaba de ver, no hace falta comprobarlo otra vez.
 		var comprobado := 0
-		if otra.visto_hasta < recien_visto:
+		if distancia > otra.datos.sigilo and escondida(_sim, otra):
+			# Mirar no basta para dar con él. Si algo lo delató, sí se le puede tirar.
+			if not _sim.es_visible(otra):
+				continue
+		elif otra.visto_hasta < recien_visto:
 			if not _sim.mapa.vista_libre(lugar, otra.posicion):
 				continue
 			otra.visto_hasta = _sim.tick + TICKS_RECUERDO
@@ -143,17 +154,41 @@ func _elegir_blanco(unidad: Unidad, enemigos: Array[Unidad], candidatos: PackedI
 		if id != ordenado and blanco and not _prefiere(unidad, blanco) \
 				and not candidatos.is_empty() and candidatos[0] < ULTIMO:
 			continue
-		if blanco and _a_tiro(unidad, blanco):
+		if blanco and _sim.es_visible(blanco) and _a_tiro(unidad, blanco):
 			return id
 	for candidato in candidatos:
 		var blanco := enemigos[(candidato >> 1) & 0xFFFF]
 		if candidato & 1 or _a_tiro(unidad, blanco):
 			return blanco.id
+	var volando := _dron_a_tiro(unidad)
+	if volando:
+		return volando.id
 	for edificio in _sim.edificios:
 		if edificio.bando != unidad.bando and edificio.vida > 0.0 \
 				and _pared_a_tiro(unidad, edificio):
 			return edificio.id
 	return 0
+
+
+## Quieta y callada, si es de las que saben esconderse.
+static func escondida(sim: Simulacion, unidad: Unidad) -> bool:
+	return unidad.datos.sigilo > 0.0 and not unidad.camina() \
+		and sim.tick >= unidad.disparo_en + TICKS_PARA_ESCONDERSE
+
+
+## El dron enemigo más cercano al que le puede tirar, o null. Vuela por encima de
+## todo: ninguna casa lo tapa.
+func _dron_a_tiro(unidad: Unidad) -> Dron:
+	if not unidad.datos.arma.contra_drones:
+		return null
+	var mejor: Dron = null
+	var cerca := minf(ALCANCE_A_DRON, unidad.datos.arma.alcance)
+	for dron in _sim.drones:
+		var lejos := dron.posicion.distance_to(unidad.posicion)
+		if dron.bando != unidad.bando and dron.vida > 0.0 and lejos <= cerca:
+			mejor = dron
+			cerca = lejos
+	return mejor
 
 
 ## Los cohetes son para los vehículos y las balas, para los soldados.
@@ -200,11 +235,12 @@ func _decidir(unidad: Unidad) -> void:
 				_perseguir(unidad)
 
 
-## Quien avanza se detiene si tiene a quién tirarle. El médico, además, cuando
+## Quien avanza se detiene si tiene a quién tirarle. El médico y el operador, además, cuando
 ## pelean sus compañeros o tiene un herido entre manos: no se adelanta al grupo.
 func _tiene_que_parar(unidad: Unidad) -> bool:
-	return unidad.objetivo != 0 or unidad.atiende != 0 \
-		or (unidad.datos.sana and Sanidad.pelean_a_su_lado(_sim, unidad))
+	# A un dron se le tira sin detener el avance.
+	return (unidad.objetivo != 0 and _sim.dron(unidad.objetivo) == null) or unidad.atiende != 0 \
+		or ((unidad.datos.sana or unidad.datos.dron) and Sanidad.pelean_a_su_lado(_sim, unidad))
 
 
 ## Se acerca al edificio o casa hasta tenerlo a tiro y se queda disparándole.
@@ -253,9 +289,13 @@ func _disparar(unidad: Unidad) -> void:
 	if unidad.objetivo < 0:
 		_disparar_a_pared(unidad)
 		return
+	var volando := _sim.dron(unidad.objetivo)
+	if volando:
+		_disparar_a_dron(unidad, volando)
+		return
 	var blanco := _sim.unidad(unidad.objetivo)
 	# Pudo morir o esconderse desde la última mirada.
-	if blanco == null or blanco.vida <= 0.0 or not _a_tiro(unidad, blanco):
+	if blanco == null or blanco.vida <= 0.0 or not _sim.es_visible(blanco) or not _a_tiro(unidad, blanco):
 		unidad.objetivo = 0
 		return
 	_gastar_disparo(unidad)
@@ -310,7 +350,26 @@ func _disparar_a_pared(unidad: Unidad) -> void:
 		proyectil = arma.velocidad_proyectil > 0.0}, distancia)
 
 
+func _disparar_a_dron(unidad: Unidad, dron: Dron) -> void:
+	var distancia := unidad.posicion.distance_to(dron.posicion)
+	if dron.vida <= 0.0 or distancia > minf(ALCANCE_A_DRON, unidad.datos.arma.alcance):
+		unidad.objetivo = 0
+		return
+	_gastar_disparo(unidad)
+	var hasta := dron.posicion
+	if _azar.randf() < probabilidad(unidad, distancia) * PUNTERIA_A_DRON:
+		Escalafon.premiar(_sim, unidad, Escalafon.POR_DRON * minf(unidad.datos.arma.dano, dron.vida) / dron.datos.vida)
+		dron.vida -= unidad.datos.arma.dano
+	else:
+		hasta += Vector2.from_angle(_azar.randf() * TAU) * _azar.randf_range(0.4, DESVIO)
+	_sim.anotar({tipo = Simulacion.Evento.DISPARO, id = unidad.id, desde = unidad.posicion,
+		hasta = hasta, blanco = dron.id, velocidad = 0.0})
+
+
 func _gastar_disparo(unidad: Unidad) -> void:
+	unidad.disparo_en = _sim.tick
+	if unidad.datos.sigilo > 0.0:
+		unidad.visto_hasta = maxi(unidad.visto_hasta, _sim.tick + TICKS_DELATADO)
 	var arma := unidad.datos.arma
 	if unidad.disparos_restantes <= 0:
 		unidad.disparos_restantes = arma.disparos_por_rafaga

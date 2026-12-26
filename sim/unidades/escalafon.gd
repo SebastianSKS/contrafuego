@@ -10,6 +10,7 @@ const UMBRALES: PackedFloat32Array = [0.0, 15.0, 40.0, 80.0]
 const POR_SOLDADO := 10.0
 const POR_VEHICULO := 30.0
 const POR_EDIFICIO := 20.0
+const POR_DRON := 8.0
 const POR_CAPTURAR := 8.0
 const POR_SALVAR := 10.0
 

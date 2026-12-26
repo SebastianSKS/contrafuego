@@ -6,6 +6,8 @@
 [ext_resource type="PackedScene" path="res://vista/unidades/antiblindaje.tscn" id="4"]
 [ext_resource type="PackedScene" path="res://vista/unidades/blindado.tscn" id="5"]
 [ext_resource type="PackedScene" path="res://vista/unidades/medico.tscn" id="6"]
+[ext_resource type="PackedScene" path="res://vista/unidades/tirador.tscn" id="10"]
+[ext_resource type="PackedScene" path="res://vista/unidades/operador_dron.tscn" id="11"]
 
 [sub_resource type="Environment" id="1"]
 background_mode = 1
@@ -78,6 +80,22 @@ rotation_degrees = Vector3(0, 205, 0)
 
 [node name="MedicoB" parent="Modelos" instance=ExtResource("6")]
 position = Vector3(3.52, 0, 0.53)
+rotation_degrees = Vector3(0, 205, 0)
+
+[node name="TiradorA" parent="Modelos" instance=ExtResource("10")]
+position = Vector3(-0.45, 0, 4.5)
+rotation_degrees = Vector3(0, 205, 0)
+
+[node name="OperadorA" parent="Modelos" instance=ExtResource("11")]
+position = Vector3(1.54, 0, 2.51)
+rotation_degrees = Vector3(0, 205, 0)
+
+[node name="OperadorB" parent="Modelos" instance=ExtResource("11")]
+position = Vector3(2.53, 0, 1.52)
+rotation_degrees = Vector3(0, 205, 0)
+
+[node name="TiradorB" parent="Modelos" instance=ExtResource("10")]
+position = Vector3(4.51, 0, -0.46)
 rotation_degrees = Vector3(0, 205, 0)
 
 [node name="Blindado" parent="Modelos" instance=ExtResource("5")]

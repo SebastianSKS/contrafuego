@@ -38,6 +38,14 @@ const MEDICOS_MAXIMOS := 4
 ## Hasta dónde manda a un médico libre por un herido, si no ve enemigos cerca.
 const RADIO_RESCATE := 45.0
 const RESCATE_SEGURO := 38.0
+## Si le faltan especialistas, la parte de las veces que pide uno.
+const PARTE_DE_ESPECIALISTAS := 0.5
+const TROPAS_POR_TIRADOR := 8
+const TIRADORES_MAXIMOS := 3
+const TROPAS_POR_OPERADOR := 8
+const OPERADORES_MAXIMOS := 2
+## En un asalto, el dron se adelanta estos metros al operador.
+const ADELANTO_DEL_DRON := 40.0
 ## Con un taller, quiere un vehículo por cada tantos soldados.
 const TROPAS_POR_VEHICULO := 8
 const VEHICULOS_MAXIMOS := 4
@@ -87,6 +95,8 @@ var _evitar_hasta: Dictionary[int, int] = {}
 var _deseo := -1
 ## Vehículos enemigos que ha llegado a ver a la vez. Recluta contra ellos.
 var _vehiculos_vistos := 0
+## Si ya vio a un tirador enemigo: pide un operador antes que nada.
+var _vio_tirador := false
 ## Centro de cada puente.
 var _pasos: PackedVector2Array = []
 
@@ -115,6 +125,7 @@ func avanzar(sim: Simulacion) -> void:
 			vivos.append(id)
 	_grupo = vivos
 	_administrar(sim, casa, tropas)
+	_volar_drones(sim, meta, tropas)
 	if tropas.is_empty() or _defender(sim, casa, tropas):
 		return
 	_capturar(sim, casa, meta, tropas)
@@ -175,6 +186,7 @@ func _administrar(sim: Simulacion, casa: Edificio, tropas: Array[Unidad]) -> voi
 		contra_vehiculos += int(unidad.datos.arma.contra_vehiculos > 1.0)
 	var a_la_vista := 0
 	for unidad in sim.unidades:
+		_vio_tirador = _vio_tirador or (unidad.bando != bando and unidad.datos.sigilo > 0.0 and sim.es_visible(unidad))
 		a_la_vista += int(unidad.bando != bando and unidad.datos.es_vehiculo and sim.es_visible(unidad))
 	_vehiculos_vistos = maxi(_vehiculos_vistos, a_la_vista)
 	# Mientras ahorra para algo grande no toca esa parte.
@@ -189,7 +201,7 @@ func _administrar(sim: Simulacion, casa: Edificio, tropas: Array[Unidad]) -> voi
 				or edificio.datos.recluta[0].es_vehiculo \
 				or edificio.cola.size() >= COLA:
 			continue
-		var cual := _a_quien_reclutar(sim, edificio, captores + edificio.cola.size(),
+		var cual := _a_quien_reclutar(sim, edificio, tropas.size(), captores + edificio.cola.size(),
 			contra_vehiculos, faltan_medicos > 0)
 		if cual == -1:
 			continue
@@ -262,7 +274,7 @@ func _lugar_para(sim: Simulacion, datos: DatosEdificio, casa: Edificio) -> Vecto
 
 
 ## Lugar en la lista de ese edificio, o -1 si prefiere no reclutar ahí.
-func _a_quien_reclutar(sim: Simulacion, edificio: Edificio, captores: int,
+func _a_quien_reclutar(sim: Simulacion, edificio: Edificio, cuantos: int, captores: int,
 		contra_vehiculos: int, falta_medico: bool) -> int:
 	var opciones := edificio.datos.recluta
 	# Dos cohetes por cada vehículo que ha visto.
@@ -283,13 +295,76 @@ func _a_quien_reclutar(sim: Simulacion, edificio: Edificio, captores: int,
 		for i in opciones.size():
 			if opciones[i].sana:
 				return i
-	if _deseo < 0 or _deseo >= opciones.size() or opciones[_deseo].sana:
-		var combatientes: PackedInt32Array = []
+	if _vio_tirador:
+		# Con uno basta para empezar a buscarlo. Los demás, como siempre.
 		for i in opciones.size():
-			if not opciones[i].sana:
-				combatientes.append(i)
+			if opciones[i].dron and _cuantos_tiene(sim, opciones[i]) == 0:
+				return i
+	if _deseo < 0 or _deseo >= opciones.size() or not _quiere_otro(sim, opciones[_deseo], cuantos):
+		var combatientes: PackedInt32Array = []
+		var especialistas: PackedInt32Array = []
+		for i in opciones.size():
+			if _quiere_otro(sim, opciones[i], cuantos):
+				if opciones[i].sigilo > 0.0 or opciones[i].dron:
+					especialistas.append(i)
+				else:
+					combatientes.append(i)
+		if not especialistas.is_empty() and _azar.randf() < PARTE_DE_ESPECIALISTAS:
+			combatientes = especialistas
 		_deseo = combatientes[_azar.randi() % combatientes.size()]
 	return _deseo
+
+
+## De combatientes comunes siempre; de especialistas, según el tamaño de la tropa.
+func _quiere_otro(sim: Simulacion, datos: DatosUnidad, cuantos: int) -> bool:
+	if datos.sana:
+		return false
+	if datos.sigilo == 0.0 and datos.dron == null:
+		return true
+	return _cuantos_tiene(sim, datos) < (mini(cuantos / TROPAS_POR_OPERADOR, OPERADORES_MAXIMOS) if datos.dron
+		else mini(cuantos / TROPAS_POR_TIRADOR, TIRADORES_MAXIMOS))
+
+
+## En pie o en camino.
+func _cuantos_tiene(sim: Simulacion, datos: DatosUnidad) -> int:
+	var tiene := 0
+	for unidad in sim.unidades:
+		tiene += int(unidad.bando == bando and unidad.datos == datos)
+	for edificio in sim.edificios:
+		if edificio.bando == bando and edificio.vida > 0.0:
+			for cual in edificio.cola:
+				tiene += int(edificio.datos.recluta[cual] == datos)
+	return tiene
+
+
+## Cada dron va contra lo más valioso que tenga a su alcance. Si no hay nada y el
+## grupo está asaltando, se adelanta a mirar.
+func _volar_drones(sim: Simulacion, meta: Edificio, tropas: Array[Unidad]) -> void:
+	for operador in tropas:
+		if not Vuelo.disponible(sim, operador):
+			continue
+		var volando := sim.dron(operador.dron)
+		if volando and volando.objetivo:
+			continue
+		var blanco := 0
+		var mejor := 0.0
+		for unidad in sim.unidades:
+			if unidad.bando == bando or not sim.es_visible(unidad) \
+					or unidad.posicion.distance_to(operador.posicion) > operador.datos.dron.alcance \
+					or tropas.any(func(u: Unidad) -> bool:
+						return u.dron != 0 and sim.dron(u.dron) and sim.dron(u.dron).objetivo == unidad.id):
+				continue
+			var vale := unidad.datos.costo * (1.0 - 0.004 * unidad.posicion.distance_to(operador.posicion))
+			if vale > mejor:
+				mejor = vale
+				blanco = unidad.id
+		if blanco:
+			sim.ordenar(Orden.dron(bando, [operador.id], Vector2.ZERO, blanco))
+			# Uno por decisión: así dos no van contra el mismo.
+			return
+		if volando == null and fase == Fase.ASALTO and _grupo.has(operador.id):
+			sim.ordenar(Orden.dron(bando, [operador.id],
+				operador.posicion.move_toward(meta.centro(), ADELANTO_DEL_DRON)))
 
 
 ## Manda parejas a los puntos que no domina, del más cercano a casa al más lejano.

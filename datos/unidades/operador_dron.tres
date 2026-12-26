@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="DatosUnidad" format=3]
+
+[ext_resource type="Script" path="res://datos/unidades/datos_unidad.gd" id="1"]
+[ext_resource type="PackedScene" path="res://vista/unidades/operador_dron.tscn" id="2"]
+[ext_resource type="Resource" path="res://datos/armas/pistola.tres" id="3"]
+[ext_resource type="Resource" path="res://datos/drones/dron_ligero.tres" id="4"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Operador de dron"
+nombre_plural = "Operadores de dron"
+velocidad = 3.7
+modelo = ExtResource("2")
+vida = 80.0
+arma = ExtResource("3")
+dron = ExtResource("4")
+costo = 150
+duracion = 16.0

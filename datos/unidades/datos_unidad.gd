@@ -28,5 +28,9 @@ extends Resource
 @export var captura := false
 ## Médico: levanta heridos y cura a los soldados cercanos.
 @export var sana := false
+## Quieto y sin disparar, solo lo descubren a esta distancia. Con 0 no se esconde.
+@export var sigilo := 0.0
+## El dron que maneja, o nada.
+@export var dron: DatosDron
 ## Escena que la representa. Su raíz hereda de ModeloUnidad. La simulación no la usa.
 @export var modelo: PackedScene

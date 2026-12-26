@@ -23,6 +23,9 @@ LENTE = color("1c2a33")
 COHETE = color("8a5a33")
 CAJA_MUNICION = color("5c6142")
 BLANCO = color("e4e0d2")
+HIERBA = color("6d6a3a")
+HIERBA_SECA = color("93824f")
+PANTALLA = color("4f8f98")
 
 CUADROS = 30
 PELVIS = Vector((0, 0.9, 0))
@@ -85,11 +88,32 @@ def pistola(m):
     m.tubo((0, 0.06, -0.14), (0, 0.06, -0.17), 0.011, 0.011, METAL, 6)
 
 
+def fusil_largo(m):
+    """Cañón largo con mira grande: la silueta más larga de todas."""
+    m.caja((0.05, 0.14, 0.26), (0, 0.02, 0.24), CHALECO, 0.012)
+    m.caja((0.045, 0.05, 0.2), (0, 0.1, 0.2), POLIMERO, 0.008)
+    m.caja((0.055, 0.1, 0.36), (0, 0.06, -0.08), CHALECO, 0.012)
+    m.caja((0.045, 0.12, 0.05), (0, -0.03, 0.02), POLIMERO)
+    m.caja((0.04, 0.1, 0.09), (0, -0.02, -0.12), METAL)
+    m.caja((0.06, 0.07, 0.34), (0, 0.055, -0.42), CHALECO, 0.012)
+    m.tubo((0, 0.085, -0.4), (0, 0.085, -1.12), 0.02, 0.016, METAL, 6)
+    m.tubo((0, 0.085, -1.1), (0, 0.085, -1.24), 0.032, 0.032, METAL, 6)
+    m.tubo((0, 0.175, 0.06), (0, 0.175, -0.22), 0.028, 0.03, METAL)
+    m.tubo((0, 0.175, -0.2), (0, 0.175, -0.32), 0.032, 0.048, METAL)
+    m.tubo((0, 0.175, 0.05), (0, 0.175, 0.13), 0.032, 0.04, METAL)
+    for lado in (-1, 1):
+        m.tubo((0.02 * lado, 0.03, -0.56), (0.035 * lado, 0.02, -0.3), 0.012, 0.012, METAL, 5)
+    for z in (-0.5, -0.72, -0.9):
+        m.caja((0.07, 0.07, 0.05), (0, 0.08, z), HIERBA, 0.01, girar(z=z * 5))
+
+
 TIPOS = {
     "fusilero": dict(arma=fusil, boca=(0, 0.075, -0.75), izquierda=(0, 0.02, -0.28)),
     "ametrallador": dict(arma=ametralladora, boca=(0, 0.08, -1.1), izquierda=(0, -0.02, -0.2)),
     "antiblindaje": dict(arma=lanzacohetes, boca=(0, 0.2, -0.94), izquierda=(0, 0.0, -0.19)),
     "medico": dict(arma=pistola, boca=(0, 0.06, -0.19), izquierda=(-0.03, -0.03, 0.02)),
+    "tirador": dict(arma=fusil_largo, boca=(0, 0.085, -1.24), izquierda=(0, 0.01, -0.26)),
+    "operador_dron": dict(arma=pistola, boca=(0, 0.06, -0.19), izquierda=(-0.03, -0.03, 0.02)),
 }
 
 
@@ -132,6 +156,11 @@ def cuerpo(m, tipo):
         mochila_municion(m)
     elif tipo == "medico":
         mochila_medica(m)
+    elif tipo == "tirador":
+        capa(m)
+    elif tipo == "operador_dron":
+        mochila_antena(m)
+        mando(m)
     else:
         mochila_cohetes(m)
 
@@ -194,6 +223,42 @@ def mochila_medica(m):
     cruz(m, (0, 1.21, 0.335), 0.22, 2)
 
 
+def capa(m):
+    """Capa con hierba cosida: rompe la silueta y desde arriba parece un matorral."""
+    m.anillos([(0.86, 0.25, 0.19), (1.1, 0.245, 0.18), (1.36, 0.225, 0.155), (1.46, 0.13, 0.11)],
+              (0, 0, 0.055), TELA_CLARA)
+    for i in range(16):
+        a = i * 2.4
+        alto = 0.92 + 0.033 * i
+        x, z = 0.235 * math.sin(a), 0.055 + 0.17 * math.cos(a)
+        if z < -0.05:
+            continue
+        m.caja((0.06, 0.17, 0.05), (x, alto, z), HIERBA if i % 3 else HIERBA_SECA, 0.0,
+               girar(x=0.5 * math.cos(a), z=-0.5 * math.sin(a)))
+    m.caja((0.16, 0.08, 0.02), (0, 1.27, 0.235), BANDO)
+
+
+def mochila_antena(m):
+    """Un equipo de radio con dos antenas y las hélices de repuesto."""
+    m.caja((0.32, 0.4, 0.17), (0, 1.19, 0.225), POLIMERO, 0.025)
+    m.caja((0.26, 0.16, 0.05), (0, 1.1, 0.33), UNIFORME_OSCURO, 0.015)
+    m.caja((0.2, 0.07, 0.02), (0, 1.3, 0.315), BANDO)
+    for lado in (-1, 1):
+        m.tubo((0.12 * lado, 1.38, 0.24), (0.15 * lado, 1.92, 0.27), 0.014, 0.01, METAL, 5)
+        m.caja((0.05, 0.14, 0.025), (0.155 * lado, 1.96, 0.273), CORREA, 0.006)
+    for i in range(2):
+        m.caja((0.4, 0.02, 0.05), (0, 1.425, 0.2 + 0.07 * i), METAL, 0, girar(y=0.25 - 0.5 * i))
+
+
+def mando(m):
+    """El control del dron, colgado al pecho. Al pilotar pone ahí las manos."""
+    m.caja((0.3, 0.05, 0.17), (0, 1.13, -0.27), POLIMERO, 0.014, girar(x=0.35))
+    m.caja((0.17, 0.012, 0.1), (0, 1.162, -0.268), PANTALLA, 0, girar(x=0.35))
+    for lado in (-1, 1):
+        m.tubo((0.115 * lado, 1.15, -0.27), (0.115 * lado, 1.2, -0.285), 0.012, 0.012, METAL, 5)
+        m.caja((0.025, 0.3, 0.012), (0.11 * lado, 1.29, -0.165), CORREA, 0, girar(x=-0.25))
+
+
 def mochila_cohetes(m):
     m.caja((0.27, 0.36, 0.12), (0, 1.17, 0.2), UNIFORME_OSCURO, 0.025)
     m.caja((0.16, 0.07, 0.02), (0, 1.07, 0.345), BANDO)
@@ -210,6 +275,29 @@ def cabeza(m, tipo):
         # Pasamontañas.
         m.anillos([(1.5, 0.068, 0.078), (1.56, 0.088, 0.102), (1.62, 0.094, 0.11)], (0, 0, -0.014), CORREA)
     m.caja((0.165, 0.05, 0.04), (0, 1.66, -0.108), LENTE, 0.01)
+    if tipo == "tirador":
+        # Capucha sobre gorra, con matas de hierba.
+        m.anillos([(1.44, 0.15, 0.15), (1.56, 0.135, 0.145), (1.72, 0.14, 0.155), (1.82, 0.1, 0.12), (1.855, 0.03, 0.05)],
+                  (0, 0, 0.03), TELA_CLARA)
+        m.caja((0.17, 0.1, 0.1), (0, 1.63, -0.085), PIEL, 0.02)
+        m.caja((0.175, 0.045, 0.03), (0, 1.66, -0.135), LENTE, 0.008)
+        m.caja((0.18, 0.06, 0.05), (0, 1.585, -0.12), UNIFORME_OSCURO, 0.012)
+        for i in range(9):
+            a = i * 2.4
+            m.caja((0.05, 0.14, 0.04), (0.11 * math.sin(a), 1.74 + 0.011 * i, 0.04 + 0.1 * math.cos(a)),
+                   HIERBA if i % 2 else HIERBA_SECA, 0, girar(x=0.7 * math.cos(a), z=-0.7 * math.sin(a)))
+        m.caja((0.1, 0.03, 0.1), (0, 1.85, 0.03), BANDO, 0.008)
+        return
+    if tipo == "operador_dron":
+        # Gorra, audífonos y las gafas de vuelo subidas a la frente.
+        m.anillos([(1.68, 0.108, 0.122), (1.76, 0.11, 0.124), (1.815, 0.08, 0.094)], (0, 0, 0), BANDO)
+        m.caja((0.15, 0.018, 0.13), (0, 1.705, -0.165), BANDO_OSCURO, 0.006, girar(x=0.12))
+        m.caja((0.19, 0.085, 0.08), (0, 1.775, -0.13), POLIMERO, 0.015, girar(x=0.3))
+        m.caja((0.15, 0.05, 0.01), (0, 1.785, -0.172), PANTALLA, 0, girar(x=0.3))
+        for lado in (-1, 1):
+            m.tubo((0.09 * lado, 1.635, 0), (0.135 * lado, 1.635, 0), 0.05, 0.045, CORREA)
+        m.caja((0.23, 0.02, 0.035), (0, 1.828, 0.015), CORREA, 0.006)
+        return
     if tipo == "antiblindaje":
         # Sombrero de ala: desde arriba se distingue de los cascos al instante.
         m.anillos([(1.695, 0.215, 0.235), (1.712, 0.222, 0.242), (1.728, 0.14, 0.155)], (0, 0, 0), TELA_CLARA)
@@ -370,6 +458,12 @@ PORTES = {
     "medico": {"apuntar": ((0.09, 1.37, -0.4), (0, 0, 0)),
                "quieto": ((0.14, 1.06, -0.26), (-0.9, 0.3, 0)),
                "correr": ((0.17, 1.14, -0.26), (0.2, 0.6, 0))},
+    "tirador": {"apuntar": ((0.15, 1.34, -0.22), (0, 0, 0)),
+                "quieto": ((0.2, 1.08, -0.2), (-0.45, 0.4, 0)),
+                "correr": ((0.21, 1.08, -0.18), (0.1, 0.75, 0.1))},
+    "operador_dron": {"apuntar": ((0.09, 1.37, -0.4), (0, 0, 0)),
+                      "quieto": ((0.17, 1.02, -0.3), (-0.9, 0.3, 0)),
+                      "correr": ((0.19, 1.1, -0.32), (0.2, 0.6, 0))},
 }
 
 
@@ -509,9 +603,22 @@ def atender(tipo, t):
                    rodillas={"d": (0.3, -1, -0.8), "i": (-0.3, -1, -0.8)})
 
 
+def pilotar(tipo, t):
+    """Rodilla al suelo, los ojos en la pantalla y los pulgares en el mando."""
+    aire = math.sin(t * math.tau)
+    pulgar = math.sin(t * math.tau * 3)
+    return Postura(pelvis=(0, 0.49, 0.04), torso=(-0.12 - 0.01 * aire, 0, 0),
+                   cabeza=(-0.42 + 0.05 * aire, 0.06 * pulgar, 0),
+                   arma_suelta=((0.24, 0.46, 0.05), (-1.4, 0, 0)),
+                   manos={"d": (0.16, 0.76 + 0.008 * pulgar, -0.27), "i": (-0.16, 0.76 - 0.008 * pulgar, -0.27)},
+                   pies={"d": (0.17, 0.15, 0.44), "i": (-0.17, TOBILLO, -0.28)},
+                   pies_giro={"d": (-1.0, -0.1, 0), "i": (0, 0.1, 0)},
+                   rodillas={"d": (0.2, -1, -0.8), "i": (-0.2, 0.6, -1)})
+
+
 CICLOS = {"quieto": (quieto, 4.0, 6), "apuntar": (apuntar, 2.4, 6), "agachado": (agachado, 2.4, 6),
           "correr": (correr, 0.8, 1), "avanzar": (avanzar, 0.8, 1), "herido": (herido, 4.0, 6)}
-SOLO_DEL_MEDICO = {"atender": (atender, 1.2, 4)}
+PROPIOS = {"medico": {"atender": (atender, 1.2, 4)}, "operador_dron": {"pilotar": (pilotar, 3.0, 5)}}
 
 
 def animar(nodo, tipo):
@@ -527,7 +634,7 @@ def animar(nodo, tipo):
         pista.strips.new(nombre, 0, accion)
         nodo.animation_data.action = None
 
-    ciclos = {**CICLOS, **SOLO_DEL_MEDICO} if tipo == "medico" else CICLOS
+    ciclos = {**CICLOS, **PROPIOS.get(tipo, {})}
     for nombre, (funcion, segundos, paso) in ciclos.items():
         total = round(segundos * CUADROS)
         grabar(nombre, [(c, funcion(tipo, c / total)) for c in range(0, total + 1, paso)])

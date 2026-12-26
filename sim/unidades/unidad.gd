@@ -61,6 +61,8 @@ var bajo_fuego_en := -1000
 var flanqueada_hasta := -1
 ## Hasta este tick el bando rival sabe dónde está.
 var visto_hasta := -1
+## Último tick en que disparó.
+var disparo_en := -1000
 
 ## La mató un explosivo: no queda herido a quien salvar.
 var sin_remedio := false
@@ -72,6 +74,12 @@ var muere_en := -1
 var atencion := 0.0
 ## Médico: el herido por el que va o al que atiende. 0 si ninguno.
 var atiende := 0
+
+## --- Operador de dron (lo lleva Drones) ---
+## Id del que tiene en vuelo, o 0.
+var dron := 0
+## Tick desde el que puede lanzar otro.
+var dron_listo_en := 0
 
 ## --- Escalafón (lo lleva Escalafon). Los vehículos no tienen ---
 var nombre := ""

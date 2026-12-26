@@ -2,6 +2,7 @@ extends SceneTree
 ## Abre el juego, mide los FPS sin límite y guarda capturas:
 ##   godot --path . -s pruebas/medir.gd -- carpeta_de_capturas [toma]
 ## Con el nombre de una toma, o parte de él, hace solo esa. Varias, con comas.
+## "ticks" mide solo el costo de la simulación.
 
 const TOMAS: Array[Dictionary] = [
 	{nombre = "1_seleccion", foco = Vector2(24, 107), pasos = 5, giro = 0},
@@ -25,6 +26,10 @@ const TOMAS: Array[Dictionary] = [
 	{nombre = "21_50v50_con_medicos", foco = Vector2(68, 64), pasos = 2, giro = 0},
 	{nombre = "22_veteranos", foco = Vector2(27, 97), pasos = 7, giro = 0},
 	{nombre = "23_ficha", foco = Vector2(27, 97), pasos = 7, giro = 0},
+	{nombre = "24_tirador", foco = Vector2(29, 97), pasos = 5, giro = 0},
+	{nombre = "25_dron_vigila", foco = Vector2(44, 84), pasos = 2, giro = 0},
+	{nombre = "26_dron_ataca", foco = Vector2(27, 97), pasos = 6, giro = 0},
+	{nombre = "27_50v50_con_drones", foco = Vector2(68, 64), pasos = 2, giro = 0},
 	{nombre = "14_base_atacada", foco = Vector2(19, 105), pasos = 3, giro = 0},
 	{nombre = "15_victoria", foco = Vector2(113, 21), pasos = 2, giro = 0},
 ]
@@ -96,7 +101,7 @@ func _medir() -> void:
 		cuadros.sort()
 		print("%-13s FPS medio %4d   1%% peor %4d" % [toma.nombre,
 			cuadros.size() / 3.0, 1000.0 / cuadros[int(cuadros.size() * 0.99)]])
-	if not solo:
+	if not solo or "ticks" in solo:
 		_cronometrar_ticks(juego)
 	quit()
 
@@ -105,6 +110,7 @@ func _medir() -> void:
 func _cronometrar_ticks(juego: Node3D) -> void:
 	for caso: Array in [[false, false, "en marcha"], [true, false, "en combate"],
 			[true, false, "en combate, 12 de ellos médicos y con heridos"],
+			[true, false, "en combate, 12 tiradores y 14 operadores con su dron en el aire"],
 			[true, true, "en combate, 14 de ellos blindados"],
 			[true, false, "en combate, con el pueblo en ruinas"]]:
 		var mapa := MapaSim.desde_datos(juego.datos_mapa)
@@ -122,22 +128,33 @@ func _cronometrar_ticks(juego: Node3D) -> void:
 				datos = load(BLINDADO).duplicate()
 			if "médicos" in caso[2] and i / 2 % 8 == 0:
 				datos = load("res://datos/unidades/medico.tres").duplicate()
+			if "dron" in caso[2] and i / 2 % 4 == 0:
+				datos = load("res://datos/unidades/%s.tres" % ("tirador" if i / 2 % 8 else "operador_dron")).duplicate()
 			# Con heridos: que caigan durante la medición.
 			datos.vida *= 2.0 if "médicos" in caso[2] else 20.0
 			bandos[bando].append(sim.crear_unidad(datos, bando,
 				Vector2(52, 78) if bando == 0 else Vector2(80, 56)).id)
 		var tiempos: PackedFloat64Array = []
+		var en_vuelo := 0
 		for i in 600:
 			if i % 200 == 0:
 				var ida := i % 400 == 0
 				sim.ordenar(Orden.avanzar(0, bandos[0], Vector2(80, 56) if ida else Vector2(52, 78)))
 				sim.ordenar(Orden.avanzar(1, bandos[1], Vector2(52, 78) if ida else Vector2(80, 56)))
+			if "dron" in caso[2] and i % 20 == 0:
+				# Cada quien vuela el suyo en cuanto lo tiene listo.
+				for unidad in sim.unidades:
+					if unidad.dron == 0 and Vuelo.disponible(sim, unidad):
+						sim.ordenar(Orden.dron(unidad.bando, [unidad.id], Vector2(60 + unidad.id % 13, 60 + unidad.id % 11)))
 			var antes := Time.get_ticks_usec()
 			sim.avanzar()
+			en_vuelo = maxi(en_vuelo, sim.drones.size())
 			tiempos.append((Time.get_ticks_usec() - antes) / 1000.0)
 		tiempos.sort()
 		print("Tick con 100 unidades %s: mediana %.1f ms, 1%% peor %.1f ms, máximo %.1f ms"
 			% [caso[2], tiempos[300], tiempos[594], tiempos[-1]])
+		if en_vuelo:
+			print("  con hasta %d drones a la vez" % en_vuelo)
 
 
 func _preparar_toma(juego: Node3D, nombre: String) -> void:
@@ -294,6 +311,42 @@ func _preparar_toma(juego: Node3D, nombre: String) -> void:
 				for i in 8:
 					_herido(sim, juego.unidades_iniciales[i], bando, lugar)
 				sim.ordenar(Orden.avanzar(bando, ids, Vector2(138, 130) - lugar))
+			juego.seleccion.elegir([])
+		"24_tirador":
+			_limpiar(juego)
+			var tirador := sim.crear_unidad(load("res://datos/unidades/tirador.tres"), 0, Vector2(27.5, 99.5))
+			sim.crear_unidad(load("res://datos/unidades/operador_dron.tres"), 0, Vector2(24.5, 98.5))
+			juego.seleccion.elegir([tirador.id])
+		"25_dron_vigila", "26_dron_ataca":
+			_limpiar(juego)
+			var vigila: bool = "vigila" in nombre
+			var operador := sim.crear_unidad(load("res://datos/unidades/operador_dron.tres"), 0, Vector2(27, 100))
+			juego.seleccion.elegir([operador.id])
+			if vigila:
+				_poblar(juego, 1, 5, Vector2(57, 76))
+				sim.ordenar(Orden.dron(0, [operador.id], Vector2(46, 82)))
+			else:
+				var blindado := sim.crear_unidad(_duro(load(BLINDADO)), 0, Vector2(24, 95))
+				_poblar(juego, 0, 5, Vector2(28, 98))
+				# Uno que aguanta y llega justo cuando se toma la foto.
+				var datos: DatosUnidad = load("res://datos/unidades/operador_dron.tres").duplicate()
+				datos.dron = datos.dron.duplicate()
+				datos.dron.vida = 5000.0
+				var rival := sim.crear_unidad(datos, 1, Vector2(76, 66))
+				datos.dron.velocidad_ataque = (rival.posicion.distance_to(blindado.posicion) - 5.0) / 4.5
+				blindado.visto_hasta = sim.tick + 1000
+				sim.ordenar(Orden.dron(1, [rival.id], Vector2.ZERO, blindado.id))
+		"27_50v50_con_drones":
+			_limpiar(juego)
+			for bando in 2:
+				var lugar := Vector2(58, 74) if bando == 0 else Vector2(80, 56)
+				var ids := _poblar(juego, bando, 40, lugar)
+				for tipo: String in ["tirador", "operador_dron"]:
+					for i in 5:
+						ids.append(sim.crear_unidad(_duro(load("res://datos/unidades/%s.tres" % tipo)), bando, lugar).id)
+				sim.ordenar(Orden.avanzar(bando, ids, Vector2(138, 130) - lugar))
+				for id in ids.slice(45):
+					sim.ordenar(Orden.dron(bando, [id], Vector2(69 + randf_range(-9, 9), 65 + randf_range(-9, 9))))
 			juego.seleccion.elegir([])
 		"16_casa_danada":
 			_limpiar(juego)

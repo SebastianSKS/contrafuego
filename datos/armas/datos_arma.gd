@@ -14,6 +14,8 @@ extends Resource
 @export var contra_vehiculos := 0.1
 ## Probabilidad de acertar a quemarropa. Al alcance máximo queda en la mitad.
 @export_range(0.0, 1.0) var precision := 0.45
+## Si puede tirarle a un dron en vuelo.
+@export var contra_drones := false
 @export var disparos_por_rafaga := 3
 ## Segundos entre los disparos de una ráfaga.
 @export var intervalo := 0.15

@@ -150,6 +150,16 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 - Evento `ASCENSO`. `BAJA` y `SALVADO` dicen de quién se trata, porque al leerlos el soldado puede ya no existir.
 - Las partidas anteriores se abren con soldados rasos y les ponen nombre.
 
+## 4l. Tirador y drones
+
+- El tirador es un `DatosUnidad` con `sigilo` mayor que 0. `Combate.escondida` dice si lo está; `Unidad.disparo_en` guarda cuándo tiró por última vez. Al disparar, `visto_hasta` se adelanta 3 segundos sin mirar distancias.
+- Un dron **no es una `Unidad`**: vive en `Simulacion.drones`, como los heridos viven en `heridos`. Vuela, así que rutas, choques, cobertura, tropas y captura no deben contarlo.
+- `Vuelo` (`sim/drones/vuelo.gd`) lo mueve, mira desde arriba y lo estrella. Quién le tira lo decide `Combate`, con `DatosArma.contra_drones`. Comparte los ids de las unidades: `punto_de_mira` sirve igual para los dos.
+- `Orden.Tipo.DRON` no es una `Tarea`: el operador sigue con lo que hacía. Si hay varios operadores elegidos, va uno solo, el más próximo.
+- Eventos `DRON_CAE` y `DRON_ESTALLA`. Que regrese no avisa a nadie.
+- En la niebla, un mirador con visión negativa ve por encima de todo.
+- `VistaDrones` los dibuja al doble de su tamaño real, con una marca en el suelo: en vista isométrica no se sabría sobre qué están.
+
 ## 5. IA en tres niveles
 
 | Nivel | Decide | Frecuencia |
@@ -280,6 +290,12 @@ Los modelos cuestan cerca de un tercio de los FPS de media y bastante menos en e
 
 La simulación no cambió. El costo es de la tarjeta gráfica: texturas, árboles con hojas y mugre calculada en cada píxel.
 
+### Entrega 10d (con tiradores y drones)
+
+Combate de 50 contra 50: 162 FPS de media y 103 en el peor 1 %. Con 5 tiradores y 5 drones en vuelo por bando: 160 y 106. Con médicos: 163 y 113. Con 12 blindados: 159 y 97. Con 100 al puente: 155 y 96. Pueblo en ruinas: 143 y 102.
+
+Tick en combate: 3.3 ms de mediana, 7.7 en el peor 1 % y 12.3 de máximo. Con 12 tiradores y hasta 14 drones a la vez: 3.0, 7.3 y 12.4 ms. `medir.gd -- carpeta ticks` mide solo esto.
+
 ### Entrega 10c (con rangos)
 
 Combate de 50 contra 50: 162 FPS de media y 105 en el peor 1 %. Con 12 blindados: 158 y 100. Tick en combate: 3.0 ms de mediana, 7.4 en el peor 1 % y 12.1 de máximo.
@@ -374,3 +390,7 @@ Tick en combate: 2.9 ms de mediana, 7.2 en el peor 1 % y 12.0 de máximo. Con 14
 | 59 | La experiencia se reparte por daño, no por el último tiro | Con el último tiro casi no ascenderían el ametrallador ni el antiblindaje |
 | 60 | El rango no da más vida | Perder a un veterano tiene que ser posible y doler |
 | 61 | Mejoras de 3 %, 2 % y 10 % por rango | Con 8 %, 6 % y 20 % el veterano ganaba 97 de cada 100 duelos |
+| 62 | El dron no es una unidad | Tendría que exceptuarse en rutas, choques, cobertura, tropas y captura |
+| 63 | Disparar delata al tirador a cualquier distancia | Sin eso, quien lo sufre no sabría ni a dónde mandar a alguien |
+| 64 | El tirador falla más y tarda 4.5 s | Con la primera propuesta, dos sumaron 75 bajas en una partida |
+| 65 | El comandante pide especialistas la mitad de las veces | Al azar entre todos, casi nunca llegaba a tener un operador |
