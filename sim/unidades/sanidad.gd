@@ -15,6 +15,8 @@ const RADIO := 12.0
 const RODEO_MAXIMO := 26.0
 ## A esta distancia ya lo puede atender.
 const ALCANCE := 1.5
+## Junto a un hospital propio se levanta sin médico, a este ritmo.
+const EN_EL_HOSPITAL := 0.5
 const TICKS_ENTRE_BUSQUEDAS := 10
 ## Vida por segundo que devuelve a quien sigue en pie, hasta dónde y a cuántos metros.
 const CURACION := 5.0
@@ -33,6 +35,10 @@ func avanzar(sim: Simulacion) -> void:
 	for caido in sim.heridos:
 		if caido.atencion >= TICKS_DE_ATENCION:
 			_levantar(sim, caido)
+		elif not en_manos.has(caido.id) and Economia.atendido(sim, caido):
+			caido.atencion += EN_EL_HOSPITAL
+			caido.muere_en += 1
+			siguen.append(caido)
 		elif en_manos.has(caido.id):
 			# Mientras lo atienden no empeora.
 			caido.muere_en += 1
@@ -53,6 +59,9 @@ func derribar(sim: Simulacion, unidad: Unidad) -> void:
 	unidad.atencion = 0.0
 	unidad.atiende = 0
 	unidad.labora = 0
+	unidad.arrastra = 0
+	unidad.sujeta = false
+	unidad.va_por = 0
 	unidad.dron = 0
 	unidad.objetivo = 0
 	unidad.supresion = 0.0
@@ -147,7 +156,7 @@ func _buscar(sim: Simulacion, medico: Unidad) -> void:
 		var lejos_b := b.posicion.distance_squared_to(medico.posicion)
 		return a.id < b.id if lejos_a == lejos_b else lejos_a < lejos_b)
 	for caido in opciones:
-		if not puede_tocar(sim, medico, caido) and _rodeo(sim, medico, caido) > RODEO_MAXIMO:
+		if not puede_tocar(sim, medico, caido) and caminata(sim, medico.posicion, caido.posicion) > RODEO_MAXIMO:
 			continue
 		medico.atiende = caido.id
 		medico.motivo = "Va por un herido"
@@ -159,11 +168,11 @@ func _buscar(sim: Simulacion, medico: Unidad) -> void:
 		return
 
 
-## Metros que hay que caminar hasta él.
-func _rodeo(sim: Simulacion, medico: Unidad, caido: Unidad) -> float:
-	var anterior := medico.posicion
+## Metros que hay que caminar de un punto a otro. INF si no hay por dónde.
+static func caminata(sim: Simulacion, desde: Vector2, hasta: Vector2) -> float:
+	var anterior := desde
 	var suma := 0.0
-	for punto in sim.rutas.ruta(medico.posicion, caido.posicion):
+	for punto in sim.rutas.ruta(desde, hasta):
 		suma += anterior.distance_to(punto)
 		anterior = punto
 	return suma if suma > 0.0 else INF

@@ -50,7 +50,7 @@ static func bautizar(sim: Simulacion, unidad: Unidad) -> void:
 	if unidad.datos.es_vehiculo:
 		return
 	var usados: Dictionary[String, bool] = {}
-	for otra: Unidad in sim.unidades + sim.heridos + sim.a_bordo:
+	for otra: Unidad in sim.unidades + sim.heridos + sim.a_bordo + sim.rendidos:
 		usados[otra.nombre] = true
 	var total := NOMBRES.nombres.size() * NOMBRES.apellidos.size()
 	var cual := hash([sim.combate.semilla(), unidad.id]) % total

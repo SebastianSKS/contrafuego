@@ -15,12 +15,12 @@ Construir: C, T, M o K y clic
 Base avanzada: K, junto a un punto tuyo
 Reclutar: clic en el edificio y Z, X, V, B, N, G, F o J
 Fortificar: elige un ingeniero, Z, X, V o B y clic. Girar: R
-Salvar a un herido: clic derecho con un médico
+Herido: clic derecho con un médico, o con otro para llevarlo
+Bandera blanca: se rindió. Acércale un soldado a pie
 Mandar un dron a vigilar: D y clic
 Estrellarlo: clic derecho en un enemigo
-Quitar minas o defensas: clic derecho con un ingeniero
+Quitar defensas: clic derecho con un ingeniero. Tuyas: + Ctrl
 Reparar un puente: clic derecho en él con un ingeniero
-Quitar una tuya: Ctrl + clic derecho con un ingeniero
 Tirador: quieto y callado no lo ven
 Galones amarillos: rango. Clic para ver su ficha
 Escudo: a cubierto. Rojo: lo flanquean

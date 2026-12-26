@@ -34,6 +34,8 @@ const ESCUDO: PackedVector2Array = [Vector2(-5, -6), Vector2(5, -6), Vector2(5, 
 var _barras: Array[Dictionary] = []
 ## De los heridos propios: {lugar, queda, atencion}.
 var _de_heridos: Array[Dictionary] = []
+## De los rendidos y prisioneros a la vista: {lugar, color}.
+var _de_rendidos: Array[Dictionary] = []
 ## De edificios dañados o en obra, y de casas y puentes bajo fuego o en reparación: {lugar, vida, avance}.
 var _de_edificios: Array[Dictionary] = []
 ## De puntos que se están capturando: {lugar, dominio, color}.
@@ -78,6 +80,12 @@ func actualizar(simulacion: Simulacion, facciones: Array[DatosFaccion], elegidas
 				queda = clampf(float(caido.muere_en - simulacion.tick) / Sanidad.TICKS_DE_VIDA, 0.0, 1.0),
 				atencion = float(caido.atencion) / Sanidad.TICKS_DE_ATENCION,
 			})
+	_de_rendidos.clear()
+	for rendido in simulacion.rendidos:
+		if rendido.bando == 0 or rendido.captor == 0 or simulacion.es_visible(rendido):
+			var va := VistaUnidades.lugar_visible(rendido, fraccion)
+			_de_rendidos.append({lugar = camara.unproject_position(Vector3(va.x, rendido.datos.altura + MARGEN, va.y)),
+				color = COLOR_FONDO if rendido.captor < 0 else facciones[rendido.captor].color})
 	_de_edificios.clear()
 	for edificio in simulacion.edificios:
 		if edificio.vida > 0.0 and edificio.vida < edificio.datos.vida \
@@ -165,6 +173,10 @@ func heridos_visibles() -> int:
 	return _de_heridos.size()
 
 
+func rendidos_visibles() -> int:
+	return _de_rendidos.size()
+
+
 func galones_visibles() -> int:
 	return _barras.filter(func(b: Dictionary) -> bool: return b.rango > 0).size()
 
@@ -206,6 +218,8 @@ func _draw() -> void:
 			_escudo(esquina + Vector2(-9.0, ALTO / 2.0), barra.cobertura, barra.flanqueada)
 	for herido in _de_heridos:
 		_reloj(herido.lugar, herido.queda, herido.atencion)
+	for rendido in _de_rendidos:
+		_bandera_blanca(rendido.lugar, rendido.color)
 	for barra in _de_edificios:
 		var esquina: Vector2 = (barra.lugar - TAMANO_EDIFICIO / 2.0).round()
 		_barra(esquina, TAMANO_EDIFICIO, barra.vida)
@@ -233,6 +247,15 @@ func _galones(abajo: Vector2, cuantos: int, escala: float) -> void:
 			centro + Vector2(0, -4) * escala, centro + Vector2(6, 0) * escala]
 		draw_polyline(forma, Color(COLOR_FONDO, 1.0), 4.6 * escala)
 		draw_polyline(forma, COLOR_GALON, 2.4 * escala, true)
+
+
+## La punta de abajo del asta va en "pie". El borde dice quién lo tomó prisionero.
+func _bandera_blanca(pie: Vector2, borde: Color) -> void:
+	var tela := Rect2(pie + Vector2(0.0, -22.0), Vector2(18.0, 12.0))
+	draw_line(pie, pie + Vector2(0.0, -22.0), COLOR_FONDO, 4.0)
+	draw_rect(tela.grow(2.0), Color(borde, 1.0))
+	draw_rect(tela, Color.WHITE)
+	draw_line(pie, pie + Vector2(0.0, -22.0), Color.WHITE, 1.5)
 
 
 ## Una cruz con el tiempo que le queda alrededor. Al atenderlo se llena de verde.

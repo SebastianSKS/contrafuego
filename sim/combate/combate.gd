@@ -95,7 +95,7 @@ func avanzar(simulacion: Simulacion) -> void:
 		if bombardea(unidad):
 			if _sim.tick >= unidad.listo_en:
 				_bombardear(unidad)
-		elif unidad.objetivo and _sim.tick >= unidad.listo_en and unidad.atiende == 0 and unidad.dron == 0 \
+		elif unidad.objetivo and _sim.tick >= unidad.listo_en and unidad.atiende == 0 and unidad.dron == 0 and not unidad.sujeta \
 				and (unidad.labora == 0 or unidad.camina()):
 			_disparar(unidad)
 	_sim.retirar_bajas()

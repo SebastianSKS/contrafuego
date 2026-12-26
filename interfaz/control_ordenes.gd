@@ -686,10 +686,33 @@ func _mandar_medicos(ids: PackedInt32Array, caido: Unidad, encadenar: bool) -> P
 		else:
 			otros.append(id)
 	if medicos.is_empty():
-		aviso.emit("Solo un médico puede levantar a un herido.")
+		return _arrastrar_a(otros, caido, encadenar)
 	else:
 		_simulacion.ordenar(Orden.atender(BANDO, medicos, caido.id, encadenar))
 		_vista_ordenes.marcar(caido.posicion, VistaOrdenes.COLOR_ORDEN)
+	return otros
+
+
+## Sin médicos, el más cercano se lo lleva a quien pueda atenderlo. Devuelve a los demás.
+func _arrastrar_a(ids: PackedInt32Array, caido: Unidad, encadenar: bool) -> PackedInt32Array:
+	var mejor := 0
+	var cerca := INF
+	var otros: PackedInt32Array = []
+	for id in ids:
+		var unidad := _simulacion.unidad(id)
+		if Rescate.puede_arrastrar(unidad.datos) and unidad.posicion.distance_to(caido.posicion) < cerca:
+			mejor = id
+			cerca = unidad.posicion.distance_to(caido.posicion)
+	for id in ids:
+		if id != mejor:
+			otros.append(id)
+	if mejor == 0:
+		aviso.emit("Solo un médico puede levantarlo, o un soldado a pie llevárselo.")
+		return otros
+	_simulacion.ordenar(Orden.arrastrar(BANDO, [mejor], caido.id, encadenar))
+	_vista_ordenes.marcar(caido.posicion, VistaOrdenes.COLOR_ORDEN)
+	if Rescate.donde_atienden(_simulacion, BANDO, caido.posicion) == Vector2.INF:
+		aviso.emit("No tienes médico ni Hospital: solo puede ponerlo a cubierto.")
 	return otros
 
 

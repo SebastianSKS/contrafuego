@@ -1197,3 +1197,81 @@ func prueba_la_base_avanzada_se_coloca_con_k() -> void:
 	verificar_igual(sim.edificios.size(), antes + 1, "K y clic la levanta")
 	verificar(sim.edificios[-1].datos.avanzada, "es la base avanzada")
 	_juego.free()
+
+
+func prueba_llevarse_a_un_herido_con_un_clic() -> void:
+	_abrir()
+	var sim: Simulacion = _juego.simulacion
+	var vista: VistaUnidades = _juego.get_node("VistaUnidades")
+	sim.crear_unidad(load("res://datos/unidades/medico.tres"), 0, Vector2(30.5, 100.5))
+	var caido := sim.unidad(2)
+	caido.posicion = Vector2(20.5, 113.5)
+	caido.posicion_anterior = caido.posicion
+	_avanzar(0.1)
+	caido.vida = 0.0
+	_avanzar(1.0)
+	_juego.seleccion.elegir([1, 3])
+	_clic(_suelo(caido.posicion), MOUSE_BUTTON_RIGHT)
+	_avanzar(0.2)
+	var tipos := [sim.unidad(1).tarea.tipo, sim.unidad(3).tarea.tipo]
+	tipos.sort()
+	verificar_igual(tipos, [Orden.Tipo.MOVER, Orden.Tipo.ARRASTRAR], "uno va por él y el otro solo camina")
+	var lleva := sim.unidad(1) if sim.unidad(1).arrastra else sim.unidad(3)
+	for i in 120:
+		if not lleva.sujeta:
+			_avanzar(0.1)
+	_avanzar(0.5)
+	verificar(lleva.sujeta, "lo tiene agarrado")
+	verificar_igual(String(vista.modelo_de(lleva.id).postura()), "arrastrar", "se ve que tira de él")
+	verificar_igual(String(vista.modelo_de(2).postura()), "herido", "y al otro en el suelo")
+	verificar(vista.modelo_de(2).position.distance_to(Vector3(caido.posicion.x, 0, caido.posicion.y)) < 0.3, "va con él")
+	_juego.free()
+
+
+## A la vista de los que empiezan, pero lejos para que no vayan por él sin que se les ordene.
+func _lugar_a_la_vista(sim: Simulacion) -> Vector2:
+	var desde := sim.unidad(1).posicion
+	for lejos: int in range(16, 24):
+		for paso in 32:
+			var lugar := (desde + Vector2.from_angle(TAU * paso / 32.0) * lejos).floor() + Vector2(0.5, 0.5)
+			if sim.rutas.cabe(lugar) and sim.mapa.vista_libre(desde, lugar) \
+					and sim.unidades.all(func(u: Unidad) -> bool: return u.posicion.distance_to(lugar) > 14.0):
+				return lugar
+	return desde
+
+
+func prueba_rendidos_y_prisioneros_se_ven_y_se_avisan() -> void:
+	_abrir()
+	var sim: Simulacion = _juego.simulacion
+	var vista: VistaUnidades = _juego.get_node("VistaUnidades")
+	var barras: Control = _juego.get_node("Interfaz/BarrasVida")
+	var avisos: Label = _juego.get_node("Interfaz/Avisos")
+	var suyo := sim.crear_unidad(load("res://datos/unidades/fusilero_interior.tres"), 1, _lugar_a_la_vista(sim))
+	suyo.listo_en = 1000000
+	for unidad in sim.unidades:
+		unidad.listo_en = 1000000
+	_avanzar(1.0)
+	suyo.vida = 20.0
+	suyo.supresion = 1.0
+	suyo.bajo_fuego_en = sim.tick
+	_avanzar(0.6)
+	verificar(sim.rendido(suyo.id) != null, "se rinde")
+	verificar_igual(barras.rendidos_visibles(), 1, "con bandera blanca")
+	verificar(avisos.text.contains("prisionero"), "y se explica qué hacer: %s" % avisos.text)
+	verificar_igual(String(vista.modelo_de(suyo.id).postura()), "rendido", "de rodillas")
+	_juego.seleccion.elegir([1])
+	_clic(_suelo(suyo.posicion), MOUSE_BUTTON_RIGHT)
+	for i in 100:
+		if suyo.captor != 0:
+			_avanzar(0.1)
+	_avanzar(0.5)
+	verificar_igual(suyo.captor, 0, "un clic ahí lo toma prisionero")
+	verificar_igual(String(vista.modelo_de(suyo.id).postura()), "preso", "camina con las manos en la nuca")
+	for i in 400:
+		if sim.presos[0] == 0:
+			_avanzar(0.1)
+	verificar_igual(sim.presos[0], 1, "llega a la base")
+	_avanzar(0.1)
+	verificar(vista.modelo_de(suyo.id) == null, "y deja de verse")
+	verificar(avisos.text.contains("+40"), "avisa lo que dio: %s" % avisos.text)
+	_juego.free()

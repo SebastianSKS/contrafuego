@@ -3,15 +3,19 @@ extends ModeloUnidad
 
 ## Metros por segundo a los que se grabó la carrera: 1.9 m de zancada en 0.8 s.
 const VELOCIDAD_GRABADA := 1.9 / 0.8
+const VELOCIDAD_A_RASTRAS := 0.9 / 0.7
+const VELOCIDAD_DE_PRESO := 1.3 / 0.6
 ## Segundos que tarda en pasar de una postura a otra.
 const MEZCLA := 0.18
 const RETROCESO := 0.05
 const COLOR_CAIDO := Color(0.66, 0.66, 0.66)
 const CARRERAS: Array[StringName] = [&"correr", &"avanzar"]
 const EN_CICLO: Array[StringName] = [&"quieto", &"apuntar", &"agachado", &"correr", &"avanzar",
-	&"herido", &"atender", &"pilotar", &"trabajar"]
+	&"herido", &"atender", &"pilotar", &"trabajar", &"arrastrar", &"rendido", &"preso"]
 ## Segundos que tarda en ponerse de pie quien estaba herido.
 const LEVANTARSE := 0.8
+## El preso ya no trae arma. Se encoge en vez de solo enterrarla: lo tapado se dibuja en silueta.
+const SIN_ARMA := Vector3.ONE * 0.001
 
 static var _material_caido: StandardMaterial3D
 
@@ -20,11 +24,14 @@ var _malla: MeshInstance3D
 var _esqueleto: Skeleton3D
 var _animador: AnimationPlayer
 var _boca := -1
+var _arma := -1
 var _agachado := false
 var _con_blanco := false
 var _tendido := false
 var _atiende := false
 var _pilota := false
+var _arrastra := false
+var _rendido := false
 var _trabaja := false
 var _empuje := 0.0
 
@@ -43,6 +50,7 @@ func _preparar() -> void:
 	_esqueleto = _cuerpo.find_child("Skeleton3D", true, false)
 	_animador = _cuerpo.find_child("AnimationPlayer", true, false)
 	_boca = _esqueleto.find_bone("boca")
+	_arma = _esqueleto.find_bone("arma")
 	# Avanza a mano desde animar(): así respeta la pausa y no gasta si no se ve.
 	_animador.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	for nombre in EN_CICLO:
@@ -62,7 +70,14 @@ func animar(velocidad: float, delta: float) -> void:
 		return
 	var corre := velocidad > 0.1
 	var postura := &"quieto"
-	if corre:
+	var grabada := VELOCIDAD_GRABADA
+	if _rendido:
+		postura = &"preso" if corre else &"rendido"
+		grabada = VELOCIDAD_DE_PRESO
+	elif _arrastra:
+		postura = &"arrastrar"
+		grabada = VELOCIDAD_A_RASTRAS
+	elif corre:
 		postura = &"avanzar" if _con_blanco else &"correr"
 	elif _atiende:
 		postura = &"atender"
@@ -81,8 +96,9 @@ func animar(velocidad: float, delta: float) -> void:
 		if corre and anterior in CARRERAS:
 			# Levanta el arma sin perder el paso.
 			_animador.seek(paso)
-	_animador.speed_scale = velocidad / VELOCIDAD_GRABADA if corre else 1.0
+	_animador.speed_scale = velocidad / grabada if corre else 1.0
 	_animador.advance(delta)
+	_esqueleto.set_bone_pose_scale(_arma, SIN_ARMA if postura == &"preso" else Vector3.ONE)
 	_empuje = move_toward(_empuje, 0.0, delta * 9.0)
 	_cuerpo.position.z = RETROCESO * _empuje
 
@@ -97,6 +113,14 @@ func encarar(con_blanco: bool) -> void:
 
 func atender(atiende: bool) -> void:
 	_atiende = atiende
+
+
+func arrastrar(arrastra: bool) -> void:
+	_arrastra = arrastra
+
+
+func rendir(se_rindio: bool) -> void:
+	_rendido = se_rindio
 
 
 func pilotar(pilotando: bool) -> void:

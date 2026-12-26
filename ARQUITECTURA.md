@@ -238,6 +238,18 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 - `DatosUnidad.plazas` hace transporte a cualquier vehículo y `DatosEdificio.avanzada` cambia la regla de cercanía: no hay nombres en la lógica.
 - `Comandante._embarcados` guarda aparte a los que suben, fuera de `_grupo`, y los devuelve al bajar.
 
+## 4v. Heridos a cuestas y prisioneros
+
+- `Rescate` (`sim/unidades/rescate.gd`) mueve a quien arrastra; `Unidad.arrastra` es el herido y `sujeta`, que ya lo tiene. El herido sigue en `heridos`: solo cambia su posición, así que médicos y reloj no se enteran.
+- Con orden es una tarea `ARRASTRAR`, de las que llevan encargado. Sin orden no hay tarea: por eso cualquier orden lo interrumpe sin casos especiales.
+- `Simulacion._dejar_a_quien_ayuda` se llama al empezar cualquier tarea, en ALTO y en MANTENER. Es el único lugar que suelta por una orden.
+- `Cautivos` (`sim/unidades/cautivos.gd`): quien se rinde sale de `unidades` y pasa a `rendidos`, el mismo arreglo que `heridos` y `a_bordo`. Nada que recorra `unidades` puede dispararle ni darle órdenes.
+- El preso camina con su propia ruta, sin `Movimiento`: no empuja ni estorba a nadie, así que no puede atorar a un grupo.
+- `_buscar` mira primero lo barato (distancia, bando) y deja al final la ruta caminando; cada soldado lo hace 2 veces por segundo y solo si hay heridos o rendidos.
+- `Comandante._arrastrar_heridos` e `_ir_por_rendidos` dan órdenes normales a un soldado libre fuera del grupo de asalto, una por decisión.
+- El arma del preso se encoge en `ModeloSoldado`: enterrada no basta, porque lo tapado se dibuja en silueta.
+- El guardado sigue en la versión 2: las partidas anteriores se abren sin rendidos.
+
 ## 5. IA en tres niveles
 
 | Nivel | Decide | Frecuencia |
@@ -372,6 +384,10 @@ Los modelos cuestan cerca de un tercio de los FPS de media y bastante menos en e
 | Explosiones seguidas | 187 | 178 | |
 
 La simulación no cambió. El costo es de la tarjeta gráfica: texturas, árboles con hojas y mugre calculada en cada píxel.
+
+### Entrega 11d (heridos a cuestas y prisioneros)
+
+Medido alternando dos veces con la versión anterior. Combate de 50 contra 50 con blindados: Paso de Varn, 190 y 192 FPS de media, y 89 y 87 en el peor 1 %, contra 192 y 192, y 87 y 91. Puerto Coral, 207 y 209, y 101 y 101, contra 210 y 205, y 102 y 100. No hay diferencia.
 
 ### Entrega 11b (transporte y base avanzada)
 

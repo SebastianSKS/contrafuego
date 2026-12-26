@@ -11,7 +11,9 @@ enum Evento { DISPARO, IMPACTO, BAJA, DERRUMBE, CAPTURA, OBRA, OBRA_TERMINADA, D
 	## Se rompió un muro o cayó un árbol; cayó un puente; un ingeniero lo levantó.
 	ROTURA, DERRUMBE_PUENTE, PUENTE_LISTO,
 	## Un soldado subió a un vehículo.
-	SUBE }
+	SUBE,
+	## Se rindió, lo tomaron prisionero, lo entregaron en la base o quedó libre.
+	RENDIDO, PRESO, ENTREGADO, LIBRE }
 ## Por qué no se puede construir en un lugar o reclutar en un edificio.
 enum Impedimento { NINGUNO, SIN_SUMINISTROS, OCUPADO, LEJOS, HAY_SOLDADOS, EN_PUNTO,
 	SIN_TERMINAR, COLA_LLENA, MUCHAS_TROPAS, CIERRA_PASO, SIN_SALIDA,
@@ -19,7 +21,7 @@ enum Impedimento { NINGUNO, SIN_SUMINISTROS, OCUPADO, LEJOS, HAY_SOLDADOS, EN_PU
 ## Tareas que no terminan al dejar de caminar: cada una tiene quien la dé por cumplida.
 const CON_ENCARGADO: Array[Orden.Tipo] = [Orden.Tipo.ATACAR, Orden.Tipo.ATENDER, Orden.Tipo.FORTIFICAR,
 	Orden.Tipo.RETIRAR, Orden.Tipo.BOMBARDEAR, Orden.Tipo.ENTRAR, Orden.Tipo.REPARAR,
-	Orden.Tipo.SUBIR, Orden.Tipo.BAJAR]
+	Orden.Tipo.SUBIR, Orden.Tipo.BAJAR, Orden.Tipo.ARRASTRAR]
 
 ## Ganador cuando los dos bandos caen en el mismo tick.
 const EMPATE := -1
@@ -47,6 +49,8 @@ var vuelo := Vuelo.new()
 var ingenieria := Ingenieria.new()
 var guarnicion := Guarnicion.new()
 var transporte := Transporte.new()
+var rescate := Rescate.new()
+var cautivos := Cautivos.new()
 var destrozos := Destrozos.new()
 var economia := Economia.new()
 var acarreo := Acarreo.new()
@@ -56,6 +60,8 @@ var tick := 0
 var unidades: Array[Unidad] = []
 ## Los que cayeron y aún se pueden salvar. No están en "unidades": nadie les tira.
 var heridos: Array[Unidad] = []
+## Los que se rindieron y los prisioneros que aún caminan. Tampoco están en "unidades".
+var rendidos: Array[Unidad] = []
 ## Los que van dentro de un vehículo. Tampoco están en "unidades".
 var a_bordo: Array[Unidad] = []
 ## Los que están en el aire. No son unidades: nada de lo que pasa en el suelo les afecta.
@@ -74,6 +80,8 @@ var desenlace := {}
 var bajas: PackedInt32Array = [0, 0]
 ## Heridos que cada bando ha levantado.
 var salvados: PackedInt32Array = [0, 0]
+## Prisioneros que cada bando llevó a su base.
+var presos: PackedInt32Array = [0, 0]
 ## Solo los del último tick.
 var eventos: Array[Dictionary] = []
 
@@ -239,7 +247,7 @@ func _salida(datos: DatosUnidad, zona: Rect2i, hacia: Vector2) -> Vector2:
 
 
 func _hay_soldados(zona: Rect2i) -> bool:
-	return (unidades + heridos).any(func(u: Unidad) -> bool:
+	return (unidades + heridos + rendidos).any(func(u: Unidad) -> bool:
 		return Rect2(zona).grow(1.5 if u.datos.es_vehiculo else 0.5).has_point(u.posicion))
 
 
@@ -417,6 +425,14 @@ func herido(id: int) -> Unidad:
 	return null
 
 
+## El rendido o prisionero con ese id, o null.
+func rendido(id: int) -> Unidad:
+	for actual in rendidos:
+		if actual.id == id:
+			return actual
+	return null
+
+
 ## La defensa con ese id, o null.
 func defensa(id: int) -> Defensa:
 	for actual in defensas:
@@ -462,7 +478,9 @@ func avanzar() -> void:
 	ingenieria.avanzar(self)
 	combate.avanzar(self)
 	destrozos.avanzar(self)
+	rescate.avanzar(self)
 	sanidad.avanzar(self)
+	cautivos.avanzar(self)
 	_retirar_ruinas()
 	economia.avanzar(self)
 	acarreo.avanzar(self)
@@ -557,7 +575,7 @@ func reincorporar(actual: Unidad) -> void:
 
 ## Número que resume el estado. Dos partidas iguales dan la misma huella.
 func huella() -> int:
-	var estado: Array = [tick, combate.estado(), economia.estado(), bajas, salvados, desenlace]
+	var estado: Array = [tick, combate.estado(), economia.estado(), bajas, salvados, presos, desenlace]
 	for actual in edificios:
 		estado.append_array([actual.id, actual.bando, actual.vida, actual.zona, actual.atacado_en,
 			actual.avance, actual.descubierto, actual.cola, actual.avance_recluta, actual.reunion])
@@ -574,6 +592,8 @@ func huella() -> int:
 			actual.descubierta, actual.autor, actual.cargas])
 	for actual in a_bordo:
 		estado.append_array([actual.id, actual.transporte, actual.vida, actual.experiencia, actual.dron_listo_en])
+	for actual in rendidos:
+		estado.append_array([actual.id, actual.posicion, actual.ruta, actual.rendida_en, actual.captor, actual.vida])
 	for actual in heridos:
 		estado.append_array([actual.id, actual.posicion, actual.muere_en, actual.atencion,
 			actual.nombre, actual.experiencia])
@@ -586,6 +606,7 @@ func huella() -> int:
 			actual.nombre, actual.experiencia, actual.rango, actual.derribados,
 			actual.disparo_en, actual.dron, actual.dron_listo_en,
 			actual.dentro, actual.acarrea, actual.punto, actual.carga, actual.faena, actual.labora, actual.repara_hasta,
+			actual.arrastra, actual.sujeta, actual.abrigo, actual.va_por,
 			actual.tarea.resumen() if actual.tarea else [],
 			actual.pendientes.map(func(t: Tarea) -> Array: return t.resumen())])
 	return hash(estado)
@@ -629,6 +650,7 @@ func _aplicar(orden: Orden) -> void:
 				actual.recien_llegada = false
 				actual.atiende = 0
 				actual.labora = 0
+				_dejar_a_quien_ayuda(actual)
 				actual.mantener = orden.tipo == Orden.Tipo.MANTENER
 				if Acarreo.es_camion(actual.datos):
 					Acarreo.detener(actual)
@@ -686,6 +708,16 @@ func _aplicar(orden: Orden) -> void:
 			for actual in obedecen:
 				if Transporte.lleva_tropa(actual.datos):
 					asignar(actual, Tarea.new(orden.tipo, actual.destino_final()), orden.encadenar)
+		Orden.Tipo.ARRASTRAR:
+			# Con uno basta: el más cercano.
+			var tirado := herido(orden.objetivo)
+			var mejor: Unidad = null
+			for actual in obedecen:
+				if tirado and tirado.bando == orden.bando and Rescate.puede_arrastrar(actual.datos) and (mejor == null
+						or actual.posicion.distance_to(tirado.posicion) < mejor.posicion.distance_to(tirado.posicion)):
+					mejor = actual
+			if mejor:
+				asignar(mejor, Tarea.new(orden.tipo, tirado.posicion, tirado.id), orden.encadenar)
 		Orden.Tipo.ATENDER:
 			var caido := herido(orden.objetivo)
 			if caido and caido.bando == orden.bando:
@@ -769,6 +801,7 @@ func _empezar(actual: Unidad, tarea: Tarea) -> void:
 	actual.recien_llegada = false
 	actual.atiende = 0
 	actual.labora = 0
+	_dejar_a_quien_ayuda(actual)
 	actual.tarea = tarea
 	if actual.dentro:
 		# Desde dentro tira a lo que le ordenen, y solo sale si no lo alcanza.
@@ -786,6 +819,11 @@ func _empezar(actual: Unidad, tarea: Tarea) -> void:
 		return
 	if tarea.tipo in [Orden.Tipo.REPARAR, Orden.Tipo.SUBIR]:
 		acercar(actual, tarea.destino)
+		return
+	if tarea.tipo == Orden.Tipo.ARRASTRAR:
+		# Rescate da la tarea por terminada si ya no hay a quién llevar.
+		actual.arrastra = tarea.objetivo
+		movimiento.ir_a(actual, tarea.destino)
 		return
 	if tarea.tipo == Orden.Tipo.ATENDER:
 		# Si ya murió o lo levantó otro, Sanidad da la tarea por terminada.
@@ -808,6 +846,13 @@ func _empezar(actual: Unidad, tarea: Tarea) -> void:
 	if not actual.se_mueve():
 		actual.tarea = null
 		actual.ancla = actual.posicion
+
+
+## Una orden nueva: suelta al herido que arrastraba y olvida al rendido por el que iba.
+func _dejar_a_quien_ayuda(actual: Unidad) -> void:
+	actual.arrastra = 0
+	actual.sujeta = false
+	actual.va_por = 0
 
 
 func _celdas_reservadas(excepto: Array[Unidad]) -> Dictionary[Vector2i, bool]:

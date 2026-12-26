@@ -1,7 +1,7 @@
 # Progreso
 
-**Ahora:** Entrega 11b, transporte de tropas y base avanzada, terminada; espera tu aprobación. También falta aprobar la 10i-1 y la 10i-2.
-**Sigue:** Entrega 11d, soldados más humanos. Las ciudades de 384 m (10i-3 en adelante) esperan a que terminen las 11. El sonido (8b) queda para después por decisión del usuario; ya hay permiso para descargar sonidos CC0.
+**Ahora:** Entrega 11d, soldados más humanos, terminada; espera tu aprobación. También falta aprobar la 10i-1 y la 10i-2.
+**Sigue:** Entrega 11e, informe al terminar la partida. Las ciudades de 384 m (10i-3 en adelante) esperan a que terminen las 11. El sonido (8b) queda para después por decisión del usuario; ya hay permiso para descargar sonidos CC0.
 
 ## Entregas
 
@@ -58,9 +58,9 @@ El usuario pidió el 2026-12-25 sumarlas antes de agrandar las ciudades.
 | # | Contenido | Se da por buena si | Estado |
 |---|---|---|---|
 | 11a | Entrar a casas y bodegas y disparar desde las ventanas | Adentro se aguanta más, y hay cómo sacarlos | Aprobada |
-| 11b | Transporte de tropas y base avanzada | Suben, bajan y se pierden con el vehículo | Por aprobar |
+| 11b | Transporte de tropas y base avanzada | Suben, bajan y se pierden con el vehículo | Aprobada |
 | 11c | Más destrucción: puentes, muros que un tanque atraviesa, árboles que caen | Nadie queda atascado al cambiar el mapa | Aprobada |
-| 11d | Soldados más humanos: arrastran heridos, se rinden, prisioneros | Nunca pasan por encima de una orden | Pendiente |
+| 11d | Soldados más humanos: arrastran heridos, se rinden, prisioneros | Nunca pasan por encima de una orden | Por aprobar |
 | 11e | Informe al terminar la partida | Sus números cuadran con lo que pasó | Pendiente |
 | 11f | Mapas generados | Cada uno es justo y se termina | Pendiente |
 
@@ -83,6 +83,15 @@ El multijugador no está: el juego es de una persona contra la computadora.
 | Disco C: con 92 GB libres | Alcanza de sobra; el proyecto será pequeño |
 
 ## Bitácora
+
+### 2026-12-26: Entrega 11d
+- **Arrastran heridos:** por su cuenta, para quitarlos del fuego, o con clic derecho, hasta el médico o el Hospital más cercano. Reglas en DISENO.md, sección 6.
+- **Se rinden y hay prisioneros:** quien está solo, malherido, clavado y contra varios se arrodilla con bandera blanca. Un soldado a pie que se acerque lo toma prisionero, y el preso camina solo a la base y deja 40 suministros. Los suyos pueden rescatarlo.
+- **La orden gana:** quien tiene una orden o mantiene su posición ni se rinde ni se distrae, y una orden nueva hace soltar al herido en el mismo tick. Comprobado también en 12 batallas con 1080 órdenes al azar.
+- **Cambio en una regla aprobada:** un soldado sin órdenes no se alejaba más de 4 m de su lugar; ahora puede llegar a 12 m mientras ayuda a un caído, como ya hacían médico e ingeniero. La prueba del contrato exige los 4 m en cualquier otro momento.
+- **La computadora lo usa:** en 8 partidas de prueba arrastraron a 107 de 582 heridos. Hubo 14 rendiciones: 7 rescatados y 4 entregados en la base. Son pocas a propósito: sus soldados casi siempre van con orden.
+- **Equilibrio:** 96 partidas con los lados alternados, todas terminan, entre 8 y 37 minutos. Litoral gana 53 y la base de abajo, 55.
+- **Límites:** no se rinden vehículos ni quien está en una casa. Los prisioneros no se canjean.
 
 ### 2026-12-26: Entrega 11b
 - **Transporte:** vehículo nuevo del Taller, con modelo propio. Lleva a 8; suben con clic derecho y bajan con U. Si lo destruyen, mueren todos los de dentro. Reglas en DISENO.md, sección 6.
@@ -186,7 +195,7 @@ El multijugador no está: el juego es de una persona contra la computadora.
 - Modelo propio, y dos animaciones: herido y atender.
 - En 10 partidas entre dos comandantes: 5 a 5, todas terminan, entre 9 y 27 minutos. En 8 de ellas se contaron los salvados: 91 en total.
 - FPS con 100 soldados: 163 de media y 106 en el peor 1 %, igual que en la 10a.
-- **Límites:** los heridos no se cargan ni se arrastran; el médico los atiende donde cayeron, aunque haya fuego. Cuando un médico muere atendiendo, el siguiente retoma lo que llevaba.
+- **Límites:** los heridos no se cargan ni se arrastran (cambió en la 11d); el médico los atiende donde cayeron, aunque haya fuego. Cuando un médico muere atendiendo, el siguiente retoma lo que llevaba.
 
 ### 2026-12-25: Entrega 10a
 - **Pedido del usuario:** dejar el sonido para después y usar lo investigado, incluido el estilo visual.

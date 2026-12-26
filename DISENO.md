@@ -143,6 +143,24 @@ Los números son los de la Guardia del Litoral y viven en Resources. Los del Man
 - El enemigo usa médicos con las mismas reglas: uno por cada 8 soldados, hasta 4.
 - La marca del médico es una cruz blanca sobre el color de su bando. La cruz roja es un emblema protegido.
 
+### Heridos a cuestas y prisioneros (Entrega 11d)
+
+**Arrastrar a un herido**
+- Quien arrastra va a la mitad de su velocidad y no dispara. El herido se sigue desangrando mientras lo llevan.
+- **Con orden:** clic derecho en el herido sin médicos elegidos. El soldado más cercano lo lleva con tu médico o al Hospital, lo que esté más cerca; si no tienes ninguno, solo lo pone a cubierto. El Hospital levanta heridos sin médico, en 8 segundos.
+- **Por su cuenta:** un soldado sin órdenes quita del fuego a quien cayó a menos de 12 m de su lugar, si hay un sitio claramente más protegido y al menos dos compañeros siguen peleando. Luego vuelve.
+- Cualquier orden nueva, *alto* o *mantener* hacen que lo suelte en ese instante. Médicos, ingenieros y operadores de dron no arrastran.
+
+**Rendirse**
+- Se rinde quien está solo (nadie de los suyos a 14 m), con menos del 45 % de su vida, clavado por el fuego y con dos o más enemigos a la vista a 28 m.
+- **Nunca se rinde quien tiene una orden por cumplir ni quien mantiene su posición (H).**
+- Se arrodilla con una bandera blanca. Nadie le dispara y deja de contar entre las tropas.
+- **Tomarlo:** basta con que un soldado enemigo a pie llegue a 3 m. El preso camina solo a la base de ese bando y al llegar cuenta lo que sabe: 40 suministros.
+- **Rescatarlo:** uno de los suyos que llegue a 3 m lo libera, incluso cuando ya va preso.
+- Si no hay enemigos a 25 m durante 30 segundos, se escapa y vuelve a pelear.
+- Los soldados sin órdenes van solos por un rendido a menos de 10 m de su lugar, si no ven enemigos cerca, y vuelven.
+- **Queda fuera:** ejecutar o canjear prisioneros, y que se rindan vehículos o quien está en una casa.
+
 ### Nombre, rango y ascensos (Entrega 10c)
 
 - Cada soldado tiene nombre y apellido propios. No se repiten entre los que siguen en la partida. Los vehículos no llevan nombre ni rango.
@@ -286,7 +304,7 @@ Reglas que se comprueban con pruebas automáticas:
 - Toda orden se acusa en pantalla en el mismo cuadro y la unidad reacciona en 100 ms o menos.
 - Con orden de *mover*, el soldado llega. Puede disparar en marcha, pero no se detiene a pelear.
 - Si el destino es inalcanzable, va al punto alcanzable más cercano y lo indica.
-- Al llegar, cada soldado ocupa la mejor cobertura a menos de 4 m del punto pedido. No se aleja más. El médico y el ingeniero son la excepción: hasta 12 m por un herido o una obra, y vuelven.
+- Al llegar, cada soldado ocupa la mejor cobertura a menos de 4 m del punto pedido. No se aleja más. El médico y el ingeniero son la excepción: hasta 12 m por un herido o una obra, y vuelven. Desde la 11d también quien arrastra a un herido o va por un rendido, solo mientras lo hace y solo sin órdenes.
 - Sin órdenes, defiende su puesto y vuelve a él. No persigue por todo el mapa.
 
 ## 8. Controles
@@ -304,6 +322,8 @@ Reglas que se comprueban con pruebas automáticas:
 | Derribar una casa o un puente | Ctrl + clic derecho |
 | Reparar un puente | Clic derecho en él con un ingeniero |
 | Atender a un herido | Clic derecho sobre él con un médico elegido |
+| Llevarse a un herido | Clic derecho sobre él sin médicos elegidos |
+| Tomar a un rendido o rescatar a uno tuyo | Mandar a un soldado a pie a su lado |
 | Avanzar atacando | A + clic |
 | Mandar el dron a vigilar | D + clic |
 | Estrellar el dron | Clic derecho en un enemigo con un operador elegido |

@@ -36,6 +36,7 @@ var _acumulado := 0.0
 var _desde_el_final := 0.0
 ## Ya se explicó qué hacer con los heridos.
 var _explico_heridos := false
+var _explico_rendidos := false
 var _explico_drones := false
 var _explico_tiradores := false
 var _explico_camiones := false
@@ -214,10 +215,12 @@ func _atender_eventos() -> void:
 				seleccion.soltar(evento.id)
 				if evento.bando == ControlOrdenes.BANDO and not _explico_heridos:
 					_explico_heridos = true
-					_avisos.decir("Cayó un herido. Un médico del Cuartel puede salvarlo en menos de 45 segundos.")
+					_avisos.decir("Cayó un herido. Un médico puede salvarlo en 45 segundos. Otro soldado puede llevárselo: clic derecho en él.")
 			Simulacion.Evento.SALVADO:
 				if evento.bando == ControlOrdenes.BANDO:
-					_avisos.decir("Tu médico salvó a %s." % evento.quien)
+					_avisos.decir("Se levantó %s." % evento.quien)
+			Simulacion.Evento.RENDIDO, Simulacion.Evento.PRESO, Simulacion.Evento.ENTREGADO, Simulacion.Evento.LIBRE:
+				_atender_rendido(evento)
 			Simulacion.Evento.ASCENSO:
 				if evento.bando == ControlOrdenes.BANDO:
 					_avisos.decir("Ascenso: %s." % evento.quien)
@@ -274,6 +277,32 @@ func _atender_eventos() -> void:
 				_avisar_captura(evento.bando)
 			_:
 				_vista_combate.mostrar(evento, simulacion, _vista_unidades)
+
+
+func _atender_rendido(evento: Dictionary) -> void:
+	var era_mio: bool = evento.bando == ControlOrdenes.BANDO
+	match evento.tipo:
+		Simulacion.Evento.RENDIDO:
+			seleccion.soltar(evento.id)
+			if era_mio:
+				_avisos.decir("Se rindió %s. Acércale a alguien para rescatarlo." % evento.quien)
+			elif _vista_unidades.modelo_de(evento.id).visible and not _explico_rendidos:
+				_explico_rendidos = true
+				_avisos.decir("Un enemigo se rinde. Acerca a un soldado a pie para tomarlo prisionero.")
+		Simulacion.Evento.PRESO:
+			_avisos.decir("Se llevan preso a %s. Alcánzalo para liberarlo." % evento.quien if era_mio
+				else "Tomaste un prisionero. Camina solo a tu base.")
+		Simulacion.Evento.ENTREGADO:
+			seleccion.olvidar(evento.id)
+			_vista_unidades.retirar(evento.id)
+			if era_mio:
+				_avisos.decir("Perdiste a %s: llegó preso a la base enemiga." % evento.quien)
+			else:
+				_panel_economia.sumar(evento.cantidad)
+				_avisos.decir("Tu prisionero habló: +%d suministros." % evento.cantidad)
+		Simulacion.Evento.LIBRE:
+			if era_mio:
+				_avisos.decir(("%s se escapó y sigue contigo." if evento.escapo else "Rescataste a %s.") % evento.quien)
 
 
 ## La primera vez que aparece uno se dice cómo responder.

@@ -79,11 +79,13 @@ func actualizar(simulacion: Simulacion, facciones: Array[DatosFaccion], elegidas
 		modelo.apuntar(mira, delta)
 		var caido := _en_sus_manos(simulacion, unidad)
 		modelo.tender(false)
+		modelo.rendir(false)
+		modelo.arrastrar(unidad.sujeta)
 		modelo.atender(caido != null)
 		modelo.pilotar(unidad.dron != 0)
 		modelo.cargar(unidad.carga > 0)
 		modelo.trabajar(trabaja(simulacion, unidad))
-		modelo.encarar(caido == null and unidad.dron == 0 and _apunta(simulacion, unidad))
+		modelo.encarar(caido == null and unidad.dron == 0 and not unidad.sujeta and _apunta(simulacion, unidad))
 		modelo.agachar(_se_agacha(simulacion, unidad))
 		modelo.animar(unidad.posicion.distance_to(unidad.posicion_anterior)
 			* Simulacion.TICKS_POR_SEGUNDO, delta)
@@ -97,10 +99,36 @@ func actualizar(simulacion: Simulacion, facciones: Array[DatosFaccion], elegidas
 		if _modelos[herido.id].position.y > ALTURA_COSTALES:
 			# Cayó en una ventana: lo bajaron a la puerta.
 			_modelos[herido.id].position = Vector3(herido.posicion.x, 0.0, herido.posicion.y)
+		if herido.posicion != herido.posicion_anterior:
+			# Lo llevan a rastras.
+			var va := lugar_visible(herido, fraccion)
+			var tendido := _modelos[herido.id]
+			tendido.position = Vector3(va.x, 0.0, va.y)
+			tendido.rotation.y = lerp_angle(tendido.rotation.y, atan2(-herido.mirando.x, -herido.mirando.y),
+				1.0 - exp(-RAPIDEZ_GIRO * delta))
 		# Si el jugador lo vio caer, lo sigue viendo, como a los muertos.
 		_modelos[herido.id].tender(true)
 		_modelos[herido.id].animar(0.0, delta)
 		_anillos[herido.id].visible = false
+	for rendido in simulacion.rendidos:
+		if not _modelos.has(rendido.id):
+			_crear(rendido, facciones[rendido.bando].color)
+			_modelos[rendido.id].visible = false
+		var modelo := _modelos[rendido.id]
+		# Los propios y los que tomó el jugador se ven siempre; los demás, desde que los ve.
+		modelo.visible = modelo.visible or rendido.bando == 0 or rendido.captor == 0 \
+			or simulacion.es_visible(rendido)
+		var va := lugar_visible(rendido, fraccion)
+		modelo.position = Vector3(va.x, _altura_del_piso(simulacion, rendido, Vector2i(va.floor())), va.y)
+		modelo.rotation.y = lerp_angle(modelo.rotation.y, atan2(-rendido.mirando.x, -rendido.mirando.y),
+			1.0 - exp(-RAPIDEZ_GIRO * delta))
+		modelo.tender(false)
+		modelo.asomar(false)
+		modelo.arrastrar(false)
+		modelo.rendir(true)
+		modelo.animar(rendido.posicion.distance_to(rendido.posicion_anterior)
+			* Simulacion.TICKS_POR_SEGUNDO, delta)
+		_anillos[rendido.id].visible = false
 
 
 static func _altura_del_piso(simulacion: Simulacion, unidad: Unidad, celda: Vector2i) -> float:
@@ -170,6 +198,8 @@ func _se_agacha(simulacion: Simulacion, unidad: Unidad) -> bool:
 ## Mira a quien le dispara; si no dispara, hacia donde camina.
 func _frente(simulacion: Simulacion, unidad: Unidad) -> Vector2:
 	var caido := _en_sus_manos(simulacion, unidad)
+	if unidad.sujeta and caido == null:
+		caido = simulacion.herido(unidad.arrastra)
 	if caido:
 		return caido.posicion - unidad.posicion if caido.posicion != unidad.posicion else unidad.mirando
 	if unidad.dron:

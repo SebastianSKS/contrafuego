@@ -48,6 +48,8 @@ const MEDICOS_MAXIMOS := 4
 ## Hasta dónde manda a un médico libre por un herido, si no ve enemigos cerca.
 const RADIO_RESCATE := 45.0
 const RESCATE_SEGURO := 38.0
+## Metros que recorre un soldado libre para ir por alguien que se rindió.
+const RADIO_CAUTIVOS := 30.0
 ## Si le faltan especialistas, la parte de las veces que pide uno.
 const PARTE_DE_ESPECIALISTAS := 0.5
 const TROPAS_POR_TIRADOR := 8
@@ -212,6 +214,8 @@ func avanzar(sim: Simulacion) -> void:
 	_capturar(sim, casa, meta, tropas)
 	_atender_heridos(sim, tropas)
 	_mandar_medicos(sim, tropas)
+	_arrastrar_heridos(sim, tropas)
+	_ir_por_rendidos(sim, tropas)
 	_emboscar(sim, casa, tropas)
 	_cazar_bateria(sim, tropas)
 	_reparar_puentes(sim, casa, meta, tropas)
@@ -644,6 +648,53 @@ func _mandar_medicos(sim: Simulacion, tropas: Array[Unidad]) -> void:
 		if mejor:
 			sim.ordenar(Orden.atender(bando, [mejor.id], caido.id))
 			return
+
+
+## A quien ningún médico va a alcanzar lo lleva un soldado libre, si llega a tiempo.
+func _arrastrar_heridos(sim: Simulacion, tropas: Array[Unidad]) -> void:
+	for caido in sim.heridos:
+		if caido.bando != bando or Rescate.lo_arrastran(sim, caido) \
+				or tropas.any(func(u: Unidad) -> bool: return u.atiende == caido.id) \
+				or Cautivos.hay_peligro(sim, bando, caido.posicion):
+			continue
+		var meta := Rescate.donde_atienden(sim, bando, caido.posicion)
+		if meta == Vector2.INF or meta.distance_to(caido.posicion) <= Sanidad.RADIO:
+			continue
+		var mejor := _libre_cerca(tropas, caido.posicion, RADIO_RESCATE)
+		if mejor == null:
+			continue
+		# Lo que falta caminar, contando que las calles no van derecho.
+		var tarda := 1.3 * (mejor.posicion.distance_to(caido.posicion)
+			+ caido.posicion.distance_to(meta) / Unidad.CON_UN_HERIDO) / mejor.datos.velocidad
+		if tarda * Simulacion.TICKS_POR_SEGUNDO < caido.muere_en - sim.tick:
+			sim.ordenar(Orden.arrastrar(bando, [mejor.id], caido.id))
+			return
+
+
+## Uno va por quien se rindió cerca, sea del rival o de los suyos.
+func _ir_por_rendidos(sim: Simulacion, tropas: Array[Unidad]) -> void:
+	for rendido in sim.rendidos:
+		if rendido.captor == bando or Cautivos.hay_peligro(sim, bando, rendido.posicion) \
+				or tropas.any(func(u: Unidad) -> bool: return u.va_por == rendido.id or (u.tarea != null
+					and u.tarea.destino.distance_to(rendido.posicion) <= Cautivos.ALCANCE)):
+			continue
+		var mejor := _libre_cerca(tropas, rendido.posicion, RADIO_CAUTIVOS)
+		if mejor:
+			sim.ordenar(Orden.mover(bando, [mejor.id], rendido.posicion))
+			return
+
+
+## El soldado sin nada que hacer más cercano a ese lugar, o null.
+func _libre_cerca(tropas: Array[Unidad], lugar: Vector2, radio: float) -> Unidad:
+	var mejor: Unidad = null
+	var cerca := radio
+	for unidad in tropas:
+		var lejos := unidad.posicion.distance_to(lugar)
+		if lejos < cerca and Rescate.desocupado(unidad) and unidad.objetivo == 0 \
+				and not _grupo.has(unidad.id) and not _en_equipo(unidad.id):
+			mejor = unidad
+			cerca = lejos
+	return mejor
 
 
 ## Un mortero o un obús que dispara se delata: van por él los soldados libres más

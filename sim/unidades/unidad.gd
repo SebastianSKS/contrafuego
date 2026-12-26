@@ -6,6 +6,8 @@ extends RefCounted
 const FRENO_POR_SUPRESION := 0.4
 ## Desde aquí se agacha y se avisa en pantalla.
 const SUPRIMIDA := 0.5
+## Lo que le queda de velocidad a quien arrastra a un herido.
+const CON_UN_HERIDO := 0.5
 
 var id: int
 var bando: int
@@ -81,6 +83,22 @@ var atencion := 0.0
 ## Médico: el herido por el que va o al que atiende. 0 si ninguno.
 var atiende := 0
 
+## --- A cuestas (lo lleva Rescate) ---
+## El herido por el que va o al que arrastra. 0 si ninguno.
+var arrastra := 0
+## Ya lo tiene agarrado: no puede disparar.
+var sujeta := false
+## A dónde lo lleva por su cuenta.
+var abrigo := Vector2.INF
+
+## --- Rendirse (lo lleva Cautivos) ---
+## Estando rendido, último tick en que un enemigo lo tuvo cerca. -1 si no se ha rendido.
+var rendida_en := -1
+## El bando que lo hizo prisionero, o -1.
+var captor := -1
+## El rendido por el que va, sin que nadie se lo ordene. 0 si ninguno.
+var va_por := 0
+
 ## --- Ingeniero (lo lleva Ingenieria) ---
 ## La defensa en la que trabaja o a la que va por su cuenta. 0 si ninguna.
 var labora := 0
@@ -115,7 +133,7 @@ var ascendio_en := -1000
 
 ## Metros por segundo a los que puede ir ahora.
 func velocidad() -> float:
-	return datos.velocidad * (1.0 - FRENO_POR_SUPRESION * supresion)
+	return datos.velocidad * (1.0 - FRENO_POR_SUPRESION * supresion) * (CON_UN_HERIDO if sujeta else 1.0)
 
 
 func esta_suprimida() -> bool:

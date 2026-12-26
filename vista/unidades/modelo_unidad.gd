@@ -45,6 +45,16 @@ func atender(_atiende: bool) -> void:
 	pass
 
 
+## Si tira de un herido.
+func arrastrar(_arrastra: bool) -> void:
+	pass
+
+
+## Si se rindió: de rodillas o, ya preso, caminando con las manos en la nuca.
+func rendir(_rendido: bool) -> void:
+	pass
+
+
 ## Si está manejando un dron.
 func pilotar(_pilotando: bool) -> void:
 	pass

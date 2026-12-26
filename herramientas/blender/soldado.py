@@ -50,6 +50,8 @@ TOBILLO = 0.12
 ARMA = Vector((0, 1.2, -0.4))
 # Metros por ciclo de carrera. El juego usa el mismo número para no patinar.
 ZANCADA = 1.9
+PASO_ARRASTRE = 0.9
+PASO_PRESO = 1.3
 
 
 # --- Armas, con la empuñadura en el origen ---
@@ -783,7 +785,55 @@ def pilotar(tipo, t):
                    rodillas={"d": (0.2, -1, -0.8), "i": (-0.2, 0.6, -1)})
 
 
-CICLOS = {"quieto": (quieto, 4.0, 6), "apuntar": (apuntar, 2.4, 6), "agachado": (agachado, 2.4, 6),
+def _piernas_al_paso(t, largo):
+    """Pasos cortos: cada pie está en el suelo más de medio ciclo. "largo" son metros por ciclo."""
+    apoyo = 0.6
+    medio = largo * apoyo / 2
+    pies = {}
+    for lado, s, fase in ((1, "d", 0.0), (-1, "i", 0.5)):
+        a = (t + fase) % 1.0
+        if a < apoyo:
+            z, y = -medio + 2 * medio * a / apoyo, TOBILLO
+        else:
+            a = (a - apoyo) / (1 - apoyo)
+            z, y = medio * math.cos(a * math.pi), TOBILLO + 0.1 * math.sin(a * math.pi)
+        pies[s] = (0.12 * lado, y, z)
+    return dict(pies=pies, rodillas={"d": (0.1, 0.1, -1), "i": (-0.1, 0.1, -1)})
+
+
+def arrastrar(tipo, t):
+    """Doblado y de espaldas a donde va, tira del herido por los hombros. El arma, a la espalda."""
+    tiron = math.sin(t * 2 * math.tau)
+    return Postura(pelvis=(0, 0.68 + 0.015 * tiron, 0.16), pelvis_giro=(-0.1, 0, 0),
+                   torso=(-0.72 + 0.05 * tiron, 0, 0), cabeza=(-0.15, 0.25 * math.sin(t * math.tau), 0),
+                   arma_suelta=((-0.2, 1.12, 0.3), (0.9, 0, 0.5)),
+                   manos={"d": (0.15, 0.5, -0.42), "i": (-0.15, 0.5, -0.42)},
+                   **_piernas_al_paso(1.0 - t, PASO_ARRASTRE))
+
+
+def rendido(tipo, t):
+    """De rodillas, las manos en alto y el arma tirada a un lado."""
+    aire = math.sin(t * math.tau)
+    return Postura(pelvis=(0, 0.48, 0.12), torso=(-0.04 - 0.02 * aire, 0, 0), cabeza=(-0.25, 0.12 * aire, 0),
+                   arma_suelta=((0.7, 0.16, -0.35), (0, 0.9, 1.5)),
+                   manos={"d": (0.4, 1.36 + 0.015 * aire, -0.06), "i": (-0.4, 1.36 - 0.015 * aire, -0.06)},
+                   codos={"d": (1, -0.6, -0.1), "i": (-1, -0.6, -0.1)},
+                   pies={"d": (0.17, 0.2, 0.46), "i": (-0.17, 0.2, 0.44)},
+                   pies_giro={"d": (-1.1, 0, 0), "i": (-1.1, 0, 0)},
+                   rodillas={"d": (0.3, -1, -0.8), "i": (-0.3, -1, -0.8)})
+
+
+def preso(tipo, t):
+    """Camina con las manos en la nuca. Su arma se quedó atrás: va bajo el suelo y el juego la encoge."""
+    bote = math.cos(t * 2 * math.tau)
+    return Postura(pelvis=(0, 0.85 - 0.012 * bote, 0), torso=(-0.12, 0.05 * math.sin(t * math.tau), 0),
+                   cabeza=(-0.3, 0, 0), arma_suelta=((0, -3.0, 0), (0, 0, 0)),
+                   manos={"d": (0.1, 1.55, 0.06), "i": (-0.1, 1.55, 0.06)},
+                   codos={"d": (1, 0.1, -0.2), "i": (-1, 0.1, -0.2)}, **_piernas_al_paso(t, PASO_PRESO))
+
+
+CICLOS = {"arrastrar": (arrastrar, 0.7, 1), "rendido": (rendido, 3.0, 6), "preso": (preso, 0.6, 1),
+          "quieto": (quieto, 4.0, 6), "apuntar": (apuntar, 2.4, 6), "agachado": (agachado, 2.4, 6),
           "correr": (correr, 0.8, 1), "avanzar": (avanzar, 0.8, 1), "herido": (herido, 4.0, 6)}
 PROPIOS = {"ingeniero": {"trabajar": (trabajar, 0.9, 3)}, "medico": {"atender": (atender, 1.2, 4)}, "operador_dron": {"pilotar": (pilotar, 3.0, 5)}}
 
