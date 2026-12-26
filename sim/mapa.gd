@@ -99,17 +99,24 @@ static func desde_datos(datos: DatosMapa) -> MapaSim:
 	mapa.puesto_enemigo = datos.puesto_enemigo
 	mapa._celdas.resize(mapa.ancho * mapa.alto)
 	mapa._opacas.resize(mapa.ancho * mapa.alto)
-	for y in mapa.alto:
-		for x in mapa.ancho:
-			var celda := SIMBOLOS[datos.filas[y][x]]
-			mapa._celdas[y * mapa.ancho + x] = celda
-			mapa._opacas[y * mapa.ancho + x] = 1 if celda in OPACAS else 0
+	# Los símbolos caben en un byte: se traducen con una tabla.
+	var tipos: PackedByteArray = []
+	var opacos: PackedByteArray = []
+	tipos.resize(256)
+	opacos.resize(256)
+	for simbolo in SIMBOLOS:
+		tipos[simbolo.unicode_at(0)] = SIMBOLOS[simbolo]
+		opacos[simbolo.unicode_at(0)] = int(SIMBOLOS[simbolo] in OPACAS)
+	var letras := "".join(datos.filas).to_ascii_buffer()
+	for i in letras.size():
+		mapa._celdas[i] = tipos[letras[i]]
+		mapa._opacas[i] = opacos[letras[i]]
 	mapa._frenos.resize(mapa.ancho * mapa.alto)
 	mapa._frenos.fill(1.0)
 	mapa._parapetos.resize(mapa.ancho * mapa.alto)
 	mapa._zanjas.resize(mapa.ancho * mapa.alto)
 	mapa._coberturas.resize(mapa.ancho * mapa.alto * 4)
-	mapa._marcar_coberturas(Rect2i(0, 0, mapa.ancho, mapa.alto))
+	mapa._marcar_coberturas_de_todo()
 	mapa._junto_a_escombro.resize(mapa.ancho * mapa.alto)
 	mapa.casas = mapa.rectangulos(Celda.EDIFICIO)
 	mapa._rompibles.resize(mapa.ancho * mapa.alto)
@@ -119,33 +126,70 @@ static func desde_datos(datos: DatosMapa) -> MapaSim:
 				for y in range(zona.position.y, zona.end.y):
 					for x in range(zona.position.x, zona.end.x):
 						mapa._rompibles[y * mapa.ancho + x] = 1
-	for i in mapa._celdas.size():
-		if mapa._celdas[i] == Celda.ARBOL:
-			mapa._rompibles[i] = 1
+	var arbol := mapa._celdas.find(Celda.ARBOL)
+	while arbol != -1:
+		mapa._rompibles[arbol] = 1
+		arbol = mapa._celdas.find(Celda.ARBOL, arbol + 1) if arbol + 1 < mapa._celdas.size() else -1
 	return mapa
 
 
 ## Junta las celdas de un tipo en rectángulos sin solaparse. Así una casa es una
 ## sola cosa y no decenas de celdas.
 func rectangulos(de_tipo: Celda) -> Array[Rect2i]:
-	var usadas: Dictionary[Vector2i, bool] = {}
-	var libre := func(celda: Vector2i) -> bool:
-		return contiene(celda) and tipo(celda) == de_tipo and not usadas.has(celda)
+	var libres := _donde([de_tipo])
 	var resultado: Array[Rect2i] = []
-	for y in alto:
-		for x in ancho:
-			if not libre.call(Vector2i(x, y)):
-				continue
-			var largo := 1
-			while libre.call(Vector2i(x + largo, y)):
-				largo += 1
-			var fondo := 1
-			while range(largo).all(func(i: int) -> bool: return libre.call(Vector2i(x + i, y + fondo))):
-				fondo += 1
-			for j in fondo:
-				for i in largo:
-					usadas[Vector2i(x + i, y + j)] = true
-			resultado.append(Rect2i(x, y, largo, fondo))
+	var i := libres.find(1)
+	while i != -1:
+		var x := i % ancho
+		var y := i / ancho
+		var fin := libres.find(0, i)
+		var largo := mini(fin - i if fin != -1 else libres.size() - i, ancho - x)
+		var fondo := 1
+		while y + fondo < alto and libres.slice(i + fondo * ancho, i + fondo * ancho + largo).count(1) == largo:
+			fondo += 1
+		for j in fondo:
+			for k in largo:
+				libres[i + j * ancho + k] = 0
+		resultado.append(Rect2i(x, y, largo, fondo))
+		i = libres.find(1, i)
+	return resultado
+
+
+## 1 en cada celda que sea de uno de esos tipos.
+func _donde(tipos: Array[Celda]) -> PackedByteArray:
+	var es: PackedByteArray = []
+	es.resize(Celda.size())
+	for cual in tipos:
+		es[cual] = 1
+	var resultado: PackedByteArray = []
+	resultado.resize(_celdas.size())
+	for i in _celdas.size():
+		resultado[i] = es[_celdas[i]]
+	return resultado
+
+
+## 1 donde se puede caminar. Es es_transitable() de todo el mapa.
+func pisables() -> PackedByteArray:
+	return _donde(TRANSITABLES)
+
+
+## 1 donde hay algo en pie que se puede romper. Es rompible() de todo el mapa.
+func rompibles() -> PackedByteArray:
+	var resultado := _donde([Celda.MURO_BAJO, Celda.MURO_ALTO, Celda.ARBOL])
+	var i := resultado.find(1)
+	while i != -1:
+		resultado[i] = _rompibles[i]
+		i = resultado.find(1, i + 1) if i + 1 < resultado.size() else -1
+	return resultado
+
+
+## 1 donde el escombro o un vado cierran el paso a los vehículos.
+func estorbos_de_vehiculo() -> PackedByteArray:
+	var resultado := _junto_a_escombro.duplicate()
+	var i := _celdas.find(Celda.VADO)
+	while i != -1:
+		resultado[i] = 1
+		i = _celdas.find(Celda.VADO, i + 1) if i + 1 < _celdas.size() else -1
 	return resultado
 
 
@@ -296,6 +340,19 @@ func _marcar_coberturas(zona: Rect2i) -> void:
 			for lado in 4:
 				_coberturas[(y * ancho + x) * 4 + lado] = maxi(_cobertura_de(Vector2i(x, y) + LADOS[lado]),
 					Cobertura.TRINCHERA if _zanjas[y * ancho + x] else Cobertura.NINGUNA)
+
+
+## Lo mismo con el mapa entero recién abierto: solo mira lo que cubre, que es poco.
+func _marcar_coberturas_de_todo() -> void:
+	for lado in 4:
+		# Lo que hay de este lado de una celda es esa celda vista desde el opuesto.
+		var hacia := LADOS[lado]
+		for i in _celdas.size():
+			if not _opacas[i] and _celdas[i] != Celda.MURO_BAJO:
+				continue
+			var vecina := Vector2i(i % ancho, i / ancho) - hacia
+			if contiene(vecina):
+				_coberturas[(vecina.y * ancho + vecina.x) * 4 + lado] = Cobertura.ALTA if _opacas[i] else Cobertura.BAJA
 
 
 ## Lo que da estar parado junto a esa celda.

@@ -964,6 +964,9 @@ func prueba_ctrl_y_clic_derecho_derriba_una_casa() -> void:
 	_avanzar(0.1)
 	verificar(vista.nodo_de(13) != danada, "se ve el escombro")
 	verificar(control.casa_en(sobre_la_casa) == null, "ya no se le puede apuntar")
+	var plano: Image = _juego.get_node("Interfaz/Minimapa")._imagen
+	verificar(plano.get_pixelv(casa.zona.position).is_equal_approx(PlanoMapa.COLORES[MapaSim.Celda.ESCOMBRO]),
+		"y en el minimapa se ve caída")
 	_juego.free()
 
 
@@ -1297,6 +1300,43 @@ func prueba_rendidos_y_prisioneros_se_ven_y_se_avisan() -> void:
 	_avanzar(0.1)
 	verificar(vista.modelo_de(suyo.id) == null, "y deja de verse")
 	verificar(avisos.text.contains("+40"), "avisa lo que dio: %s" % avisos.text)
+	_juego.free()
+
+
+func prueba_el_minimapa_lleva_la_camara_y_da_ordenes() -> void:
+	_abrir()
+	var sim: Simulacion = _juego.simulacion
+	var plano: Minimapa = _juego.get_node("Interfaz/Minimapa")
+	var origen := plano.global_position
+	var lejos := Vector2(100, 40)
+	for giro in 4:
+		verificar(plano.en_mapa(plano.en_plano(lejos)).distance_to(lejos) < 0.01, "ida y vuelta con giro %d" % giro)
+		verificar(Rect2(Vector2.ZERO, plano.size).has_point(plano.en_plano(lejos)), "cabe en su esquina")
+		_camara.girar(1)
+		_avanzar(2.0)
+	# Lo que está arriba en la pantalla está arriba en el plano.
+	var adelante := _camara.punto_en_suelo(Vector2(800, 100)) - _camara.punto_en_suelo(Vector2(800, 800))
+	var en_plano := plano.en_plano(lejos + adelante) - plano.en_plano(lejos)
+	verificar(en_plano.normalized().distance_to(Vector2.UP) < 0.05, "apunta igual que la cámara: %s" % en_plano)
+	_clic(origen + plano.en_plano(lejos))
+	_avanzar(2.0)
+	verificar(_camara.foco().distance_to(lejos) < 1.0, "clic lleva la cámara: %s" % _camara.foco())
+	_juego.seleccion.elegir([1, 2])
+	var meta := Vector2(40, 88)
+	_clic(origen + plano.en_plano(meta), MOUSE_BUTTON_RIGHT)
+	_avanzar(0.1)
+	verificar_igual(_elegidas(), [1, 2], "siguen elegidos")
+	var tarea: Tarea = sim.unidad(1).tarea
+	verificar(tarea != null and tarea.destino.distance_to(meta) < 4.0, "clic derecho los manda")
+	verificar(_camara.foco().distance_to(lejos) < 1.0, "sin mover la cámara")
+	_tecla(KEY_A)
+	_clic(origen + plano.en_plano(lejos))
+	_avanzar(0.1)
+	verificar(sim.unidad(1).tarea.destino.distance_to(lejos) < 8.0, "A y clic avanza atacando")
+	# Fuera del rombo, el clic es para el juego.
+	_clic(origen + Vector2(3, 3))
+	_avanzar(0.1)
+	verificar(_elegidas().is_empty(), "en la esquina vacía suelta la selección")
 	_juego.free()
 
 

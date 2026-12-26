@@ -118,6 +118,11 @@ func restaurar(guardado: PackedByteArray) -> void:
 		_explorado = guardado
 
 
+## R = se ve ahora, G = se vio alguna vez.
+func textura() -> ImageTexture:
+	return _material.get_shader_parameter(&"ahora")
+
+
 ## Si el jugador ve ese punto, según el último cálculo mostrado.
 func se_ve(punto: Vector2) -> bool:
 	return _leer(punto, 0)

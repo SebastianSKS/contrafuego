@@ -1,7 +1,7 @@
 # Progreso
 
-**Ahora:** Entrega 11f, mapas generados, terminada; espera tu aprobación. También falta aprobar la 10i-1 y la 10i-2.
-**Sigue:** dos mapas principales muy trabajados, basados en lugares reales de una guerra y con nombres y marcas cambiados (los pidió el usuario el 2026-12-26). Falta que elija los lugares y decida qué pasa con las ciudades 10i que faltan. Las ciudades de 384 m (10i-3 en adelante) esperan a que terminen las 11. El sonido (8b) queda para después por decisión del usuario; ya hay permiso para descargar sonidos CC0.
+**Ahora:** Entrega 12a, base para mapas de 512 m con minimapa, terminada; espera tu aprobación. También falta aprobar la 10i-1 y la 10i-2.
+**Sigue:** Entrega 12b, Villa Salitre. El sonido (8b) queda para después por decisión del usuario; ya hay permiso para descargar sonidos CC0.
 
 ## Entregas
 
@@ -42,11 +42,11 @@ El usuario pidió el 2026-12-25 usar todo lo de [REFERENCIA.md](REFERENCIA.md), 
 | 10h | Bandos distintos: Litoral caro y preciso, Interior barato y numeroso | Entre dos comandantes, ninguno gana más del 60 % | Aprobada |
 | 10i-1 | Ciudad: puerto (Puerto Coral), y pantalla para elegir ciudad | Se termina sin atascos | Por aprobar |
 | 10i-2 | Base para mapas grandes: dibujar solo lo visible y órdenes largas baratas | 384 m con 100 soldados peleando a más de 60 FPS de media | Por aprobar |
-| 10i-3 | Puerto Coral de 384 m, con minimapa | Se termina sin atascos y a más de 60 FPS | Pendiente |
-| 10i-4 | Paso de Varn de 384 m | Lo mismo | Pendiente |
-| 10i-5 | Ciudad: frontera, de 384 m | Lo mismo | Pendiente |
-| 10i-6 | Ciudad: centro colonial, de 384 m | Lo mismo | Pendiente |
-| 10i-7 | Ciudad: colonia en el cerro, de 384 m | Lo mismo | Pendiente |
+| 10i-3 | Puerto Coral de 384 m, con minimapa | Se termina sin atascos y a más de 60 FPS | Sustituida por las 12 |
+| 10i-4 | Paso de Varn de 384 m | Lo mismo | Sustituida por las 12 |
+| 10i-5 | Ciudad: frontera, de 384 m | Lo mismo | Sustituida por las 12 |
+| 10i-6 | Ciudad: centro colonial, de 384 m | Lo mismo | Sustituida por las 12 |
+| 10i-7 | Ciudad: colonia en el cerro, de 384 m | Lo mismo | Sustituida por las 12 |
 | 10j | Helicópteros, ataques aéreos y antiaéreos | Todo lo que vuela se puede derribar | Pendiente |
 | 10k | Modos: oleadas y guerra por pueblos | Cada modo se gana y se pierde | Pendiente |
 | 10l | Túneles | Se entra, se sale y se destruyen | Pendiente |
@@ -64,7 +64,11 @@ El usuario pidió el 2026-12-25 sumarlas antes de agrandar las ciudades.
 | 11g | Más autonomía: apoyan, flanquean y se repliegan (la pidió el usuario el 2026-12-26) | Cualquier orden la cancela en el mismo tick | Aprobada |
 | 11h | Patrullar una zona edificio por edificio, en equipos (la pidió el usuario el 2026-12-26) | Registran todas las casas y cualquier orden la cancela en el mismo tick | Aprobada |
 | 11e | Informe al terminar la partida | Sus números cuadran con lo que pasó | Aprobada |
-| 11f | Mapas generados | Cada uno es justo y se termina | Por aprobar |
+| 11f | Mapas generados | Cada uno es justo y se termina | Aprobada |
+| 12a | Base para mapas de 512 m: carga rápida y minimapa | Abre en menos de 3 s y a más de 60 FPS | Por aprobar |
+| 12b | Villa Salitre (basada en Bajmut), de 512 m | Justa, sin atascos, y **todas** las partidas terminan | Pendiente |
+| 12c | Marcas graciosas y huellas de la gente que vivía ahí | Se ven sin estorbar las órdenes ni bajar de 60 FPS | Pendiente |
+| 12d | Puerto Acero (basado en Azovstal), de 512 m | Lo mismo que la 12b | Pendiente |
 
 El multijugador no está: el juego es de una persona contra la computadora.
 
@@ -85,6 +89,15 @@ El multijugador no está: el juego es de una persona contra la computadora.
 | Disco C: con 92 GB libres | Alcanza de sobra; el proyecto será pequeño |
 
 ## Bitácora
+
+### 2026-12-26: Entrega 12a
+- **El usuario eligió** Bajmut y Azovstal como base de los dos mapas principales, con marcas inventadas y graciosas, huellas de vida cotidiana y el mayor tamaño posible. Sustituyen a las ciudades 10i-3 a 10i-7. Diseño en DISENO.md, sección 6.
+- **512 m por lado,** 16 veces el terreno de hoy. La tarjeta aguanta 768, pero cruzarlos a pie lleva más de cuatro minutos.
+- **Carga:** de 11.7 a 1.7 segundos en 512 m. Lo que calcula es idéntico, celda por celda, en seis mapas.
+- **Minimapa** en todos los mapas: mueve la cámara, da órdenes y señala a quien recibe fuego.
+- La primera versión del minimapa bajaba el combate de 190 a 117 FPS. Corregida: ya no se nota.
+- 362 pruebas sin fallas.
+- **Pendiente para la 12b:** en 512 m, 2 de 12 partidas entre computadoras no terminaron en 60 minutos. Pasó en un mosaico de prueba.
 
 ### 2026-12-26: Entrega 11f
 - **Mapas generados:** una tercera ficha al empezar, con "Otro mapa" y un número para repetir el que gustó. Reglas en DISENO.md, sección 6.

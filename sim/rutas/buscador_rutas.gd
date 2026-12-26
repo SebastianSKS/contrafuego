@@ -45,18 +45,24 @@ func _init(mapa: MapaSim, base: BuscadorRutas = null, aplasta := false) -> void:
 	_rejilla.update()
 	revisar_mapa()
 	if _aplasta:
-		pesar(_rejilla.region)
+		_pesar_todo()
 
 
 ## Vuelve a leer el mapa. Hay que llamarlo si cambió por dónde se puede pasar; en
 ## las rutas de vehículos, después de actualizar las de los soldados.
 func revisar_mapa() -> void:
 	cambios += 1
-	_marcar_zonas()
-	for y in _mapa.alto:
-		for x in _mapa.ancho:
-			_rejilla.set_point_solid(Vector2i(x, y), _zonas[y * _mapa.ancho + x] == 0)
-	_marcar_despejadas()
+	var abiertas := _marcar_zonas()
+	_rejilla.fill_solid_region(_rejilla.region, false)
+	# Por tramos: celda por celda, un mapa de 512 metros tardaba segundos en abrir.
+	var i := abiertas.find(0)
+	while i != -1:
+		var fin_de_fila := (i / _mapa.ancho + 1) * _mapa.ancho
+		var fin := abiertas.find(1, i)
+		fin = fin_de_fila if fin == -1 else mini(fin, fin_de_fila)
+		_rejilla.fill_solid_region(Rect2i(i % _mapa.ancho, i / _mapa.ancho, fin - i, 1), true)
+		i = abiertas.find(0, fin) if fin < abiertas.size() else -1
+	_despejadas = _encoger(abiertas)
 
 
 ## Pone un obstáculo rodeado de celdas libres. Como siempre se puede pasar
@@ -400,32 +406,112 @@ func _cruza_pesadas(desde: Vector2, hasta: Vector2) -> bool:
 	return false
 
 
-func _marcar_zonas() -> void:
-	_zonas.resize(_mapa.ancho * _mapa.alto)
+## Reparte el terreno en zonas conectadas. Devuelve 1 donde quedó alguna.
+func _marcar_zonas() -> PackedByteArray:
+	var ancho := _mapa.ancho
+	var abiertas := _pisables()
+	var sin_ver := abiertas.duplicate()
+	var total := sin_ver.size()
+	_zonas.resize(total)
 	_zonas.fill(0)
 	var numero := 0
-	var rincones: Array[Vector2i] = []
-	for y in _mapa.alto:
-		for x in _mapa.ancho:
-			var origen := Vector2i(x, y)
-			if not _se_pisa(origen) or zona(origen) != 0:
-				continue
-			numero += 1
-			_zonas[y * _mapa.ancho + x] = numero
-			var por_ver: Array[Vector2i] = [origen]
-			var vista := 0
-			while vista < por_ver.size():
-				for lado in MapaSim.LADOS:
-					var vecina := por_ver[vista] + lado
-					if _se_pisa(vecina) and zona(vecina) == 0:
-						_zonas[vecina.y * _mapa.ancho + vecina.x] = numero
-						por_ver.append(vecina)
-				vista += 1
-			if _base and por_ver.size() < RINCON:
-				rincones.append_array(por_ver)
+	var origen := sin_ver.find(1)
+	while origen != -1:
+		numero += 1
+		sin_ver[origen] = 0
+		var por_ver: PackedInt32Array = [origen]
+		var vista := 0
+		while vista < por_ver.size():
+			var i := por_ver[vista]
+			vista += 1
+			_zonas[i] = numero
+			var x := i % ancho
+			if x > 0 and sin_ver[i - 1]:
+				sin_ver[i - 1] = 0
+				por_ver.append(i - 1)
+			if x < ancho - 1 and sin_ver[i + 1]:
+				sin_ver[i + 1] = 0
+				por_ver.append(i + 1)
+			if i >= ancho and sin_ver[i - ancho]:
+				sin_ver[i - ancho] = 0
+				por_ver.append(i - ancho)
+			if i + ancho < total and sin_ver[i + ancho]:
+				sin_ver[i + ancho] = 0
+				por_ver.append(i + ancho)
+		if _base and por_ver.size() < RINCON:
+			for i in por_ver:
+				_zonas[i] = 0
+				abiertas[i] = 0
+		origen = sin_ver.find(1, origen)
 	_ultima_zona = numero
-	for celda in rincones:
-		_zonas[celda.y * _mapa.ancho + celda.x] = 0
+	return abiertas
+
+
+## Lo mismo que _se_pisa(), de todo el mapa a la vez.
+func _pisables() -> PackedByteArray:
+	if _base == null:
+		return _mapa.pisables()
+	var caben := _base._despejadas.duplicate()
+	if _aplasta:
+		# Lo que estorba y se puede romper no cuenta.
+		var suelo := _mapa.pisables()
+		var rotas := _mapa.rompibles()
+		var i := rotas.find(1)
+		while i != -1:
+			suelo[i] = 1
+			i = rotas.find(1, i + 1)
+		caben = _encoger(suelo)
+	var estorbos := _mapa.estorbos_de_vehiculo()
+	var k := estorbos.find(1)
+	while k != -1:
+		caben[k] = 0
+		k = estorbos.find(1, k + 1)
+	return caben
+
+
+## Deja en 1 solo las celdas que tienen en 1 también a sus ocho vecinas.
+func _encoger(celdas: PackedByteArray) -> PackedByteArray:
+	var ancho := _mapa.ancho
+	var total := celdas.size()
+	var a_lo_ancho := celdas.duplicate()
+	var i := celdas.find(0)
+	while i != -1:
+		var x := i % ancho
+		if x > 0:
+			a_lo_ancho[i - 1] = 0
+		if x < ancho - 1:
+			a_lo_ancho[i + 1] = 0
+		i = celdas.find(0, i + 1) if i + 1 < total else -1
+	for y in _mapa.alto:
+		a_lo_ancho[y * ancho] = 0
+		a_lo_ancho[(y + 1) * ancho - 1] = 0
+	var resultado := a_lo_ancho.duplicate()
+	i = a_lo_ancho.find(0)
+	while i != -1:
+		if i >= ancho:
+			resultado[i - ancho] = 0
+		if i + ancho < total:
+			resultado[i + ancho] = 0
+		i = a_lo_ancho.find(0, i + 1) if i + 1 < total else -1
+	for x in ancho:
+		resultado[x] = 0
+		resultado[total - 1 - x] = 0
+	return resultado
+
+
+## Lo mismo que pesar() con el mapa entero, recién abierto.
+func _pesar_todo() -> void:
+	var rotas := _mapa.rompibles()
+	var i := rotas.find(1)
+	while i != -1:
+		var cerca := Rect2i(i % _mapa.ancho, i / _mapa.ancho, 1, 1).grow(1).intersection(_rejilla.region)
+		for y in range(cerca.position.y, cerca.end.y):
+			for x in range(cerca.position.x, cerca.end.x):
+				var celda := Vector2i(x, y)
+				if not _pesadas.has(celda):
+					_pesadas[celda] = true
+					_rejilla.set_point_weight_scale(celda, PESO_AL_APLASTAR)
+		i = rotas.find(1, i + 1) if i + 1 < rotas.size() else -1
 
 
 func _se_pisa(celda: Vector2i) -> bool:
@@ -458,11 +544,6 @@ func _hay_que_romper(celda: Vector2i) -> bool:
 ## Si ahí un tanque va abriéndose paso.
 func es_pesada(punto: Vector2) -> bool:
 	return _pesadas.has(Vector2i(punto.floor()))
-
-
-func _marcar_despejadas() -> void:
-	_despejadas.resize(_mapa.ancho * _mapa.alto)
-	_revisar_despejadas(Rect2i(0, 0, _mapa.ancho, _mapa.alto))
 
 
 func _revisar_despejadas(region: Rect2i) -> void:

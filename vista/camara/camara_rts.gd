@@ -52,6 +52,17 @@ func foco() -> Vector2:
 	return _foco
 
 
+## Hacia dónde mira, en radianes.
+func giro() -> float:
+	return _giro
+
+
+## Metros de suelo que abarca la pantalla, a lo ancho y hacia el fondo.
+func a_la_vista() -> Vector2:
+	var pantalla := get_viewport().get_visible_rect().size
+	return Vector2(size * pantalla.x / pantalla.y, size / sin(INCLINACION))
+
+
 func girar(cuartos: int) -> void:
 	_cuartos += cuartos
 

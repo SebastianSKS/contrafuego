@@ -208,9 +208,7 @@ func _radio_zona(hasta: Vector2) -> float:
 	return clampf(_centro_zona.distance_to(hasta), Patrullas.RADIO_MINIMO, Patrullas.RADIO_MAXIMO)
 
 
-func _patrullar_en(encadenar: bool) -> void:
-	var centro := _centro_zona
-	var radio := _radio_zona(_camara.punto_en_suelo(_raton))
+func _patrullar_en(centro: Vector2, radio: float, encadenar: bool) -> void:
 	_dejar_de_elegir()
 	_simulacion.ordenar(Orden.patrullar(BANDO, _patrulleros(), centro, radio, encadenar))
 	_vista_ordenes.marcar(centro, VistaOrdenes.COLOR_ORDEN)
@@ -418,7 +416,7 @@ func _unhandled_input(evento: InputEvent) -> void:
 				_empezar(boton)
 			elif _centro_zona != Vector2.INF:
 				_raton = boton.position
-				_patrullar_en(boton.shift_pressed)
+				_patrullar_en(_centro_zona, _radio_zona(_camara.punto_en_suelo(_raton)), boton.shift_pressed)
 			elif _presionado:
 				_terminar(boton)
 		elif boton.button_index == MOUSE_BUTTON_RIGHT and boton.pressed:
@@ -598,7 +596,11 @@ func _ordenar_en(en_pantalla: Vector2, tipo: Orden.Tipo, encadenar: bool) -> voi
 			return
 	if tipo == Orden.Tipo.MOVER and _entrar_en(en_pantalla, encadenar):
 		return
-	var punto := _camara.punto_en_suelo(en_pantalla)
+	_mandar_a(_camara.punto_en_suelo(en_pantalla), ids, tipo, encadenar)
+
+
+## A ese lugar, sin importar qué haya en él.
+func _mandar_a(punto: Vector2, ids: PackedInt32Array, tipo: Orden.Tipo, encadenar: bool) -> void:
 	var bandera := _simulacion.economia.punto_en(punto)
 	if bandera and bandera.bando != BANDO:
 		if Array(ids).all(func(id: int) -> bool: return Acarreo.es_camion(_simulacion.unidad(id).datos)):
@@ -837,10 +839,41 @@ func _derribar_en(en_pantalla: Vector2, encadenar: bool) -> void:
 	_vista_ordenes.marcar(blanco.fachada(_simulacion.unidad(pueden[0]).posicion), VistaOrdenes.COLOR_ATAQUE)
 
 
+## Un clic en el minimapa. Devuelve si sirvió para una orden; si no, mueve la cámara.
+func pulsar_minimapa(punto: Vector2, derecho: bool, encadenar: bool) -> bool:
+	if derecho:
+		if _colocando != -1 or _fortificando != -1:
+			dejar_de_colocar()
+		elif _eligiendo_avance or _eligiendo_dron or _eligiendo_fuego or _eligiendo_zona:
+			_dejar_de_elegir()
+		else:
+			_reunir_a(punto)
+			if not _seleccion.esta_vacia():
+				_mandar_a(punto, _seleccion.ids(), Orden.Tipo.MOVER, encadenar)
+		return true
+	if _eligiendo_avance:
+		_eligiendo_avance = encadenar
+		_mandar_a(punto, _seleccion.ids(), Orden.Tipo.AVANZAR, encadenar)
+	elif _eligiendo_zona:
+		_patrullar_en(punto, Patrullas.RADIO_NORMAL, encadenar)
+	elif _eligiendo_dron:
+		_eligiendo_dron = false
+		_volar_a(punto)
+	elif _eligiendo_fuego:
+		_eligiendo_fuego = encadenar
+		_bombardear_en(punto, encadenar)
+	else:
+		return false
+	return true
+
+
 func _reunir_en(en_pantalla: Vector2) -> void:
+	_reunir_a(_camara.punto_en_suelo(en_pantalla))
+
+
+func _reunir_a(punto: Vector2) -> void:
 	var edificio := _simulacion.edificio(_seleccion.edificio)
 	if edificio and not edificio.datos.recluta.is_empty():
-		var punto := _camara.punto_en_suelo(en_pantalla)
 		_simulacion.ordenar(Orden.reunir(BANDO, edificio.id, punto))
 		_vista_ordenes.marcar(punto, VistaOrdenes.COLOR_ORDEN)
 

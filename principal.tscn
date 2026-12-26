@@ -22,6 +22,7 @@
 [ext_resource type="Script" path="res://vista/puntos/vista_puntos.gd" id="25"]
 [ext_resource type="Script" path="res://interfaz/panel_economia.gd" id="26"]
 [ext_resource type="Script" path="res://interfaz/panel_edificio.gd" id="27"]
+[ext_resource type="Script" path="res://interfaz/minimapa.gd" id="minimapa"]
 [ext_resource type="Script" path="res://vista/unidades/vista_drones.gd" id="vista_drones"]
 [ext_resource type="Script" path="res://vista/defensas/vista_defensas.gd" id="vista_defensas"]
 
@@ -108,6 +109,9 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 script = ExtResource("12")
+
+[node name="Minimapa" type="Control" parent="Interfaz"]
+script = ExtResource("minimapa")
 
 [node name="PanelSeleccion" type="PanelContainer" parent="Interfaz"]
 anchor_left = 0.5

@@ -265,6 +265,14 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 - `Tarea` de tipo PATRULLAR nunca queda activa: `_empezar` la cambia por la pertenencia. Así se puede encadenar con Mayús.
 - Se guarda completa. Las partidas anteriores cargan sin patrullas, sin migración.
 
+## 4za. Mapas de 512 m y minimapa
+
+- **Abrir un mapa** recorre las celdas en bloque (`PackedByteArray.find`, tramos y tablas) y no una por una con `Vector2i`. `MapaSim.pisables()`, `rompibles()` y `estorbos_de_vehiculo()` son la versión de todo el mapa de `es_transitable()`, `rompible()` y `estorba_a_vehiculos()`: si cambia una, cambia la otra.
+- `BuscadorRutas._pisables()` y `_encoger()` hacen lo mismo que `_se_pisa()` y `_revisar_despejadas()`, que siguen sirviendo para los cambios chicos a media partida.
+- `Minimapa` (`interfaz/`): el plano es una textura de un píxel por metro (`PlanoMapa`), oscurecida con la textura de la niebla. Las tropas van en otra capa que se dibuja 10 veces por segundo. **No usar `draw_circle` por soldado en cada cuadro:** costaba 3 ms.
+- Los clics pasan por `ControlOrdenes.pulsar_minimapa()`, que usa las mismas órdenes que un clic en el suelo.
+- **Por qué 512 y no más:** ver DISENO.md, "Las dos ciudades principales".
+
 ## 4z. Mapas generados
 
 - `GeneradorMapas.crear(numero)` (`sim/terreno/`) devuelve un `DatosMapa` común: el resto del juego no distingue uno generado de uno hecho a mano. No usa más azar que su número.
@@ -418,6 +426,20 @@ Los modelos cuestan cerca de un tercio de los FPS de media y bastante menos en e
 | Explosiones seguidas | 187 | 178 | |
 
 La simulación no cambió. El costo es de la tarjeta gráfica: texturas, árboles con hojas y mugre calculada en cada píxel.
+
+### Entrega 12a (512 m y minimapa)
+
+Mosaico de copias de Paso de Varn, 50 contra 50, con la PC conectada:
+
+| Lado | Carga antes | Carga ahora | FPS de cerca | FPS de lejos |
+|---|---|---|---|---|
+| 512 m | 11.7 s | 1.7 s | 137, peor 1 % 74 | 113 y 71 |
+| 640 m | 17.9 s | sin medir | 136 y 71 | 112 y 67 |
+| 768 m | 25.9 s | 3.0 s | 125 y 66 | 107 y 62 |
+
+Los FPS de 640 y 768 son sin minimapa. En los mapas de siempre no cambian: Paso de Varn, 178 contra 185 de la versión anterior; Puerto Coral, 201 contra 200 (dos corridas de cada uno).
+
+En 512 m, 10 de 12 partidas entre computadoras terminan antes de 60 minutos; la mediana es de 40.
 
 ### Entrega 11f (mapas generados)
 

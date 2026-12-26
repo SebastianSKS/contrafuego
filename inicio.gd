@@ -4,20 +4,6 @@ extends Control
 const JUEGO := "res://principal.tscn"
 const Principal := preload("res://principal.gd")
 const LADO_VISTA := 300
-## Colores del plano de cada ciudad.
-const COLORES: Dictionary[MapaSim.Celda, Color] = {
-	MapaSim.Celda.SUELO: Color("5d5a36"),
-	MapaSim.Celda.CAMINO: Color("86694a"),
-	MapaSim.Celda.PUENTE: Color("a98a55"),
-	MapaSim.Celda.AGUA: Color("24464f"),
-	MapaSim.Celda.MURO_BAJO: Color("b3a67c"),
-	MapaSim.Celda.MURO_ALTO: Color("9c5a3c"),
-	MapaSim.Celda.EDIFICIO: Color("c9bfa8"),
-	MapaSim.Celda.ARBOL: Color("3c4a28"),
-	MapaSim.Celda.PATIO: Color("77736a"),
-	MapaSim.Celda.ASFALTO: Color("45454a"),
-	MapaSim.Celda.ESTORBO: Color("b58a2e"),
-}
 
 @export var ciudades: Array[DatosMapa]
 ## Una por bando: sus colores marcan cada base en el plano.
@@ -191,11 +177,7 @@ func _poner_jugar(columna: Node, al_pulsar: Callable) -> Button:
 
 ## Un píxel por metro, con las bases y los puntos de suministro marcados.
 func plano_de(ciudad: DatosMapa) -> Image:
-	var alto := ciudad.filas.size()
-	var imagen := Image.create_empty(ciudad.filas[0].length(), alto, false, Image.FORMAT_RGB8)
-	for y in alto:
-		for x in ciudad.filas[y].length():
-			imagen.set_pixel(x, y, COLORES[MapaSim.SIMBOLOS[ciudad.filas[y][x]]])
+	var imagen := PlanoMapa.imagen_de(ciudad)
 	for punto in ciudad.puntos_suministro:
 		imagen.fill_rect(Rect2i(Vector2i(punto) - Vector2i(2, 2), Vector2i(4, 4)), Color.WHITE)
 	for bando in 2:

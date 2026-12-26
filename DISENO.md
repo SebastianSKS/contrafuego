@@ -313,9 +313,50 @@ Se elige al abrir el juego. Cambian el terreno, no las reglas.
 | Puerto Coral (10i-1) | Canal con tres puentes, dos muelles con barco y grúas, seis bodegas, contenedores y barrios con palmeras | Los puentes deciden. Los contenedores tapan la vista y obligan a pelear de cerca; las avenidas son largas y las aprovechan tiradores y ametralladoras |
 
 - **Las bodegas** se derrumban como las casas. Los contenedores, las grúas y los tanques de combustible no se rompen: son cobertura fija.
-- **Tamaño:** hoy miden 128 m por lado. El usuario pidió el 2026-12-25 que sean mucho más grandes: pasarán a 384 m, con minimapa.
-- Faltan la frontera, el centro colonial y la colonia en el cerro (ver PROGRESO.md).
+- **Tamaño:** hoy miden 128 m por lado. Las dos ciudades principales medirán 512.
 - **Queda fuera:** barcos que naveguen, grúas que se muevan y tanques de combustible que exploten.
+
+### Las dos ciudades principales (Entregas 12a a 12d)
+
+Las pidió el usuario el 2026-12-26: dos mapas muy trabajados, basados en lugares reales de una guerra, lo más grandes que se pueda, donde se note que ahí vivía gente. Sustituyen a las ciudades que faltaban de la 10i.
+
+**Tamaño: 512 m por lado,** 16 veces el terreno de un mapa de 128. La tarjeta del usuario aguanta 768 m, pero cruzarlos a pie llevaría más de cuatro minutos y con 50 soldados por bando quedarían vacíos.
+
+Se toma la forma del lugar, no sus nombres ni un calco: el trazado se repite girado 180 grados para que sea justo. No se representan personas, unidades ni hechos reales.
+
+| Ciudad del juego | Basada en | Qué se conserva | Cómo se pelea |
+|---|---|---|---|
+| Villa Salitre | Bajmut | Ciudad chica partida por un río angosto, centro de manzanas, barrios de casas, mina de sal y bodega de vino espumoso | Casa por casa, y los puentes deciden |
+| Puerto Acero | Azovstal, en Mariúpol | Acería enorme junto al mar y a la boca de un río: altos hornos, naves, vías, patios de chatarra y escoria | Naves y pasillos largos, chimeneas como referencia y patios abiertos para tanques |
+
+**Gente que ya no está.** Tendederos con ropa, juguetes y bicicletas tirados, un puesto de tacos con las sillas puestas, una cancha con porterías, una parada de camión, un tianguis a medio levantar, un parque con su kiosco, carteles de una feria y de un perro perdido, y coches con la cajuela abierta y maletas. Nada de esto estorba las órdenes: lo que cubre se ve como cobertura.
+
+**Marcas inventadas, y graciosas.** Reemplazan en estas ciudades a los letreros serios. Van en anuncios de azotea, espectaculares, bardas, cortinas, toldos y camiones.
+
+| Marca | Qué vende | Lema |
+|---|---|---|
+| Burbujón | Refresco | "Eructa con confianza" |
+| Don Bigotes | Botana | "Más aire que papa" |
+| Tacos El Último Suspiro | Taquería | "Con todo y sin remordimiento" |
+| Farmacias El Remedio de mi Suegra | Farmacia | "Peor no te vas a poner" |
+| Banco Casi Seguro | Banco | "Su dinero estaba aquí" |
+| Celulares Sin Señal | Telefonía | "¿Bueno? ¿Bueno?" |
+| Funeraria Hasta Luego | Funeraria | "Aquí lo esperamos" |
+| Llantera La Ponchada | Llantas | "Nos vemos pronto" |
+| Estética Ya Ni Modo | Peluquería | "El pelo crece" |
+| Abarrotes Hoy No Fío | Tienda | "Mañana tampoco" |
+| Gimnasio Mañana Empiezo | Gimnasio | "Desde 1998" |
+| Colchones El Quinto Sueño | Colchones | "Llegue tarde con justificación" |
+
+Son inventadas por este proyecto y no imitan el nombre, los colores ni la letra de una marca real. Antes de vender el juego hay que buscarlas en el IMPI.
+
+### Minimapa (Entrega 12a)
+
+- Abajo a la derecha, en todos los mapas. Gira con la cámara: lo de arriba en la pantalla está arriba en él.
+- Enseña bases, puntos, tropas, lo que alcanza a verse y el recuadro de la cámara. Nunca más de lo que el jugador sabe.
+- **Clic** lleva la cámara, y arrastrando la pasea. **Clic derecho** manda a los elegidos, también encadenado con Mayús.
+- Con A, D, W o P pulsada, el clic escoge ahí el lugar: avanzar, dron, bombardeo o patrulla.
+- Un aro rojo señala a quien recibe fuego.
 
 ### Mapas generados (Entrega 11f)
 

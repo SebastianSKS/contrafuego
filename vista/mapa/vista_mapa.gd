@@ -60,10 +60,19 @@ func dibujar(mapa: MapaSim, datos := DatosMapa.new()) -> void:
 
 func _suelo(mapa: MapaSim, mar: bool) -> void:
 	_imagen = Image.create_empty(mapa.ancho, mapa.alto, false, Image.FORMAT_RGBA8)
+	var colores: Dictionary[MapaSim.Celda, Color] = {}
+	for tipo: Celda in Celda.values():
+		colores[tipo] = _color_de(tipo)
 	for y in mapa.alto:
 		for x in mapa.ancho:
-			var celda := Vector2i(x, y)
-			_imagen.set_pixel(x, y, CEMENTO if _es_banqueta(mapa, celda) else _color_de(mapa.tipo(celda)))
+			_imagen.set_pixel(x, y, colores[mapa.tipo(Vector2i(x, y))])
+	# La banqueta: el metro de suelo libre que rodea a cada casa.
+	for casa in mapa.casas:
+		var orilla := casa.grow(1).intersection(Rect2i(0, 0, mapa.ancho, mapa.alto))
+		for y in range(orilla.position.y, orilla.end.y):
+			for x in range(orilla.position.x, orilla.end.x):
+				if mapa.tipo(Vector2i(x, y)) == Celda.SUELO:
+					_imagen.set_pixel(x, y, CEMENTO)
 	var material := ShaderMaterial.new()
 	material.shader = preload("res://vista/mapa/suelo.gdshader")
 	_textura = ImageTexture.create_from_image(_imagen)
@@ -92,18 +101,6 @@ func pintar(celdas: Array[Vector2i], color: Color) -> void:
 func _poner_rompible(celda: Vector2i, pieza: String, sitio: Transform3D, tinte := Color.WHITE) -> void:
 	_rompibles[celda] = [pieza, sitio, tinte, _piezas.cuantas(pieza)]
 	_piezas.poner(pieza, sitio, tinte)
-
-
-## El metro de suelo libre que rodea a cada casa.
-func _es_banqueta(mapa: MapaSim, celda: Vector2i) -> bool:
-	if mapa.tipo(celda) != Celda.SUELO:
-		return false
-	for y in range(-1, 2):
-		for x in range(-1, 2):
-			var vecina := celda + Vector2i(x, y)
-			if mapa.contiene(vecina) and mapa.tipo(vecina) == Celda.EDIFICIO:
-				return true
-	return false
 
 
 func _color_de(tipo: MapaSim.Celda) -> Color:

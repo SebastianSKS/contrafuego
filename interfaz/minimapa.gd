@@ -1,0 +1,198 @@
+class_name Minimapa
+extends Control
+## El mapa entero en una esquina, girado igual que la cámara: lo que está arriba en la
+## pantalla está arriba aquí. Clic lleva la cámara; clic derecho manda a los elegidos.
+## Solo enseña lo que el jugador sabe.
+
+const LADO := 226.0
+const MARGEN := 16.0
+const COLOR_BORDE := Color(0.05, 0.07, 0.08, 0.9)
+const COLOR_FILO := Color(0.03, 0.04, 0.04, 0.9)
+const COLOR_FUEGO := Color(1.0, 0.25, 0.18)
+## Cuánto se señala a quien recibió fuego.
+const TICKS_ALERTA := 2 * Simulacion.TICKS_POR_SEGUNDO
+## Segundos entre un dibujo de las tropas y otro. Hacerlo en cada cuadro costaba 3 ms.
+const INTERVALO := 0.1
+## Píxeles por lado del punto con que se dibuja a cada soldado.
+const LADO_PUNTO := 16
+
+var _simulacion: Simulacion
+var _camara: CamaraRts
+var _control: ControlOrdenes
+var _niebla: NieblaGuerra
+## Uno por bando.
+var _colores: Array[Color] = []
+var _tamano: Vector2
+## Píxeles por metro.
+var _escala := 1.0
+var _imagen: Image
+var _textura: ImageTexture
+var _fondo := TextureRect.new()
+## Bases, puntos y tropas.
+var _tropas := Control.new()
+var _reloj := 0.0
+var _giro := INF
+## Un disco blanco con filo oscuro, que toma el color de cada bando.
+static var _disco: ImageTexture
+static var _aro: ImageTexture
+var _moviendo := false
+
+
+func _ready() -> void:
+	mouse_filter = MOUSE_FILTER_STOP
+	clip_contents = true
+	_fondo.show_behind_parent = true
+	_fondo.mouse_filter = MOUSE_FILTER_IGNORE
+	_fondo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	add_child(_fondo)
+	_tropas.show_behind_parent = true
+	_tropas.mouse_filter = MOUSE_FILTER_IGNORE
+	_tropas.set_anchors_preset(PRESET_FULL_RECT)
+	_tropas.draw.connect(_dibujar_tropas)
+	add_child(_tropas)
+	if _disco == null:
+		_disco = _redondo(0.0)
+		_aro = _redondo(0.72)
+
+
+## Un círculo de borde suave. Con "hueco" mayor que cero queda solo el aro.
+static func _redondo(hueco: float) -> ImageTexture:
+	var imagen := Image.create_empty(LADO_PUNTO, LADO_PUNTO, false, Image.FORMAT_RGBA8)
+	for y in LADO_PUNTO:
+		for x in LADO_PUNTO:
+			var lejos := (Vector2(x + 0.5, y + 0.5) * 2.0 / LADO_PUNTO - Vector2.ONE).length()
+			var cubre := clampf((1.0 - lejos) * LADO_PUNTO / 2.0, 0.0, 1.0)
+			if hueco > 0.0:
+				imagen.set_pixel(x, y, Color(1, 1, 1, cubre * clampf((lejos - hueco) * LADO_PUNTO / 2.0, 0.0, 1.0)))
+			else:
+				imagen.set_pixel(x, y, Color(Color.WHITE if lejos < 0.68 else COLOR_FILO, cubre))
+	return ImageTexture.create_from_image(imagen)
+
+
+func preparar(simulacion: Simulacion, ciudad: DatosMapa, facciones: Array[DatosFaccion], camara: CamaraRts,
+		control: ControlOrdenes, niebla: NieblaGuerra) -> void:
+	_simulacion = simulacion
+	_camara = camara
+	_control = control
+	_niebla = niebla
+	for faccion in facciones:
+		_colores.append(faccion.color.lightened(0.3))
+	_tamano = Vector2(simulacion.mapa.ancho, simulacion.mapa.alto)
+	_escala = LADO / maxf(_tamano.x, _tamano.y)
+	var ancho := ceilf((_tamano * _escala).length())
+	set_anchors_and_offsets_preset(PRESET_BOTTOM_RIGHT)
+	offset_left = -MARGEN - ancho
+	offset_top = -MARGEN - ancho
+	offset_right = -MARGEN
+	offset_bottom = -MARGEN
+	_fondo.size = _tamano * _escala
+	_fondo.pivot_offset = _fondo.size / 2.0
+	_fondo.position = (Vector2(ancho, ancho) - _fondo.size) / 2.0
+	_imagen = PlanoMapa.imagen_de(ciudad)
+	_textura = ImageTexture.create_from_image(_imagen)
+	_fondo.texture = _textura
+	var material_fondo := ShaderMaterial.new()
+	material_fondo.shader = preload("res://interfaz/minimapa.gdshader")
+	_fondo.material = material_fondo
+	# Al cargar una partida, lo que ya se había caído.
+	for casa in simulacion.casas:
+		if casa.vida <= 0.0:
+			_pintar(casa.zona)
+	for puente in simulacion.puentes:
+		if puente.vida <= 0.0:
+			_pintar(puente.zona)
+	_textura.update(_imagen)
+
+
+## Algo se cayó o se reparó en esas celdas.
+func repintar(zona: Rect2i) -> void:
+	_pintar(zona)
+	_textura.update(_imagen)
+
+
+func _pintar(zona: Rect2i) -> void:
+	for y in range(zona.position.y, zona.end.y):
+		for x in range(zona.position.x, zona.end.x):
+			_imagen.set_pixel(x, y, PlanoMapa.COLORES[_simulacion.mapa.tipo(Vector2i(x, y))])
+
+
+func actualizar(delta: float) -> void:
+	_reloj -= delta
+	if _reloj <= 0.0 or _giro != _camara.giro():
+		_reloj = INTERVALO
+		_giro = _camara.giro()
+		_fondo.rotation = _giro
+		_tropas.queue_redraw()
+	(_fondo.material as ShaderMaterial).set_shader_parameter(&"niebla", _niebla.textura())
+	queue_redraw()
+
+
+## Dónde cae aquí un lugar del mapa, y al revés.
+func en_plano(lugar: Vector2) -> Vector2:
+	return size / 2.0 + ((lugar - _tamano / 2.0) * _escala).rotated(_camara.giro())
+
+
+func en_mapa(punto: Vector2) -> Vector2:
+	return (punto - size / 2.0).rotated(-_camara.giro()) / _escala + _tamano / 2.0
+
+
+## Las esquinas quedan fuera del rombo: ahí el clic es para el juego.
+func _has_point(punto: Vector2) -> bool:
+	return _camara != null and Rect2(Vector2.ZERO, _tamano).has_point(en_mapa(punto))
+
+
+func _gui_input(evento: InputEvent) -> void:
+	var boton := evento as InputEventMouseButton
+	if boton and boton.button_index == MOUSE_BUTTON_LEFT:
+		_moviendo = boton.pressed and not _control.pulsar_minimapa(en_mapa(boton.position), false, boton.shift_pressed)
+		if _moviendo:
+			_camara.ir_a(en_mapa(boton.position))
+	elif boton and boton.button_index == MOUSE_BUTTON_RIGHT and boton.pressed:
+		_control.pulsar_minimapa(en_mapa(boton.position), true, boton.shift_pressed)
+	elif evento is InputEventMouseMotion and _moviendo:
+		_camara.ir_a(en_mapa(evento.position))
+
+
+func _draw() -> void:
+	if _simulacion == null:
+		return
+	var esquinas: PackedVector2Array = []
+	for esquina: Vector2 in [Vector2.ZERO, Vector2(_tamano.x, 0), _tamano, Vector2(0, _tamano.y), Vector2.ZERO]:
+		esquinas.append(en_plano(esquina))
+	draw_polyline(esquinas, COLOR_BORDE, 4.0)
+	var vista := _camara.a_la_vista() * _escala
+	draw_rect(Rect2(en_plano(_camara.foco()) - vista / 2.0, vista), Color(1, 1, 1, 0.85), false, 1.5)
+
+
+func _dibujar_tropas() -> void:
+	if _simulacion == null:
+		return
+	for punto in _simulacion.economia.puntos:
+		_cuadro(punto.lugar, 4.0, VistaPuntos.COLOR_NADIE if punto.bando == PuntoSuministro.NADIE else _colores[punto.bando])
+	for edificio in _simulacion.edificios:
+		if edificio.vida > 0.0 and VistaEdificios.lo_conoce_el_jugador(edificio):
+			_cuadro(edificio.centro(), 6.0 if edificio.datos.es_nucleo else 3.5, _colores[edificio.bando])
+	# Los enemigos al final, para que nada los tape.
+	for bando: int in [ControlOrdenes.BANDO, ControlOrdenes.RIVAL]:
+		for unidad in _simulacion.unidades:
+			if unidad.bando == bando and VistaUnidades.la_ve_el_jugador(_simulacion, unidad):
+				_unidad(unidad)
+
+
+func _cuadro(lugar: Vector2, medio: float, color: Color) -> void:
+	var centro := en_plano(lugar)
+	_tropas.draw_rect(Rect2(centro - Vector2.ONE * (medio + 1.0), Vector2.ONE * (medio + 1.0) * 2.0), COLOR_FILO)
+	_tropas.draw_rect(Rect2(centro - Vector2.ONE * medio, Vector2.ONE * medio * 2.0), color)
+
+
+func _unidad(unidad: Unidad) -> void:
+	var centro := en_plano(unidad.posicion)
+	var radio := 3.9 if unidad.datos.es_vehiculo else 3.0
+	var desde := _simulacion.tick - unidad.bajo_fuego_en
+	if unidad.bando == ControlOrdenes.BANDO and desde < TICKS_ALERTA:
+		_sello(_aro, centro, radio + 2.0 + 5.0 * desde / TICKS_ALERTA, COLOR_FUEGO)
+	_sello(_disco, centro, radio, _colores[unidad.bando])
+
+
+func _sello(cual: ImageTexture, centro: Vector2, radio: float, color: Color) -> void:
+	_tropas.draw_texture_rect(cual, Rect2(centro - Vector2.ONE * radio, Vector2.ONE * radio * 2.0), false, color)

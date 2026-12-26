@@ -65,6 +65,7 @@ var _por_caer: Dictionary[int, bool] = {}
 @onready var _panel_edificio: PanelContainer = $Interfaz/PanelEdificio
 @onready var _aviso_pausa: Label = $Interfaz/Pausa
 @onready var _panel_economia: PanelContainer = $Interfaz/PanelEconomia
+@onready var _minimapa: Minimapa = $Interfaz/Minimapa
 @onready var _avisos: Label = $Interfaz/Avisos
 @onready var _final: PanelContainer = $Interfaz/Final
 
@@ -112,6 +113,7 @@ func _ready() -> void:
 	_control.aviso.connect(_avisos.decir)
 	_niebla.preparar(mapa)
 	_control.preparar(simulacion, seleccion, _camara, _vista_ordenes, _vista_edificios, _vista_defensas)
+	_minimapa.preparar(simulacion, datos_mapa, facciones, _camara, _control, _niebla)
 	if guardada.is_empty():
 		_avisos.presentar(facciones[ControlOrdenes.RIVAL])
 	else:
@@ -167,7 +169,7 @@ func _process(delta: float) -> void:
 		if _desde_el_final >= PAUSA_FINAL:
 			_final.mostrar(simulacion, facciones)
 			# Se transparentan, no se ocultan: algunos deciden solos si se ven.
-			for panel: Control in [_panel_economia, _panel_seleccion, _panel_edificio, _barras, _decisiones, $Interfaz/Panel]:
+			for panel: Control in [_panel_economia, _panel_seleccion, _panel_edificio, _barras, _decisiones, _minimapa, $Interfaz/Panel]:
 				panel.modulate.a = 0.0
 	var fraccion := _acumulado / Simulacion.DURACION_TICK
 	var delta_vista := 0.0 if pausado else delta
@@ -184,6 +186,7 @@ func _process(delta: float) -> void:
 	_vista_combate.actualizar(delta_vista)
 	_niebla.actualizar(simulacion, delta)
 	_barras.actualizar(simulacion, facciones, seleccion, _camara, fraccion, _control.casa_senalada + _control.transporte_senalado)
+	_minimapa.actualizar(delta)
 	_decisiones.actualizar(simulacion, seleccion, _camara, fraccion)
 	_panel_seleccion.actualizar(simulacion, seleccion)
 	_panel_edificio.actualizar(simulacion, seleccion)
@@ -237,13 +240,16 @@ func _atender_eventos() -> void:
 			Simulacion.Evento.DERRUMBE_CASA:
 				var casa := simulacion.casa(evento.id)
 				_niebla.cambiar_edificio(casa.zona, false)
+				_minimapa.repintar(casa.zona)
 				_vista_combate.derrumbe_casa(casa.zona, VistaCasas.altura_de(casa.zona))
 			Simulacion.Evento.ROTURA:
 				_vista_combate.romper(evento.lugar, evento.era == MapaSim.Celda.ARBOL)
 			Simulacion.Evento.DERRUMBE_PUENTE:
 				_vista_combate.derrumbe_puente(simulacion.puente(evento.id))
+				_minimapa.repintar(simulacion.puente(evento.id).zona)
 				_avisos.decir("Cayó un puente: solo se cruza a pie. Un ingeniero puede repararlo.")
 			Simulacion.Evento.PUENTE_LISTO:
+				_minimapa.repintar(simulacion.puente(evento.id).zona)
 				_avisos.decir("Puente reparado: ya aguanta vehículos." if evento.bando == ControlOrdenes.BANDO
 					else "El enemigo reparó un puente.")
 			Simulacion.Evento.OBRA:

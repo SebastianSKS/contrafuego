@@ -40,6 +40,7 @@ Mantener posición, sin hacer nada por su cuenta: H
 Crear grupo: Ctrl + 1 a 9     Llamarlo: 1 a 9
 
 Cámara: flechas, bordes o botón central
+Minimapa: clic para ir. Clic derecho para mandar a los elegidos
 Acercar: rueda     Girar: Q / E     Bases: Inicio / Fin
 Guardar: F5     Cargar: F9
 Pantalla completa: F11     Ocultar esto: F3
