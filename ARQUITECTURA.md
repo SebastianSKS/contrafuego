@@ -160,6 +160,15 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 - En la niebla, un mirador con visión negativa ve por encima de todo.
 - `VistaDrones` los dibuja al doble de su tamaño real, con una marca en el suelo: en vista isométrica no se sabría sobre qué están.
 
+## 4m. Camiones y camionetas
+
+- `Acarreo` (`sim/economia/acarreo.gd`) mueve los camiones. Un camión es un `DatosUnidad` con `carga_por_metro` mayor que 0. Solo actúa si la unidad no tiene `tarea`: así la orden del jugador siempre gana.
+- `Simulacion._aplicar` avisa a `Acarreo.ordenar` y `Acarreo.detener`, que deciden si después de la orden sigue trabajando (`Unidad.acarrea`) y en qué punto.
+- El botín se reparte en `dar_por_muerta`, y el evento `BAJA` dice cuánto. `ENTREGA` avisa de cada descarga.
+- `DatosUnidad.blindado` separa dos cosas que antes eran una: `es_vehiculo` es cómo se mueve y `blindado`, si las balas le hacen poco.
+- Quien no combate lleva `sin_arma.tres`, de alcance 0. Así ninguna regla de combate necesita preguntar si hay arma.
+- `ModeloVehiculo` (`vista/unidades/modelo_vehiculo.gd`) sirve a los tres: ruedas, torreta y carga son datos de su escena.
+
 ## 5. IA en tres niveles
 
 | Nivel | Decide | Frecuencia |
@@ -290,6 +299,12 @@ Los modelos cuestan cerca de un tercio de los FPS de media y bastante menos en e
 
 La simulación no cambió. El costo es de la tarjeta gráfica: texturas, árboles con hojas y mugre calculada en cada píxel.
 
+### Entrega 10e (con camionetas y camiones)
+
+Combate de 50 contra 50: 163 FPS de media y 100 en el peor 1 %. Con 5 camionetas y 5 camiones por bando: 158 y 95. Con 12 blindados: 157 y 96. Con 100 al puente: 155 y 98.
+
+Tick en combate: 3.3 ms de mediana, 7.7 en el peor 1 % y 12.2 de máximo. Con 20 camionetas y camiones: 3.5, 7.7 y 21.0 ms.
+
 ### Entrega 10d (con tiradores y drones)
 
 Combate de 50 contra 50: 162 FPS de media y 103 en el peor 1 %. Con 5 tiradores y 5 drones en vuelo por bando: 160 y 106. Con médicos: 163 y 113. Con 12 blindados: 159 y 97. Con 100 al puente: 155 y 96. Pueblo en ruinas: 143 y 102.
@@ -394,3 +409,7 @@ Tick en combate: 2.9 ms de mediana, 7.2 en el peor 1 % y 12.0 de máximo. Con 14
 | 63 | Disparar delata al tirador a cualquier distancia | Sin eso, quien lo sufre no sabría ni a dónde mandar a alguien |
 | 64 | El tirador falla más y tarda 4.5 s | Con la primera propuesta, dos sumaron 75 bajas en una partida |
 | 65 | El comandante pide especialistas la mitad de las veces | Al azar entre todos, casi nunca llegaba a tener un operador |
+| 66 | Los puntos pagan igual y el camión trae un extra | Que todo dependiera de camiones cambiaría una economía ya aprobada |
+| 67 | Un camión por punto | Sin ese tope convendría llenar de camiones el punto más seguro |
+| 68 | El camión mide menos que uno real | En fila se encimaba con el de adelante: para chocar, un vehículo es un círculo |
+| 69 | El comandante espera para reponer un camión | Compraba uno tras otro para la misma emboscada: perdió 8 en una partida |

@@ -273,6 +273,10 @@ func _ordenar_en(en_pantalla: Vector2, tipo: Orden.Tipo, encadenar: bool) -> voi
 		return
 	var ids := _seleccion.ids()
 	var enemigo := unidad_en(en_pantalla, RIVAL)
+	if (enemigo or edificio_en(en_pantalla, RIVAL)) and Array(ids).all(func(id: int) -> bool:
+			return Acarreo.es_camion(_simulacion.unidad(id).datos)):
+		aviso.emit("El camión no va armado.")
+		return
 	if enemigo:
 		ids = _estrellar_dron(ids, enemigo)
 		if ids.is_empty():
@@ -292,9 +296,12 @@ func _ordenar_en(en_pantalla: Vector2, tipo: Orden.Tipo, encadenar: bool) -> voi
 		if ids.is_empty():
 			return
 	var punto := _camara.punto_en_suelo(en_pantalla)
-	if _simulacion.economia.punto_en(punto) and not Array(ids).any(func(id: int) -> bool:
-			return _simulacion.unidad(id).datos.captura):
-		aviso.emit("Solo los fusileros capturan puntos.")
+	var bandera := _simulacion.economia.punto_en(punto)
+	if bandera and bandera.bando != BANDO:
+		if Array(ids).all(func(id: int) -> bool: return Acarreo.es_camion(_simulacion.unidad(id).datos)):
+			aviso.emit("Ese punto no es tuyo: el camión solo carga en los que ya capturaste.")
+		elif not Array(ids).any(func(id: int) -> bool: return _simulacion.unidad(id).datos.captura):
+			aviso.emit("Solo los fusileros capturan puntos.")
 	var color := VistaOrdenes.COLOR_ORDEN
 	if tipo == Orden.Tipo.AVANZAR:
 		_simulacion.ordenar(Orden.avanzar(BANDO, ids, punto, encadenar))

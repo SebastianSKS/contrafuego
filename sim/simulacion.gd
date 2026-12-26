@@ -5,7 +5,8 @@ extends RefCounted
 
 ## Lo que pasó en un tick, para que la vista y el sonido lo muestren.
 enum Evento { DISPARO, IMPACTO, BAJA, DERRUMBE, CAPTURA, OBRA, OBRA_TERMINADA, DERRUMBE_CASA,
-	HERIDO, SALVADO, ASCENSO, DRON_CAE, DRON_ESTALLA }
+	HERIDO, SALVADO, ASCENSO, DRON_CAE, DRON_ESTALLA,
+	ENTREGA }
 ## Por qué no se puede construir en un lugar o reclutar en un edificio.
 enum Impedimento { NINGUNO, SIN_SUMINISTROS, OCUPADO, LEJOS, HAY_SOLDADOS, EN_PUNTO,
 	SIN_TERMINAR, COLA_LLENA, MUCHAS_TROPAS, CIERRA_PASO, SIN_SALIDA }
@@ -30,6 +31,7 @@ var ia_soldado := IASoldado.new()
 var sanidad := Sanidad.new()
 var vuelo := Vuelo.new()
 var economia := Economia.new()
+var acarreo := Acarreo.new()
 ## Por bando, los edificios que puede levantar.
 var construibles: Array[Array] = [[], []]
 var tick := 0
@@ -182,7 +184,8 @@ func desplegar(datos: DatosUnidad, de: Edificio) -> bool:
 	if nuevo == null:
 		return false
 	nuevo.mirando = de.centro().direction_to(nuevo.posicion)
-	if con_reunion:
+	# El camión no espera en la reunión: sale a trabajar.
+	if con_reunion and not Acarreo.es_camion(datos):
 		_aplicar(Orden.mover(de.bando, [nuevo.id], de.reunion))
 	return true
 
@@ -380,6 +383,7 @@ func avanzar() -> void:
 	sanidad.avanzar(self)
 	_retirar_ruinas()
 	economia.avanzar(self)
+	acarreo.avanzar(self)
 	ia_soldado.avanzar(self)
 	_revisar_final()
 	tick += 1
@@ -432,8 +436,12 @@ func retirar_bajas() -> void:
 
 
 func dar_por_muerta(actual: Unidad) -> void:
+	# Lo que llevaba un camión se pierde; una parte se la queda quien lo emboscó.
+	var botin := roundi(actual.carga * Acarreo.BOTIN)
+	economia.suministros[1 - actual.bando] += botin
 	anotar({tipo = Evento.BAJA, id = actual.id, lugar = actual.posicion, bando = actual.bando,
-		quien = Escalafon.tratamiento(actual), rango = actual.rango, vehiculo = actual.datos.es_vehiculo})
+		quien = Escalafon.tratamiento(actual), rango = actual.rango, vehiculo = actual.datos.es_vehiculo,
+		camion = Acarreo.es_camion(actual.datos), carga = actual.carga, botin = botin})
 	bajas[actual.bando] += 1
 
 
@@ -468,6 +476,7 @@ func huella() -> int:
 			actual.ancla, actual.mantener, actual.recien_llegada, actual.atiende,
 			actual.nombre, actual.experiencia, actual.rango, actual.derribados,
 			actual.disparo_en, actual.dron, actual.dron_listo_en,
+			actual.acarrea, actual.punto, actual.carga, actual.faena,
 			actual.tarea.resumen() if actual.tarea else [],
 			actual.pendientes.map(func(t: Tarea) -> Array: return t.resumen())])
 	return hash(estado)
@@ -508,6 +517,8 @@ func _aplicar(orden: Orden) -> void:
 				actual.recien_llegada = false
 				actual.atiende = 0
 				actual.mantener = orden.tipo == Orden.Tipo.MANTENER
+				if Acarreo.es_camion(actual.datos):
+					Acarreo.detener(actual)
 				actual.ancla = actual.posicion
 				movimiento.detener(actual)
 		Orden.Tipo.MOVER, Orden.Tipo.AVANZAR:
@@ -515,6 +526,8 @@ func _aplicar(orden: Orden) -> void:
 			var destinos := Formacion.repartir(
 				obedecen, orden.destino, rutas, rutas_vehiculo, _celdas_reservadas(obedecen))
 			for actual in obedecen:
+				if Acarreo.es_camion(actual.datos):
+					Acarreo.ordenar(self, actual, orden.destino)
 				_asignar(actual, Tarea.new(orden.tipo, destinos[actual.id]), orden.encadenar)
 		Orden.Tipo.DRON:
 			vuelo.mandar(self, obedecen, orden.destino, orden.objetivo)
@@ -525,6 +538,8 @@ func _aplicar(orden: Orden) -> void:
 					if actual.datos.sana:
 						_asignar(actual, Tarea.new(orden.tipo, caido.posicion, caido.id), orden.encadenar)
 		Orden.Tipo.ATACAR:
+			# Quien no va armado sigue con lo suyo.
+			obedecen = obedecen.filter(func(u: Unidad) -> bool: return u.datos.arma.alcance > 0.0)
 			var construido := edificio(orden.objetivo)
 			if construido:
 				# No se mueve: basta con haberlo visto una vez para ir por él.

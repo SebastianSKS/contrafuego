@@ -50,6 +50,11 @@ func pilotar(_pilotando: bool) -> void:
 	pass
 
 
+## Si un camión va lleno.
+func cargar(_lleno: bool) -> void:
+	pass
+
+
 ## Murió: cae al suelo y ya no se actualiza más.
 func caer() -> void:
 	pass

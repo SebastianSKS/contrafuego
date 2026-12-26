@@ -95,7 +95,11 @@ func actualizar(simulacion: Simulacion, elegidas: Seleccion, fraccion: float, de
 	_lista_aros.clear()
 	for id in elegidas.ids():
 		var unidad := simulacion.unidad(id)
-		if unidad == null or unidad.tarea == null:
+		if unidad == null:
+			continue
+		if unidad.tarea == null:
+			if Acarreo.es_camion(unidad.datos):
+				_senalar_ruta(simulacion, unidad, fraccion)
 			continue
 		var anterior := VistaUnidades.lugar_visible(unidad, fraccion)
 		var color := _color_de(unidad.tarea)
@@ -127,11 +131,21 @@ func actualizar(simulacion: Simulacion, elegidas: Seleccion, fraccion: float, de
 	_volcar(_aros, _lista_aros)
 
 
+## Por dónde va un camión que trabaja solo, y el punto que atiende.
+func _senalar_ruta(simulacion: Simulacion, camion: Unidad, fraccion: float) -> void:
+	var anterior := VistaUnidades.lugar_visible(camion, fraccion)
+	for punto in camion.ruta:
+		_franja(anterior, punto, COLOR_CAMINO)
+		anterior = punto
+	if camion.punto != -1:
+		_circulo(simulacion.economia.puntos[camion.punto].lugar, Acarreo.RADIO_CARGA, ANCHO_MARCO)
+
+
 ## Círculo a rayas.
-func _circulo(centro: Vector2, radio: float) -> void:
+func _circulo(centro: Vector2, radio: float, ancho := ANCHO_MARCO * 2.0) -> void:
 	for i in range(0, LADOS_ALCANCE, 2):
 		_franja(centro + Vector2.from_angle(TAU * i / LADOS_ALCANCE) * radio,
-			centro + Vector2.from_angle(TAU * (i + 1) / LADOS_ALCANCE) * radio, Color(COLOR_ORDEN, 0.8), ANCHO_MARCO * 2.0)
+			centro + Vector2.from_angle(TAU * (i + 1) / LADOS_ALCANCE) * radio, Color(COLOR_ORDEN, 0.8), ancho)
 
 
 ## Un marco alrededor y, si lo tiene, el camino a su punto de reunión.

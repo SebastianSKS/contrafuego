@@ -1,7 +1,7 @@
 # Progreso
 
-**Ahora:** Entrega 10d, tirador y operador de dron, terminada; espera tu aprobación.
-**Sigue:** Entrega 10e, camioneta artillada y camión de suministros. El sonido (8b) queda para después por decisión del usuario; ya hay permiso para descargar sonidos CC0.
+**Ahora:** Entrega 10e, camioneta artillada y camión de suministros, terminada; espera tu aprobación.
+**Sigue:** Entrega 10f, ingeniero, costales, alambre, minas y trincheras. El sonido (8b) queda para después por decisión del usuario; ya hay permiso para descargar sonidos CC0.
 
 ## Entregas
 
@@ -35,8 +35,8 @@ El usuario pidió el 2026-12-25 usar todo lo de [REFERENCIA.md](REFERENCIA.md), 
 | 10a | Estilo visual: tierra, desgaste, camuflaje, humo y cráteres | Se ve a guerra, los bandos se distinguen y hay más de 60 FPS | Aprobada |
 | 10b | Médico y heridos | Un herido se salva si llega el médico y muere si no | Aprobada |
 | 10c | Nombre, rango y ascensos de cada soldado | Quien sobrevive mejora y se guarda | Aprobada |
-| 10d | Tirador y operador de dron | Se ve y se pega de lejos, y hay cómo responder | Por aprobar |
-| 10e | Camioneta artillada y camión de suministros | Hay rutas que cuidar y emboscar | Pendiente |
+| 10d | Tirador y operador de dron | Se ve y se pega de lejos, y hay cómo responder | Aprobada |
+| 10e | Camioneta artillada y camión de suministros | Hay rutas que cuidar y emboscar | Por aprobar |
 | 10f | Ingeniero, costales, alambre, minas y trincheras | Una defensa preparada cambia el resultado | Pendiente |
 | 10g | Tanque, morteros y artillería | Se pueden frenar con lo que ya existe | Pendiente |
 | 10h | Bandos distintos: Litoral caro y preciso, Interior barato y numeroso | Entre dos comandantes, ninguno gana más del 60 % | Pendiente |
@@ -64,6 +64,14 @@ El multijugador no está: el juego es de una persona contra la computadora.
 | Disco C: con 92 GB libres | Alcanza de sobra; el proyecto será pequeño |
 
 ## Bitácora
+
+### 2026-12-25: Entrega 10e
+- **Camión de suministros** (100, tecla V en el Taller): trabaja solo entre tus puntos y tu Puesto. Trae más cuanto más lejos va. Con clic derecho en un punto tuyo eliges su ruta.
+- **Camioneta artillada** (160, tecla X en el Taller): rápida, dispara en marcha y es frágil. Reglas en DISENO.md, sección 6.
+- **Emboscadas:** destruir un camión cargado da la mitad de su carga. El enemigo tiene sus camiones y manda camionetas por los tuyos.
+- **Equilibrio:** en 48 partidas entre dos comandantes, 23 a 25; todas terminan, entre 7.5 y 31 minutos. Cada bando pierde en promedio poco más de un camión por partida.
+- **Encontrado al probar:** el enemigo recompraba camiones sin parar para la misma emboscada, las camionetas le quitaban su lugar a los blindados y el camión era tan largo que se encimaba en fila. Corregido.
+- **Límites:** nadie escolta camiones por su cuenta. El botín es chico (de 8 a 25): lo que más duele es perder el camión. De los camiones destruidos, solo uno de cada cinco iba cargado.
 
 ### 2026-12-25: Entrega 10d
 - **Tirador** (130, tecla N): pega a 60 m. Quieto y sin disparar, solo lo descubren a menos de 18 m o con un dron. Cada tiro lo delata 3 segundos.

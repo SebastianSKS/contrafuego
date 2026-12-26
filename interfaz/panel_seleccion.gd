@@ -22,6 +22,8 @@ static func resumen(simulacion: Simulacion, seleccion: Seleccion) -> String:
 		var unidad := simulacion.unidad(seleccion.ids()[0])
 		if not unidad.datos.es_vehiculo:
 			return _ficha(simulacion, unidad)
+		if Acarreo.es_camion(unidad.datos):
+			return "%s\n%s" % [unidad.datos.nombre, _labor(simulacion, unidad)]
 	var cuantos: Dictionary[DatosUnidad, int] = {}
 	for id in seleccion.ids():
 		var datos := simulacion.unidad(id).datos
@@ -49,6 +51,24 @@ static func _ficha(simulacion: Simulacion, unidad: Unidad) -> String:
 			Escalafon.UMBRALES[unidad.rango + 1], Escalafon.RANGOS[unidad.rango + 1].to_lower()]
 	return "%s   %s\nDerribados: %d   %s%s" % [Escalafon.tratamiento(unidad), unidad.datos.nombre,
 		unidad.derribados, falta, _especialidad(simulacion, unidad)]
+
+
+## Qué está haciendo un camión.
+static func _labor(simulacion: Simulacion, camion: Unidad) -> String:
+	var lleva := "Lleva %d suministros. " % camion.carga if camion.carga else ""
+	if not camion.acarrea:
+		return lleva + "Parado: clic derecho en un punto tuyo o en tu Puesto"
+	if camion.tarea:
+		return lleva + "Cumple tu orden y luego sigue acarreando"
+	if camion.carga:
+		return lleva + ("Descargando" if camion.faena else "Va al Puesto de Mando")
+	if camion.punto == -1:
+		return "Sin trabajo: necesita un punto capturado sin otro camión"
+	var trae := Acarreo.carga_de(simulacion, camion.datos, camion.bando, camion.punto) \
+		if simulacion.nucleo(camion.bando) else 0
+	if camion.faena:
+		return "Cargando %d suministros: %d %%" % [trae, 100 * camion.faena / Acarreo.TICKS_AL_CARGAR]
+	return "Va por %d suministros" % trae
 
 
 ## Lo que hay que saber del tirador y del operador de dron en este momento.

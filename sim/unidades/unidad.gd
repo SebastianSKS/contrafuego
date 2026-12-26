@@ -81,6 +81,16 @@ var dron := 0
 ## Tick desde el que puede lanzar otro.
 var dron_listo_en := 0
 
+## --- Camión (lo lleva Acarreo) ---
+## Trabaja solo. Se apaga si le ordenan detenerse o ir a otro lado.
+var acarrea := true
+## Lugar en Economia.puntos de donde trae su carga, o -1.
+var punto := -1
+## Suministros que lleva encima.
+var carga := 0
+## Ticks que lleva cargando o descargando.
+var faena := 0
+
 ## --- Escalafón (lo lleva Escalafon). Los vehículos no tienen ---
 var nombre := ""
 var experiencia := 0.0

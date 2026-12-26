@@ -191,9 +191,11 @@ func _dron_a_tiro(unidad: Unidad) -> Dron:
 	return mejor
 
 
-## Los cohetes son para los vehículos y las balas, para los soldados.
+## Los cohetes son para los vehículos y las balas, para lo que no tiene blindaje.
 func _prefiere(unidad: Unidad, blanco: Unidad) -> bool:
-	return blanco.datos.es_vehiculo == (unidad.datos.arma.contra_vehiculos > 1.0)
+	if unidad.datos.arma.contra_vehiculos > 1.0:
+		return blanco.datos.es_vehiculo
+	return not blanco.datos.blindado
 
 
 ## Parado, un vehículo pone el frente hacia quien le dispara.
@@ -213,7 +215,8 @@ func dano_a(unidad: Unidad, blanco: Unidad) -> float:
 	var arma := unidad.datos.arma
 	if not blanco.datos.es_vehiculo:
 		return arma.dano
-	return arma.dano * arma.contra_vehiculos \
+	var efecto := arma.contra_vehiculos if blanco.datos.blindado else maxf(arma.contra_vehiculos, 1.0)
+	return arma.dano * efecto \
 		* (blanco.datos.dano_por_detras if por_detras(blanco, unidad.posicion) else 1.0)
 
 

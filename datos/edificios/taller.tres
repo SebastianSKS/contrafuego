@@ -4,16 +4,18 @@
 [ext_resource type="PackedScene" path="res://vista/edificios/taller.tscn" id="2"]
 [ext_resource type="Script" path="res://datos/unidades/datos_unidad.gd" id="3"]
 [ext_resource type="Resource" path="res://datos/unidades/blindado.tres" id="4"]
+[ext_resource type="Resource" path="res://datos/unidades/camioneta.tres" id="5"]
+[ext_resource type="Resource" path="res://datos/unidades/camion.tres" id="6"]
 
 [resource]
 script = ExtResource("1")
 nombre = "Taller"
-descripcion = "Fabrica blindados. Repara edificios, y vehículos que estén cerca."
+descripcion = "Fabrica vehículos. Repara edificios, y vehículos que estén cerca."
 vida = 1100.0
 tamano = Vector2i(6, 6)
 altura = 3.6
 costo = 250
 duracion = 30.0
 repara = true
-recluta = Array[ExtResource("3")]([ExtResource("4")])
+recluta = Array[ExtResource("3")]([ExtResource("4"), ExtResource("5"), ExtResource("6")])
 modelo = ExtResource("2")

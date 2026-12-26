@@ -2,6 +2,7 @@ extends Caso
 ## Los modelos hechos en Blender traen todo lo que el juego les pide.
 
 const SOLDADOS: Array[String] = ["fusilero", "ametrallador", "antiblindaje", "medico", "tirador", "operador_dron"]
+const VEHICULOS: Array[String] = ["blindado", "camioneta", "camion"]
 const EDIFICIOS: Array[String] = ["puesto_de_mando", "cuartel", "taller", "hospital_litoral", "hospital_interior"]
 const AZUL := Color(0.1, 0.52, 0.56)
 const NARANJA := Color(0.78, 0.42, 0.1)
@@ -98,9 +99,9 @@ func prueba_los_pies_no_patinan() -> void:
 
 
 func prueba_cada_bando_lleva_su_color() -> void:
-	for nombre in SOLDADOS + ["blindado"] as Array[String]:
+	for nombre in SOLDADOS + VEHICULOS:
 		var modelo := _crear(nombre)
-		var pieza := "torreta" if nombre == "blindado" else "figura"
+		var pieza := "casco" if nombre in VEHICULOS else "figura"
 		for color in [AZUL, NARANJA]:
 			var colores := _colores(Figuras.malla(modelo.figura, pieza, color))
 			verificar(colores.any(func(c: Color) -> bool: return _parecidos(c, color)), "%s lleva su color" % nombre)
@@ -109,9 +110,9 @@ func prueba_cada_bando_lleva_su_color() -> void:
 
 
 func prueba_la_tela_lleva_camuflaje_y_lo_demas_no() -> void:
-	for nombre in SOLDADOS + ["blindado"] as Array[String]:
+	for nombre in SOLDADOS + VEHICULOS:
 		var modelo := _crear(nombre)
-		var pieza := "casco" if nombre == "blindado" else "figura"
+		var pieza := "casco" if nombre in VEHICULOS else "figura"
 		var datos := Figuras.malla(modelo.figura, pieza, NARANJA).surface_get_arrays(0)
 		var colores: PackedColorArray = datos[Mesh.ARRAY_COLOR]
 		var lugares: PackedVector2Array = datos[Mesh.ARRAY_TEX_UV]

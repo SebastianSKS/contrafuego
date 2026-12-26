@@ -12,7 +12,7 @@ Cada asset ajeno se anota aquí **antes** de entrar al proyecto.
 
 | Qué | De dónde sale |
 |---|---|
-| Soldados, animaciones, blindado, edificios, casas, árboles y objetos | Scripts de `herramientas/blender/`, sin modelos ni texturas de terceros |
+| Soldados, animaciones, vehículos, dron, edificios, casas, árboles y objetos | Scripts de `herramientas/blender/`, sin modelos ni texturas de terceros |
 | Texturas de suelo, desgaste, camuflaje, humo y cráter | `herramientas/blender/texturas.py`: ruido calculado, sin fotos ni imágenes ajenas |
 | Marcas de los letreros (Salud Litoral, Salud Interior, comercios) | Inventadas. **Falta buscarlas en el IMPI antes de vender el juego** |
 

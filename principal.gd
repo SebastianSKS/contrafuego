@@ -4,7 +4,7 @@ extends Node3D
 
 ## Godot no libera los guiones al salir si este se carga después que la vista.
 const _SOLDADO := preload("res://vista/unidades/modelo_soldado.gd")
-const _BLINDADO := preload("res://vista/unidades/modelo_blindado.gd")
+const _VEHICULO := preload("res://vista/unidades/modelo_vehiculo.gd")
 ## Si la PC se traba, se pierde tiempo de juego en vez de congelarse para alcanzarlo.
 const TICKS_MAXIMOS_POR_CUADRO := 5
 ## Segundos entre el final y su pantalla, para ver caer el edificio.
@@ -33,6 +33,7 @@ var _desde_el_final := 0.0
 var _explico_heridos := false
 var _explico_drones := false
 var _explico_tiradores := false
+var _explico_camiones := false
 
 @onready var _camara: CamaraRts = $Camara
 @onready var _sol: DirectionalLight3D = $Sol
@@ -163,6 +164,7 @@ func _process(delta: float) -> void:
 
 func _atender_eventos() -> void:
 	_avisar_dron_enemigo()
+	_avisar_camion_enemigo()
 	for evento in simulacion.eventos:
 		match evento.tipo:
 			Simulacion.Evento.BAJA:
@@ -172,6 +174,7 @@ func _atender_eventos() -> void:
 				_vista_unidades.dar_de_baja(evento.id)
 				if evento.bando == ControlOrdenes.BANDO and evento.rango > 0:
 					_avisos.decir("Murió: %s." % evento.quien)
+				_avisar_camion_perdido(evento)
 			Simulacion.Evento.HERIDO:
 				seleccion.soltar(evento.id)
 				if evento.bando == ControlOrdenes.BANDO and not _explico_heridos:
@@ -206,6 +209,9 @@ func _atender_eventos() -> void:
 			Simulacion.Evento.DISPARO:
 				_avisar_tirador(simulacion.unidad(evento.id))
 				_vista_combate.mostrar(evento, simulacion, _vista_unidades)
+			Simulacion.Evento.ENTREGA:
+				if evento.bando == ControlOrdenes.BANDO:
+					_panel_economia.sumar(evento.cantidad)
 			Simulacion.Evento.CAPTURA:
 				_avisar_captura(evento.bando)
 			_:
@@ -218,6 +224,22 @@ func _avisar_dron_enemigo() -> void:
 			return dron.bando != ControlOrdenes.BANDO and VistaDrones.lo_ve_el_jugador(simulacion, dron)):
 		_explico_drones = true
 		_avisos.decir("Dron enemigo. Tus soldados le tiran solos: mantenlos juntos.")
+
+
+func _avisar_camion_perdido(baja: Dictionary) -> void:
+	var era_mio: bool = baja.bando == ControlOrdenes.BANDO
+	if baja.carga > 0:
+		_avisos.decir(("Destruyeron tu camión: perdiste %d suministros y el enemigo se llevó %d." % [baja.carga, baja.botin])
+			if era_mio else "Emboscada: le quitaste %d suministros al enemigo." % baja.botin)
+	elif era_mio and baja.camion:
+		_avisos.decir("Destruyeron tu camión. Iba vacío.")
+
+
+func _avisar_camion_enemigo() -> void:
+	if not _explico_camiones and simulacion.unidades.any(func(u: Unidad) -> bool:
+			return u.bando != ControlOrdenes.BANDO and Acarreo.es_camion(u.datos) and simulacion.es_visible(u)):
+		_explico_camiones = true
+		_avisos.decir("Camión enemigo. Si lo destruyes cargado, te quedas con la mitad.")
 
 
 func _avisar_tirador(quien: Unidad) -> void:

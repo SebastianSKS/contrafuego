@@ -65,12 +65,14 @@ Los números son el punto de partida y viven en Resources. Se ajustarán jugando
 | Vehículo | Papel | Vida | Costo |
 |---|---|---|---|
 | Blindado ligero con ametralladora | Fuerte contra infantería, vulnerable a cohetes y por detrás | 600 | 300 |
+| Camioneta artillada (10e) | La más rápida. Caza camiones y soldados sueltos; las balas la destruyen | 260 | 160 |
+| Camión de suministros (10e) | Trae suministros de los puntos. Sin arma ni blindaje | 220 | 100 |
 
 | Edificio | Función | Costo |
 |---|---|---|
 | Puesto de Mando | Núcleo, recluta fusileros | inicial |
 | Cuartel | Recluta los tres soldados, al médico, al tirador y al operador de dron | 150 |
-| Taller | Produce el blindado y repara | 250 |
+| Taller | Produce los tres vehículos y repara | 250 |
 | Hospital | Cura a los soldados cercanos que lleven 6 s sin recibir fuego | 200 |
 
 ## 6. Combate
@@ -140,6 +142,18 @@ Los números son el punto de partida y viven en Resources. Se ajustarán jugando
 - El enemigo usa los dos con las mismas reglas: un tirador por cada 8 soldados, hasta 3, y un operador por cada 8, hasta 2. Si ve a un tirador, pide un operador antes que nada.
 - **Queda fuera:** interferencia, redes contra drones y drones terrestres.
 
+### Camión de suministros y camioneta (Entrega 10e)
+
+- Los puntos siguen pagando igual que siempre. El camión trae **aparte** medio suministro por cada metro entre el punto y el Puesto de Mando: cerca trae poco y seguido, lejos trae más y se arriesga más.
+- **Trabaja solo:** va al punto propio más cercano que no atienda otro camión, carga 8 segundos, regresa y descarga 4. Un punto admite un camión.
+- **Obedece como todos.** Clic derecho en un punto tuyo: esa es su ruta. En cualquier otro lugar, o con *alto*, se queda ahí. Clic derecho junto a tu Puesto: vuelve a trabajar solo.
+- **Emboscada:** no va armado ni blindado. Quien lo destruye cargado se queda con la mitad de lo que llevaba; lo demás se pierde.
+- La **camioneta** corre 7.5 m/s y dispara en marcha a 36 m, pero cuatro fusileros la destruyen en menos de 12 segundos. Sus balas casi no dañan a un blindado.
+- **Sin blindaje** quiere decir que las balas hacen su daño completo, también las del tirador. Un solo dron destruye cualquiera de los dos.
+- El enemigo usa los dos con las mismas reglas. Tiene un camión por punto, hasta 2, y si le destruyen uno espera 75 segundos para pedir otro. Sus camionetas, hasta 2, no van al asalto: acechan en tu punto más cercano a ellos y vuelven al taller si están dañadas.
+- Los dos cuentan entre las 50 tropas y se reparan en el Taller.
+- **Queda fuera:** munición, escoltas automáticas y puentes o caminos que se corten.
+
 ## 7. Contrato de obediencia
 
 Es la regla más importante. La prioridad va de mayor a menor:
@@ -169,6 +183,7 @@ Reglas que se comprueban con pruebas automáticas:
 | Avanzar atacando | A + clic |
 | Mandar el dron a vigilar | D + clic |
 | Estrellar el dron | Clic derecho en un enemigo con un operador elegido |
+| Dar su ruta a un camión | Clic derecho en un punto tuyo |
 | Construir Cuartel / Taller | C / T, o su botón, y clic |
 | Reclutar | Clic en el edificio y Z, X, V, B, N o G, o su botón |
 | Punto de reunión | Clic derecho con el edificio elegido |

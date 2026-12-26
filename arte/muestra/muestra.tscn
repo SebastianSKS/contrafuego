@@ -8,6 +8,8 @@
 [ext_resource type="PackedScene" path="res://vista/unidades/medico.tscn" id="6"]
 [ext_resource type="PackedScene" path="res://vista/unidades/tirador.tscn" id="10"]
 [ext_resource type="PackedScene" path="res://vista/unidades/operador_dron.tscn" id="11"]
+[ext_resource type="PackedScene" path="res://vista/unidades/camioneta.tscn" id="12"]
+[ext_resource type="PackedScene" path="res://vista/unidades/camion.tscn" id="13"]
 
 [sub_resource type="Environment" id="1"]
 background_mode = 1
@@ -102,11 +104,19 @@ rotation_degrees = Vector3(0, 205, 0)
 position = Vector3(-1.84, 0, -1.84)
 rotation_degrees = Vector3(0, 205, 0)
 
+[node name="Camioneta" parent="Modelos" instance=ExtResource("12")]
+position = Vector3(-5.6, 0, 1.4)
+rotation_degrees = Vector3(0, 205, 0)
+
+[node name="Camion" parent="Modelos" instance=ExtResource("13")]
+position = Vector3(1.6, 0, -5.8)
+rotation_degrees = Vector3(0, 205, 0)
+
 [node name="Camara" type="Camera3D" parent="."]
 position = Vector3(10.83, 13.76, 10.83)
 rotation_degrees = Vector3(-40, 45, 0)
 projection = 1
-size = 7.0
+size = 10.5
 
 [node name="Interfaz" type="CanvasLayer" parent="."]
 

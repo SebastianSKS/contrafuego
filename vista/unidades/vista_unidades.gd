@@ -50,6 +50,7 @@ func actualizar(simulacion: Simulacion, facciones: Array[DatosFaccion], elegidas
 		modelo.tender(false)
 		modelo.atender(caido != null)
 		modelo.pilotar(unidad.dron != 0)
+		modelo.cargar(unidad.carga > 0)
 		modelo.encarar(caido == null and unidad.dron == 0 and _apunta(simulacion, unidad))
 		modelo.agachar(_se_agacha(simulacion, unidad))
 		modelo.animar(unidad.posicion.distance_to(unidad.posicion_anterior)

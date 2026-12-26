@@ -12,8 +12,11 @@ extends Resource
 @export var altura := 1.75
 @export var vida := 100.0
 ## Va por pasos de 3 metros, aparta a los soldados, no se cubre y solo los
-## cohetes lo aturden. Le hace daño lo que diga DatosArma.contra_vehiculos.
+## cohetes lo aturden.
 @export var es_vehiculo := false
+## Las balas casi no le hacen: solo lo que diga DatosArma.contra_vehiculos. Un
+## vehículo sin blindaje recibe el daño completo.
+@export var blindado := false
 ## Radianes por segundo a los que gira el casco. Solo para vehículos.
 @export var giro := 1.8
 ## Por cuánto se multiplica el daño que recibe por detrás. Solo para vehículos.
@@ -30,6 +33,9 @@ extends Resource
 @export var sana := false
 ## Quieto y sin disparar, solo lo descubren a esta distancia. Con 0 no se esconde.
 @export var sigilo := 0.0
+## Suministros que trae por cada metro entre el punto y el Puesto. Con más de 0 es
+## un camión: ver Acarreo.
+@export var carga_por_metro := 0.0
 ## El dron que maneja, o nada.
 @export var dron: DatosDron
 ## Escena que la representa. Su raíz hereda de ModeloUnidad. La simulación no la usa.

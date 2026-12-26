@@ -2,7 +2,7 @@ extends Node3D
 ## Vitrina de modelos. Arrastrar: girar. Rueda: acercar. Espacio: otra postura.
 
 const TAMANO_MINIMO := 1.6
-const TAMANO_MAXIMO := 24.0
+const TAMANO_MAXIMO := 30.0
 const COLORES: Array[Color] = [Color(0.1, 0.52, 0.56), Color(0.78, 0.42, 0.1)]
 const VELOCIDAD := 3.8
 ## {nombre, corre, agachado, blanco}
@@ -43,6 +43,7 @@ func _process(delta: float) -> void:
 			var medico: bool = "Medico" in modelo.name
 			modelo.tender(herido and not medico)
 			modelo.atender(herido and medico)
+			modelo.cargar(postura.corre)
 			modelo.pilotar(postura.has("pilota") and "Operador" in modelo.name)
 			modelo.animar(VELOCIDAD if postura.corre else 0.0, delta)
 
@@ -65,7 +66,7 @@ func _unhandled_input(evento: InputEvent) -> void:
 
 func posar(cual: int) -> void:
 	_postura = cual % POSTURAS.size()
-	_texto.text = "Fusilero, ametrallador, antiblindaje, médico, tirador, operador de dron y blindado. Postura: %s\n" % POSTURAS[_postura].nombre \
+	_texto.text = "Fusilero, ametrallador, antiblindaje, médico, tirador, operador de dron, blindado, camioneta y camión. Postura: %s\n" % POSTURAS[_postura].nombre \
 		+ "Arrastrar: girar     Rueda: acercar     Espacio: otra postura"
 
 

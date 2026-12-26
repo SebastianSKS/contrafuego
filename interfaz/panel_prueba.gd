@@ -19,6 +19,8 @@ Galones amarillos: rango. Clic para ver su ficha
 Escudo: a cubierto. Rojo: lo flanquean
 Barra amarilla: suprimido
 Blindado: atácalo con cohetes y por detrás
+Camión: trabaja solo. Clic derecho en un punto tuyo: esa es su ruta
+Camión enemigo cargado: destrúyelo y te quedas con la mitad
 Encadenar órdenes: Mayús + clic derecho
 Alto: S     Pausa: Espacio
 Mantener posición, sin cubrirse: H

@@ -1,10 +1,16 @@
 extends PanelContainer
 ## Arriba a la derecha: suministros, lo que se cobra y los botones de construir.
 
+const DURA_ENTREGA := 3000
+
 signal construir(indice: int)
 
 var _suministros := Label.new()
 var _ingreso := Label.new()
+## Lo último que entregaron los camiones, un momento junto a la cuenta.
+var _entregado := 0
+var _entrega_en := -DURA_ENTREGA
+
 var _botones: Array[Button] = []
 var _catalogo: Array[DatosEdificio] = []
 
@@ -32,10 +38,19 @@ func preparar(catalogo: Array[DatosEdificio]) -> void:
 		_botones.append(boton)
 
 
+## Un camión acaba de entregar.
+func sumar(cantidad: int) -> void:
+	var ahora := Time.get_ticks_msec()
+	_entregado = cantidad + (_entregado if ahora - _entrega_en < DURA_ENTREGA else 0)
+	_entrega_en = ahora
+
+
 func actualizar(simulacion: Simulacion) -> void:
 	var economia := simulacion.economia
 	var tengo := economia.suministros[ControlOrdenes.BANDO]
 	_suministros.text = "Suministros: %d" % tengo
+	if Time.get_ticks_msec() - _entrega_en < DURA_ENTREGA:
+		_suministros.text += "   +%d" % _entregado
 	_ingreso.text = "+%d por minuto     Puntos: %d de %d\nTropas: %d de %d" % [
 		economia.pago_por_minuto(ControlOrdenes.BANDO),
 		economia.puntos_de(ControlOrdenes.BANDO), economia.puntos.size(),

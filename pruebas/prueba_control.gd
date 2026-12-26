@@ -729,13 +729,50 @@ func prueba_el_panel_sigue_a_cada_edificio() -> void:
 	verificar_igual(visibles.call(), 0, "en obra no ofrece nada")
 	_juego.seleccion.elegir_edificio(taller.id)
 	_avanzar(0.1)
-	verificar_igual(visibles.call(), 1, "el taller ofrece el blindado")
+	verificar_igual(visibles.call(), 3, "el taller ofrece sus tres vehículos")
 	verificar("Repara" in panel._estado.text, "y explica lo que hace")
 	taller.vida = 0.0
 	sim.eventos.clear()
 	_juego._atender_derrumbe(taller)
 	_avanzar(0.1)
 	verificar(not panel.visible, "si cae, se cierra")
+	_juego.free()
+
+
+func prueba_el_camion_recibe_su_ruta_con_un_clic() -> void:
+	_abrir()
+	var sim: Simulacion = _juego.simulacion
+	var avisos: Label = _juego.get_node("Interfaz/Avisos")
+	var ficha: Label = _juego.get_node("Interfaz/PanelSeleccion")._texto
+	_juego.comandante = null
+	var camion := sim.crear_unidad(load("res://datos/unidades/camion.tres"), 0, Vector2(26, 98))
+	var bandera := sim.economia.puntos[0]
+	_juego.seleccion.elegir([camion.id])
+	_avanzar(0.1)
+	verificar("Sin trabajo" in ficha.text, "la ficha dice qué le falta")
+	_juego.get_node("Camara").ir_a(bandera.lugar)
+	_avanzar(1.0)
+	_clic(_suelo(bandera.lugar), MOUSE_BUTTON_RIGHT)
+	_avanzar(0.1)
+	verificar("no es tuyo" in avisos.text, "avisa si el punto no es suyo: %s" % avisos.text)
+	verificar(not camion.acarrea, "y va, como toda orden")
+	bandera.bando = 0
+	bandera.dominio = 1.0
+	_clic(_suelo(bandera.lugar), MOUSE_BUTTON_RIGHT)
+	_avanzar(0.1)
+	verificar(camion.acarrea and camion.punto == 0, "clic derecho en un punto propio: su ruta")
+	_avanzar(14.0)
+	verificar("Cargando" in ficha.text or "Lleva" in ficha.text, "carga: %s" % ficha.text)
+	sim.anotar({tipo = Simulacion.Evento.ENTREGA, bando = 0, cantidad = 17, id = camion.id, lugar = Vector2.ZERO})
+	_juego._atender_eventos()
+	_avanzar(0.1)
+	verificar("+17" in _juego.get_node("Interfaz/PanelEconomia")._suministros.text, "lo entregado se ve en la cuenta")
+	camion.carga = 17
+	camion.vida = 0.0
+	sim.eventos.clear()
+	sim.retirar_bajas()
+	_juego._atender_eventos()
+	verificar("perdiste 17" in avisos.text, "si lo destruyen se dice cuánto llevaba: %s" % avisos.text)
 	_juego.free()
 
 

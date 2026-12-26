@@ -13,6 +13,7 @@ radio = 1.3
 altura = 2.2
 vida = 600.0
 es_vehiculo = true
+blindado = true
 arma = ExtResource("3")
 costo = 300
 duracion = 25.0

@@ -30,6 +30,9 @@ const TOMAS: Array[Dictionary] = [
 	{nombre = "25_dron_vigila", foco = Vector2(44, 84), pasos = 2, giro = 0},
 	{nombre = "26_dron_ataca", foco = Vector2(27, 97), pasos = 6, giro = 0},
 	{nombre = "27_50v50_con_drones", foco = Vector2(68, 64), pasos = 2, giro = 0},
+	{nombre = "28_camion_carga", foco = Vector2(38, 91), pasos = 5, giro = 0},
+	{nombre = "29_emboscada", foco = Vector2(33, 95), pasos = 4, giro = 0},
+	{nombre = "30_50v50_con_ligeros", foco = Vector2(68, 64), pasos = 2, giro = 0},
 	{nombre = "14_base_atacada", foco = Vector2(19, 105), pasos = 3, giro = 0},
 	{nombre = "15_victoria", foco = Vector2(113, 21), pasos = 2, giro = 0},
 ]
@@ -112,6 +115,7 @@ func _cronometrar_ticks(juego: Node3D) -> void:
 			[true, false, "en combate, 12 de ellos médicos y con heridos"],
 			[true, false, "en combate, 12 tiradores y 14 operadores con su dron en el aire"],
 			[true, true, "en combate, 14 de ellos blindados"],
+			[true, false, "en combate, 20 de ellos camionetas y camiones"],
 			[true, false, "en combate, con el pueblo en ruinas"]]:
 		var mapa := MapaSim.desde_datos(juego.datos_mapa)
 		if "ruinas" in caso[2]:
@@ -130,6 +134,8 @@ func _cronometrar_ticks(juego: Node3D) -> void:
 				datos = load("res://datos/unidades/medico.tres").duplicate()
 			if "dron" in caso[2] and i / 2 % 4 == 0:
 				datos = load("res://datos/unidades/%s.tres" % ("tirador" if i / 2 % 8 else "operador_dron")).duplicate()
+			if "camionetas" in caso[2] and i / 2 % 5 == 0:
+				datos = load("res://datos/unidades/%s.tres" % ("camioneta" if i / 2 % 2 else "camion")).duplicate()
 			# Con heridos: que caigan durante la medición.
 			datos.vida *= 2.0 if "médicos" in caso[2] else 20.0
 			bandos[bando].append(sim.crear_unidad(datos, bando,
@@ -347,6 +353,40 @@ func _preparar_toma(juego: Node3D, nombre: String) -> void:
 				sim.ordenar(Orden.avanzar(bando, ids, Vector2(138, 130) - lugar))
 				for id in ids.slice(45):
 					sim.ordenar(Orden.dron(bando, [id], Vector2(69 + randf_range(-9, 9), 65 + randf_range(-9, 9))))
+			juego.seleccion.elegir([])
+		"28_camion_carga":
+			_limpiar(juego)
+			sim.edificios[0].datos.es_nucleo = true
+			var bandera := sim.economia.puntos[0]
+			bandera.bando = 0
+			bandera.dominio = 1.0
+			var cargando := sim.crear_unidad(load("res://datos/unidades/camion.tres"), 0, Vector2(37.5, 90.5))
+			cargando.carga = 17
+			cargando.acarrea = false
+			var vacio := sim.crear_unidad(load("res://datos/unidades/camion.tres"), 0, Vector2(41.5, 92.5))
+			vacio.punto = 0
+			sim.crear_unidad(load("res://datos/unidades/camioneta.tres"), 0, Vector2(34, 95))
+			_poblar(juego, 0, 3, Vector2(43, 87))
+			juego.seleccion.elegir([vacio.id])
+		"29_emboscada":
+			_limpiar(juego)
+			var presa := sim.crear_unidad(_duro(load("res://datos/unidades/camion.tres")), 0, Vector2(37, 92))
+			presa.carga = 17
+			var cazadoras: PackedInt32Array = []
+			for i in 2:
+				cazadoras.append(sim.crear_unidad(_duro(load("res://datos/unidades/camioneta.tres")), 1, Vector2(41 + i * 5, 98 - i * 9)).id)
+			sim.avanzar()
+			sim.ordenar(Orden.atacar(1, cazadoras, presa.id))
+			juego.seleccion.elegir([presa.id])
+		"30_50v50_con_ligeros":
+			_limpiar(juego)
+			for bando in 2:
+				var lugar := Vector2(58, 74) if bando == 0 else Vector2(80, 56)
+				var ids := _poblar(juego, bando, 40, lugar)
+				for tipo: String in ["camioneta", "camion"]:
+					for i in 5:
+						ids.append(sim.crear_unidad(_duro(load("res://datos/unidades/%s.tres" % tipo)), bando, lugar).id)
+				sim.ordenar(Orden.avanzar(bando, ids, Vector2(138, 130) - lugar))
 			juego.seleccion.elegir([])
 		"16_casa_danada":
 			_limpiar(juego)
