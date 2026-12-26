@@ -11,6 +11,9 @@
 [ext_resource type="PackedScene" path="res://vista/unidades/camioneta.tscn" id="12"]
 [ext_resource type="PackedScene" path="res://vista/unidades/camion.tscn" id="13"]
 [ext_resource type="PackedScene" path="res://vista/unidades/ingeniero.tscn" id="14"]
+[ext_resource type="PackedScene" path="res://vista/unidades/morterista.tscn" id="15"]
+[ext_resource type="PackedScene" path="res://vista/unidades/tanque.tscn" id="16"]
+[ext_resource type="PackedScene" path="res://vista/unidades/obus.tscn" id="17"]
 
 [sub_resource type="Environment" id="1"]
 background_mode = 1
@@ -121,11 +124,27 @@ rotation_degrees = Vector3(0, 205, 0)
 position = Vector3(1.6, 0, -5.8)
 rotation_degrees = Vector3(0, 205, 0)
 
+[node name="MorteroA" parent="Modelos" instance=ExtResource("15")]
+position = Vector3(0.44, 0, 5.39)
+rotation_degrees = Vector3(0, 205, 0)
+
+[node name="MorteroB" parent="Modelos" instance=ExtResource("15")]
+position = Vector3(5.41, 0, 0.42)
+rotation_degrees = Vector3(0, 205, 0)
+
+[node name="Tanque" parent="Modelos" instance=ExtResource("16")]
+position = Vector3(-6.4, 0, -3.0)
+rotation_degrees = Vector3(0, 205, 0)
+
+[node name="Obus" parent="Modelos" instance=ExtResource("17")]
+position = Vector3(-2.6, 0, -6.6)
+rotation_degrees = Vector3(0, 205, 0)
+
 [node name="Camara" type="Camera3D" parent="."]
 position = Vector3(10.83, 13.76, 10.83)
 rotation_degrees = Vector3(-40, 45, 0)
 projection = 1
-size = 10.5
+size = 14.0
 
 [node name="Interfaz" type="CanvasLayer" parent="."]
 

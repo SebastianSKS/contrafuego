@@ -151,8 +151,8 @@ func _puntos(sim: Simulacion, unidad: Unidad, sitio: Vector2, amenazas: Array[Un
 
 func _puede_tirar(sim: Simulacion, unidad: Unidad, sitio: Vector2, blanco: int) -> bool:
 	var punto := sim.punto_de_mira(blanco, sitio)
-	return sitio.distance_to(punto) <= unidad.datos.arma.alcance \
-		and sim.mapa.vista_libre(sitio, punto)
+	return Combate.a_distancia(unidad, sitio, punto) \
+		and (unidad.datos.arma.indirecta or sim.mapa.vista_libre(sitio, punto))
 
 
 ## Los enemigos visibles más cercanos, del más próximo al más lejano.
@@ -160,7 +160,8 @@ func _amenazas(sim: Simulacion, unidad: Unidad) -> Array[Unidad]:
 	var orden: PackedInt64Array = []
 	for i in sim.unidades.size():
 		var otra := sim.unidades[i]
-		if otra.bando == unidad.bando or not sim.es_visible(otra):
+		# De lo que cae de arriba no protege ningún muro.
+		if otra.bando == unidad.bando or not sim.es_visible(otra) or otra.datos.arma.indirecta:
 			continue
 		var distancia := unidad.posicion.distance_to(otra.posicion)
 		# De un tirador también se cubren cuando los alcanza desde más lejos.

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="DatosArma" format=3]
+
+[ext_resource type="Script" path="res://datos/armas/datos_arma.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Cañón"
+alcance = 36.0
+dano = 90.0
+contra_edificios = 2.0
+contra_casas = 2.0
+contra_vehiculos = 1.9
+precision = 0.5
+disparos_por_rafaga = 1
+pausa = 6.5
+velocidad_proyectil = 90.0
+supresion = 0.6
+radio_explosion = 2.5

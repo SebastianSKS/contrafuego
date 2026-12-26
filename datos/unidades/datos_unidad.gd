@@ -21,6 +21,8 @@ extends Resource
 @export var giro := 1.8
 ## Por cuánto se multiplica el daño que recibe por detrás. Solo para vehículos.
 @export var dano_por_detras := 2.0
+## Y por cuánto el que le entra de frente. Con menos de 1, conviene rodearlo.
+@export var dano_de_frente := 1.0
 ## Metros a los que descubre enemigos, si nada los tapa.
 @export var vision := 42.0
 @export var arma: DatosArma

@@ -120,7 +120,28 @@ def carabina(m):
     m.tubo((0, 0.07, -0.34), (0, 0.07, -0.5), 0.017, 0.017, METAL, 6)
 
 
+# El mortero se arma acostado: la base en +Z y la boca en -Z. Plantado se levanta esto.
+ALZA = math.radians(62)
+BASE_MORTERO, BOCA_MORTERO = 0.85, -0.3
+
+
+def mortero(m):
+    """Tubo, placa y dos patas que tocan el suelo cuando está plantado."""
+    m.tubo((0, 0, BASE_MORTERO - 0.04), (0, 0, BOCA_MORTERO), 0.062, 0.055, CHALECO, 10)
+    m.tubo((0, 0, BOCA_MORTERO + 0.05), (0, 0, BOCA_MORTERO), 0.072, 0.072, METAL, 10)
+    m.tubo((0, 0, BASE_MORTERO - 0.02), (0, 0, BASE_MORTERO - 0.2), 0.075, 0.075, METAL, 10)
+    # La placa queda plana en el suelo.
+    m.caja((0.36, 0.035, 0.36), (0, 0, BASE_MORTERO), METAL, 0.012, girar(x=-ALZA))
+    m.tubo((0, 0, 0.13), (0, 0, 0.07), 0.08, 0.08, ACERO, 10)
+    pie = 0.65
+    for lado in (-1, 1):
+        m.tubo((0.03 * lado, -0.06, 0.1),
+               (0.27 * lado, -pie * math.sin(ALZA), BASE_MORTERO - pie * math.cos(ALZA)), 0.018, 0.018, METAL, 6)
+    m.caja((0.07, 0.1, 0.09), (-0.1, 0.03, 0.08), POLIMERO, 0.012)
+
+
 TIPOS = {
+    "morterista": dict(arma=mortero, boca=(0, 0, BOCA_MORTERO), izquierda=(0, 0, -0.2)),
     "ingeniero": dict(arma=carabina, boca=(0, 0.07, -0.5), izquierda=(0, 0.01, -0.24)),
     "fusilero": dict(arma=fusil, boca=(0, 0.075, -0.75), izquierda=(0, 0.02, -0.28)),
     "ametrallador": dict(arma=ametralladora, boca=(0, 0.08, -1.1), izquierda=(0, -0.02, -0.2)),
@@ -177,6 +198,8 @@ def cuerpo(m, tipo):
         mando(m)
     elif tipo == "ingeniero":
         mochila_zapador(m)
+    elif tipo == "morterista":
+        mochila_granadas(m)
     else:
         mochila_cohetes(m)
 
@@ -287,6 +310,18 @@ def mochila_zapador(m):
         puntos = [(radio * math.cos(i * math.tau / 10), 1.28 + radio * math.sin(i * math.tau / 10)) for i in range(10)]
         for (x0, y0), (x1, y1) in zip(puntos, puntos[1:] + puntos[:1]):
             m.tubo((x0, y0, 0.35 + radio * 0.3), (x1, y1, 0.35 + radio * 0.3), 0.014, 0.014, ACERO, 4)
+
+
+def mochila_granadas(m):
+    """Seis granadas de mortero con las aletas para arriba."""
+    m.caja((0.36, 0.26, 0.2), (0, 1.08, 0.23), CAJA_MUNICION, 0.025)
+    m.caja((0.22, 0.08, 0.02), (0, 1.08, 0.335), BANDO)
+    for x in (-0.11, 0.0, 0.11):
+        for z in (0.18, 0.28):
+            m.tubo((x, 1.18, z), (x, 1.36, z), 0.046, 0.04, CHALECO)
+            m.tubo((x, 1.36, z), (x, 1.46, z), 0.035, 0.016, CHALECO, 6)
+            m.caja((0.075, 0.07, 0.012), (x, 1.49, z), ACERO)
+            m.caja((0.012, 0.07, 0.075), (x, 1.49, z), ACERO)
 
 
 def mochila_cohetes(m):
@@ -484,6 +519,8 @@ def aplicar(nodo, movimientos, cuadro):
 
 # Cómo lleva cada tipo el arma: (lugar, giro) al apuntar, descansar y correr.
 PORTES = {
+    "morterista": {"quieto": ((0.24, 1.5, -0.26), (0.2, 0, math.pi)),
+                   "correr": ((0.24, 1.5, -0.24), (0.1, 0, math.pi))},
     "fusilero": {"apuntar": ((0.15, 1.34, -0.24), (0, 0, 0)),
                  "quieto": ((0.17, 1.13, -0.22), (-0.55, 0.45, 0)),
                  "correr": ((0.2, 1.1, -0.2), (0.12, 0.85, 0.15))},
@@ -517,7 +554,21 @@ def quieto(tipo, t):
                    pies={"d": (0.17, TOBILLO, 0.06), "i": (-0.16, TOBILLO, -0.06)})
 
 
+def servir(t):
+    """De rodillas junto al mortero plantado, con una granada lista en la boca del tubo."""
+    aire = math.sin(t * math.tau)
+    return Postura(pelvis=(0.14, 0.48 + 0.003 * aire, 0.06), torso=(-0.3 - 0.01 * aire, 0.25, 0), cabeza=(-0.1, 0.2, 0),
+                   arma_suelta=((-0.2, 0.03 + BASE_MORTERO * math.sin(ALZA), -0.1 - BASE_MORTERO * math.cos(ALZA)),
+                                (ALZA, 0, 0)),
+                   manos={"d": (-0.02, 1.0 + 0.02 * aire, -0.46), "i": (-0.27, 0.66, -0.4)},
+                   pies={"d": (0.3, 0.15, 0.46), "i": (0.02, TOBILLO, -0.26)},
+                   pies_giro={"d": (-1.0, -0.1, 0), "i": (0, 0.1, 0)},
+                   rodillas={"d": (0.3, -1, -0.8), "i": (-0.1, 0.6, -1)})
+
+
 def apuntar(tipo, t):
+    if tipo == "morterista":
+        return servir(t)
     aire = math.sin(t * math.tau)
     lugar, giro = PORTES[tipo]["apuntar"]
     return Postura(pelvis=(0, 0.8 + 0.003 * aire, 0), torso=(-0.17 - 0.008 * aire, -0.12, 0),
@@ -526,6 +577,8 @@ def apuntar(tipo, t):
 
 
 def agachado(tipo, t):
+    if tipo == "morterista":
+        return servir(t)
     aire = math.sin(t * math.tau)
     lugar, giro = PORTES[tipo]["apuntar"]
     return Postura(pelvis=(0, 0.49 + 0.003 * aire, 0.04), torso=(-0.2 - 0.01 * aire, -0.15, 0),
@@ -571,6 +624,8 @@ def correr(tipo, t):
 
 def avanzar(tipo, t):
     """Corre sin dejar de apuntar."""
+    if tipo == "morterista":
+        return correr(tipo, t)
     lugar, giro = PORTES[tipo]["apuntar"]
     vaiven = math.cos((t - 0.2) * math.tau)
     bote = math.cos((t - 0.2) * 2 * math.tau)

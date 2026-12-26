@@ -1,12 +1,15 @@
 extends PanelContainer
 ## Resumen de lo seleccionado, abajo al centro. Sin selección se oculta. Con
-## ingenieros elegidos trae los botones de lo que pueden construir.
+## ingenieros elegidos trae los botones de lo que pueden construir y con morteros
+## u obuses, el de bombardear.
 
 signal fortificar(cual: int)
+signal bombardear
 
 var _texto := Label.new()
 var _fila := HBoxContainer.new()
 var _botones: Array[Button] = []
+var _fuego: Button
 ## De quién son los botones que se ven.
 var _datos: DatosUnidad
 
@@ -22,6 +25,10 @@ func _ready() -> void:
 	add_child(columna)
 	columna.add_child(_texto)
 	columna.add_child(_fila)
+	_fuego = Estilo.boton("Bombardear un lugar   (%s)" % Estilo.tecla(&"orden_bombardear"),
+		func() -> void: bombardear.emit())
+	_fuego.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	columna.add_child(_fuego)
 	hide()
 
 
@@ -30,6 +37,8 @@ func actualizar(simulacion: Simulacion, seleccion: Seleccion) -> void:
 	if visible:
 		_texto.text = resumen(simulacion, seleccion)
 		_poner_botones(simulacion, seleccion)
+		_fuego.visible = Array(seleccion.ids()).any(func(id: int) -> bool:
+			return simulacion.unidad(id).datos.arma.indirecta)
 
 
 func _poner_botones(simulacion: Simulacion, seleccion: Seleccion) -> void:
@@ -64,6 +73,8 @@ static func resumen(simulacion: Simulacion, seleccion: Seleccion) -> String:
 			return _ficha(simulacion, unidad)
 		if Acarreo.es_camion(unidad.datos):
 			return "%s\n%s" % [unidad.datos.nombre, _labor(simulacion, unidad)]
+		if unidad.datos.arma.indirecta:
+			return "%s\n%s" % [unidad.datos.nombre, _tiro(simulacion, unidad)]
 	var cuantos: Dictionary[DatosUnidad, int] = {}
 	for id in seleccion.ids():
 		var datos := simulacion.unidad(id).datos
@@ -111,6 +122,18 @@ static func _labor(simulacion: Simulacion, camion: Unidad) -> String:
 	return "Va por %d suministros" % trae
 
 
+## Qué está haciendo un mortero u obús.
+static func _tiro(simulacion: Simulacion, unidad: Unidad) -> String:
+	var arma := unidad.datos.arma
+	if unidad.camina():
+		return "En marcha: tarda %s s en quedar listo al detenerse" % String.num(arma.preparacion, 1)
+	if Combate.bombardea(unidad):
+		return "Bombardea: tiro %d de %d" % [mini(unidad.tarea.objetivo + 1, Combate.SALVA), Combate.SALVA]
+	if unidad.objetivo:
+		return "Dispara a lo que ven tus tropas"
+	return "Espera a que alguien vea un blanco, de %d a %d m" % [arma.alcance_minimo, arma.alcance]
+
+
 ## Qué está haciendo un ingeniero.
 static func _obra(simulacion: Simulacion, unidad: Unidad) -> String:
 	var defensa := simulacion.defensa(unidad.labora)
@@ -130,6 +153,8 @@ static func _especialidad(simulacion: Simulacion, unidad: Unidad) -> String:
 			else "\nA la vista: se oculta quieto y sin disparar"
 	if Ingenieria.es_ingeniero(unidad.datos):
 		return "\n" + _obra(simulacion, unidad)
+	if unidad.datos.arma.indirecta:
+		return "\n" + _tiro(simulacion, unidad)
 	if unidad.datos.dron == null:
 		return ""
 	var volando := simulacion.dron(unidad.dron)

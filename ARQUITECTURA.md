@@ -179,6 +179,15 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 - Las tareas de `Simulacion.CON_ENCARGADO` no terminan al dejar de caminar: alguien más las da por cumplidas.
 - Las minas que un bando no conoce no se delatan: `impedimento` las ignora, y la obra que se ponga encima las retira.
 
+## 4o. Tanque y artillería
+
+- Todo sale de `DatosArma`: `radio_explosion` hace que un proyectil dañe alrededor; `indirecta`, `alcance_minimo`, `dispersion` y `preparacion` hacen a la artillería. `DatosUnidad.dano_de_frente` es el blindaje de proa. Otra pieza es un `.tres`.
+- `Combate` aparta a quien tira en curva (`_elegir_blanco_lejano`, `_disparar_curvo`): no pide línea de tiro, pide que su bando vea el blanco. `Combate.a_distancia` es la única cuenta de alcance.
+- Un proyectil en vuelo lleva en `explosion` lo que hará al caer, en datos sueltos y no el Resource: así se guarda y vale aunque quien disparó haya muerto. Las partidas viejas no lo traen y siguen abriendo.
+- El cañón vuela raso: la cobertura cuenta desde donde se disparó o desde donde estalla, la que más proteja. Lo que cae de arriba la ignora.
+- `Orden.BOMBARDEAR` está en `CON_ENCARGADO`; `Tarea.objetivo` lleva los tiros hechos.
+- El suceso `DISPARO` de un tiro curvo trae `llega` y `radio`: con eso `VistaOrdenes` pinta el anillo y `VistaCombate`, la curva. La vista no calcula nada de la simulación.
+
 ## 5. IA en tres niveles
 
 | Nivel | Decide | Frecuencia |
@@ -202,6 +211,8 @@ Cómo se garantiza la obediencia:
 - **Captura:** manda parejas de fusileros a los puntos que no domina, empezando por los cercanos. Si pierde una, espera 45 s antes de insistir.
 - **Espera a tener fuerza:** 8 soldados para el primer asalto y 3 más en cada uno, hasta 24. Si no los junta en 2 minutos, ataca con lo que haya.
 - **No se estanca:** si un asalto pasa de 4 minutos y en casa hay más gente que en él, empieza otro con todos.
+- **Vehículos caros:** desde `COSTO_CARO` solo se piden con un blindado en pie o con 3 puntos. Ahorrar desde cero para un tanque lo dejaba sin ningún vehículo.
+- **Caza baterías:** un obús que se delata recibe a cuatro soldados y a las camionetas, y no insiste antes de un minuto.
 - **Fortifica:** pide su primer ingeniero al tener 7 soldados y pone una defensa de cada tipo en cada punto propio y en su Puesto, sobre la ruta hacia el rival.
 - Cobra y paga lo mismo que el jugador.
 
@@ -310,6 +321,12 @@ Los modelos cuestan cerca de un tercio de los FPS de media y bastante menos en e
 | Explosiones seguidas | 187 | 178 | |
 
 La simulación no cambió. El costo es de la tarjeta gráfica: texturas, árboles con hojas y mugre calculada en cada píxel.
+
+### Entrega 10g (con tanques, morteros y obuses)
+
+Combate de 50 contra 50 con 8 tanques, 12 morteros y 6 obuses: 153 FPS de media y 87 en el peor 1 %. Sin ellos: 162 y 97. Con 12 blindados: 157 y 91. Con 60 defensas: 150 y 88.
+
+Tick en combate: 3.4 ms de mediana, 8.0 en el peor 1 % y 12.3 de máximo. Con 8 tanques, 12 morteros y 6 obuses: 3.9, 7.5 y 17.8 ms.
 
 ### Entrega 10f (con ingenieros y defensas)
 

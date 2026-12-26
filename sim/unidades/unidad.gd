@@ -127,6 +127,6 @@ func camina() -> bool:
 ## Dónde terminará cuando cumpla todo lo que tiene ordenado.
 func destino_final() -> Vector2:
 	for i in range(pendientes.size() - 1, -1, -1):
-		if pendientes[i].tipo != Orden.Tipo.ATACAR:
+		if pendientes[i].tipo not in [Orden.Tipo.ATACAR, Orden.Tipo.BOMBARDEAR]:
 			return pendientes[i].destino
 	return ruta[-1] if se_mueve() else puesto

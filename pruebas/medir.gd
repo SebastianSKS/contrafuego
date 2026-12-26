@@ -36,6 +36,11 @@ const TOMAS: Array[Dictionary] = [
 	{nombre = "31_defensa", foco = Vector2(30, 95), pasos = 5, giro = 0},
 	{nombre = "32_fortificar", foco = Vector2(28, 97), pasos = 6, giro = 0},
 	{nombre = "33_50v50_con_defensas", foco = Vector2(68, 64), pasos = 2, giro = 0},
+	{nombre = "34_tanque", foco = Vector2(28, 98), pasos = 5, giro = 0},
+	{nombre = "35_bombardeo", foco = Vector2(34, 92), pasos = 3, giro = 0},
+	{nombre = "36_elegir_donde", foco = Vector2(29, 90), pasos = -1, giro = 0},
+	{nombre = "37_50v50_con_artilleria", foco = Vector2(68, 64), pasos = 2, giro = 0},
+	{nombre = "38_cuartel", foco = Vector2(24, 103), pasos = 3, giro = 0},
 	{nombre = "14_base_atacada", foco = Vector2(19, 105), pasos = 3, giro = 0},
 	{nombre = "15_victoria", foco = Vector2(113, 21), pasos = 2, giro = 0},
 ]
@@ -120,6 +125,7 @@ func _cronometrar_ticks(juego: Node3D) -> void:
 			[true, true, "en combate, 14 de ellos blindados"],
 			[true, false, "en combate, 20 de ellos camionetas y camiones"],
 			[true, false, "en combate, 12 ingenieros y 60 defensas"],
+			[true, false, "en combate, 8 tanques, 12 morteros y 6 obuses"],
 			[true, false, "en combate, con el pueblo en ruinas"]]:
 		var mapa := MapaSim.desde_datos(juego.datos_mapa)
 		if "ruinas" in caso[2]:
@@ -142,6 +148,8 @@ func _cronometrar_ticks(juego: Node3D) -> void:
 				datos = load("res://datos/unidades/%s.tres" % ("camioneta" if i / 2 % 2 else "camion")).duplicate()
 			if "ingenieros" in caso[2] and i / 2 % 8 == 0:
 				datos = load("res://datos/unidades/ingeniero.tres").duplicate()
+			if "tanques" in caso[2] and i / 2 % 4 == 0:
+				datos = load("res://datos/unidades/%s.tres" % ["tanque", "morterista", "obus", "morterista"][i / 8 % 4]).duplicate()
 			# Con heridos: que caigan durante la medición.
 			datos.vida *= 2.0 if "médicos" in caso[2] else 20.0
 			bandos[bando].append(sim.crear_unidad(datos, bando,
@@ -447,6 +455,50 @@ func _preparar_toma(juego: Node3D, nombre: String) -> void:
 			juego.get_node("Interfaz/Control").fortificar(0)
 			juego.get_node("Interfaz/Control")._raton = juego.get_node("Camara") \
 				.unproject_position(Vector3(32.0, 0.0, 99.5))
+		"34_tanque":
+			_limpiar(juego)
+			var tanque := sim.crear_unidad(_duro(load("res://datos/unidades/tanque.tres")), 0, Vector2(25, 101))
+			_poblar(juego, 0, 5, Vector2(24, 104))
+			sim.crear_unidad(_duro(load("res://datos/unidades/tanque.tres")), 1, Vector2(33, 93))
+			juego.seleccion.elegir(PackedInt32Array([tanque.id]))
+		"35_bombardeo":
+			_limpiar(juego)
+			var bateria: PackedInt32Array = []
+			var mortero := _duro(load("res://datos/unidades/morterista.tres"))
+			for x: float in [28.0, 30.5, 33.0]:
+				bateria.append(sim.crear_unidad(mortero, 0, Vector2(x, 101)).id)
+			var enemigos := _poblar(juego, 1, 6, Vector2(43, 88))
+			sim.ordenar(Orden.bombardear(0, bateria, Vector2(43, 88)))
+			sim.ordenar(Orden.mantener(1, enemigos))
+			# Uno enemigo contesta: su anillo es rojo.
+			var suyo := sim.crear_unidad(mortero, 1, Vector2(58, 76))
+			sim.ordenar(Orden.bombardear(1, [suyo.id], Vector2(33, 98)))
+			for i in bateria.size():
+				sim.unidad(bateria[i]).listo_en = sim.tick + 58 + i * 8
+			suyo.listo_en = sim.tick + 64
+			juego.seleccion.elegir(bateria)
+		"36_elegir_donde":
+			_limpiar(juego)
+			var obus := sim.crear_unidad(load("res://datos/unidades/obus.tres"), 0, Vector2(28, 100))
+			var mortero := sim.crear_unidad(load("res://datos/unidades/morterista.tres"), 0, Vector2(25, 98))
+			juego.seleccion.elegir(PackedInt32Array([obus.id, mortero.id]))
+			juego.get_node("Interfaz/Control").bombardear()
+		"37_50v50_con_artilleria":
+			_limpiar(juego)
+			for bando in 2:
+				var lugar := Vector2(58, 74) if bando == 0 else Vector2(80, 56)
+				var ids := _poblar(juego, bando, 37, lugar)
+				for tipo: String in ["tanque", "tanque", "tanque", "tanque", "morterista", "morterista", "morterista",
+						"morterista", "morterista", "morterista", "obus", "obus", "obus"]:
+					ids.append(sim.crear_unidad(_duro(load("res://datos/unidades/%s.tres" % tipo)), bando, lugar).id)
+				sim.ordenar(Orden.avanzar(bando, ids, Vector2(138, 130) - lugar))
+			juego.seleccion.elegir([])
+		"38_cuartel":
+			_limpiar(juego)
+			sim.economia.suministros[0] = 260
+			var casa_de_tropas := sim.crear_edificio(load("res://datos/edificios/cuartel.tres"), 0, Vector2i(25, 98))
+			if casa_de_tropas:
+				juego.seleccion.elegir_edificio(casa_de_tropas.id)
 		"33_50v50_con_defensas":
 			_limpiar(juego)
 			juego.get_node("Interfaz/Control").dejar_de_colocar()

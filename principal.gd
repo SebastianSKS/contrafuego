@@ -35,6 +35,8 @@ var _explico_drones := false
 var _explico_tiradores := false
 var _explico_camiones := false
 var _explico_minas := false
+var _explico_artilleria := false
+var _explico_tanques := false
 
 @onready var _camara: CamaraRts = $Camara
 @onready var _sol: DirectionalLight3D = $Sol
@@ -90,6 +92,7 @@ func _ready() -> void:
 	_panel_economia.preparar(facciones[ControlOrdenes.BANDO].edificios)
 	_panel_economia.construir.connect(_control.colocar)
 	_panel_seleccion.fortificar.connect(_control.fortificar)
+	_panel_seleccion.bombardear.connect(_control.bombardear)
 	_panel_edificio.reclutar.connect(_control.reclutar)
 	_panel_edificio.cancelar.connect(_control.cancelar_recluta)
 	_control.aviso.connect(_avisos.decir)
@@ -169,6 +172,7 @@ func _process(delta: float) -> void:
 func _atender_eventos() -> void:
 	_avisar_dron_enemigo()
 	_avisar_camion_enemigo()
+	_avisar_tanque_enemigo()
 	for evento in simulacion.eventos:
 		match evento.tipo:
 			Simulacion.Evento.BAJA:
@@ -225,6 +229,8 @@ func _atender_eventos() -> void:
 					_control.avisar_defensa(evento.motivo)
 			Simulacion.Evento.DISPARO:
 				_avisar_tirador(simulacion.unidad(evento.id))
+				if evento.has("llega"):
+					_avisar_caida(evento)
 				_vista_combate.mostrar(evento, simulacion, _vista_unidades)
 			Simulacion.Evento.ENTREGA:
 				if evento.bando == ControlOrdenes.BANDO:
@@ -257,6 +263,22 @@ func _avisar_camion_enemigo() -> void:
 			return u.bando != ControlOrdenes.BANDO and Acarreo.es_camion(u.datos) and simulacion.es_visible(u)):
 		_explico_camiones = true
 		_avisos.decir("Camión enemigo. Si lo destruyes cargado, te quedas con la mitad.")
+
+
+func _avisar_tanque_enemigo() -> void:
+	if not _explico_tanques and simulacion.unidades.any(func(u: Unidad) -> bool:
+			return u.bando != ControlOrdenes.BANDO and u.datos.dano_de_frente < 1.0 and simulacion.es_visible(u)):
+		_explico_tanques = true
+		_avisos.decir("Tanque enemigo. De frente aguanta mucho: cohetes por un lado o por detrás, minas o drones.")
+
+
+func _avisar_caida(disparo: Dictionary) -> void:
+	var quien := simulacion.unidad(disparo.id)
+	var enemiga := quien != null and quien.bando != ControlOrdenes.BANDO
+	_vista_ordenes.avisar_caida(disparo, simulacion.tick, enemiga)
+	if enemiga and not _explico_artilleria:
+		_explico_artilleria = true
+		_avisos.decir("¡Te bombardean! Sal del anillo rojo. Quien dispara queda a la vista: mándale un dron.")
 
 
 func _avisar_mina(de_quien: int) -> void:

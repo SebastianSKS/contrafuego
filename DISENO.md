@@ -61,6 +61,7 @@ Los números son el punto de partida y viven en Resources. Se ajustarán jugando
 | Tirador (10d) | Pega fuerte y de lejos; quieto y callado casi no se ve. Lento y frágil | 80 | 60 m | 130 |
 | Operador de dron (10d) | Vigila y ataca con un dron. Solo lleva pistola | 80 | 15 m; el dron, 70 m | 150 |
 | Ingeniero (10f) | Levanta defensas, quita minas y repara vehículos. Carabina corta | 90 | 24 m | 80 |
+| Mortero (10g) | Tira por encima de las casas a lo que otros ven. Sin arma para defenderse | 90 | de 14 a 55 m | 120 |
 | Médico (10b) | Levanta heridos y cura a medias. Solo lleva pistola | 90 | 15 m | 80 |
 
 | Vehículo | Papel | Vida | Costo |
@@ -69,11 +70,14 @@ Los números son el punto de partida y viven en Resources. Se ajustarán jugando
 | Camioneta artillada (10e) | La más rápida. Caza camiones y soldados sueltos; las balas la destruyen | 260 | 160 |
 | Camión de suministros (10e) | Trae suministros de los puntos. Sin arma ni blindaje | 220 | 100 |
 
+| Tanque (10g) | El más fuerte. De frente aguanta mucho; por los lados y por detrás, no | 800 | 520 |
+| Obús (10g) | Camión con un cañón de artillería: de 30 a 90 m, por encima de todo. Sin blindaje | 240 | 420 |
+
 | Edificio | Función | Costo |
 |---|---|---|
 | Puesto de Mando | Núcleo, recluta fusileros | inicial |
-| Cuartel | Recluta los tres soldados, al médico, al tirador, al operador de dron y al ingeniero | 150 |
-| Taller | Produce los tres vehículos y repara | 250 |
+| Cuartel | Recluta los tres soldados, al médico, al tirador, al operador de dron, al ingeniero y al mortero | 150 |
+| Taller | Produce los cinco vehículos y repara | 250 |
 | Hospital | Cura a los soldados cercanos que lleven 6 s sin recibir fuego | 200 |
 
 ## 6. Combate
@@ -173,6 +177,29 @@ Los números son el punto de partida y viven en Resources. Se ajustarán jugando
 - El enemigo lleva 1 o 2 ingenieros y fortifica sus puntos y su Puesto de Mando del lado por donde llegarías.
 - **Queda fuera:** limpiar escombro, puentes y minas contra vehículos aparte.
 
+### Tanque, mortero y obús (Entrega 10g)
+
+**Tanque**
+
+- Su cañón pega a 36 m y daña a todos los que estén a 2.5 m de donde cae. Dispara en marcha.
+- De frente recibe el 70 % del daño y por detrás, el doble. Un cohete le quita su vida en 9 tiros de frente, 6 de lado y 3 por detrás.
+- **Se frena con** cohetes por los lados, drones, minas y costales: la cobertura reduce el daño de su cañón. Cuatro antiblindaje (440) repartidos a los dos lados destruyen un tanque (520) en 35 de cada 40 combates. A las balas de frente casi no les hace caso.
+
+**Mortero y obús**
+
+- Tiran en curva, por encima de casas y muros. **Solo tiran por su cuenta a lo que alguien de su bando ve**, y buscan donde haya más enemigos juntos.
+- La granada cae donde estaba el blanco. Un anillo en el suelo enseña dónde y cuándo: rojo si es enemiga. **Quien se mueve se salva.**
+- La cobertura no sirve contra lo que cae de arriba; la trinchera quita la mitad.
+- Al detenerse tardan en quedar listos: 2.5 s el mortero y 4 s el obús. En marcha no tiran.
+- **Cada tiro los delata 3 segundos** aunque estén detrás de una casa. No pueden tirar de cerca: a menos de 14 m el mortero y de 30 m el obús.
+- **Bombardear (W y clic):** cuatro tiros a un lugar, se vea o no. Si nadie lo observa, el tiro se desvía el doble. Si no alcanza, se acerca; si está demasiado cerca, avisa.
+- **Se frenan con** un dron cuando se delatan, con camionetas o con soldados que lleguen cerca: cuatro fusileros (200) que alcanzan un obús solo (420) siempre lo destruyen.
+- Sus granadas dañan casas y edificios de los dos lados del frente, pero nunca a tus propios soldados ni a tus edificios.
+
+**El enemigo** lleva hasta 3 morteros, 2 obuses y 2 tanques. Los dos caros los pide cuando ya tiene un blindado o domina 3 puntos. Si un obús tuyo se delata, manda a cuatro soldados y a sus camionetas por él.
+
+**Queda fuera:** munición, humo, bengalas y tripulaciones.
+
 ## 7. Contrato de obediencia
 
 Es la regla más importante. La prioridad va de mayor a menor:
@@ -202,12 +229,13 @@ Reglas que se comprueban con pruebas automáticas:
 | Avanzar atacando | A + clic |
 | Mandar el dron a vigilar | D + clic |
 | Estrellar el dron | Clic derecho en un enemigo con un operador elegido |
+| Bombardear un lugar | Con un mortero o un obús elegido, W, o su botón, y clic |
 | Poner una defensa | Con un ingeniero elegido, Z, X, V o B, o su botón, y clic. R la gira; Mayús + clic pone varias |
 | Quitar una defensa enemiga o terminar una propia | Clic derecho sobre ella con un ingeniero |
 | Quitar una defensa propia | Ctrl + clic derecho con un ingeniero |
 | Dar su ruta a un camión | Clic derecho en un punto tuyo |
 | Construir Cuartel / Taller | C / T, o su botón, y clic |
-| Reclutar | Clic en el edificio y Z, X, V, B, N, G o F, o su botón |
+| Reclutar | Clic en el edificio y Z, X, V, B, N, G, F o J, o su botón |
 | Punto de reunión | Clic derecho con el edificio elegido |
 | Guardar / cargar | F5 / F9 |
 | Alto / mantener posición | S / H |

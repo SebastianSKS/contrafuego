@@ -723,13 +723,13 @@ func prueba_el_panel_sigue_a_cada_edificio() -> void:
 			func(b: Button) -> bool: return b.is_visible_in_tree() and not b.is_queued_for_deletion()).size()
 	_juego.seleccion.elegir_edificio(cuartel.id)
 	_avanzar(0.1)
-	verificar_igual(visibles.call(), 7, "el cuartel ofrece los siete tipos de soldado")
+	verificar_igual(visibles.call(), 8, "el cuartel ofrece los ocho tipos de soldado")
 	cuartel.avance = 0.5
 	_avanzar(0.1)
 	verificar_igual(visibles.call(), 0, "en obra no ofrece nada")
 	_juego.seleccion.elegir_edificio(taller.id)
 	_avanzar(0.1)
-	verificar_igual(visibles.call(), 3, "el taller ofrece sus tres vehículos")
+	verificar_igual(visibles.call(), 5, "el taller ofrece sus cinco vehículos")
 	verificar("Repara" in panel._estado.text, "y explica lo que hace")
 	taller.vida = 0.0
 	sim.eventos.clear()
@@ -773,6 +773,48 @@ func prueba_el_camion_recibe_su_ruta_con_un_clic() -> void:
 	sim.retirar_bajas()
 	_juego._atender_eventos()
 	verificar("perdiste 17" in avisos.text, "si lo destruyen se dice cuánto llevaba: %s" % avisos.text)
+	_juego.free()
+
+
+func prueba_bombardear_con_w_y_clic() -> void:
+	_abrir()
+	var sim: Simulacion = _juego.simulacion
+	var avisos: Label = _juego.get_node("Interfaz/Avisos")
+	var panel: Control = _juego.get_node("Interfaz/PanelSeleccion")
+	var ordenes: Node = _juego.get_node("VistaOrdenes")
+	_juego.comandante = null
+	var mortero := sim.crear_unidad(load("res://datos/unidades/morterista.tres"), 0, Vector2(26, 98))
+	_juego.seleccion.elegir([sim.unidades[0].id])
+	_avanzar(0.1)
+	_tecla(KEY_W)
+	verificar("Solo un mortero" in avisos.text, "sin artillería lo dice: %s" % avisos.text)
+	verificar(not panel._fuego.visible, "ni hay botón")
+	_juego.seleccion.elegir([mortero.id])
+	_avanzar(0.1)
+	verificar(panel._fuego.visible and "Espera a que alguien vea" in panel._texto.text, "la ficha explica qué espera")
+	_tecla(KEY_W)
+	_avanzar(0.1)
+	verificar_igual(ordenes.alcances.size(), 1, "enseña desde dónde y hasta dónde tira")
+	_clic(_suelo(Vector2(30, 98)))
+	_avanzar(0.1)
+	verificar("muy cerca" in avisos.text and mortero.tarea == null, "de cerca avisa y no tira: %s" % avisos.text)
+	var lejos := Vector2(40, 82)
+	_tecla(KEY_W)
+	_clic(_suelo(lejos))
+	_avanzar(0.1)
+	verificar(mortero.tarea != null and mortero.tarea.tipo == Orden.Tipo.BOMBARDEAR
+		and mortero.tarea.destino.distance_to(lejos) < 0.5, "W y clic: bombardea ahí")
+	verificar("Bombardea" in panel._texto.text, "y la ficha lo dice: %s" % panel._texto.text)
+	verificar(ordenes.alcances.is_empty(), "un clic, una salva")
+	var visto := 0
+	for i in 60:
+		_avanzar(0.1)
+		visto = maxi(visto, ordenes.caidas_a_la_vista())
+	verificar(visto > 0, "se señala dónde va a caer")
+	_tecla(KEY_W)
+	_clic(_suelo(lejos), MOUSE_BUTTON_RIGHT)
+	_avanzar(0.1)
+	verificar(ordenes.alcances.is_empty() and mortero.tarea.tipo == Orden.Tipo.BOMBARDEAR, "clic derecho cancela la elección")
 	_juego.free()
 
 

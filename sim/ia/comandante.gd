@@ -55,10 +55,24 @@ const CORRIMIENTO := 3
 const ADELANTO_DEL_DRON := 40.0
 ## Con un taller, quiere un vehículo por cada tantos soldados.
 const TROPAS_POR_VEHICULO := 8
+## Tanque y obús: solo con un blindado en pie o con tantos puntos.
+const COSTO_CARO := 400
+const PUNTOS_PARA_LO_CARO := 3
 const VEHICULOS_MAXIMOS := 4
 ## Las camionetas van aparte: no le quitan su lugar a un blindado.
 const TROPAS_POR_CAMIONETA := 10
 const CAMIONETAS_MAXIMAS := 2
+const TROPAS_POR_MORTERO := 9
+const MORTEROS_MAXIMOS := 3
+## De cada uno: tanques por un lado y obuses por otro. Llegan cuando ya hay quien
+## los cuide y quien les señale blancos.
+const TROPAS_POR_CARO := 9
+const CAROS_MAXIMOS := 2
+## Contra una batería que se delató manda a estos, y no insiste antes de este tiempo.
+const CAZADORES_DE_BATERIA := 4
+const ESPERA_TRAS_CAZAR := 60 * Simulacion.TICKS_POR_SEGUNDO
+## No van tan lejos si en casa quedan menos que esto.
+const TROPAS_PARA_CAZAR := 10
 ## Un camión por cada punto que domine, hasta este número.
 const CAMIONES_MAXIMOS := 2
 ## Con menos de esta parte de su vida, una camioneta vuelve al taller; con la otra, sale.
@@ -124,6 +138,8 @@ var _vehiculos_vistos := 0
 var _vio_tirador := false
 ## Cuántas defensas ya encargó en cada punto de suministro. -1 es el Puesto.
 var _fortificado: Dictionary[int, int] = {}
+## Desde cuándo puede volver a mandar soldados contra morteros y obuses.
+var _cazar_desde := 0
 ## Centro de cada puente.
 var _pasos: PackedVector2Array = []
 
@@ -161,6 +177,7 @@ func avanzar(sim: Simulacion) -> void:
 	_atender_heridos(sim, tropas)
 	_mandar_medicos(sim, tropas)
 	_emboscar(sim, casa, tropas)
+	_cazar_bateria(sim, tropas)
 	_fortificar(sim, casa, meta, tropas)
 	match fase:
 		Fase.ESPERA:
@@ -282,15 +299,23 @@ func _pedir_vehiculo(sim: Simulacion, dinero: int, soldados: int, vehiculos: int
 
 
 ## Decide cuál pedir. Primero un camión si le sobra un punto sin atender, porque se
-## paga solo; luego, al azar entre blindado y camioneta. Devuelve si quiere alguno.
+## paga solo; luego, al azar entre los de combate. Los más caros solo entran cuando
+## ya tiene un blindado o domina varios puntos: ahorrar desde cero para un tanque
+## lo dejaría sin nada. Devuelve si quiere alguno.
 func _elegir_vehiculo(sim: Simulacion, opciones: Array[DatosUnidad], soldados: int, blindados: int) -> bool:
 	var de_combate: PackedInt32Array = []
+	var le_alcanza := blindados > 0 or sim.economia.puntos_de(bando) >= PUNTOS_PARA_LO_CARO
 	for i in opciones.size():
 		var tiene := _cuantos_tiene(sim, opciones[i])
 		if Acarreo.es_camion(opciones[i]):
 			if sim.tick >= _camion_desde and tiene < mini(sim.economia.puntos_de(bando), CAMIONES_MAXIMOS):
 				_deseo_vehiculo = i
 				return true
+		elif opciones[i].costo >= COSTO_CARO and not le_alcanza:
+			continue
+		elif opciones[i].costo >= COSTO_CARO:
+			if tiene < mini(soldados / TROPAS_POR_CARO, CAROS_MAXIMOS):
+				de_combate.append(i)
 		elif blindados < mini(soldados / TROPAS_POR_VEHICULO, VEHICULOS_MAXIMOS) if opciones[i].blindado \
 				else tiene < mini(soldados / TROPAS_POR_CAMIONETA, CAMIONETAS_MAXIMAS):
 			de_combate.append(i)
@@ -373,7 +398,7 @@ func _a_quien_reclutar(sim: Simulacion, edificio: Edificio, cuantos: int, captor
 		var especialistas: PackedInt32Array = []
 		for i in opciones.size():
 			if _quiere_otro(sim, opciones[i], cuantos):
-				if opciones[i].sigilo > 0.0 or opciones[i].dron or Ingenieria.es_ingeniero(opciones[i]):
+				if opciones[i].sigilo > 0.0 or opciones[i].dron or opciones[i].arma.indirecta or Ingenieria.es_ingeniero(opciones[i]):
 					especialistas.append(i)
 				else:
 					combatientes.append(i)
@@ -389,6 +414,8 @@ func _quiere_otro(sim: Simulacion, datos: DatosUnidad, cuantos: int) -> bool:
 		return false
 	if Ingenieria.es_ingeniero(datos):
 		return _cuantos_tiene(sim, datos) < mini(cuantos / TROPAS_POR_INGENIERO, INGENIEROS_MAXIMOS)
+	if datos.arma.indirecta:
+		return _cuantos_tiene(sim, datos) < mini(cuantos / TROPAS_POR_MORTERO, MORTEROS_MAXIMOS)
 	if datos.sigilo == 0.0 and datos.dron == null:
 		return true
 	return _cuantos_tiene(sim, datos) < (mini(cuantos / TROPAS_POR_OPERADOR, OPERADORES_MAXIMOS) if datos.dron
@@ -523,7 +550,35 @@ func _mandar_medicos(sim: Simulacion, tropas: Array[Unidad]) -> void:
 			return
 
 
-## Las camionetas no van al asalto: cazan camiones. Si no ven ninguno, esperan en
+## Un mortero o un obús que dispara se delata: van por él los soldados libres más
+## cercanos. Desde cerca no se puede defender.
+func _cazar_bateria(sim: Simulacion, tropas: Array[Unidad]) -> void:
+	if sim.tick < _cazar_desde or tropas.size() < TROPAS_PARA_CAZAR:
+		return
+	var libres: Array[Unidad] = []
+	for unidad in tropas:
+		if unidad.tarea == null and unidad.datos.arma.dispara_en_marcha and not unidad.datos.es_vehiculo \
+				and not unidad.datos.sana and unidad.datos.dron == null and not Ingenieria.es_ingeniero(unidad.datos) \
+				and not _grupo.has(unidad.id) and not _en_equipo(unidad.id):
+			libres.append(unidad)
+	if libres.size() < CAZADORES_DE_BATERIA:
+		return
+	for bateria in sim.unidades:
+		if bateria.bando == bando or not bateria.datos.arma.indirecta or not sim.es_visible(bateria):
+			continue
+		libres.sort_custom(func(a: Unidad, b: Unidad) -> bool:
+			var lejos_a := a.posicion.distance_squared_to(bateria.posicion)
+			var lejos_b := b.posicion.distance_squared_to(bateria.posicion)
+			return a.id < b.id if lejos_a == lejos_b else lejos_a < lejos_b)
+		var van: PackedInt32Array = []
+		for unidad in libres.slice(0, CAZADORES_DE_BATERIA):
+			van.append(unidad.id)
+		sim.ordenar(Orden.avanzar(bando, van, bateria.posicion))
+		_cazar_desde = sim.tick + ESPERA_TRAS_CAZAR
+		return
+
+
+## Las camionetas no van al asalto: cazan camiones y obuses. Si no ven ninguno, esperan en
 ## el punto rival más cercano, que es a donde llegan.
 func _emboscar(sim: Simulacion, casa: Edificio, tropas: Array[Unidad]) -> void:
 	for camioneta in tropas:
@@ -540,7 +595,7 @@ func _emboscar(sim: Simulacion, casa: Edificio, tropas: Array[Unidad]) -> void:
 				continue
 		var presa: Unidad = null
 		for unidad in sim.unidades:
-			if unidad.bando != bando and Acarreo.es_camion(unidad.datos) and sim.es_visible(unidad) \
+			if unidad.bando != bando and (Acarreo.es_camion(unidad.datos) or _es_obus(unidad)) and sim.es_visible(unidad) \
 					and (presa == null or unidad.posicion.distance_squared_to(camioneta.posicion)
 					< presa.posicion.distance_squared_to(camioneta.posicion)):
 				presa = unidad
@@ -624,7 +679,11 @@ func _orden_de_defensa(sim: Simulacion, ingeniero: Unidad, cual: int, lugar: Vec
 
 
 static func _es_cazadora(unidad: Unidad) -> bool:
-	return unidad.datos.es_vehiculo and not unidad.datos.blindado
+	return unidad.datos.es_vehiculo and not unidad.datos.blindado and not unidad.datos.arma.indirecta
+
+
+static func _es_obus(unidad: Unidad) -> bool:
+	return unidad.datos.es_vehiculo and unidad.datos.arma.indirecta
 
 
 func _taller(sim: Simulacion) -> Edificio:
@@ -752,7 +811,7 @@ func _abrir_tiro(sim: Simulacion, meta: Edificio) -> void:
 		if unidad.tarea and sim.casa(unidad.tarea.objetivo):
 			return
 		var fachada := meta.fachada(unidad.posicion)
-		if unidad.datos.arma.contra_casas < 1.0 or unidad.objetivo != 0 \
+		if unidad.datos.arma.contra_casas < 1.0 or unidad.datos.arma.indirecta or unidad.objetivo != 0 \
 				or unidad.posicion.distance_to(fachada) > unidad.datos.arma.alcance \
 				or sim.mapa.vista_libre(unidad.posicion, fachada):
 			continue

@@ -1,7 +1,7 @@
 # Progreso
 
-**Ahora:** Entrega 10f, ingeniero y defensas, terminada; espera tu aprobación.
-**Sigue:** Entrega 10g, tanque, morteros y artillería. El sonido (8b) queda para después por decisión del usuario; ya hay permiso para descargar sonidos CC0.
+**Ahora:** Entrega 10g, tanque, morteros y artillería, terminada; espera tu aprobación.
+**Sigue:** Entrega 10h, bandos distintos. El sonido (8b) queda para después por decisión del usuario; ya hay permiso para descargar sonidos CC0.
 
 ## Entregas
 
@@ -37,8 +37,8 @@ El usuario pidió el 2026-12-25 usar todo lo de [REFERENCIA.md](REFERENCIA.md), 
 | 10c | Nombre, rango y ascensos de cada soldado | Quien sobrevive mejora y se guarda | Aprobada |
 | 10d | Tirador y operador de dron | Se ve y se pega de lejos, y hay cómo responder | Aprobada |
 | 10e | Camioneta artillada y camión de suministros | Hay rutas que cuidar y emboscar | Aprobada |
-| 10f | Ingeniero, costales, alambre, minas y trincheras | Una defensa preparada cambia el resultado | Por aprobar |
-| 10g | Tanque, morteros y artillería | Se pueden frenar con lo que ya existe | Pendiente |
+| 10f | Ingeniero, costales, alambre, minas y trincheras | Una defensa preparada cambia el resultado | Aprobada |
+| 10g | Tanque, morteros y artillería | Se pueden frenar con lo que ya existe | Por aprobar |
 | 10h | Bandos distintos: Litoral caro y preciso, Interior barato y numeroso | Entre dos comandantes, ninguno gana más del 60 % | Pendiente |
 | 10i | Más ciudades: puerto, frontera, centro colonial y colonia en el cerro | Cada una se termina sin atascos | Pendiente |
 | 10j | Helicópteros, ataques aéreos y antiaéreos | Todo lo que vuela se puede derribar | Pendiente |
@@ -64,6 +64,15 @@ El multijugador no está: el juego es de una persona contra la computadora.
 | Disco C: con 92 GB libres | Alcanza de sobra; el proyecto será pequeño |
 
 ## Bitácora
+
+### 2026-12-25: Entrega 10g
+- **Tanque** (520, tecla B en el Taller), **mortero** (120, tecla J en el Cuartel) y **obús** (420, tecla N en el Taller), con modelos propios. Reglas en DISENO.md, sección 6.
+- **Se pueden frenar, medido:** cuatro antiblindaje por los lados (440) destruyen al tanque en 35 de 40 combates. Cuatro fusileros (200) que alcanzan un obús solo lo destruyen siempre. Un dron acaba con la artillería que se delata al tirar.
+- **Bombardear:** W y clic. Un anillo en el suelo enseña dónde y cuándo cae cada granada; quien se mueve se salva.
+- **El enemigo también:** en 48 partidas entre dos comandantes hubo morteros en 19, obuses en 13 y tanques en 7. Todas terminan, entre 8 y 36 minutos.
+- **Ajustado al medir:** el primer tanque perdía 1 de 40 combates contra cuatro antiblindaje; se le bajó vida, daño y blindaje. El enemigo ahorraba para el tanque y se quedaba sin vehículos. La cobertura no servía contra el cañón.
+- **Pendiente para la 10h:** el lado de la base enemiga ganó 29 de esas 48 partidas. La 10f, con 24 de las mismas semillas, ya daba esa ventaja.
+- **Límites:** el mortero no puede defenderse solo. Las orugas del tanque no giran, solo sus ruedas. En partidas cortas es raro ver un tanque enemigo.
 
 ### 2026-12-25: Entrega 10f
 - **Ingeniero** (80, tecla F en el Cuartel): levanta costales, alambre, minas y trincheras, quita minas y repara vehículos. Reglas en DISENO.md, sección 6.

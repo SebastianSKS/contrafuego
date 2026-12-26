@@ -394,7 +394,7 @@ func prueba_el_comandante_usa_blindados_y_responde_a_ellos() -> void:
 	for i in 60 * Simulacion.TICKS_POR_SEGUNDO:
 		comandante.avanzar(sim)
 		sim.avanzar()
-	verificar(sim.unidades.any(func(u: Unidad) -> bool: return u.datos == BLINDADO), "fabrica un blindado")
+	verificar(sim.unidades.any(func(u: Unidad) -> bool: return u.datos.blindado), "fabrica un blindado o un tanque")
 	# Ve dos blindados: sus siguientes reclutas llevan cohetes.
 	comandante._vehiculos_vistos = 3
 	var antes := sim.unidades.filter(func(u: Unidad) -> bool: return u.datos == ANTIBLINDAJE).size()

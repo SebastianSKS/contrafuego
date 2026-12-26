@@ -16,8 +16,11 @@ const COLOR_HUMO := Color(0.1, 0.09, 0.08, 0.9)
 ## Metros por segundo a los que sube el humo negro.
 const SUBIDA := 1.5
 const ALTURA_BLANCO := 1.1
+const COLOR_GRANADA := Color(0.75, 0.42, 0.16, 0.9)
+## Metros que sube una granada por cada metro que recorre.
+const CURVA := 0.35
 
-## {desde, hasta, edad, dura, color, largo, grosor}
+## {desde, hasta, edad, dura, color, largo, grosor, sube}. "sube" es la altura de su curva.
 var _balas: Array[Dictionary] = []
 ## {lugar, edad, dura, color, radio_inicial, radio_final, datos, sube}
 var _bolas: Array[Dictionary] = []
@@ -47,8 +50,10 @@ func mostrar(evento: Dictionary, simulacion: Simulacion, unidades: VistaUnidades
 		Simulacion.Evento.IMPACTO:
 			var lugar := Vector3(evento.lugar.x, 0.1, evento.lugar.y)
 			if evento.proyectil:
-				_estallido(lugar, 1.0)
-				_crateres.marcar(simulacion.mapa, evento.lugar, 1.1)
+				# La nube llena más o menos lo que dañó.
+				var tamano := maxf(evento.radio * 0.55, 1.0)
+				_estallido(lugar, tamano)
+				_crateres.marcar(simulacion.mapa, evento.lugar, 1.1 * lerpf(1.0, tamano, 0.6))
 			elif evento.en_cobertura:
 				_bola(lugar + Vector3.UP * 0.8, 0.35, COLOR_ESQUIRLA, 0.08, 0.4)
 			elif evento.acierta:
@@ -132,6 +137,10 @@ func actualizar(delta: float) -> void:
 		var trayecto: Vector3 = bala.hasta - bala.desde
 		var largo := minf(bala.largo, trayecto.length())
 		var punta: Vector3 = bala.desde + trayecto * (bala.edad / bala.dura)
+		if bala.sube > 0.0:
+			var avance: float = bala.edad / bala.dura
+			punta.y += bala.sube * 4.0 * avance * (1.0 - avance)
+			trayecto.y += bala.sube * 4.0 * (1.0 - 2.0 * avance)
 		var forma := Basis.looking_at(trayecto) \
 			* Basis.from_scale(Vector3(bala.grosor, bala.grosor, largo))
 		sitios.append([Transform3D(forma, punta), bala.color])
@@ -157,6 +166,9 @@ func _disparo(evento: Dictionary, simulacion: Simulacion, unidades: VistaUnidade
 		return
 	var boca := modelo.boca_del_arma()
 	modelo.disparar()
+	if evento.has("llega"):
+		_tiro_curvo(evento, simulacion, boca)
+		return
 	var hasta := Vector3(evento.hasta.x, ALTURA_BLANCO, evento.hasta.y)
 	if simulacion.dron(evento.blanco):
 		hasta.y = VistaDrones.ALTURA
@@ -166,8 +178,27 @@ func _disparo(evento: Dictionary, simulacion: Simulacion, unidades: VistaUnidade
 	var velocidad: float = evento.velocidad if es_cohete else VELOCIDAD_BALA
 	_balas.append({desde = boca, hasta = hasta, edad = 0.0, dura = boca.distance_to(hasta) / velocidad,
 		color = COLOR_COHETE if es_cohete else COLOR_BALA,
-		largo = 0.9 if es_cohete else LARGO_BALA, grosor = 0.16 if es_cohete else 0.045})
+		largo = 0.9 if es_cohete else LARGO_BALA, grosor = 0.16 if es_cohete else 0.045, sube = 0.0})
+	if tirador.datos.arma.radio_explosion > 0.0:
+		_fogonazo(boca, tirador.datos.arma.radio_explosion)
 	_bola(boca, 0.07, COLOR_FOGONAZO, 0.22 if es_cohete else 0.13, 0.05)
+
+
+## La granada sube, se ve pequeña en lo alto y cae donde dice su anillo.
+func _tiro_curvo(evento: Dictionary, simulacion: Simulacion, boca: Vector3) -> void:
+	var hasta := Vector3(evento.hasta.x, 0.2, evento.hasta.y)
+	_balas.append({desde = boca, hasta = hasta, edad = 0.0,
+		dura = float(evento.llega - simulacion.tick) / Simulacion.TICKS_POR_SEGUNDO, color = COLOR_GRANADA,
+		largo = 0.7, grosor = 0.13, sube = boca.distance_to(hasta) * CURVA})
+	_fogonazo(boca, evento.radio)
+
+
+## Llamarada y polvo de un arma grande.
+func _fogonazo(boca: Vector3, fuerza: float) -> void:
+	_bola(boca, 0.14, COLOR_EXPLOSION, 0.12 * fuerza, 0.3 * fuerza)
+	for i in 3:
+		_bola(boca + Vector3(sin(i * 2.1 + _cuenta), 0.1 * i, cos(i * 2.1 + _cuenta)) * 0.12 * fuerza, 0.9 + 0.3 * i,
+			COLOR_POLVAREDA, 0.1 * fuerza, 0.42 * fuerza, SUBIDA * 0.4)
 
 
 func _bola(lugar: Vector3, dura: float, color: Color, desde: float, hasta: float, sube := 0.0) -> void:

@@ -19,7 +19,7 @@ const DOBLE_PULSACION := 350
 const TECLAS_CONSTRUIR: Array[StringName] = [&"construir_1", &"construir_2", &"construir_3"]
 ## Tecla de cada soldado, en el orden de DatosEdificio.recluta.
 const TECLAS_RECLUTAR: Array[StringName] = [&"reclutar_1", &"reclutar_2", &"reclutar_3", &"reclutar_4",
-	&"reclutar_5", &"reclutar_6", &"reclutar_7"]
+	&"reclutar_5", &"reclutar_6", &"reclutar_7", &"reclutar_8"]
 const MOTIVOS: Dictionary[Simulacion.Impedimento, String] = {
 	Simulacion.Impedimento.SIN_SUMINISTROS: "Faltan suministros.",
 	Simulacion.Impedimento.OCUPADO: "Ahí no cabe: hace falta un metro libre alrededor.",
@@ -57,6 +57,8 @@ var _momento_grupo := 0
 var _eligiendo_avance := false
 ## Se pulsó D: el siguiente clic izquierdo manda el dron.
 var _eligiendo_dron := false
+## Se pulsó W: el siguiente clic izquierdo es donde caerán las granadas.
+var _eligiendo_fuego := false
 ## Edificio que se está colocando, según el catálogo. -1 si ninguno.
 var _colocando := -1
 ## Defensa que se está colocando, según el catálogo del ingeniero. -1 si ninguna.
@@ -81,12 +83,15 @@ func actualizar(fraccion: float) -> void:
 		_eligiendo_avance = false
 	if _eligiendo_dron and _operadores().is_empty():
 		_eligiendo_dron = false
-	_vista_ordenes.alcances = _operadores() if _eligiendo_dron else PackedInt32Array()
+	if _eligiendo_fuego and _artilleros().is_empty():
+		_eligiendo_fuego = false
+	_vista_ordenes.alcances = _operadores() if _eligiendo_dron \
+		else _artilleros() if _eligiendo_fuego else PackedInt32Array()
 	var sobre_enemigo := not _seleccion.esta_vacia() \
 		and (unidad_en(_raton, RIVAL) != 0 or edificio_en(_raton, RIVAL) != null
 		or (Input.is_key_pressed(KEY_CTRL) and casa_en(_raton) != null))
 	Input.set_default_cursor_shape(
-		Input.CURSOR_CROSS if _eligiendo_avance or _eligiendo_dron or sobre_enemigo else Input.CURSOR_ARROW)
+		Input.CURSOR_CROSS if _eligiendo_avance or _eligiendo_dron or _eligiendo_fuego or sobre_enemigo else Input.CURSOR_ARROW)
 	# Con soldados elegidos, el cursor enseña dónde quedarían a cubierto.
 	_vista_ordenes.senalar_cobertura(_simulacion.mapa,
 		BuscadorRutas.NINGUNA if _seleccion.esta_vacia() or _es_caja
@@ -114,8 +119,7 @@ func colocar(indice: int) -> void:
 		return
 	_cancelar_caja()
 	dejar_de_colocar()
-	_eligiendo_avance = false
-	_eligiendo_dron = false
+	_dejar_de_elegir()
 	_colocando = indice
 
 
@@ -129,9 +133,53 @@ func fortificar(cual: int) -> void:
 		return
 	_cancelar_caja()
 	dejar_de_colocar()
+	_dejar_de_elegir()
+	_fortificando = cual
+
+
+func _dejar_de_elegir() -> void:
 	_eligiendo_avance = false
 	_eligiendo_dron = false
-	_fortificando = cual
+	_eligiendo_fuego = false
+
+
+## Pide el lugar que van a bombardear los morteros y obuses elegidos.
+func bombardear() -> void:
+	if _artilleros().is_empty():
+		if not _seleccion.esta_vacia():
+			aviso.emit("Solo un mortero o un obús puede bombardear.")
+		return
+	_cancelar_caja()
+	dejar_de_colocar()
+	_dejar_de_elegir()
+	_eligiendo_fuego = true
+
+
+## Los que tiran por encima de las casas, de entre los elegidos.
+func _artilleros() -> PackedInt32Array:
+	var suyos: PackedInt32Array = []
+	for id in _seleccion.ids():
+		var unidad := _simulacion.unidad(id)
+		if unidad and unidad.datos.arma.indirecta:
+			suyos.append(id)
+	return suyos
+
+
+func _bombardear_en(punto: Vector2, encadenar: bool) -> void:
+	var pueden: PackedInt32Array = []
+	var cerca := 0.0
+	for id in _artilleros():
+		var unidad := _simulacion.unidad(id)
+		# Encadenada, saldrá de otro lugar: ahí se verá si puede.
+		if encadenar or unidad.posicion.distance_to(punto) >= unidad.datos.arma.alcance_minimo:
+			pueden.append(id)
+		else:
+			cerca = maxf(cerca, unidad.datos.arma.alcance_minimo)
+	if pueden.is_empty():
+		aviso.emit("Está muy cerca: no puede tirar a menos de %d m." % cerca)
+		return
+	_simulacion.ordenar(Orden.bombardear(BANDO, pueden, punto, encadenar))
+	_vista_ordenes.marcar(punto, VistaOrdenes.COLOR_ATAQUE)
 
 
 ## Los ingenieros elegidos.
@@ -257,9 +305,8 @@ func _unhandled_input(evento: InputEvent) -> void:
 		elif boton.button_index == MOUSE_BUTTON_RIGHT and boton.pressed:
 			if _colocando != -1 or _fortificando != -1:
 				dejar_de_colocar()
-			elif _eligiendo_avance or _eligiendo_dron:
-				_eligiendo_avance = false
-				_eligiendo_dron = false
+			elif _eligiendo_avance or _eligiendo_dron or _eligiendo_fuego:
+				_dejar_de_elegir()
 			elif boton.ctrl_pressed:
 				_derribar_en(boton.position, boton.shift_pressed)
 			else:
@@ -276,15 +323,16 @@ func _unhandled_input(evento: InputEvent) -> void:
 			_simulacion.ordenar(Orden.mantener(BANDO, _seleccion.ids()))
 	elif evento.is_action_pressed(&"orden_avanzar"):
 		dejar_de_colocar()
-		_eligiendo_dron = false
+		_dejar_de_elegir()
 		_eligiendo_avance = not _seleccion.esta_vacia()
 	elif evento.is_action_pressed(&"girar_defensa"):
 		_vertical = not _vertical
 	elif evento.is_action_pressed(&"orden_dron"):
 		_pedir_dron()
+	elif evento.is_action_pressed(&"orden_bombardear"):
+		bombardear()
 	elif evento.is_action_pressed(&"cancelar"):
-		_eligiendo_avance = false
-		_eligiendo_dron = false
+		_dejar_de_elegir()
 		dejar_de_colocar()
 	elif TECLAS_CONSTRUIR.any(func(accion: StringName) -> bool: return evento.is_action_pressed(accion)):
 		colocar(TECLAS_CONSTRUIR.find_custom(
@@ -323,6 +371,10 @@ func _empezar(boton: InputEventMouseButton) -> void:
 	if _eligiendo_dron:
 		_eligiendo_dron = false
 		_volar_a(_camara.punto_en_suelo(boton.position))
+		return
+	if _eligiendo_fuego:
+		_eligiendo_fuego = boton.shift_pressed
+		_bombardear_en(_camara.punto_en_suelo(boton.position), boton.shift_pressed)
 		return
 	if boton.double_click:
 		_elegir_tipo(boton.position, boton.shift_pressed)
@@ -452,7 +504,7 @@ func _pedir_dron() -> void:
 		aviso.emit(motivo)
 		return
 	dejar_de_colocar()
-	_eligiendo_avance = false
+	_dejar_de_elegir()
 	_eligiendo_dron = true
 
 
@@ -554,10 +606,10 @@ func _derribar_en(en_pantalla: Vector2, encadenar: bool) -> void:
 		if _simulacion.unidad(id).datos.arma.contra_casas > 0.0:
 			pueden.append(id)
 	if pueden.is_empty():
-		aviso.emit("Las balas no derriban casas: hacen falta cohetes o un blindado.")
+		aviso.emit("Las balas no derriban casas: hacen falta cohetes, un cañón o artillería.")
 		return
 	if pueden.size() < ids.size():
-		aviso.emit("Van solo los que pueden derribarla: cohetes y blindados.")
+		aviso.emit("Van solo los que pueden derribarla: cohetes, blindados y artillería.")
 	_simulacion.ordenar(Orden.atacar(BANDO, pueden, casa.id, encadenar))
 	_vista_ordenes.marcar(casa.fachada(_simulacion.unidad(pueden[0]).posicion), VistaOrdenes.COLOR_ATAQUE)
 

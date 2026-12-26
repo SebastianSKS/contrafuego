@@ -10,7 +10,7 @@ Avanzar atacando: A y clic
 Derribar una casa: Ctrl + clic derecho
 Capturar: mover fusileros a una bandera
 Construir: C, T o M y clic
-Reclutar: clic en el edificio y Z, X, V, B, N, G o F
+Reclutar: clic en el edificio y Z, X, V, B, N, G, F o J
 Fortificar: elige un ingeniero, Z, X, V o B y clic. Girar: R
 Salvar a un herido: clic derecho con un médico
 Mandar un dron a vigilar: D y clic
@@ -21,7 +21,9 @@ Tirador: quieto y callado no lo ven
 Galones amarillos: rango. Clic para ver su ficha
 Escudo: a cubierto. Rojo: lo flanquean
 Barra amarilla: suprimido
-Blindado: atácalo con cohetes y por detrás
+Bombardear un lugar: elige mortero u obús, W y clic
+Anillo rojo en el suelo: ahí va a caer. Muévete
+Blindado y tanque: cohetes por un lado o por detrás
 Camión: trabaja solo. Clic derecho en un punto tuyo: esa es su ruta
 Camión enemigo cargado: destrúyelo y te quedas con la mitad
 Encadenar órdenes: Mayús + clic derecho

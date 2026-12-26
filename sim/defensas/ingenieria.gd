@@ -113,9 +113,9 @@ func quitar_en(sim: Simulacion, zona: Rect2i) -> void:
 
 
 ## Una explosión en ese lugar también daña costales y alambre.
-func golpear(sim: Simulacion, lugar: Vector2, dano: float) -> void:
+func golpear(sim: Simulacion, lugar: Vector2, dano: float, radio := RADIO_DE_GOLPE) -> void:
 	for defensa: Defensa in sim.defensas.duplicate():
-		if defensa.datos.vida > 0.0 and defensa.distancia(lugar) <= RADIO_DE_GOLPE:
+		if defensa.datos.vida > 0.0 and defensa.distancia(lugar) <= radio:
 			defensa.vida -= dano
 			if defensa.vida <= 0.0:
 				_deshacer(sim, defensa)

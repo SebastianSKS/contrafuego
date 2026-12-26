@@ -35,6 +35,9 @@ enum Tipo {
 	FORTIFICAR,
 	## Quitar la defensa "objetivo", propia o del rival. Solo ingenieros.
 	RETIRAR,
+	## Tirar una salva al punto "destino", aunque nadie vea qué hay ahí. Solo la
+	## cumplen morteros y obuses; si no alcanzan, se acercan.
+	BOMBARDEAR,
 }
 
 var tipo: Tipo
@@ -73,6 +76,10 @@ static func fortificar(de_bando: int, ids: PackedInt32Array, cual: int, vertical
 
 static func retirar(de_bando: int, ids: PackedInt32Array, defensa: int, encadenada := false) -> Orden:
 	return _crear(Tipo.RETIRAR, de_bando, ids, Vector2.ZERO, defensa, encadenada)
+
+
+static func bombardear(de_bando: int, ids: PackedInt32Array, a: Vector2, encadenada := false) -> Orden:
+	return _crear(Tipo.BOMBARDEAR, de_bando, ids, a, 0, encadenada)
 
 
 static func alto(de_bando: int, ids: PackedInt32Array) -> Orden:

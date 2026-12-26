@@ -128,13 +128,13 @@ func _frente(simulacion: Simulacion, unidad: Unidad) -> Vector2:
 		if volando and not unidad.camina() and volando.posicion != unidad.posicion:
 			return volando.posicion - unidad.posicion
 	elif _apunta(simulacion, unidad) and not trabaja(simulacion, unidad):
-		return simulacion.punto_de_mira(unidad.objetivo, unidad.posicion) - unidad.posicion
+		return simulacion.mira_de(unidad) - unidad.posicion
 	return unidad.mirando
 
 
 func _apunta(simulacion: Simulacion, unidad: Unidad) -> bool:
 	return (not unidad.camina() or unidad.datos.arma.dispara_en_marcha) \
-		and simulacion.punto_de_mira(unidad.objetivo, unidad.posicion) != Vector2.INF
+		and simulacion.mira_de(unidad) != Vector2.INF
 
 
 ## Dónde se ve la unidad ahora mismo, entre el tick anterior y el actual.

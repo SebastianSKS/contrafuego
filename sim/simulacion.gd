@@ -14,7 +14,7 @@ enum Impedimento { NINGUNO, SIN_SUMINISTROS, OCUPADO, LEJOS, HAY_SOLDADOS, EN_PU
 	MUCHAS_DEFENSAS, SIN_CAMINO }
 ## Tareas que no terminan al dejar de caminar: cada una tiene quien la dé por cumplida.
 const CON_ENCARGADO: Array[Orden.Tipo] = [Orden.Tipo.ATACAR, Orden.Tipo.ATENDER, Orden.Tipo.FORTIFICAR,
-	Orden.Tipo.RETIRAR]
+	Orden.Tipo.RETIRAR, Orden.Tipo.BOMBARDEAR]
 
 ## Ganador cuando los dos bandos caen en el mismo tick.
 const EMPATE := -1
@@ -343,6 +343,13 @@ func punto_de_mira(id: int, desde: Vector2) -> Vector2:
 	return en_pie.fachada(desde) if en_pie else Vector2.INF
 
 
+## A dónde apunta esa unidad ahora mismo. INF si a nada.
+func mira_de(actual: Unidad) -> Vector2:
+	if Combate.bombardea(actual):
+		return actual.tarea.destino
+	return punto_de_mira(actual.objetivo, actual.posicion) if actual.objetivo else Vector2.INF
+
+
 ## El dron en vuelo con ese id, o null.
 func dron(id: int) -> Dron:
 	for actual in drones:
@@ -418,7 +425,7 @@ func anotar(evento: Dictionary) -> void:
 func terminar_tarea(actual: Unidad) -> void:
 	# Lo que cuida desde ahora: donde le dijeron ir o, tras un ataque, donde está.
 	actual.ancla = actual.tarea.destino
-	if actual.tarea.tipo == Orden.Tipo.ATACAR:
+	if actual.tarea.tipo in [Orden.Tipo.ATACAR, Orden.Tipo.BOMBARDEAR]:
 		actual.ancla = actual.posicion
 		movimiento.detener(actual)
 	actual.recien_llegada = true
@@ -556,6 +563,10 @@ func _aplicar(orden: Orden) -> void:
 				_asignar(actual, Tarea.new(orden.tipo, destinos[actual.id]), orden.encadenar)
 		Orden.Tipo.DRON:
 			vuelo.mandar(self, obedecen, orden.destino, orden.objetivo)
+		Orden.Tipo.BOMBARDEAR:
+			for actual in obedecen:
+				if actual.datos.arma.indirecta:
+					_asignar(actual, Tarea.new(orden.tipo, orden.destino), orden.encadenar)
 		Orden.Tipo.FORTIFICAR:
 			for actual in obedecen:
 				if orden.objetivo >= 0 and orden.objetivo / 2 < actual.datos.defensas.size():
@@ -657,6 +668,14 @@ func _empezar(actual: Unidad, tarea: Tarea) -> void:
 		# Si ya murió o lo levantó otro, Sanidad da la tarea por terminada.
 		actual.atiende = tarea.objetivo
 		movimiento.ir_a(actual, tarea.destino)
+		return
+	if tarea.tipo == Orden.Tipo.BOMBARDEAR \
+			or (tarea.tipo == Orden.Tipo.ATACAR and actual.datos.arma.indirecta):
+		# Si ya alcanza no da ni un paso: moverse la obligaría a prepararse otra vez.
+		if actual.posicion.distance_to(tarea.destino) <= actual.datos.arma.alcance:
+			movimiento.detener(actual)
+		else:
+			acercar(actual, tarea.destino)
 		return
 	if tarea.tipo == Orden.Tipo.ATACAR:
 		# Sale de inmediato; Combate lo detiene cuando lo tenga a tiro.

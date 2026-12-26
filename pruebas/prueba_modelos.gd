@@ -1,8 +1,8 @@
 extends Caso
 ## Los modelos hechos en Blender traen todo lo que el juego les pide.
 
-const SOLDADOS: Array[String] = ["fusilero", "ametrallador", "antiblindaje", "medico", "tirador", "operador_dron", "ingeniero"]
-const VEHICULOS: Array[String] = ["blindado", "camioneta", "camion"]
+const SOLDADOS: Array[String] = ["fusilero", "ametrallador", "antiblindaje", "medico", "tirador", "operador_dron", "ingeniero", "morterista"]
+const VEHICULOS: Array[String] = ["blindado", "camioneta", "camion", "tanque", "obus"]
 const EDIFICIOS: Array[String] = ["puesto_de_mando", "cuartel", "taller", "hospital_litoral", "hospital_interior"]
 const AZUL := Color(0.1, 0.52, 0.56)
 const NARANJA := Color(0.78, 0.42, 0.1)
@@ -27,6 +27,9 @@ func prueba_soldados_completos_y_del_tamano_justo() -> void:
 
 func prueba_cada_postura_se_muestra_y_dispara_hacia_delante() -> void:
 	for nombre in SOLDADOS:
+		# El mortero no se apunta de pie: se planta en el suelo.
+		if nombre == "morterista":
+			continue
 		var modelo := _crear(nombre)
 		var alturas: Dictionary[String, float] = {}
 		# [corre, agachado, con blanco, animación]
@@ -44,6 +47,21 @@ func prueba_cada_postura_se_muestra_y_dispara_hacia_delante() -> void:
 		verificar(alturas.apuntar > 1.1 and alturas.apuntar < 1.7, "%s apunta desde %.2f m" % [nombre, alturas.apuntar])
 		verificar(alturas.agachado < alturas.apuntar - 0.2, "%s baja el arma al agacharse" % nombre)
 		modelo.free()
+
+
+func prueba_el_mortero_se_planta_y_tira_hacia_arriba() -> void:
+	var modelo := _crear("morterista")
+	modelo.encarar(true)
+	for i in 20:
+		modelo.animar(0.0, 0.05)
+	verificar_igual(String(modelo.postura()), "apuntar", "plantado")
+	var boca: Vector3 = modelo.boca_del_arma()
+	verificar(boca.y > 0.8 and boca.y < 1.3 and boca.z < -0.4, "la boca queda arriba y adelante: %s" % boca)
+	modelo.encarar(false)
+	for i in 20:
+		modelo.animar(3.3, 0.05)
+	verificar(modelo.boca_del_arma().y > 1.3, "al correr lo lleva al hombro")
+	modelo.free()
 
 
 func prueba_un_herido_se_acuesta_y_se_levanta() -> void:

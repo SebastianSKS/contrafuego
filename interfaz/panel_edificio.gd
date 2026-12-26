@@ -4,10 +4,13 @@ extends PanelContainer
 signal reclutar(cual: int)
 signal cancelar
 
+## Botones por renglón: los ocho soldados del Cuartel no caben en uno.
+const POR_FILA := 4
+
 var _titulo := Label.new()
 var _estado := Label.new()
 var _avance := ProgressBar.new()
-var _fila := HBoxContainer.new()
+var _fila := GridContainer.new()
 var _cancelar: Button
 var _botones: Array[Button] = []
 ## De qué tipo de edificio son los botones que se ven.
@@ -25,7 +28,9 @@ func _ready() -> void:
 	_avance.max_value = 1.0
 	_avance.step = 0.001
 	_avance.show_percentage = false
-	_fila.add_theme_constant_override(&"separation", 8)
+	_fila.columns = POR_FILA
+	_fila.add_theme_constant_override(&"h_separation", 8)
+	_fila.add_theme_constant_override(&"v_separation", 8)
 	_cancelar = Estilo.boton("Cancelar el último", func() -> void: cancelar.emit())
 	for parte: Control in [_titulo, _estado, _avance, _fila]:
 		columna.add_child(parte)

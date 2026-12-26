@@ -25,10 +25,16 @@ const RADIO_DESTINO := 0.36
 const LADOS_ARO := 20
 const LADOS_ALCANCE := 96
 
-## Operadores de los que se enseña hasta dónde llega su dron.
+const COLOR_CAIDA := Color(0.95, 0.08, 0.04)
+const COLOR_CAIDA_PROPIA := Color(0.9, 0.6, 0.12)
+
+## Operadores de los que se enseña hasta dónde llega su dron, o artilleros de los
+## que se enseña desde dónde y hasta dónde tiran.
 var alcances: PackedInt32Array = []
 
 var _marcas: Array[Dictionary] = []
+## Granadas en el aire: {lugar, radio, sale, llega, color, ancho}. Los dos tiempos, en ticks.
+var _caidas: Array[Dictionary] = []
 var _franjas: MultiMesh
 var _aros: MultiMesh
 var _coberturas: MultiMesh
@@ -49,6 +55,17 @@ func _ready() -> void:
 
 func marcar(punto: Vector2, color: Color) -> void:
 	_marcas.append({punto = punto, color = color, edad = 0.0})
+
+
+## Señala en el suelo dónde va a caer un tiro de mortero u obús.
+func avisar_caida(disparo: Dictionary, sale: int, enemiga: bool) -> void:
+	_caidas.append({lugar = disparo.hasta, radio = disparo.radio, sale = sale, llega = disparo.llega,
+		color = COLOR_CAIDA if enemiga else COLOR_CAIDA_PROPIA,
+		ancho = ANCHO_MARCO if enemiga else ANCHO_MARCO * 0.5})
+
+
+func caidas_a_la_vista() -> int:
+	return _caidas.size()
 
 
 func marcas_activas() -> int:
@@ -113,10 +130,21 @@ func actualizar(simulacion: Simulacion, elegidas: Seleccion, fraccion: float, de
 			_franja(anterior, tarea.destino, color)
 			_aro(tarea.destino, RADIO_DESTINO, color)
 			anterior = tarea.destino
+		if unidad.tarea.tipo == Orden.Tipo.BOMBARDEAR:
+			_circulo(unidad.tarea.destino, unidad.datos.arma.radio_explosion, ANCHO_MARCO, COLOR_ATAQUE)
 	for id in alcances:
-		var operador := simulacion.unidad(id)
-		if operador:
-			_circulo(VistaUnidades.lugar_visible(operador, fraccion), operador.datos.dron.alcance)
+		var unidad := simulacion.unidad(id)
+		if unidad:
+			var lugar := VistaUnidades.lugar_visible(unidad, fraccion)
+			_circulo(lugar, unidad.datos.dron.alcance if unidad.datos.dron else unidad.datos.arma.alcance)
+			if unidad.datos.arma.alcance_minimo > 0.0:
+				_circulo(lugar, unidad.datos.arma.alcance_minimo, ANCHO_MARCO * 2.0, COLOR_ATAQUE)
+	_caidas = _caidas.filter(func(c: Dictionary) -> bool: return c.llega > simulacion.tick)
+	for caida in _caidas:
+		# El anillo de adentro se abre hasta tocar al de afuera: en ese momento cae.
+		var avance := clampf((simulacion.tick + fraccion - caida.sale) / (caida.llega - caida.sale), 0.05, 1.0)
+		_circulo(caida.lugar, caida.radio, caida.ancho, caida.color, 1)
+		_circulo(caida.lugar, caida.radio * avance, caida.ancho * 0.6, caida.color, 1)
 	var edificio := simulacion.edificio(elegidas.edificio)
 	if edificio:
 		_senalar_edificio(edificio)
@@ -141,11 +169,12 @@ func _senalar_ruta(simulacion: Simulacion, camion: Unidad, fraccion: float) -> v
 		_circulo(simulacion.economia.puntos[camion.punto].lugar, Acarreo.RADIO_CARGA, ANCHO_MARCO)
 
 
-## Círculo a rayas.
-func _circulo(centro: Vector2, radio: float, ancho := ANCHO_MARCO * 2.0) -> void:
-	for i in range(0, LADOS_ALCANCE, 2):
+## Círculo a rayas o, con paso 1, continuo.
+func _circulo(centro: Vector2, radio: float, ancho := ANCHO_MARCO * 2.0, color := COLOR_ORDEN,
+		paso := 2) -> void:
+	for i in range(0, LADOS_ALCANCE, paso):
 		_franja(centro + Vector2.from_angle(TAU * i / LADOS_ALCANCE) * radio,
-			centro + Vector2.from_angle(TAU * (i + 1) / LADOS_ALCANCE) * radio, Color(COLOR_ORDEN, 0.8), ancho)
+			centro + Vector2.from_angle(TAU * (i + 1) / LADOS_ALCANCE) * radio, Color(color, 0.8), ancho)
 
 
 ## Un marco alrededor y, si lo tiene, el camino a su punto de reunión.

@@ -68,7 +68,7 @@ func _unhandled_input(evento: InputEvent) -> void:
 
 func posar(cual: int) -> void:
 	_postura = cual % POSTURAS.size()
-	_texto.text = "Fusilero, ametrallador, antiblindaje, médico, tirador, operador de dron, ingeniero, blindado, camioneta y camión. Postura: %s\n" % POSTURAS[_postura].nombre \
+	_texto.text = "Fusilero, ametrallador, antiblindaje, médico, tirador, operador de dron, ingeniero, mortero, blindado, camioneta, camión, tanque y obús. Postura: %s\n" % POSTURAS[_postura].nombre \
 		+ "Arrastrar: girar     Rueda: acercar     Espacio: otra postura"
 
 

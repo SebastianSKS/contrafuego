@@ -26,3 +26,14 @@ extends Resource
 @export_range(0.0, 1.0) var supresion := 0.03
 ## Metros por segundo del proyectil. Con 0 el impacto es inmediato.
 @export var velocidad_proyectil := 0.0
+## Metros a la redonda que daña el proyectil al estallar. Con 0, solo a quien le pega.
+@export var radio_explosion := 0.0
+## Mortero u obús: tira por encima de casas y muros a lo que vea cualquiera de su
+## bando. El proyectil cae donde estaba el blanco al disparar.
+@export var indirecta := false
+## Más cerca que esto no puede tirar.
+@export var alcance_minimo := 0.0
+## Metros que se desvía, como mucho, un tiro indirecto al alcance máximo.
+@export var dispersion := 0.0
+## Segundos que tarda en quedar listo al dejar de moverse.
+@export var preparacion := 0.0
