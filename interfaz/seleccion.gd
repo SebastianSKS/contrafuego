@@ -57,6 +57,11 @@ func olvidar(id: int) -> void:
 		_grupos[numero] = miembros
 
 
+## Cayó herido: no obedece, pero si lo salvan sigue en sus grupos.
+func soltar(id: int) -> void:
+	_elegidas.erase(id)
+
+
 func guardar_grupo(numero: int) -> void:
 	_grupos[numero] = ids()
 

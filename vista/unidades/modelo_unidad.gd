@@ -35,6 +35,16 @@ func disparar() -> void:
 	pass
 
 
+## Si está herido en el suelo o ya se levantó.
+func tender(_herido: bool) -> void:
+	pass
+
+
+## Si está de rodillas atendiendo a un herido.
+func atender(_atiende: bool) -> void:
+	pass
+
+
 ## Murió: cae al suelo y ya no se actualiza más.
 func caer() -> void:
 	pass

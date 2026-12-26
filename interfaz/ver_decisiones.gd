@@ -50,6 +50,8 @@ func _motivo(unidad: Unidad) -> String:
 		match unidad.tarea.tipo:
 			Orden.Tipo.MOVER:
 				return "Obedece: mover"
+			Orden.Tipo.ATENDER:
+				return "Obedece: atender al herido"
 			Orden.Tipo.AVANZAR when not unidad.tarea.desviada:
 				return "Obedece: avanzar"
 			Orden.Tipo.ATACAR when not unidad.tarea.desviada:

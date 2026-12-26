@@ -132,6 +132,16 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 - **Humo** (`humo.gdshader`): planos que miran a la cámara, todos en un `MultiMesh`.
 - **Cráteres** (`Crateres`): hasta 256; el más nuevo reemplaza al más viejo. Son de la vista: no se guardan ni cambian la simulación.
 
+## 4j. Heridos y médicos
+
+- Lo lleva `Sanidad` (`sim/unidades/sanidad.gd`), después del combate en cada tick.
+- Un herido sale de `Simulacion.unidades` y pasa a `Simulacion.heridos`. Es la misma `Unidad` con su id. Así ninguna regla de combate, captura u órdenes tiene que preguntar si alguien está herido, y al levantarse conserva su grupo.
+- `Unidad.atiende` dice por quién va un médico; `Unidad.muere_en` y `atencion`, cómo va el herido. Solo uno lo atiende a la vez.
+- Que una unidad sea médico es un dato: `DatosUnidad.sana`.
+- La orden es `ATENDER`. Cualquier orden nueva borra `atiende`: el jugador siempre gana.
+- Eventos `HERIDO` y `SALVADO`. `BAJA` sale solo al morir.
+- El guardado sigue en la versión 1: las partidas anteriores se abren sin heridos.
+
 ## 5. IA en tres niveles
 
 | Nivel | Decide | Frecuencia |
@@ -262,6 +272,12 @@ Los modelos cuestan cerca de un tercio de los FPS de media y bastante menos en e
 
 La simulación no cambió. El costo es de la tarjeta gráfica: texturas, árboles con hojas y mugre calculada en cada píxel.
 
+### Entrega 10b (con médicos y heridos)
+
+Combate de 50 contra 50: 163 FPS de media y 106 en el peor 1 %. Con 4 médicos y 8 heridos por bando: 166 y 116. Con 12 blindados: 158 y 99. Con 100 al puente: 154 y 100.
+
+Tick en combate: 3.1 ms de mediana, 7.5 en el peor 1 % y 12.1 de máximo. Con 12 médicos y heridos: 3.0, 7.4 y 12.2 ms.
+
 ### Entrega 8d (con casas que se derrumban)
 
 | Escena | FPS de media | Peor 1 % |
@@ -339,3 +355,7 @@ Tick en combate: 2.9 ms de mediana, 7.2 en el peor 1 % y 12.0 de máximo. Con 14
 | 52 | El desgaste sale del lugar en el mundo, no de cada modelo | Una sola textura sirve para todo y nada se repite igual |
 | 53 | El uniforme lleva 20 % del color del bando | Más se ve de juguete; menos, no se distinguen de lejos |
 | 54 | Los cráteres no se guardan ni dan cobertura | Son adorno; darles reglas es una decisión de diseño aparte |
+| 55 | El herido va en otra lista, no es un estado de la unidad | Ninguna regla existente tiene que aprender qué es un herido |
+| 56 | Los explosivos matan sin dejar herido | Le da un peso propio a los cohetes y evita campos llenos de heridos |
+| 57 | Nadie remata heridos | Es más limpio de leer y no premia gastar tiros en el suelo |
+| 58 | El médico no se adelanta a quien pelea | Su pistola alcanza 15 m: avanzando igual que los demás, acabaría delante de todos |

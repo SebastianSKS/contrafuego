@@ -25,6 +25,8 @@ enum Tipo {
 	CANCELAR_RECLUTA,
 	## A dónde irán los soldados que salgan del edificio "objetivo".
 	REUNIR,
+	## Ir por el herido "objetivo" y levantarlo. Solo la cumplen los médicos.
+	ATENDER,
 }
 
 var tipo: Tipo
@@ -46,6 +48,10 @@ static func avanzar(de_bando: int, ids: PackedInt32Array, a: Vector2, encadenada
 
 static func atacar(de_bando: int, ids: PackedInt32Array, a_quien: int, encadenada := false) -> Orden:
 	return _crear(Tipo.ATACAR, de_bando, ids, Vector2.ZERO, a_quien, encadenada)
+
+
+static func atender(de_bando: int, ids: PackedInt32Array, a_quien: int, encadenada := false) -> Orden:
+	return _crear(Tipo.ATENDER, de_bando, ids, Vector2.ZERO, a_quien, encadenada)
 
 
 static func alto(de_bando: int, ids: PackedInt32Array) -> Orden:

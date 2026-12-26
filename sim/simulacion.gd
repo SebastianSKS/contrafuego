@@ -4,7 +4,8 @@ extends RefCounted
 ## con el mismo mapa, semilla y órdenes, el resultado es siempre igual.
 
 ## Lo que pasó en un tick, para que la vista y el sonido lo muestren.
-enum Evento { DISPARO, IMPACTO, BAJA, DERRUMBE, CAPTURA, OBRA, OBRA_TERMINADA, DERRUMBE_CASA }
+enum Evento { DISPARO, IMPACTO, BAJA, DERRUMBE, CAPTURA, OBRA, OBRA_TERMINADA, DERRUMBE_CASA,
+	HERIDO, SALVADO }
 ## Por qué no se puede construir en un lugar o reclutar en un edificio.
 enum Impedimento { NINGUNO, SIN_SUMINISTROS, OCUPADO, LEJOS, HAY_SOLDADOS, EN_PUNTO,
 	SIN_TERMINAR, COLA_LLENA, MUCHAS_TROPAS, CIERRA_PASO, SIN_SALIDA }
@@ -26,11 +27,14 @@ var rutas_vehiculo: BuscadorRutas
 var movimiento: Movimiento
 var combate: Combate
 var ia_soldado := IASoldado.new()
+var sanidad := Sanidad.new()
 var economia := Economia.new()
 ## Por bando, los edificios que puede levantar.
 var construibles: Array[Array] = [[], []]
 var tick := 0
 var unidades: Array[Unidad] = []
+## Los que cayeron y aún se pueden salvar. No están en "unidades": nadie les tira.
+var heridos: Array[Unidad] = []
 ## Incluye los destruidos, que ya no estorban, para que los ids no cambien.
 var edificios: Array[Edificio] = []
 ## Las del pueblo, también las caídas. No son de ningún bando.
@@ -39,6 +43,8 @@ var casas: Array[Casa] = []
 var desenlace := {}
 ## Soldados que ha perdido cada bando.
 var bajas: PackedInt32Array = [0, 0]
+## Heridos que cada bando ha levantado.
+var salvados: PackedInt32Array = [0, 0]
 ## Solo los del último tick.
 var eventos: Array[Dictionary] = []
 
@@ -144,10 +150,12 @@ func impedimento_recluta(en: Edificio, cual: int) -> Impedimento:
 	return Impedimento.NINGUNO
 
 
-## Soldados de ese bando, contando los que se están reclutando.
+## Soldados de ese bando, contando heridos y los que se están reclutando.
 func tropas(bando: int) -> int:
 	var suma := 0
 	for actual in unidades:
+		suma += int(actual.bando == bando)
+	for actual in heridos:
 		suma += int(actual.bando == bando)
 	for actual in edificios:
 		if actual.bando == bando and actual.vida > 0.0:
@@ -183,7 +191,7 @@ func _salida(datos: DatosUnidad, zona: Rect2i, hacia: Vector2) -> Vector2:
 
 
 func _hay_soldados(zona: Rect2i) -> bool:
-	return unidades.any(func(u: Unidad) -> bool:
+	return (unidades + heridos).any(func(u: Unidad) -> bool:
 		return Rect2(zona).grow(1.5 if u.datos.es_vehiculo else 0.5).has_point(u.posicion))
 
 
@@ -308,7 +316,15 @@ func punto_de_mira(id: int, desde: Vector2) -> Vector2:
 	return en_pie.fachada(desde) if en_pie else Vector2.INF
 
 
-## Devuelve null si no existe o ya murió.
+## El herido con ese id, o null.
+func herido(id: int) -> Unidad:
+	for actual in heridos:
+		if actual.id == id:
+			return actual
+	return null
+
+
+## Devuelve null si no existe, está herido o ya murió.
 func unidad(id: int) -> Unidad:
 	return _por_id.get(id)
 
@@ -336,10 +352,11 @@ func avanzar() -> void:
 	_ordenes.clear()
 	movimiento.avanzar(unidades, tick)
 	for actual in unidades:
-		if actual.tarea and actual.tarea.tipo != Orden.Tipo.ATACAR \
+		if actual.tarea and actual.tarea.tipo not in [Orden.Tipo.ATACAR, Orden.Tipo.ATENDER] \
 				and not actual.se_mueve() and not actual.tarea.desviada:
 			terminar_tarea(actual)
 	combate.avanzar(self)
+	sanidad.avanzar(self)
 	_retirar_ruinas()
 	economia.avanzar(self)
 	ia_soldado.avanzar(self)
@@ -385,27 +402,44 @@ func retirar_bajas() -> void:
 		return
 	for actual in unidades:
 		if actual.vida <= 0.0:
-			anotar({tipo = Evento.BAJA, id = actual.id, lugar = actual.posicion,
-				vehiculo = actual.datos.es_vehiculo})
 			_por_id.erase(actual.id)
-			bajas[actual.bando] += 1
+			if actual.datos.es_vehiculo or actual.sin_remedio:
+				dar_por_muerta(actual)
+			else:
+				sanidad.derribar(self, actual)
 	unidades = unidades.filter(func(u: Unidad) -> bool: return u.vida > 0.0)
+
+
+func dar_por_muerta(actual: Unidad) -> void:
+	anotar({tipo = Evento.BAJA, id = actual.id, lugar = actual.posicion,
+		vehiculo = actual.datos.es_vehiculo})
+	bajas[actual.bando] += 1
+
+
+## Vuelve a la partida un herido que ya se levantó.
+func reincorporar(actual: Unidad) -> void:
+	unidades.append(actual)
+	_por_id[actual.id] = actual
+	salvados[actual.bando] += 1
+	anotar({tipo = Evento.SALVADO, id = actual.id, lugar = actual.posicion, bando = actual.bando})
 
 
 ## Número que resume el estado. Dos partidas iguales dan la misma huella.
 func huella() -> int:
-	var estado: Array = [tick, combate.estado(), economia.estado(), bajas, desenlace]
+	var estado: Array = [tick, combate.estado(), economia.estado(), bajas, salvados, desenlace]
 	for actual in edificios:
 		estado.append_array([actual.id, actual.bando, actual.vida, actual.zona, actual.atacado_en,
 			actual.avance, actual.descubierto, actual.cola, actual.avance_recluta, actual.reunion])
 	for actual in casas:
 		estado.append_array([actual.vida, actual.atacado_en])
+	for actual in heridos:
+		estado.append_array([actual.id, actual.posicion, actual.muere_en, actual.atencion])
 	for actual in unidades:
 		estado.append_array([actual.id, actual.bando, actual.vida, actual.posicion, actual.mirando,
 			actual.ruta, actual.puesto, actual.atasco, actual.plantada, actual.objetivo,
 			actual.disparos_restantes, actual.listo_en, actual.visto_hasta,
 			actual.supresion, actual.bajo_fuego_en, actual.flanqueada_hasta,
-			actual.ancla, actual.mantener, actual.recien_llegada,
+			actual.ancla, actual.mantener, actual.recien_llegada, actual.atiende,
 			actual.tarea.resumen() if actual.tarea else [],
 			actual.pendientes.map(func(t: Tarea) -> Array: return t.resumen())])
 	return hash(estado)
@@ -444,6 +478,7 @@ func _aplicar(orden: Orden) -> void:
 				actual.tarea = null
 				actual.plantada = false
 				actual.recien_llegada = false
+				actual.atiende = 0
 				actual.mantener = orden.tipo == Orden.Tipo.MANTENER
 				actual.ancla = actual.posicion
 				movimiento.detener(actual)
@@ -453,6 +488,12 @@ func _aplicar(orden: Orden) -> void:
 				obedecen, orden.destino, rutas, rutas_vehiculo, _celdas_reservadas(obedecen))
 			for actual in obedecen:
 				_asignar(actual, Tarea.new(orden.tipo, destinos[actual.id]), orden.encadenar)
+		Orden.Tipo.ATENDER:
+			var caido := herido(orden.objetivo)
+			if caido and caido.bando == orden.bando:
+				for actual in obedecen:
+					if actual.datos.sana:
+						_asignar(actual, Tarea.new(orden.tipo, caido.posicion, caido.id), orden.encadenar)
 		Orden.Tipo.ATACAR:
 			var construido := edificio(orden.objetivo)
 			if construido:
@@ -525,7 +566,13 @@ func _empezar(actual: Unidad, tarea: Tarea) -> void:
 	actual.plantada = false
 	actual.mantener = false
 	actual.recien_llegada = false
+	actual.atiende = 0
 	actual.tarea = tarea
+	if tarea.tipo == Orden.Tipo.ATENDER:
+		# Si ya murió o lo levantó otro, Sanidad da la tarea por terminada.
+		actual.atiende = tarea.objetivo
+		movimiento.ir_a(actual, tarea.destino)
+		return
 	if tarea.tipo == Orden.Tipo.ATACAR:
 		# Sale de inmediato; Combate lo detiene cuando lo tenga a tiro.
 		acercar(actual, tarea.destino)

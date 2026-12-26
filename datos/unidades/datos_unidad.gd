@@ -26,5 +26,7 @@ extends Resource
 @export var duracion := 8.0
 ## Si puede tomar puntos de suministro. Los demás solo estorban al rival.
 @export var captura := false
+## Médico: levanta heridos y cura a los soldados cercanos.
+@export var sana := false
 ## Escena que la representa. Su raíz hereda de ModeloUnidad. La simulación no la usa.
 @export var modelo: PackedScene

@@ -1,7 +1,7 @@
 extends Caso
 ## Los modelos hechos en Blender traen todo lo que el juego les pide.
 
-const SOLDADOS: Array[String] = ["fusilero", "ametrallador", "antiblindaje"]
+const SOLDADOS: Array[String] = ["fusilero", "ametrallador", "antiblindaje", "medico"]
 const EDIFICIOS: Array[String] = ["puesto_de_mando", "cuartel", "taller", "hospital_litoral", "hospital_interior"]
 const AZUL := Color(0.1, 0.52, 0.56)
 const NARANJA := Color(0.78, 0.42, 0.1)
@@ -42,6 +42,30 @@ func prueba_cada_postura_se_muestra_y_dispara_hacia_delante() -> void:
 				verificar(boca.z < -0.6 and absf(boca.x) < 0.45, "%s, %s: el arma apunta al frente %s" % [nombre, caso[3], boca])
 		verificar(alturas.apuntar > 1.1 and alturas.apuntar < 1.7, "%s apunta desde %.2f m" % [nombre, alturas.apuntar])
 		verificar(alturas.agachado < alturas.apuntar - 0.2, "%s baja el arma al agacharse" % nombre)
+		modelo.free()
+
+
+func prueba_un_herido_se_acuesta_y_se_levanta() -> void:
+	for nombre in SOLDADOS:
+		var modelo := _crear(nombre)
+		var esqueleto: Skeleton3D = modelo.find_child("Skeleton3D", true, false)
+		var cabeza := esqueleto.find_bone("cabeza")
+		modelo.tender(true)
+		for i in 60:
+			modelo.animar(0.0, 0.05)
+		verificar_igual(String(modelo.postura()), "herido", nombre)
+		verificar(esqueleto.get_bone_global_pose(cabeza).origin.y < 0.6, "%s está en el suelo" % nombre)
+		modelo.tender(false)
+		for i in 30:
+			modelo.animar(0.0, 0.05)
+		verificar_igual(String(modelo.postura()), "quieto", nombre)
+		verificar(esqueleto.get_bone_global_pose(cabeza).origin.y > 1.2, "%s está de pie" % nombre)
+		if nombre == "medico":
+			modelo.atender(true)
+			for i in 20:
+				modelo.animar(0.0, 0.05)
+			verificar_igual(String(modelo.postura()), "atender", nombre)
+			verificar(esqueleto.get_bone_global_pose(cabeza).origin.y < 1.1, "de rodillas")
 		modelo.free()
 
 

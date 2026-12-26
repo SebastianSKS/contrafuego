@@ -132,7 +132,7 @@ func _senalar_edificio(edificio: Edificio) -> void:
 
 
 func _color_de(tarea: Tarea) -> Color:
-	return COLOR_CAMINO if tarea.tipo == Orden.Tipo.MOVER else COLOR_CAMINO_ATAQUE
+	return COLOR_CAMINO if tarea.tipo in [Orden.Tipo.MOVER, Orden.Tipo.ATENDER] else COLOR_CAMINO_ATAQUE
 
 
 func _franja(desde: Vector2, hasta: Vector2, color: Color, ancho := ANCHO_FRANJA) -> void:

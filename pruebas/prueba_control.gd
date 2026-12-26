@@ -315,6 +315,7 @@ func prueba_quien_muere_sale_de_todo() -> void:
 	_clic(_en_pantalla(2))
 	_clic(_en_pantalla(3), MOUSE_BUTTON_LEFT, true)
 	_tecla(KEY_4, true)
+	_juego.simulacion.unidad(2).sin_remedio = true
 	_juego.simulacion.unidad(2).vida = 0.0
 	_avanzar(0.1)
 	verificar_igual(_elegidas(), [3], "sale de la selección")
@@ -323,6 +324,49 @@ func prueba_quien_muere_sale_de_todo() -> void:
 	verificar_igual(_elegidas(), [3], "sale del grupo")
 	verificar(_juego.get_node("VistaUnidades").modelo_de(2) == null, "ya no se actualiza")
 	_avanzar(1.0)
+	_juego.free()
+
+
+func prueba_un_medico_salva_a_un_herido_con_un_clic() -> void:
+	_abrir()
+	var sim: Simulacion = _juego.simulacion
+	var vista: VistaUnidades = _juego.get_node("VistaUnidades")
+	var barras: Control = _juego.get_node("Interfaz/BarrasVida")
+	var medico := sim.crear_unidad(load("res://datos/unidades/medico.tres"), 0, Vector2(28.5, 100.5))
+	var caido := sim.unidad(2)
+	# Lejos del médico, para que no vaya por su cuenta.
+	caido.posicion = Vector2(20.5, 113.5)
+	caido.posicion_anterior = caido.posicion
+	_avanzar(0.1)
+	_juego.seleccion.elegir([2, 3])
+	_tecla(KEY_4, true)
+	caido.vida = 0.0
+	_avanzar(1.0)
+	verificar_igual(_elegidas(), [3], "el herido no obedece: sale de la selección")
+	verificar_igual(barras.heridos_visibles(), 1, "se señala cuánto le queda")
+	verificar_igual(String(vista.modelo_de(2).postura()), "herido", "está en el suelo")
+	_tecla(KEY_4)
+	verificar_igual(_elegidas(), [3], "llamar al grupo elige a los que están en pie")
+	_clic(_suelo(caido.posicion), MOUSE_BUTTON_RIGHT)
+	_avanzar(0.1)
+	verificar_igual(medico.atiende, 0, "un fusilero no manda al médico")
+	_juego.seleccion.elegir([medico.id])
+	_clic(_suelo(caido.posicion), MOUSE_BUTTON_RIGHT)
+	_avanzar(0.1)
+	verificar_igual(medico.atiende, 2, "clic derecho con el médico: va por él")
+	var se_arrodillo := false
+	for i in 40:
+		_avanzar(0.5)
+		se_arrodillo = se_arrodillo or String(vista.modelo_de(medico.id).postura()) == "atender"
+		if sim.unidad(2):
+			break
+	verificar(se_arrodillo, "se arrodilla a atenderlo")
+	verificar(sim.unidad(2) == caido, "lo salva")
+	_avanzar(1.5)
+	verificar(String(vista.modelo_de(2).postura()) != "herido", "se pone de pie")
+	verificar_igual(barras.heridos_visibles(), 0, "y desaparece la señal")
+	_tecla(KEY_4)
+	verificar_igual(_elegidas(), [2, 3], "sigue en su grupo")
 	_juego.free()
 
 
@@ -646,7 +690,7 @@ func prueba_el_panel_sigue_a_cada_edificio() -> void:
 			func(b: Button) -> bool: return b.is_visible_in_tree() and not b.is_queued_for_deletion()).size()
 	_juego.seleccion.elegir_edificio(cuartel.id)
 	_avanzar(0.1)
-	verificar_igual(visibles.call(), 3, "el cuartel ofrece tres soldados")
+	verificar_igual(visibles.call(), 4, "el cuartel ofrece tres soldados y el médico")
 	cuartel.avance = 0.5
 	_avanzar(0.1)
 	verificar_igual(visibles.call(), 0, "en obra no ofrece nada")

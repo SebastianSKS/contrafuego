@@ -8,7 +8,10 @@ const MEZCLA := 0.18
 const RETROCESO := 0.05
 const COLOR_CAIDO := Color(0.66, 0.66, 0.66)
 const CARRERAS: Array[StringName] = [&"correr", &"avanzar"]
-const EN_CICLO: Array[StringName] = [&"quieto", &"apuntar", &"agachado", &"correr", &"avanzar"]
+const EN_CICLO: Array[StringName] = [&"quieto", &"apuntar", &"agachado", &"correr", &"avanzar",
+	&"herido", &"atender"]
+## Segundos que tarda en ponerse de pie quien estaba herido.
+const LEVANTARSE := 0.8
 
 static var _material_caido: StandardMaterial3D
 
@@ -19,6 +22,8 @@ var _animador: AnimationPlayer
 var _boca := -1
 var _agachado := false
 var _con_blanco := false
+var _tendido := false
+var _atiende := false
 var _empuje := 0.0
 
 
@@ -39,7 +44,9 @@ func _preparar() -> void:
 	# Avanza a mano desde animar(): así respeta la pausa y no gasta si no se ve.
 	_animador.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	for nombre in EN_CICLO:
-		_animador.get_animation(nombre).loop_mode = Animation.LOOP_LINEAR
+		# Solo el médico sabe atender.
+		if _animador.has_animation(nombre):
+			_animador.get_animation(nombre).loop_mode = Animation.LOOP_LINEAR
 	_animador.play(&"quieto")
 	# Cada quien respira a su tiempo.
 	_animador.seek(fmod(get_instance_id() * 0.37, 4.0), true)
@@ -48,10 +55,15 @@ func _preparar() -> void:
 func animar(velocidad: float, delta: float) -> void:
 	if not visible:
 		return
+	if _tendido:
+		_animador.advance(delta)
+		return
 	var corre := velocidad > 0.1
 	var postura := &"quieto"
 	if corre:
 		postura = &"avanzar" if _con_blanco else &"correr"
+	elif _atiende:
+		postura = &"atender"
 	elif _agachado:
 		postura = &"agachado"
 	elif _con_blanco:
@@ -77,6 +89,23 @@ func encarar(con_blanco: bool) -> void:
 	_con_blanco = con_blanco
 
 
+func atender(atiende: bool) -> void:
+	_atiende = atiende
+
+
+func tender(herido: bool) -> void:
+	if herido == _tendido:
+		return
+	_tendido = herido
+	_animador.speed_scale = 1.0
+	if herido:
+		_animador.play(&"caer_atras", 0.08)
+		_animador.queue(&"herido")
+	else:
+		_animador.clear_queue()
+		_animador.play(&"quieto", LEVANTARSE)
+
+
 func disparar() -> void:
 	_empuje = 1.0
 
@@ -90,6 +119,10 @@ func caer() -> void:
 	if _material_caido == null:
 		_material_caido = Figuras.nuevo_material(COLOR_CAIDO)
 	_malla.material_override = _material_caido
+	if _tendido:
+		# Ya estaba en el suelo.
+		_animador.pause()
+		return
 	_animador.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
 	_animador.speed_scale = 1.0
 	_animador.play(&"caer_adelante" if get_instance_id() % 2 else &"caer_atras", 0.08)

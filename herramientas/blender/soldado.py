@@ -1,4 +1,4 @@
-"""Los tres soldados: una malla con esqueleto por tipo y sus animaciones.
+"""Los soldados: una malla con esqueleto por tipo y sus animaciones.
 
 Cada animación es una función del tiempo que dice dónde van cadera, torso, pies y arma;
 brazos y piernas se resuelven solos para que manos y pies lleguen a su sitio.
@@ -22,6 +22,7 @@ BOTA = color("38322c")
 LENTE = color("1c2a33")
 COHETE = color("8a5a33")
 CAJA_MUNICION = color("5c6142")
+BLANCO = color("e4e0d2")
 
 CUADROS = 30
 PELVIS = Vector((0, 0.9, 0))
@@ -78,10 +79,17 @@ def lanzacohetes(m):
     m.caja((0.07, 0.12, 0.17), (-0.12, 0.26, -0.16), POLIMERO, 0.015)
 
 
+def pistola(m):
+    m.caja((0.035, 0.12, 0.05), (0, -0.03, 0.01), POLIMERO, 0.006, girar(x=-0.15))
+    m.caja((0.035, 0.045, 0.2), (0, 0.055, -0.05), METAL, 0.006)
+    m.tubo((0, 0.06, -0.14), (0, 0.06, -0.17), 0.011, 0.011, METAL, 6)
+
+
 TIPOS = {
     "fusilero": dict(arma=fusil, boca=(0, 0.075, -0.75), izquierda=(0, 0.02, -0.28)),
     "ametrallador": dict(arma=ametralladora, boca=(0, 0.08, -1.1), izquierda=(0, -0.02, -0.2)),
     "antiblindaje": dict(arma=lanzacohetes, boca=(0, 0.2, -0.94), izquierda=(0, 0.0, -0.19)),
+    "medico": dict(arma=pistola, boca=(0, 0.06, -0.19), izquierda=(-0.03, -0.03, 0.02)),
 }
 
 
@@ -122,6 +130,8 @@ def cuerpo(m, tipo):
         mochila_ligera(m)
     elif pesado:
         mochila_municion(m)
+    elif tipo == "medico":
+        mochila_medica(m)
     else:
         mochila_cohetes(m)
 
@@ -161,6 +171,29 @@ def mochila_municion(m):
     m.anillos([(1.39, 0.14, 0.12), (1.51, 0.115, 0.11)], (0, 0, 0.015), CHALECO)
 
 
+def cruz(m, centro, lado, frente):
+    """Cruz blanca sobre un cuadro del bando. "frente" es el eje hacia donde mira: 1 arriba, 2 atrás.
+    La roja sobre blanco es un emblema protegido y no se usa."""
+    x, y, z = centro
+    if frente == 1:
+        m.caja((lado, 0.02, lado), centro, BANDO)
+        m.caja((lado * 0.72, 0.02, lado * 0.24), (x, y + 0.008, z), BLANCO)
+        m.caja((lado * 0.24, 0.022, lado * 0.72), (x, y + 0.008, z), BLANCO)
+    else:
+        m.caja((lado, lado, 0.02), centro, BANDO)
+        m.caja((lado * 0.72, lado * 0.24, 0.02), (x, y, z + 0.008), BLANCO)
+        m.caja((lado * 0.24, lado * 0.72, 0.022), (x, y, z + 0.008), BLANCO)
+
+
+def mochila_medica(m):
+    """Alta y abultada, con la cruz atrás y arriba para que se vea desde la cámara."""
+    m.caja((0.34, 0.46, 0.19), (0, 1.2, 0.235), UNIFORME_OSCURO, 0.04)
+    for lado in (-1, 1):
+        m.caja((0.07, 0.26, 0.15), (0.2 * lado, 1.12, 0.235), CHALECO, 0.02)
+    m.tubo((-0.17, 1.47, 0.22), (0.17, 1.47, 0.22), 0.055, 0.055, tono(BLANCO, 0.8))
+    cruz(m, (0, 1.21, 0.335), 0.22, 2)
+
+
 def mochila_cohetes(m):
     m.caja((0.27, 0.36, 0.12), (0, 1.17, 0.2), UNIFORME_OSCURO, 0.025)
     m.caja((0.16, 0.07, 0.02), (0, 1.07, 0.345), BANDO)
@@ -189,6 +222,9 @@ def cabeza(m, tipo):
     m.anillos([(1.67, 0.132, 0.148), (1.74, 0.136, 0.152), (1.8, 0.118, 0.134), (1.835, 0.075, 0.088), (1.85, 0.025, 0.03)],
               (0, 0, 0.004), TELA_CLARA)
     m.anillos([(1.69, 0.139, 0.155), (1.752, 0.141, 0.157)], (0, 0, 0.004), BANDO)
+    if tipo == "medico":
+        cruz(m, (0, 1.852, 0.004), 0.16, 1)
+        return
     m.caja((0.06, 0.045, 0.035), (0, 1.755, -0.148), POLIMERO, 0.008)
     if tipo == "ametrallador":
         m.caja((0.2, 0.09, 0.035), (0, 1.62, 0.135), BANDO_OSCURO, 0.012)
@@ -331,6 +367,9 @@ PORTES = {
     "antiblindaje": {"apuntar": ((0.25, 1.36, -0.24), (0, 0, 0)),
                      "quieto": ((0.26, 1.33, -0.22), (0.22, 0, 0)),
                      "correr": ((0.26, 1.34, -0.22), (0.12, 0, 0))},
+    "medico": {"apuntar": ((0.09, 1.37, -0.4), (0, 0, 0)),
+               "quieto": ((0.14, 1.06, -0.26), (-0.9, 0.3, 0)),
+               "correr": ((0.17, 1.14, -0.26), (0.2, 0.6, 0))},
 }
 
 
@@ -447,8 +486,32 @@ def caidas(tipo):
     return {"caer_atras": de_espaldas, "caer_adelante": de_frente}
 
 
+def herido(tipo, t):
+    """Boca arriba, apretándose el vientre, y de vez en cuando pide ayuda con la mano."""
+    aire = math.sin(t * math.tau * 2)
+    pide = max(math.sin(t * math.tau), 0.0) ** 0.7
+    final = caidas(tipo)["caer_atras"][-1][1]
+    final.torso = (1.33 - 0.03 * aire - 0.05 * pide, 0.2, 0)
+    final.cabeza = (1.2 - 0.2 * pide, 0.5 - 0.5 * pide, 0)
+    final.manos = {"d": (0.6 - 0.25 * pide, 0.12 + 0.55 * pide, 0.7), "i": (-0.02, 0.33 + 0.012 * aire, 0.62)}
+    final.pies = {"d": (0.3, 0.1, -0.36 + 0.03 * aire), "i": (-0.2, 0.12, -0.12)}
+    return final
+
+
+def atender(tipo, t):
+    """De rodillas junto al herido, con las dos manos sobre él. La pistola va en el cinto."""
+    presion = math.sin(t * math.tau)
+    return Postura(pelvis=(0, 0.42, 0.12), torso=(-0.62 - 0.05 * presion, 0, 0), cabeza=(-0.35, 0.1 * presion, 0),
+                   arma_suelta=((0.23, 0.42, 0.1), (-1.4, 0, 0)),
+                   manos={"d": (0.13, 0.32 - 0.05 * presion, -0.5), "i": (-0.1, 0.32 - 0.05 * presion, -0.52)},
+                   pies={"d": (0.17, 0.15, 0.46), "i": (-0.17, 0.15, 0.44)},
+                   pies_giro={"d": (-1.1, 0, 0), "i": (-1.1, 0, 0)},
+                   rodillas={"d": (0.3, -1, -0.8), "i": (-0.3, -1, -0.8)})
+
+
 CICLOS = {"quieto": (quieto, 4.0, 6), "apuntar": (apuntar, 2.4, 6), "agachado": (agachado, 2.4, 6),
-          "correr": (correr, 0.8, 1), "avanzar": (avanzar, 0.8, 1)}
+          "correr": (correr, 0.8, 1), "avanzar": (avanzar, 0.8, 1), "herido": (herido, 4.0, 6)}
+SOLO_DEL_MEDICO = {"atender": (atender, 1.2, 4)}
 
 
 def animar(nodo, tipo):
@@ -464,7 +527,8 @@ def animar(nodo, tipo):
         pista.strips.new(nombre, 0, accion)
         nodo.animation_data.action = None
 
-    for nombre, (funcion, segundos, paso) in CICLOS.items():
+    ciclos = {**CICLOS, **SOLO_DEL_MEDICO} if tipo == "medico" else CICLOS
+    for nombre, (funcion, segundos, paso) in ciclos.items():
         total = round(segundos * CUADROS)
         grabar(nombre, [(c, funcion(tipo, c / total)) for c in range(0, total + 1, paso)])
     for nombre, claves in caidas(tipo).items():

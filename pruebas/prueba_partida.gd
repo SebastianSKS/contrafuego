@@ -85,6 +85,7 @@ func prueba_solo_se_pierde_con_el_puesto() -> void:
 	var sim := _campo()
 	var unidad := sim.crear_unidad(FUSILERO, 0, Vector2(20.5, 5.5))
 	unidad.vida = 0.0
+	unidad.sin_remedio = true
 	_segundos(sim, 1.0)
 	verificar(sim.desenlace.is_empty(), "sin soldados aún se puede reclutar")
 	verificar_igual(sim.bajas, PackedInt32Array([1, 0]), "se cuentan las bajas")

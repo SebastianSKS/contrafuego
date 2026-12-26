@@ -5,6 +5,7 @@ extends RefCounted
 ## Contrato de obediencia (DISENO.md, sección 7):
 ## - Con orden de mover no decide nada: camina hasta llegar.
 ## - Nunca se aleja más de RADIO metros del punto que le ordenaron cuidar.
+##   El médico puede ir más lejos por un herido, y vuelve: ver Sanidad.
 ## - Al avanzar o atacar puede cubrirse mientras dispara, y luego sigue con la orden.
 ## - Con orden de mantener posición no se mueve en absoluto.
 ##
@@ -44,7 +45,7 @@ func olvidar_sitios() -> void:
 
 
 func _puede_elegir(unidad: Unidad) -> bool:
-	if unidad.mantener or unidad.datos.es_vehiculo:
+	if unidad.mantener or unidad.datos.es_vehiculo or unidad.atiende:
 		return false
 	var tarea := unidad.tarea
 	if tarea == null:

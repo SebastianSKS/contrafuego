@@ -46,11 +46,29 @@ func actualizar(simulacion: Simulacion, facciones: Array[DatosFaccion], elegidas
 		var giro := atan2(-unidad.mirando.x, -unidad.mirando.y) if unidad.datos.es_vehiculo else mira
 		modelo.rotation.y = lerp_angle(modelo.rotation.y, giro, 1.0 - exp(-RAPIDEZ_GIRO * delta))
 		modelo.apuntar(mira, delta)
-		modelo.encarar(_apunta(simulacion, unidad))
+		var caido := _en_sus_manos(simulacion, unidad)
+		modelo.tender(false)
+		modelo.atender(caido != null)
+		modelo.encarar(caido == null and _apunta(simulacion, unidad))
 		modelo.agachar(_se_agacha(simulacion, unidad))
 		modelo.animar(unidad.posicion.distance_to(unidad.posicion_anterior)
 			* Simulacion.TICKS_POR_SEGUNDO, delta)
 		_anillos[unidad.id].visible = elegidas.contiene(unidad.id)
+	for herido in simulacion.heridos:
+		if not _modelos.has(herido.id):
+			_crear(herido, facciones[herido.bando].color)
+			_modelos[herido.id].visible = herido.bando == 0
+			_modelos[herido.id].position = Vector3(herido.posicion.x, 0.0, herido.posicion.y)
+		# Si el jugador lo vio caer, lo sigue viendo, como a los muertos.
+		_modelos[herido.id].tender(true)
+		_modelos[herido.id].animar(0.0, delta)
+		_anillos[herido.id].visible = false
+
+
+## El herido que ese médico está atendiendo ahora mismo, o null.
+static func _en_sus_manos(simulacion: Simulacion, unidad: Unidad) -> Unidad:
+	var caido := simulacion.herido(unidad.atiende) if unidad.atiende else null
+	return caido if caido and not unidad.camina() and Sanidad.puede_tocar(simulacion, unidad, caido) else null
 
 
 ## Quita de la vista a quien murió, dejando su cuerpo un rato.
@@ -84,6 +102,9 @@ func _se_agacha(simulacion: Simulacion, unidad: Unidad) -> bool:
 
 ## Mira a quien le dispara; si no dispara, hacia donde camina.
 func _frente(simulacion: Simulacion, unidad: Unidad) -> Vector2:
+	var caido := _en_sus_manos(simulacion, unidad)
+	if caido:
+		return caido.posicion - unidad.posicion if caido.posicion != unidad.posicion else unidad.mirando
 	if _apunta(simulacion, unidad):
 		return simulacion.punto_de_mira(unidad.objetivo, unidad.posicion) - unidad.posicion
 	return unidad.mirando

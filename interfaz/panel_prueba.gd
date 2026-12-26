@@ -10,7 +10,8 @@ Avanzar atacando: A y clic
 Derribar una casa: Ctrl + clic derecho
 Capturar: mover fusileros a una bandera
 Construir: C, T o M y clic
-Reclutar: clic en el edificio y Z, X o V
+Reclutar: clic en el edificio y Z, X, V o B
+Salvar a un herido: clic derecho con un médico
 Escudo: a cubierto. Rojo: lo flanquean
 Barra amarilla: suprimido
 Blindado: atácalo con cohetes y por detrás

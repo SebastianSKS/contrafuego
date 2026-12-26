@@ -58,6 +58,7 @@ Los números son el punto de partida y viven en Resources. Se ajustarán jugando
 | Fusilero | Equilibrado, captura puntos | 100 | 30 m | 50 |
 | Ametrallador | Suprime: frena y baja la puntería enemiga | 110 | 38 m | 90 |
 | Antiblindaje | Cohete contra vehículos y edificios, débil contra infantería | 90 | 34 m | 110 |
+| Médico (10b) | Levanta heridos y cura a medias. Solo lleva pistola | 90 | 15 m | 80 |
 
 | Vehículo | Papel | Vida | Costo |
 |---|---|---|---|
@@ -66,7 +67,7 @@ Los números son el punto de partida y viven en Resources. Se ajustarán jugando
 | Edificio | Función | Costo |
 |---|---|---|
 | Puesto de Mando | Núcleo, recluta fusileros | inicial |
-| Cuartel | Recluta los tres soldados | 150 |
+| Cuartel | Recluta los tres soldados y al médico | 150 |
 | Taller | Produce el blindado y repara | 250 |
 | Hospital | Cura a los soldados cercanos que lleven 6 s sin recibir fuego | 200 |
 
@@ -88,6 +89,18 @@ Los números son el punto de partida y viven en Resources. Se ajustarán jugando
 - Todo se guarda con la partida.
 - **Queda fuera:** meter soldados en las casas, derribar cuarto por cuarto, tirar árboles y romper muros o puentes.
 
+### Heridos y médico (Entrega 10b)
+
+- Un soldado que se queda sin vida **cae herido**. No se mueve ni dispara, nadie le tira y muere a los 45 segundos.
+- Los **explosivos** matan sin dejar herido. Un vehículo destruido tampoco deja heridos.
+- El médico se arrodilla junto al herido y en 4 segundos lo levanta con el 40 % de su vida. Mientras lo atiende, el tiempo del herido se detiene.
+- Sin órdenes, busca heridos a menos de 12 m del lugar donde lo dejaste y luego regresa. Al *avanzar atacando*, se desvía por ellos y después sigue. Con *mover* no se desvía, y con *mantener posición* solo atiende a quien tenga al lado.
+- Clic derecho sobre un herido con un médico elegido: va por él, esté donde esté.
+- Si no hay heridos, cura a los soldados que tenga a 6 m y lleven 6 segundos sin fuego, pero solo hasta el 70 %. Lo demás es trabajo del Hospital.
+- El herido sigue contando entre las 50 tropas. Cuenta como baja solo si muere.
+- El enemigo usa médicos con las mismas reglas: uno por cada 8 soldados, hasta 4.
+- La marca del médico es una cruz blanca sobre el color de su bando. La cruz roja es un emblema protegido.
+
 ## 7. Contrato de obediencia
 
 Es la regla más importante. La prioridad va de mayor a menor:
@@ -101,7 +114,7 @@ Reglas que se comprueban con pruebas automáticas:
 - Toda orden se acusa en pantalla en el mismo cuadro y la unidad reacciona en 100 ms o menos.
 - Con orden de *mover*, el soldado llega. Puede disparar en marcha, pero no se detiene a pelear.
 - Si el destino es inalcanzable, va al punto alcanzable más cercano y lo indica.
-- Al llegar, cada soldado ocupa la mejor cobertura a menos de 4 m del punto pedido. No se aleja más.
+- Al llegar, cada soldado ocupa la mejor cobertura a menos de 4 m del punto pedido. No se aleja más. El médico es la excepción: hasta 12 m por un herido, y vuelve.
 - Sin órdenes, defiende su puesto y vuelve a él. No persigue por todo el mapa.
 
 ## 8. Controles
@@ -113,9 +126,10 @@ Reglas que se comprueban con pruebas automáticas:
 | Orden según contexto (mover, atacar, capturar) | Clic derecho |
 | Encadenar órdenes | Mayús + clic derecho |
 | Derribar una casa | Ctrl + clic derecho |
+| Atender a un herido | Clic derecho sobre él con un médico elegido |
 | Avanzar atacando | A + clic |
 | Construir Cuartel / Taller | C / T, o su botón, y clic |
-| Reclutar | Clic en el edificio y Z, X o V, o su botón |
+| Reclutar | Clic en el edificio y Z, X, V o B, o su botón |
 | Punto de reunión | Clic derecho con el edificio elegido |
 | Guardar / cargar | F5 / F9 |
 | Alto / mantener posición | S / H |

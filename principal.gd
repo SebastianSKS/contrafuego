@@ -29,6 +29,8 @@ var pausado := false
 
 var _acumulado := 0.0
 var _desde_el_final := 0.0
+## Ya se explicó qué hacer con los heridos.
+var _explico_heridos := false
 
 @onready var _camara: CamaraRts = $Camara
 @onready var _sol: DirectionalLight3D = $Sol
@@ -163,6 +165,14 @@ func _atender_eventos() -> void:
 				if evento.vehiculo and _vista_unidades.modelo_de(evento.id).visible:
 					_vista_combate.explotar(evento.lugar, simulacion.mapa)
 				_vista_unidades.dar_de_baja(evento.id)
+			Simulacion.Evento.HERIDO:
+				seleccion.soltar(evento.id)
+				if evento.bando == ControlOrdenes.BANDO and not _explico_heridos:
+					_explico_heridos = true
+					_avisos.decir("Cayó un herido. Un médico del Cuartel puede salvarlo en menos de 45 segundos.")
+			Simulacion.Evento.SALVADO:
+				if evento.bando == ControlOrdenes.BANDO:
+					_avisos.decir("Tu médico salvó a un soldado.")
 			Simulacion.Evento.DERRUMBE:
 				_atender_derrumbe(simulacion.edificios[-evento.id - 1])
 			Simulacion.Evento.DERRUMBE_CASA:

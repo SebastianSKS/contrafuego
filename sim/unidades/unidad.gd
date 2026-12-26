@@ -62,6 +62,17 @@ var flanqueada_hasta := -1
 ## Hasta este tick el bando rival sabe dónde está.
 var visto_hasta := -1
 
+## La mató un explosivo: no queda herido a quien salvar.
+var sin_remedio := false
+
+## --- Heridos y médicos (los lleva Sanidad) ---
+## Estando herido, tick en que muere si nadie lo atiende.
+var muere_en := -1
+## Ticks que un médico ya le dedicó.
+var atencion := 0
+## Médico: el herido por el que va o al que atiende. 0 si ninguno.
+var atiende := 0
+
 
 ## Metros por segundo a los que puede ir ahora.
 func velocidad() -> float:

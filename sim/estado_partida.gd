@@ -16,6 +16,7 @@ static func guardar(sim: Simulacion) -> Dictionary:
 		tick = sim.tick,
 		siguiente_id = sim._siguiente_id,
 		bajas = sim.bajas,
+		salvados = sim.salvados,
 		desenlace = sim.desenlace,
 		azar = [sim.combate._azar.seed, sim.combate._azar.state],
 		en_vuelo = sim.combate._en_vuelo,
@@ -24,6 +25,7 @@ static func guardar(sim: Simulacion) -> Dictionary:
 		edificios = sim.edificios.map(campos),
 		casas = sim.casas.map(campos),
 		unidades = sim.unidades.map(campos),
+		heridos = sim.heridos.map(campos),
 		# En pausa se pueden dar órdenes que aún no se aplican.
 		ordenes = sim._ordenes.map(func(o: Orden) -> Dictionary: return o.a_diccionario()),
 	}
@@ -63,6 +65,12 @@ static func restaurar(datos: Dictionary, mapa: MapaSim) -> Simulacion:
 			return null
 		sim.unidades.append(unidad)
 		sim._por_id[unidad.id] = unidad
+	# Las partidas anteriores a los médicos no traen heridos.
+	for guardado: Dictionary in datos.get("heridos", []):
+		var caido := Unidad.new()
+		if not poner_campos(caido, guardado) or not caido.datos is DatosUnidad:
+			return null
+		sim.heridos.append(caido)
 	for guardado: Dictionary in datos.puntos:
 		var punto := PuntoSuministro.new()
 		poner_campos(punto, guardado)
@@ -73,6 +81,7 @@ static func restaurar(datos: Dictionary, mapa: MapaSim) -> Simulacion:
 	sim.tick = datos.tick
 	sim._siguiente_id = datos.siguiente_id
 	sim.bajas = datos.bajas
+	sim.salvados = datos.get("salvados", sim.salvados)
 	sim.desenlace = datos.desenlace
 	sim.combate._en_vuelo.assign(datos.en_vuelo)
 	sim.combate._azar.seed = datos.azar[0]

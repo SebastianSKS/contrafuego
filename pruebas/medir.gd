@@ -21,6 +21,8 @@ const TOMAS: Array[Dictionary] = [
 	{nombre = "17_escombro", foco = Vector2(41, 77), pasos = 5, giro = 0},
 	{nombre = "18_pueblo_en_ruinas", foco = Vector2(64, 60), pasos = -3, giro = 0},
 	{nombre = "19_explosiones", foco = Vector2(66, 66), pasos = 4, giro = 0},
+	{nombre = "20_heridos", foco = Vector2(27, 97), pasos = 7, giro = 0},
+	{nombre = "21_50v50_con_medicos", foco = Vector2(68, 64), pasos = 2, giro = 0},
 	{nombre = "14_base_atacada", foco = Vector2(19, 105), pasos = 3, giro = 0},
 	{nombre = "15_victoria", foco = Vector2(113, 21), pasos = 2, giro = 0},
 ]
@@ -100,6 +102,7 @@ func _medir() -> void:
 ## Costo de la simulación sola, sin dibujar.
 func _cronometrar_ticks(juego: Node3D) -> void:
 	for caso: Array in [[false, false, "en marcha"], [true, false, "en combate"],
+			[true, false, "en combate, 12 de ellos médicos y con heridos"],
 			[true, true, "en combate, 14 de ellos blindados"],
 			[true, false, "en combate, con el pueblo en ruinas"]]:
 		var mapa := MapaSim.desde_datos(juego.datos_mapa)
@@ -115,7 +118,10 @@ func _cronometrar_ticks(juego: Node3D) -> void:
 			var datos: DatosUnidad = juego.unidades_iniciales[i / 2 % 8].duplicate()
 			if con_blindados and i / 2 % 8 == 0:
 				datos = load(BLINDADO).duplicate()
-			datos.vida *= 20.0
+			if "médicos" in caso[2] and i / 2 % 8 == 0:
+				datos = load("res://datos/unidades/medico.tres").duplicate()
+			# Con heridos: que caigan durante la medición.
+			datos.vida *= 2.0 if "médicos" in caso[2] else 20.0
 			bandos[bando].append(sim.crear_unidad(datos, bando,
 				Vector2(52, 78) if bando == 0 else Vector2(80, 56)).id)
 		var tiempos: PackedFloat64Array = []
@@ -203,7 +209,7 @@ func _preparar_toma(juego: Node3D, nombre: String) -> void:
 				load("res://datos/edificios/cuartel.tres"), 0, Vector2i(19, 101))
 			_poblar(juego, 0, 5, Vector2(24, 109))
 			juego.seleccion.elegir_edificio(de.id)
-			for cual: int in [1, 0, 2]:
+			for cual: int in [1, 0, 3]:
 				sim.ordenar(Orden.reclutar(0, de.id, cual))
 			sim.ordenar(Orden.reunir(0, de.id, Vector2(26, 109)))
 		"11_combate_50v50":
@@ -241,6 +247,35 @@ func _preparar_toma(juego: Node3D, nombre: String) -> void:
 			for lugar: Vector2 in [Vector2(65, 66.5), Vector2(67.5, 67), Vector2(70, 65.5), Vector2(58, 66), Vector2(73, 70),
 					Vector2(63, 73), Vector2(75, 64)]:
 				efectos._crateres.marcar(mapa, lugar, 1.1)
+		"20_heridos":
+			_limpiar(juego)
+			var medico: DatosUnidad = load("res://datos/unidades/medico.tres")
+			for lugar: Vector2 in [Vector2(27, 99), Vector2(24.5, 95)]:
+				sim.crear_unidad(medico, 0, lugar + Vector2(-1.2, 0.3))
+				_herido(sim, juego.unidades_iniciales[0], 0, lugar)
+			_herido(sim, juego.unidades_iniciales[4], 0, Vector2(31.5, 99)).muere_en = sim.tick + 340
+			_herido(sim, juego.unidades_iniciales[6], 0, Vector2(22, 98.5)).muere_en = sim.tick + 560
+			# Alguien los cubre mientras tanto.
+			for x in 3:
+				_poblar(juego, 0, 1, Vector2(28 + x * 2, 94))
+			juego.seleccion.elegir([])
+			sim.avanzar()
+			for caido in sim.heridos:
+				if sim.unidades.any(func(u: Unidad) -> bool: return u.datos.sana and u.posicion.distance_to(caido.posicion) < 3.0):
+					# Para que en la foto sigan atendiéndolo.
+					caido.atencion = -40
+		"21_50v50_con_medicos":
+			_limpiar(juego)
+			var medico: DatosUnidad = _duro(load("res://datos/unidades/medico.tres"))
+			for bando in 2:
+				var lugar := Vector2(58, 74) if bando == 0 else Vector2(80, 56)
+				var ids := _poblar(juego, bando, 38, lugar)
+				for i in 4:
+					ids.append(sim.crear_unidad(medico, bando, lugar).id)
+				for i in 8:
+					_herido(sim, juego.unidades_iniciales[i], bando, lugar)
+				sim.ordenar(Orden.avanzar(bando, ids, Vector2(138, 130) - lugar))
+			juego.seleccion.elegir([])
 		"16_casa_danada":
 			_limpiar(juego)
 			var casa := _casa_de_muestra(sim)
@@ -319,11 +354,22 @@ func _duro(normal: DatosUnidad) -> DatosUnidad:
 	return _duros[normal]
 
 
+func _herido(sim: Simulacion, datos: DatosUnidad, bando: int, lugar: Vector2) -> Unidad:
+	var caido := sim.crear_unidad(datos, bando, lugar)
+	caido.vida = 0.0
+	sim.retirar_bajas()
+	return caido
+
+
 func _limpiar(juego: Node3D) -> void:
 	for edificio: Edificio in juego.simulacion.edificios:
 		edificio.datos.es_nucleo = false
+	for caido: Unidad in juego.simulacion.heridos:
+		caido.muere_en = 0
+		juego.get_node("VistaUnidades").modelo_de(caido.id).visible = false
 	for unidad: Unidad in juego.simulacion.unidades:
 		unidad.vida = 0.0
+		unidad.sin_remedio = true
 		# Lo que no está a la vista no deja cuerpo.
 		juego.get_node("VistaUnidades").modelo_de(unidad.id).visible = false
 	juego.simulacion.avanzar()

@@ -47,12 +47,14 @@ func prueba_sin_muro_el_mismo_duelo_termina_con_una_baja() -> void:
 	var sim := _campo()
 	var uno := sim.crear_unidad(FUSILERO, 0, Vector2(35, 20))
 	var otro := sim.crear_unidad(FUSILERO, 1, Vector2(46, 20))
-	var bajas := 0
-	for i in 60 * Simulacion.TICKS_POR_SEGUNDO:
+	var heridos := 0
+	var muertos := 0
+	for i in 110 * Simulacion.TICKS_POR_SEGUNDO:
 		sim.avanzar()
 		for evento in sim.eventos:
-			bajas += int(evento.tipo == Simulacion.Evento.BAJA)
-	verificar_igual(bajas, 1, "una baja")
+			heridos += int(evento.tipo == Simulacion.Evento.HERIDO)
+			muertos += int(evento.tipo == Simulacion.Evento.BAJA)
+	verificar_igual([heridos, muertos], [1, 1], "uno cae herido y, sin médico, muere")
 	verificar_igual(sim.unidades.size(), 1, "queda uno")
 	verificar(sim.unidad(uno.id) == null or sim.unidad(otro.id) == null, "el caído ya no existe")
 	verificar_igual(sim.unidades[0].objetivo, 0, "el que queda deja de apuntar")

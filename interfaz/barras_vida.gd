@@ -21,10 +21,15 @@ const COLOR_GRAVE := Color(0.95, 0.32, 0.25)
 const COLOR_SUPRESION := Color(1.0, 0.85, 0.2)
 const COLOR_ESCUDO := Color(0.6, 0.85, 1.0)
 const ALTO_SUPRESION := 3.0
+const RADIO_RELOJ := 10.0
+## Metros sobre el suelo donde va la señal de un herido.
+const ALTO_HERIDO := 1.3
 const ESCUDO: PackedVector2Array = [Vector2(-5, -6), Vector2(5, -6), Vector2(5, 1), Vector2(0, 7), Vector2(-5, 1)]
 
 ## Lo que toca dibujar por unidad.
 var _barras: Array[Dictionary] = []
+## De los heridos propios: {lugar, queda, atencion}.
+var _de_heridos: Array[Dictionary] = []
 ## De edificios dañados o en obra y de casas bajo fuego: {lugar, vida, avance}.
 var _de_edificios: Array[Dictionary] = []
 ## De puntos que se están capturando: {lugar, dominio, color}.
@@ -52,6 +57,14 @@ func actualizar(simulacion: Simulacion, facciones: Array[DatosFaccion], elegidas
 			mantiene = unidad.mantener and unidad.bando == 0,
 			flanqueada = unidad.flanqueada_hasta >= simulacion.tick,
 		})
+	_de_heridos.clear()
+	for caido in simulacion.heridos:
+		if caido.bando == 0:
+			_de_heridos.append({
+				lugar = camara.unproject_position(Vector3(caido.posicion.x, ALTO_HERIDO, caido.posicion.y)),
+				queda = clampf(float(caido.muere_en - simulacion.tick) / Sanidad.TICKS_DE_VIDA, 0.0, 1.0),
+				atencion = float(caido.atencion) / Sanidad.TICKS_DE_ATENCION,
+			})
 	_de_edificios.clear()
 	for edificio in simulacion.edificios:
 		if edificio.vida > 0.0 and edificio.vida < edificio.datos.vida \
@@ -83,6 +96,10 @@ func actualizar(simulacion: Simulacion, facciones: Array[DatosFaccion], elegidas
 					else facciones[0 if punto.dominio > 0.0 else 1].color,
 			})
 	queue_redraw()
+
+
+func heridos_visibles() -> int:
+	return _de_heridos.size()
 
 
 func barras_visibles() -> int:
@@ -118,8 +135,8 @@ func _draw() -> void:
 			draw_rect(Rect2(esquina + Vector2(ancho + 4.0, -1.0), Vector2(7.0, 7.0)), Color.WHITE)
 		if barra.cobertura:
 			_escudo(esquina + Vector2(-9.0, ALTO / 2.0), barra.cobertura, barra.flanqueada)
-
-
+	for herido in _de_heridos:
+		_reloj(herido.lugar, herido.queda, herido.atencion)
 	for barra in _de_edificios:
 		var esquina: Vector2 = (barra.lugar - TAMANO_EDIFICIO / 2.0).round()
 		_barra(esquina, TAMANO_EDIFICIO, barra.vida)
@@ -127,6 +144,17 @@ func _draw() -> void:
 			_llenar(esquina + Vector2(0.0, TAMANO_EDIFICIO.y), Vector2(TAMANO_EDIFICIO.x, 6.0), barra.avance, COLOR_OBRA)
 	for barra in _de_puntos:
 		_llenar((barra.lugar - TAMANO_PUNTO / 2.0).round(), TAMANO_PUNTO, barra.dominio, barra.color)
+
+
+## Una cruz con el tiempo que le queda alrededor. Al atenderlo se llena de verde.
+func _reloj(centro: Vector2, queda: float, atencion: float) -> void:
+	draw_circle(centro, RADIO_RELOJ + 2.0, COLOR_FONDO)
+	draw_rect(Rect2(centro - Vector2(5.0, 1.5), Vector2(10.0, 3.0)), Color.WHITE)
+	draw_rect(Rect2(centro - Vector2(1.5, 5.0), Vector2(3.0, 10.0)), Color.WHITE)
+	var color := COLOR_HERIDO if queda > 0.4 else COLOR_GRAVE
+	draw_arc(centro, RADIO_RELOJ, -PI / 2.0, -PI / 2.0 + TAU * queda, 24, color, 3.0, true)
+	if atencion > 0.0:
+		draw_arc(centro, RADIO_RELOJ, -PI / 2.0, -PI / 2.0 + TAU * atencion, 24, COLOR_SANO, 3.0, true)
 
 
 func _barra(esquina: Vector2, tamano: Vector2, llena: float) -> void:

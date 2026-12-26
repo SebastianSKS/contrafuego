@@ -20,6 +20,7 @@ const TECLAS: Dictionary[StringName, Key] = {
 	&"reclutar_1": KEY_Z,
 	&"reclutar_2": KEY_X,
 	&"reclutar_3": KEY_V,
+	&"reclutar_4": KEY_B,
 	&"cancelar": KEY_ESCAPE,
 	&"pausa": KEY_SPACE,
 	&"ver_panel": KEY_F3,

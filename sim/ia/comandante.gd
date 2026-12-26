@@ -32,6 +32,12 @@ const HERIDO := 0.6
 ## Con esta cantidad de puntos le alcanza para reclutar en dos cuarteles.
 const PUNTOS_PARA_OTRO_CUARTEL := 3
 const CAPTORES_MINIMOS := 4
+## Quiere un médico por cada tantos soldados.
+const TROPAS_POR_MEDICO := 8
+const MEDICOS_MAXIMOS := 4
+## Hasta dónde manda a un médico libre por un herido, si no ve enemigos cerca.
+const RADIO_RESCATE := 45.0
+const RESCATE_SEGURO := 38.0
 ## Con un taller, quiere un vehículo por cada tantos soldados.
 const TROPAS_POR_VEHICULO := 8
 const VEHICULOS_MAXIMOS := 4
@@ -113,6 +119,7 @@ func avanzar(sim: Simulacion) -> void:
 		return
 	_capturar(sim, casa, meta, tropas)
 	_atender_heridos(sim, tropas)
+	_mandar_medicos(sim, tropas)
 	match fase:
 		Fase.ESPERA:
 			var suficientes := mini(
@@ -156,7 +163,13 @@ func _administrar(sim: Simulacion, casa: Edificio, tropas: Array[Unidad]) -> voi
 	var captores := 0
 	var vehiculos := 0
 	var contra_vehiculos := 0
+	var faltan_medicos := mini(tropas.size() / TROPAS_POR_MEDICO, MEDICOS_MAXIMOS)
+	for edificio in sim.edificios:
+		if edificio.bando == bando and edificio.vida > 0.0:
+			for cual in edificio.cola:
+				faltan_medicos -= int(edificio.datos.recluta[cual].sana)
 	for unidad in tropas:
+		faltan_medicos -= int(unidad.datos.sana)
 		captores += int(unidad.datos.captura)
 		vehiculos += int(unidad.datos.es_vehiculo)
 		contra_vehiculos += int(unidad.datos.arma.contra_vehiculos > 1.0)
@@ -177,7 +190,7 @@ func _administrar(sim: Simulacion, casa: Edificio, tropas: Array[Unidad]) -> voi
 				or edificio.cola.size() >= COLA:
 			continue
 		var cual := _a_quien_reclutar(sim, edificio, captores + edificio.cola.size(),
-			contra_vehiculos)
+			contra_vehiculos, faltan_medicos > 0)
 		if cual == -1:
 			continue
 		var costo := edificio.datos.recluta[cual].costo
@@ -185,7 +198,9 @@ func _administrar(sim: Simulacion, casa: Edificio, tropas: Array[Unidad]) -> voi
 				and sim.impedimento_recluta(edificio, cual) == Simulacion.Impedimento.NINGUNO:
 			sim.ordenar(Orden.reclutar(bando, edificio.id, cual))
 			dinero -= costo
-			if edificio.datos.recluta.size() > 1:
+			if edificio.datos.recluta[cual].sana:
+				faltan_medicos -= 1
+			elif edificio.datos.recluta.size() > 1:
 				_deseo = -1
 
 
@@ -248,7 +263,7 @@ func _lugar_para(sim: Simulacion, datos: DatosEdificio, casa: Edificio) -> Vecto
 
 ## Lugar en la lista de ese edificio, o -1 si prefiere no reclutar ahí.
 func _a_quien_reclutar(sim: Simulacion, edificio: Edificio, captores: int,
-		contra_vehiculos: int) -> int:
+		contra_vehiculos: int, falta_medico: bool) -> int:
 	var opciones := edificio.datos.recluta
 	# Dos cohetes por cada vehículo que ha visto.
 	if contra_vehiculos + edificio.cola.size() < _vehiculos_vistos * 2:
@@ -264,8 +279,16 @@ func _a_quien_reclutar(sim: Simulacion, edificio: Edificio, captores: int,
 		var hay_variedad := sim.edificios.any(func(e: Edificio) -> bool: return e.bando == bando \
 			and e.vida > 0.0 and e.terminado() and e.datos.recluta.size() > 1)
 		return -1 if hay_variedad else 0
-	if _deseo < 0 or _deseo >= opciones.size():
-		_deseo = _azar.randi() % opciones.size()
+	if falta_medico:
+		for i in opciones.size():
+			if opciones[i].sana:
+				return i
+	if _deseo < 0 or _deseo >= opciones.size() or opciones[_deseo].sana:
+		var combatientes: PackedInt32Array = []
+		for i in opciones.size():
+			if not opciones[i].sana:
+				combatientes.append(i)
+		_deseo = combatientes[_azar.randi() % combatientes.size()]
 	return _deseo
 
 
@@ -333,6 +356,26 @@ func _atender_heridos(sim: Simulacion, tropas: Array[Unidad]) -> void:
 					puerta = lugar
 		if puerta != Vector2.INF:
 			_ordenar_mover(sim, [unidad.id], puerta)
+
+
+## Los médicos libres van por los heridos que quedaron lejos, si ya no hay peligro.
+func _mandar_medicos(sim: Simulacion, tropas: Array[Unidad]) -> void:
+	for caido in sim.heridos:
+		if caido.bando != bando or tropas.any(func(u: Unidad) -> bool: return u.atiende == caido.id) \
+				or sim.unidades.any(func(u: Unidad) -> bool: return u.bando != bando and sim.es_visible(u) \
+					and u.posicion.distance_to(caido.posicion) < RESCATE_SEGURO):
+			continue
+		var mejor: Unidad = null
+		var cerca := RADIO_RESCATE
+		for unidad in tropas:
+			var lejos := unidad.posicion.distance_to(caido.posicion)
+			if unidad.datos.sana and unidad.tarea == null and unidad.atiende == 0 \
+					and not _grupo.has(unidad.id) and lejos < cerca:
+				mejor = unidad
+				cerca = lejos
+		if mejor:
+			sim.ordenar(Orden.atender(bando, [mejor.id], caido.id))
+			return
 
 
 func _en_equipo(id: int) -> bool:

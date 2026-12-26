@@ -62,7 +62,7 @@ func avanzar(simulacion: Simulacion) -> void:
 				unidad.supresion - REPOSICION * Simulacion.DURACION_TICK, 0.0)
 		if unidad.datos.es_vehiculo and unidad.objetivo and not unidad.camina():
 			_encarar(unidad)
-		if unidad.objetivo and _sim.tick >= unidad.listo_en:
+		if unidad.objetivo and _sim.tick >= unidad.listo_en and unidad.atiende == 0:
 			_disparar(unidad)
 	_sim.retirar_bajas()
 	_enemigos.clear()
@@ -186,14 +186,21 @@ func _decidir(unidad: Unidad) -> void:
 	match unidad.tarea.tipo:
 		Orden.Tipo.AVANZAR:
 			if not unidad.tarea.desviada:
-				unidad.plantada = unidad.objetivo != 0
-			elif unidad.objetivo == 0 and not unidad.se_mueve():
+				unidad.plantada = _tiene_que_parar(unidad)
+			elif not unidad.se_mueve() and not _tiene_que_parar(unidad):
 				_sim.retomar_ruta(unidad)
 		Orden.Tipo.ATACAR:
 			if unidad.tarea.objetivo < 0:
 				_asediar(unidad)
 			else:
 				_perseguir(unidad)
+
+
+## Quien avanza se detiene si tiene a quién tirarle. El médico, además, cuando
+## pelean sus compañeros o tiene un herido entre manos: no se adelanta al grupo.
+func _tiene_que_parar(unidad: Unidad) -> bool:
+	return unidad.objetivo != 0 or unidad.atiende != 0 \
+		or (unidad.datos.sana and Sanidad.pelean_a_su_lado(_sim, unidad))
 
 
 ## Se acerca al edificio o casa hasta tenerlo a tiro y se queda disparándole.
@@ -358,6 +365,7 @@ func _impactar(impacto: Dictionary) -> void:
 		var blanco := _sim.unidad(impacto.objetivo)
 		if blanco:
 			blanco.vida -= impacto.dano
+			blanco.sin_remedio = impacto.proyectil and blanco.vida <= 0.0
 		_danar(_sim.construccion(impacto.objetivo), impacto.dano)
 	elif impacto.proyectil:
 		# El cohete perdido estalla donde cae. Las partidas viejas no traen este dato.

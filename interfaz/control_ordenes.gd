@@ -11,12 +11,14 @@ const RIVAL := 1
 const ARRASTRE_MINIMO := 6.0
 const RADIO_CLIC_MINIMO := 12.0
 const ANCHO_SOLDADO := 0.4
+## Metros alrededor de un herido donde cuenta el clic.
+const ANCHO_HERIDO := 1.1
 ## Milisegundos para que dos pulsaciones del mismo número centren la cámara.
 const DOBLE_PULSACION := 350
 ## Tecla de cada edificio, en el orden del catálogo de la facción.
 const TECLAS_CONSTRUIR: Array[StringName] = [&"construir_1", &"construir_2", &"construir_3"]
 ## Tecla de cada soldado, en el orden de DatosEdificio.recluta.
-const TECLAS_RECLUTAR: Array[StringName] = [&"reclutar_1", &"reclutar_2", &"reclutar_3"]
+const TECLAS_RECLUTAR: Array[StringName] = [&"reclutar_1", &"reclutar_2", &"reclutar_3", &"reclutar_4"]
 const MOTIVOS: Dictionary[Simulacion.Impedimento, String] = {
 	Simulacion.Impedimento.SIN_SUMINISTROS: "Faltan suministros.",
 	Simulacion.Impedimento.OCUPADO: "Ahí no cabe: hace falta un metro libre alrededor.",
@@ -265,6 +267,11 @@ func _ordenar_en(en_pantalla: Vector2, tipo: Orden.Tipo, encadenar: bool) -> voi
 		_vista_ordenes.marcar(edificio.fachada(_simulacion.unidad(ids[0]).posicion),
 			VistaOrdenes.COLOR_ATAQUE)
 		return
+	var caido := herido_en(en_pantalla)
+	if caido and tipo == Orden.Tipo.MOVER:
+		ids = _mandar_medicos(ids, caido, encadenar)
+		if ids.is_empty():
+			return
 	var punto := _camara.punto_en_suelo(en_pantalla)
 	if _simulacion.economia.punto_en(punto) and not Array(ids).any(func(id: int) -> bool:
 			return _simulacion.unidad(id).datos.captura):
@@ -281,6 +288,36 @@ func _ordenar_en(en_pantalla: Vector2, tipo: Orden.Tipo, encadenar: bool) -> voi
 		_vista_ordenes.marcar(posible, VistaOrdenes.COLOR_DESVIO)
 	else:
 		_vista_ordenes.marcar(punto, color)
+
+
+## Los médicos van por el herido. Devuelve a los demás, que solo caminan hasta ahí.
+func _mandar_medicos(ids: PackedInt32Array, caido: Unidad, encadenar: bool) -> PackedInt32Array:
+	var medicos: PackedInt32Array = []
+	var otros: PackedInt32Array = []
+	for id in ids:
+		if _simulacion.unidad(id).datos.sana:
+			medicos.append(id)
+		else:
+			otros.append(id)
+	if medicos.is_empty():
+		aviso.emit("Solo un médico puede levantar a un herido.")
+	else:
+		_simulacion.ordenar(Orden.atender(BANDO, medicos, caido.id, encadenar))
+		_vista_ordenes.marcar(caido.posicion, VistaOrdenes.COLOR_ORDEN)
+	return otros
+
+
+## El herido propio bajo el cursor, o null.
+func herido_en(en_pantalla: Vector2) -> Unidad:
+	var mejor: Unidad = null
+	var cerca := maxf(RADIO_CLIC_MINIMO, ANCHO_HERIDO * get_viewport_rect().size.y / _camara.size)
+	for caido in _simulacion.heridos:
+		var lejos := _camara.unproject_position(
+			Vector3(caido.posicion.x, 0.2, caido.posicion.y)).distance_to(en_pantalla)
+		if caido.bando == BANDO and lejos < cerca:
+			cerca = lejos
+			mejor = caido
+	return mejor
 
 
 ## Tirar una casa se pide aparte: con el clic normal se camina junto a ella.
@@ -318,7 +355,11 @@ func _usar_grupo(numero: int, guardar: bool) -> void:
 		if not _seleccion.esta_vacia():
 			_seleccion.guardar_grupo(numero)
 		return
-	var miembros := _seleccion.grupo(numero)
+	# Los heridos siguen en su grupo, pero ahora no obedecen.
+	var miembros: PackedInt32Array = []
+	for id in _seleccion.grupo(numero):
+		if _simulacion.unidad(id):
+			miembros.append(id)
 	if miembros.is_empty():
 		return
 	_seleccion.elegir(miembros)
