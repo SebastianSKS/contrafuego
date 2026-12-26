@@ -14,6 +14,14 @@
 [ext_resource type="PackedScene" path="res://vista/unidades/morterista.tscn" id="15"]
 [ext_resource type="PackedScene" path="res://vista/unidades/tanque.tscn" id="16"]
 [ext_resource type="PackedScene" path="res://vista/unidades/obus.tscn" id="17"]
+[ext_resource type="PackedScene" path="res://vista/unidades/fusilero_interior.tscn" id="2b"]
+[ext_resource type="PackedScene" path="res://vista/unidades/ametrallador_interior.tscn" id="3b"]
+[ext_resource type="PackedScene" path="res://vista/unidades/antiblindaje_interior.tscn" id="4b"]
+[ext_resource type="PackedScene" path="res://vista/unidades/medico_interior.tscn" id="6b"]
+[ext_resource type="PackedScene" path="res://vista/unidades/tirador_interior.tscn" id="10b"]
+[ext_resource type="PackedScene" path="res://vista/unidades/operador_dron_interior.tscn" id="11b"]
+[ext_resource type="PackedScene" path="res://vista/unidades/ingeniero_interior.tscn" id="14b"]
+[ext_resource type="PackedScene" path="res://vista/unidades/morterista_interior.tscn" id="15b"]
 
 [sub_resource type="Environment" id="1"]
 background_mode = 1
@@ -68,15 +76,15 @@ rotation_degrees = Vector3(0, 205, 0)
 position = Vector3(0.64, 0, 1.63)
 rotation_degrees = Vector3(0, 205, 0)
 
-[node name="FusileroB" parent="Modelos" instance=ExtResource("2")]
+[node name="FusileroB" parent="Modelos" instance=ExtResource("2b")]
 position = Vector3(1.63, 0, 0.64)
 rotation_degrees = Vector3(0, 205, 0)
 
-[node name="AmetralladorB" parent="Modelos" instance=ExtResource("3")]
+[node name="AmetralladorB" parent="Modelos" instance=ExtResource("3b")]
 position = Vector3(2.62, 0, -0.35)
 rotation_degrees = Vector3(0, 205, 0)
 
-[node name="AntiblindajeB" parent="Modelos" instance=ExtResource("4")]
+[node name="AntiblindajeB" parent="Modelos" instance=ExtResource("4b")]
 position = Vector3(3.61, 0, -1.34)
 rotation_degrees = Vector3(0, 205, 0)
 
@@ -84,7 +92,7 @@ rotation_degrees = Vector3(0, 205, 0)
 position = Vector3(0.55, 0, 3.5)
 rotation_degrees = Vector3(0, 205, 0)
 
-[node name="MedicoB" parent="Modelos" instance=ExtResource("6")]
+[node name="MedicoB" parent="Modelos" instance=ExtResource("6b")]
 position = Vector3(3.52, 0, 0.53)
 rotation_degrees = Vector3(0, 205, 0)
 
@@ -96,11 +104,11 @@ rotation_degrees = Vector3(0, 205, 0)
 position = Vector3(1.54, 0, 2.51)
 rotation_degrees = Vector3(0, 205, 0)
 
-[node name="OperadorB" parent="Modelos" instance=ExtResource("11")]
+[node name="OperadorB" parent="Modelos" instance=ExtResource("11b")]
 position = Vector3(2.53, 0, 1.52)
 rotation_degrees = Vector3(0, 205, 0)
 
-[node name="TiradorB" parent="Modelos" instance=ExtResource("10")]
+[node name="TiradorB" parent="Modelos" instance=ExtResource("10b")]
 position = Vector3(4.51, 0, -0.46)
 rotation_degrees = Vector3(0, 205, 0)
 
@@ -108,7 +116,7 @@ rotation_degrees = Vector3(0, 205, 0)
 position = Vector3(1.44, 0, 4.39)
 rotation_degrees = Vector3(0, 205, 0)
 
-[node name="IngenieroB" parent="Modelos" instance=ExtResource("14")]
+[node name="IngenieroB" parent="Modelos" instance=ExtResource("14b")]
 position = Vector3(4.41, 0, 1.42)
 rotation_degrees = Vector3(0, 205, 0)
 
@@ -128,7 +136,7 @@ rotation_degrees = Vector3(0, 205, 0)
 position = Vector3(0.44, 0, 5.39)
 rotation_degrees = Vector3(0, 205, 0)
 
-[node name="MorteroB" parent="Modelos" instance=ExtResource("15")]
+[node name="MorteroB" parent="Modelos" instance=ExtResource("15b")]
 position = Vector3(5.41, 0, 0.42)
 rotation_degrees = Vector3(0, 205, 0)
 

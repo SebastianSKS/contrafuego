@@ -6,19 +6,16 @@
 [ext_resource type="Script" path="res://interfaz/panel_prueba.gd" id="4"]
 [ext_resource type="Resource" path="res://datos/mapas/paso_de_varn.tres" id="5"]
 [ext_resource type="Resource" path="res://datos/facciones/guardia_litoral.tres" id="6"]
-[ext_resource type="Resource" path="res://datos/unidades/fusilero.tres" id="7"]
 [ext_resource type="Script" path="res://vista/unidades/vista_unidades.gd" id="10"]
 [ext_resource type="Script" path="res://vista/ordenes/vista_ordenes.gd" id="11"]
 [ext_resource type="Script" path="res://interfaz/control_ordenes.gd" id="12"]
 [ext_resource type="Script" path="res://interfaz/panel_seleccion.gd" id="13"]
 [ext_resource type="Script" path="res://datos/facciones/datos_faccion.gd" id="14"]
-[ext_resource type="Script" path="res://datos/unidades/datos_unidad.gd" id="15"]
 [ext_resource type="Resource" path="res://datos/facciones/mando_interior.tres" id="16"]
 [ext_resource type="Script" path="res://vista/efectos/vista_combate.gd" id="17"]
 [ext_resource type="Script" path="res://vista/niebla/niebla_guerra.gd" id="18"]
 [ext_resource type="Script" path="res://interfaz/barras_vida.gd" id="19"]
 [ext_resource type="Script" path="res://interfaz/ver_decisiones.gd" id="20"]
-[ext_resource type="Resource" path="res://datos/edificios/puesto_de_mando.tres" id="21"]
 [ext_resource type="Script" path="res://vista/edificios/vista_edificios.gd" id="22"]
 [ext_resource type="Script" path="res://interfaz/avisos.gd" id="23"]
 [ext_resource type="Script" path="res://interfaz/pantalla_final.gd" id="24"]
@@ -46,9 +43,7 @@ adjustment_saturation = 0.92
 [node name="Principal" type="Node3D"]
 script = ExtResource("1")
 datos_mapa = ExtResource("5")
-puesto_de_mando = ExtResource("21")
 facciones = Array[ExtResource("14")]([ExtResource("6"), ExtResource("16")])
-unidades_iniciales = Array[ExtResource("15")]([ExtResource("7"), ExtResource("7"), ExtResource("7"), ExtResource("7")])
 
 [node name="Ambiente" type="WorldEnvironment" parent="."]
 environment = SubResource("1")

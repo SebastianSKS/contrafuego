@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="DatosUnidad" format=3]
+
+[ext_resource type="Script" path="res://datos/unidades/datos_unidad.gd" id="1"]
+[ext_resource type="PackedScene" path="res://vista/unidades/fusilero_interior.tscn" id="2"]
+[ext_resource type="Resource" path="res://datos/armas/fusil_interior.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Miliciano"
+nombre_plural = "Milicianos"
+velocidad = 4.0
+modelo = ExtResource("2")
+vida = 100.0
+arma = ExtResource("3")
+captura = true
+costo = 40
+duracion = 6.5

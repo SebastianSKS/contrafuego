@@ -12,8 +12,9 @@ const ALARMA := "¡Atacan tu Puesto de Mando!   (Inicio: ir a verlo)"
 var _restante := 0.0
 
 
-func _ready() -> void:
-	_mostrar(OBJETIVO, COLOR_AVISO, DURACION_OBJETIVO)
+## Al empezar: qué hay que hacer y contra quién.
+func presentar(rival: DatosFaccion) -> void:
+	_mostrar("%s\n\nEnfrente, el %s\n%s" % [OBJETIVO, rival.nombre, rival.descripcion], COLOR_AVISO, DURACION_OBJETIVO)
 
 
 func actualizar(simulacion: Simulacion, delta: float) -> void:

@@ -467,7 +467,7 @@ func prueba_se_ve_la_cobertura_bajo_el_cursor_y_en_el_soldado() -> void:
 	_juego.free()
 
 
-func prueba_los_dos_bandos_empiezan_igual() -> void:
+func prueba_los_dos_bandos_empiezan_con_lo_mismo_y_en_espejo() -> void:
 	_juego = load("res://principal.tscn").instantiate()
 	arbol.root.add_child(_juego)
 	var tipos: Array[Array] = [[], []]
@@ -476,7 +476,7 @@ func prueba_los_dos_bandos_empiezan_igual() -> void:
 		tipos[unidad.bando].append(unidad.datos.nombre)
 		lugares[unidad.bando].append(unidad.posicion)
 	verificar_igual(tipos[0], ["Fusilero", "Fusilero", "Fusilero", "Fusilero"], "cuatro fusileros")
-	verificar_igual(tipos[1], tipos[0], "los mismos soldados")
+	verificar_igual(tipos[1], ["Miliciano", "Miliciano", "Miliciano", "Miliciano"], "y cuatro de los suyos enfrente")
 	var lado := Vector2(_juego.mapa.ancho, _juego.mapa.alto)
 	for i in 4:
 		verificar((lado - lugares[0][i]).distance_to(lugares[1][i]) < 1.5, "en lugares opuestos")

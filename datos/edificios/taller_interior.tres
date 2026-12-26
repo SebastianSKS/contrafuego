@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="DatosEdificio" format=3]
+
+[ext_resource type="Script" path="res://datos/edificios/datos_edificio.gd" id="1"]
+[ext_resource type="PackedScene" path="res://vista/edificios/taller.tscn" id="2"]
+[ext_resource type="Script" path="res://datos/unidades/datos_unidad.gd" id="3"]
+[ext_resource type="Resource" path="res://datos/unidades/blindado_interior.tres" id="4"]
+[ext_resource type="Resource" path="res://datos/unidades/camioneta_interior.tres" id="5"]
+[ext_resource type="Resource" path="res://datos/unidades/camion_interior.tres" id="6"]
+[ext_resource type="Resource" path="res://datos/unidades/tanque_interior.tres" id="7"]
+[ext_resource type="Resource" path="res://datos/unidades/obus_interior.tres" id="8"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Taller"
+descripcion = "Fabrica vehículos. Repara edificios, y vehículos que estén cerca."
+vida = 1100.0
+tamano = Vector2i(6, 6)
+altura = 3.6
+costo = 250
+duracion = 30.0
+repara = true
+recluta = Array[ExtResource("3")]([ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8")])
+modelo = ExtResource("2")

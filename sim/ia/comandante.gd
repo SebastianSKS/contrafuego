@@ -59,9 +59,6 @@ const TROPAS_POR_VEHICULO := 8
 const COSTO_CARO := 400
 const PUNTOS_PARA_LO_CARO := 3
 const VEHICULOS_MAXIMOS := 4
-## Las camionetas van aparte: no le quitan su lugar a un blindado.
-const TROPAS_POR_CAMIONETA := 10
-const CAMIONETAS_MAXIMAS := 2
 const TROPAS_POR_MORTERO := 9
 const MORTEROS_MAXIMOS := 3
 ## De cada uno: tanques por un lado y obuses por otro. Llegan cuando ya hay quien
@@ -140,12 +137,18 @@ var _vio_tirador := false
 var _fortificado: Dictionary[int, int] = {}
 ## Desde cuándo puede volver a mandar soldados contra morteros y obuses.
 var _cazar_desde := 0
+## Las camionetas van aparte: no le quitan su lugar a un blindado. Ver DatosFaccion.
+var _tropas_por_camioneta: int
+var _camionetas_maximas: int
 ## Centro de cada puente.
 var _pasos: PackedVector2Array = []
 
 
-func _init(que_bando: int, mapa: MapaSim, semilla: int) -> void:
+## Sin facción decide como un ejército regular.
+func _init(que_bando: int, mapa: MapaSim, semilla: int, faccion := DatosFaccion.new()) -> void:
 	bando = que_bando
+	_tropas_por_camioneta = faccion.tropas_por_camioneta
+	_camionetas_maximas = faccion.camionetas_maximas
 	_azar.seed = semilla
 	_pasos = _buscar_pasos(mapa)
 
@@ -169,7 +172,7 @@ func avanzar(sim: Simulacion) -> void:
 			vivos.append(id)
 	_grupo = vivos
 	_contar_camiones(sim)
-	_administrar(sim, casa, tropas)
+	_administrar(sim, casa, meta, tropas)
 	_volar_drones(sim, meta, tropas)
 	if tropas.is_empty() or _defender(sim, casa, tropas):
 		return
@@ -206,14 +209,14 @@ func restaurar(guardado: Dictionary) -> void:
 
 
 ## Gasta los suministros: primero los edificios que le faltan y luego soldados.
-func _administrar(sim: Simulacion, casa: Edificio, tropas: Array[Unidad]) -> void:
+func _administrar(sim: Simulacion, casa: Edificio, meta: Edificio, tropas: Array[Unidad]) -> void:
 	var dinero := sim.economia.suministros[bando]
 	var falta := _edificio_que_falta(sim, tropas.size())
 	var ahorra := falta != -1 and tropas.size() >= TROPAS_MINIMAS and not _defendiendo
 	if ahorra:
 		var datos: DatosEdificio = sim.construibles[bando][falta]
 		if dinero >= datos.costo:
-			var esquina := _lugar_para(sim, datos, casa)
+			var esquina := _lugar_para(sim, datos, casa, meta)
 			if esquina == SIN_LUGAR:
 				ahorra = false
 			else:
@@ -317,7 +320,7 @@ func _elegir_vehiculo(sim: Simulacion, opciones: Array[DatosUnidad], soldados: i
 			if tiene < mini(soldados / TROPAS_POR_CARO, CAROS_MAXIMOS):
 				de_combate.append(i)
 		elif blindados < mini(soldados / TROPAS_POR_VEHICULO, VEHICULOS_MAXIMOS) if opciones[i].blindado \
-				else tiene < mini(soldados / TROPAS_POR_CAMIONETA, CAMIONETAS_MAXIMAS):
+				else tiene < mini(soldados / _tropas_por_camioneta, _camionetas_maximas):
 			de_combate.append(i)
 	if de_combate.is_empty():
 		return false
@@ -344,16 +347,21 @@ func _edificio_que_falta(sim: Simulacion, cuantas_tropas: int) -> int:
 	return -1
 
 
-## Primera celda del sitio permitido más cercano a su Puesto.
-func _lugar_para(sim: Simulacion, datos: DatosEdificio, casa: Edificio) -> Vector2i:
+## Primera celda del sitio permitido más cercano a su Puesto. A igual distancia, el
+## que da al rival. Se busca con el rival siempre "adelante" para que las dos bases
+## construyan en espejo: si no, una queda con el Cuartel al frente y la otra, atrás.
+func _lugar_para(sim: Simulacion, datos: DatosEdificio, casa: Edificio, meta: Edificio) -> Vector2i:
 	var mejor := SIN_LUGAR
 	var cerca := INF
-	var centro := Vector2i(casa.centro())
-	for y in range(-DISTANCIA_OBRA, DISTANCIA_OBRA + 1, 2):
-		for x in range(-DISTANCIA_OBRA, DISTANCIA_OBRA + 1, 2):
-			var esquina := centro + Vector2i(x, y)
-			var lejos := (Vector2(esquina) + Vector2(datos.tamano) / 2.0) \
-				.distance_squared_to(casa.centro())
+	var adelante := Vector2(1.0 if meta.centro().x > casa.centro().x else -1.0,
+		1.0 if meta.centro().y > casa.centro().y else -1.0)
+	# Medio metro si uno mide un número par de metros y el otro impar.
+	var ajuste := Vector2((datos.tamano + casa.zona.size) % 2) / 2.0
+	for y in range(DISTANCIA_OBRA, -DISTANCIA_OBRA - 1, -2):
+		for x in range(DISTANCIA_OBRA, -DISTANCIA_OBRA - 1, -2):
+			var corrido := (Vector2(x, y) + ajuste) * adelante
+			var esquina := Vector2i((casa.centro() + corrido - Vector2(datos.tamano) / 2.0).round())
+			var lejos := corrido.length_squared()
 			if lejos < cerca \
 					and sim.impedimento(datos, bando, esquina) == Simulacion.Impedimento.NINGUNO:
 				cerca = lejos

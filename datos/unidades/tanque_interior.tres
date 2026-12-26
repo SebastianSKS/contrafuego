@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="DatosUnidad" format=3]
+
+[ext_resource type="Script" path="res://datos/unidades/datos_unidad.gd" id="1"]
+[ext_resource type="PackedScene" path="res://vista/unidades/tanque.tscn" id="2"]
+[ext_resource type="Resource" path="res://datos/armas/canon_interior.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Tanque viejo"
+nombre_plural = "Tanques viejos"
+velocidad = 4.2
+giro = 1.3
+radio = 1.35
+altura = 2.4
+vida = 680.0
+es_vehiculo = true
+blindado = true
+dano_de_frente = 0.8
+costo = 410
+duracion = 32.0
+arma = ExtResource("3")
+modelo = ExtResource("2")

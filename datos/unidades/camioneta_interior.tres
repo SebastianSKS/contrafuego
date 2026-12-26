@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="DatosUnidad" format=3]
+
+[ext_resource type="Script" path="res://datos/unidades/datos_unidad.gd" id="1"]
+[ext_resource type="PackedScene" path="res://vista/unidades/camioneta.tscn" id="2"]
+[ext_resource type="Resource" path="res://datos/armas/ametralladora_montada.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Camioneta artillada"
+nombre_plural = "Camionetas artilladas"
+velocidad = 7.5
+giro = 2.6
+radio = 1.15
+altura = 2.3
+vida = 260.0
+costo = 120
+duracion = 11.0
+es_vehiculo = true
+dano_por_detras = 1.0
+arma = ExtResource("3")
+modelo = ExtResource("2")

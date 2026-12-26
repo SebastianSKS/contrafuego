@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="DatosArma" format=3]
+
+[ext_resource type="Script" path="res://datos/armas/datos_arma.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Obús viejo"
+alcance = 90.0
+alcance_minimo = 30.0
+dano = 140.0
+contra_edificios = 1.2
+contra_casas = 1.2
+contra_vehiculos = 1.0
+disparos_por_rafaga = 1
+pausa = 11.0
+dispara_en_marcha = false
+velocidad_proyectil = 45.0
+supresion = 1.0
+radio_explosion = 5.0
+indirecta = true
+dispersion = 7.0
+preparacion = 4.0

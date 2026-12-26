@@ -2,12 +2,18 @@
 
 [ext_resource type="Script" path="res://datos/facciones/datos_faccion.gd" id="1"]
 [ext_resource type="Script" path="res://datos/edificios/datos_edificio.gd" id="2"]
-[ext_resource type="Resource" path="res://datos/edificios/cuartel.tres" id="3"]
-[ext_resource type="Resource" path="res://datos/edificios/taller.tres" id="4"]
+[ext_resource type="Resource" path="res://datos/edificios/cuartel_interior.tres" id="3"]
+[ext_resource type="Resource" path="res://datos/edificios/taller_interior.tres" id="4"]
 [ext_resource type="Resource" path="res://datos/edificios/hospital_interior.tres" id="5"]
+[ext_resource type="Resource" path="res://datos/edificios/puesto_de_mando_interior.tres" id="6"]
 
 [resource]
 script = ExtResource("1")
 edificios = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4"), ExtResource("5")])
 nombre = "Mando Interior"
 color = Color(0.78, 0.42, 0.1, 1)
+descripcion = "Son más, más baratos y con más camionetas.
+Pero apuntan peor y sus blindados aguantan menos."
+puesto = ExtResource("6")
+tropas_por_camioneta = 6
+camionetas_maximas = 4

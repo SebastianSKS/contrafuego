@@ -41,6 +41,7 @@ const TOMAS: Array[Dictionary] = [
 	{nombre = "36_elegir_donde", foco = Vector2(29, 90), pasos = -1, giro = 0},
 	{nombre = "37_50v50_con_artilleria", foco = Vector2(68, 64), pasos = 2, giro = 0},
 	{nombre = "38_cuartel", foco = Vector2(24, 103), pasos = 3, giro = 0},
+	{nombre = "39_bandos", foco = Vector2(28.5, 98.5), pasos = 6, giro = 0},
 	{nombre = "14_base_atacada", foco = Vector2(19, 105), pasos = 3, giro = 0},
 	{nombre = "15_victoria", foco = Vector2(113, 21), pasos = 2, giro = 0},
 ]
@@ -137,20 +138,21 @@ func _cronometrar_ticks(juego: Node3D) -> void:
 		var bandos: Array[PackedInt32Array] = [[], []]
 		for i in 100:
 			var bando := i % 2 if combate else 0
-			var datos: DatosUnidad = juego.unidades_iniciales[i / 2 % 8].duplicate()
+			var datos: DatosUnidad = juego.unidades_iniciales[i / 2 % 8]
 			if con_blindados and i / 2 % 8 == 0:
-				datos = load(BLINDADO).duplicate()
+				datos = load(BLINDADO)
 			if "médicos" in caso[2] and i / 2 % 8 == 0:
-				datos = load("res://datos/unidades/medico.tres").duplicate()
+				datos = load("res://datos/unidades/medico.tres")
 			if "dron" in caso[2] and i / 2 % 4 == 0:
-				datos = load("res://datos/unidades/%s.tres" % ("tirador" if i / 2 % 8 else "operador_dron")).duplicate()
+				datos = load("res://datos/unidades/%s.tres" % ("tirador" if i / 2 % 8 else "operador_dron"))
 			if "camionetas" in caso[2] and i / 2 % 5 == 0:
-				datos = load("res://datos/unidades/%s.tres" % ("camioneta" if i / 2 % 2 else "camion")).duplicate()
+				datos = load("res://datos/unidades/%s.tres" % ("camioneta" if i / 2 % 2 else "camion"))
 			if "ingenieros" in caso[2] and i / 2 % 8 == 0:
-				datos = load("res://datos/unidades/ingeniero.tres").duplicate()
+				datos = load("res://datos/unidades/ingeniero.tres")
 			if "tanques" in caso[2] and i / 2 % 4 == 0:
-				datos = load("res://datos/unidades/%s.tres" % ["tanque", "morterista", "obus", "morterista"][i / 8 % 4]).duplicate()
+				datos = load("res://datos/unidades/%s.tres" % ["tanque", "morterista", "obus", "morterista"][i / 8 % 4])
 			# Con heridos: que caigan durante la medición.
+			datos = _de(bando, datos).duplicate()
 			datos.vida *= 2.0 if "médicos" in caso[2] else 20.0
 			bandos[bando].append(sim.crear_unidad(datos, bando,
 				Vector2(52, 78) if bando == 0 else Vector2(80, 56)).id)
@@ -499,6 +501,16 @@ func _preparar_toma(juego: Node3D, nombre: String) -> void:
 			var casa_de_tropas := sim.crear_edificio(load("res://datos/edificios/cuartel.tres"), 0, Vector2i(25, 98))
 			if casa_de_tropas:
 				juego.seleccion.elegir_edificio(casa_de_tropas.id)
+		"39_bandos":
+			_limpiar(juego)
+			juego.seleccion.elegir([])
+			var filas := [Vector2(26, 96.5), Vector2(29.5, 100)]
+			for bando in 2:
+				var tipos := juego.facciones[bando].edificios[0].recluta as Array[DatosUnidad]
+				for i in 8:
+					var alguien := sim.crear_unidad(_duro(tipos[i]), bando, filas[bando] + Vector2(1.1, -1.1) * (i - 3.5))
+					alguien.mantener = true
+					alguien.listo_en = 1 << 30
 		"33_50v50_con_defensas":
 			_limpiar(juego)
 			juego.get_node("Interfaz/Control").dejar_de_colocar()
@@ -575,9 +587,15 @@ func _ids_de(sim: Simulacion, bando: int) -> PackedInt32Array:
 func _poblar(juego: Node3D, bando: int, cuantos: int, lugar: Vector2) -> PackedInt32Array:
 	var ids: PackedInt32Array = []
 	for i in cuantos:
-		var datos := _duro(juego.unidades_iniciales[i % 8])
+		var datos := _duro(_de(bando, juego.unidades_iniciales[i % 8]))
 		ids.append(juego.simulacion.crear_unidad(datos, bando, lugar).id)
 	return ids
+
+
+## La versión de ese bando, si tiene una propia.
+func _de(bando: int, datos: DatosUnidad) -> DatosUnidad:
+	var suya := datos.resource_path.trim_suffix(".tres") + "_interior.tres"
+	return load(suya) if bando == 1 and ResourceLoader.exists(suya) else datos
 
 
 ## La misma unidad, pero aguanta mucho: así el combate dura lo que la medición.

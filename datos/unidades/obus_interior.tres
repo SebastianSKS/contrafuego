@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="DatosUnidad" format=3]
+
+[ext_resource type="Script" path="res://datos/unidades/datos_unidad.gd" id="1"]
+[ext_resource type="PackedScene" path="res://vista/unidades/obus.tscn" id="2"]
+[ext_resource type="Resource" path="res://datos/armas/obus_interior.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Obús viejo"
+nombre_plural = "Obuses viejos"
+velocidad = 4.5
+giro = 1.6
+radio = 1.25
+altura = 2.6
+vida = 240.0
+es_vehiculo = true
+dano_por_detras = 1.0
+costo = 330
+duracion = 28.0
+arma = ExtResource("3")
+modelo = ExtResource("2")

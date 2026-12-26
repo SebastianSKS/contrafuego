@@ -18,7 +18,8 @@ import soldado  # noqa: E402
 import tanque  # noqa: E402
 import texturas  # noqa: E402
 
-PARTES = {"soldado": soldado.crear_todos, "blindado": blindado.crear, "dron": dron.crear, "ligeros": ligeros.crear,
+PARTES = {"soldado": soldado.crear_todos, "interior": soldado.crear_interior,
+          "blindado": blindado.crear, "dron": dron.crear, "ligeros": ligeros.crear,
           "tanque": tanque.crear, "obus": obus.crear,
           "edificios": edificios.crear, "entorno": entorno.crear, "texturas": texturas.crear}
 

@@ -1,7 +1,7 @@
 # Progreso
 
-**Ahora:** Entrega 10g, tanque, morteros y artillería, terminada; espera tu aprobación.
-**Sigue:** Entrega 10h, bandos distintos. El sonido (8b) queda para después por decisión del usuario; ya hay permiso para descargar sonidos CC0.
+**Ahora:** Entrega 10h, bandos distintos, terminada; espera tu aprobación.
+**Sigue:** Entrega 10i, más ciudades. El sonido (8b) queda para después por decisión del usuario; ya hay permiso para descargar sonidos CC0.
 
 ## Entregas
 
@@ -38,8 +38,8 @@ El usuario pidió el 2026-12-25 usar todo lo de [REFERENCIA.md](REFERENCIA.md), 
 | 10d | Tirador y operador de dron | Se ve y se pega de lejos, y hay cómo responder | Aprobada |
 | 10e | Camioneta artillada y camión de suministros | Hay rutas que cuidar y emboscar | Aprobada |
 | 10f | Ingeniero, costales, alambre, minas y trincheras | Una defensa preparada cambia el resultado | Aprobada |
-| 10g | Tanque, morteros y artillería | Se pueden frenar con lo que ya existe | Por aprobar |
-| 10h | Bandos distintos: Litoral caro y preciso, Interior barato y numeroso | Entre dos comandantes, ninguno gana más del 60 % | Pendiente |
+| 10g | Tanque, morteros y artillería | Se pueden frenar con lo que ya existe | Aprobada |
+| 10h | Bandos distintos: Litoral caro y preciso, Interior barato y numeroso | Entre dos comandantes, ninguno gana más del 60 % | Por aprobar |
 | 10i | Más ciudades: puerto, frontera, centro colonial y colonia en el cerro | Cada una se termina sin atascos | Pendiente |
 | 10j | Helicópteros, ataques aéreos y antiaéreos | Todo lo que vuela se puede derribar | Pendiente |
 | 10k | Modos: oleadas y guerra por pueblos | Cada modo se gana y se pierde | Pendiente |
@@ -64,6 +64,14 @@ El multijugador no está: el juego es de una persona contra la computadora.
 | Disco C: con 92 GB libres | Alcanza de sobra; el proyecto será pequeño |
 
 ## Bitácora
+
+### 2026-12-25: Entrega 10h
+- **Bandos distintos:** el Mando Interior paga entre 13 y 25 % menos por todo y recluta más rápido, pero sus armas aciertan menos y sus blindados aguantan menos. Tabla en DISENO.md, sección 6. Sus soldados tienen modelos propios: gorra, cartuchera y pantalón de civil.
+- **Equilibrio, con semillas nuevas:** en 200 partidas entre dos comandantes el Litoral gana 110 (55 %). Todas terminan, entre 8 y 54 minutos; la mitad, antes de 16.4. Por partida, el Interior recluta 35 milicianos y el Litoral, 28 fusileros.
+- **Ajustado al medir:** con puntería 0.36 y 0.33 el Interior ganaba 58 y 62 % de 60 partidas, y 10 milicianos aplastaban a 8 fusileros que costaban lo mismo. Quedó en 0.30.
+- **Ventaja de la base enemiga, corregida:** el comandante ponía su primer Cuartel siempre al sur de su Puesto; para la base de arriba eso es hacia el frente y para la de abajo, detrás. Ahora construyen en espejo. Antes, la de arriba ganaba 110 de 200. Después, la de abajo ganó 320 de 600 en total, y 100 de las 200 finales.
+- **Guardado:** formato 2. Las partidas anteriores se abren y el rival pasa a usar lo suyo.
+- **Límites:** los vehículos del Interior usan los mismos modelos con su color. Sus camionetas salen más que las del Litoral, pero siguen siendo pocas: 0.7 por partida contra 0.2. Alguna partida entre computadoras se alarga hasta 54 minutos.
 
 ### 2026-12-25: Entrega 10g
 - **Tanque** (520, tecla B en el Taller), **mortero** (120, tecla J en el Cuartel) y **obús** (420, tecla N en el Taller), con modelos propios. Reglas en DISENO.md, sección 6.

@@ -7,9 +7,9 @@ extends RefCounted
 ## la función que convierte la versión anterior; los archivos viejos se siguen abriendo.
 
 const FIRMA := "CONTRAFUEGO"
-const VERSION := 1
+const VERSION := 2
 ## Versión de la que parte: función que recibe los datos y los devuelve en la siguiente.
-static var MIGRACIONES: Dictionary[int, Callable] = {}
+static var MIGRACIONES: Dictionary[int, Callable] = {1: _con_bandos_distintos}
 
 ## Las pruebas la cambian para no tocar la partida del jugador.
 static var ruta := "user://partida_rapida.guardado"
@@ -62,6 +62,21 @@ static func migrar(datos: Dictionary, desde: int, hasta: int, pasos: Dictionary[
 			return {problema = "La partida es de una versión que ya no se puede abrir."}
 		datos = pasos[version].call(datos)
 	return {datos = datos}
+
+
+## Hasta la versión 1 los dos bandos usaban los mismos datos. Los del rival pasan a
+## ser los del Mando Interior.
+static func _con_bandos_distintos(datos: Dictionary) -> Dictionary:
+	var partida: Dictionary = datos.simulacion
+	for grupo: String in ["edificios", "unidades", "heridos"]:
+		for guardado: Dictionary in partida.get(grupo, []):
+			var suyos := String(guardado.datos).trim_suffix(".tres") + "_interior.tres"
+			if guardado.bando != 1 or not ResourceLoader.exists(suyos):
+				continue
+			guardado.datos = suyos
+			# Los suyos aguantan menos: nadie queda con más vida de la que le toca.
+			guardado.vida = minf(guardado.vida, load(suyos).vida)
+	return datos
 
 
 static func _huella(contenido: PackedByteArray) -> PackedByteArray:

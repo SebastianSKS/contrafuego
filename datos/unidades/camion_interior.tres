@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="DatosUnidad" format=3]
+
+[ext_resource type="Script" path="res://datos/unidades/datos_unidad.gd" id="1"]
+[ext_resource type="PackedScene" path="res://vista/unidades/camion.tscn" id="2"]
+[ext_resource type="Resource" path="res://datos/armas/sin_arma.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Camión de suministros"
+nombre_plural = "Camiones de suministros"
+velocidad = 5.5
+giro = 2.0
+radio = 1.25
+altura = 2.2
+vida = 220.0
+costo = 85
+duracion = 10.0
+vision = 30.0
+carga_por_metro = 0.5
+es_vehiculo = true
+dano_por_detras = 1.0
+arma = ExtResource("3")
+modelo = ExtResource("2")

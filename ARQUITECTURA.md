@@ -188,6 +188,13 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 - `Orden.BOMBARDEAR` está en `CON_ENCARGADO`; `Tarea.objetivo` lleva los tiros hechos.
 - El suceso `DISPARO` de un tiro curvo trae `llega` y `radio`: con eso `VistaOrdenes` pinta el anillo y `VistaCombate`, la curva. La vista no calcula nada de la simulación.
 
+## 4p. Facciones
+
+- `DatosFaccion` reúne lo de un bando: nombre, color, descripción, `puesto`, `edificios` y las cuotas de camionetas de su comandante. Lo que recluta cada edificio está en el edificio, así que cada bando tiene sus propios `.tres` de Cuartel, Taller y Puesto. Otro bando se agrega solo con datos.
+- Los del Mando Interior terminan en `_interior.tres` y sus modelos, en `_interior.glb`. Los hace `soldado.py` con las mismas animaciones y otra ropa (`generar.py -- interior`).
+- La simulación no sabe de facciones: solo ve `construibles` y los Resources de cada unidad.
+- `Comandante._lugar_para` busca sitio con el rival siempre "adelante", para que las dos bases construyan en espejo. Antes una ponía el Cuartel hacia el frente y la otra, detrás. Una prueba lo revisa.
+
 ## 5. IA en tres niveles
 
 | Nivel | Decide | Frecuencia |
@@ -233,6 +240,7 @@ Se prepara: tick fijo, órdenes serializables, azar con semilla, IDs estables y 
 - También van el comandante, la selección, los grupos, la cámara y lo explorado. No se guardan los efectos ni los cuerpos.
 - Hay una sola ranura, `user://partida_rapida.guardado` (F5 y F9). Elegir entre varias partidas será parte de los menús (8c).
 - **Al cambiar el formato** (renombrar o quitar una variable, o cambiar lo que significa): subir `Guardado.VERSION`, agregar el paso a `MIGRACIONES` y guardar en `pruebas/partidas/` un archivo de la versión que se deja. Ahí ya está el de la versión 1, y una prueba lo abre.
+- **Versión 2 (10h):** los datos del bando rival pasan a los del Mando Interior y su vida se recorta a la que ahora les toca.
 
 ## 8. Rendimiento medido
 
@@ -321,6 +329,12 @@ Los modelos cuestan cerca de un tercio de los FPS de media y bastante menos en e
 | Explosiones seguidas | 187 | 178 | |
 
 La simulación no cambió. El costo es de la tarjeta gráfica: texturas, árboles con hojas y mugre calculada en cada píxel.
+
+### Entrega 10h (con dos bandos distintos)
+
+Combate de 50 contra 50, cada bando con sus modelos: 160 FPS de media y 97 en el peor 1 %. Con 12 blindados: 155 y 90. Con 60 defensas: 149 y 88. Con 8 tanques, 12 morteros y 6 obuses: 138 y 77.
+
+Tick en combate: 3.5 ms de mediana, 7.9 en el peor 1 % y 12.6 de máximo. Con 14 blindados: 4.0, 7.4 y 18.4. Con tanques y artillería: 3.8, 7.6 y 18.0.
 
 ### Entrega 10g (con tanques, morteros y obuses)
 

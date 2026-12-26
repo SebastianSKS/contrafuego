@@ -13,9 +13,10 @@ const PAUSA_FINAL := 2.5
 @export var datos_mapa: DatosMapa
 ## Una por bando. El bando 0 es el del jugador.
 @export var facciones: Array[DatosFaccion]
-## Con lo que empieza cada bando. Los dos reciben lo mismo, en lugares opuestos.
+## Cuántos soldados del primer tipo de su Puesto recibe cada bando, en lugares opuestos.
+@export var soldados_iniciales := 4
+## Si no está vacía, los dos empiezan con esto. La usan las pruebas.
 @export var unidades_iniciales: Array[DatosUnidad]
-@export var puesto_de_mando: DatosEdificio
 
 ## Partida que debe continuar la próxima escena que se abra. Vacía: empieza una nueva.
 static var por_continuar := {}
@@ -86,7 +87,7 @@ func _ready() -> void:
 		simulacion = EstadoPartida.restaurar(guardada.simulacion, mapa)
 	for bando in 2:
 		simulacion.construibles[bando] = facciones[bando].edificios
-	comandante = Comandante.new(ControlOrdenes.RIVAL, mapa, randi())
+	comandante = Comandante.new(ControlOrdenes.RIVAL, mapa, randi(), facciones[ControlOrdenes.RIVAL])
 	_vista_mapa.casas.actualizar(simulacion.casas, false)
 	_vista_puntos.preparar(simulacion.economia.puntos)
 	_panel_economia.preparar(facciones[ControlOrdenes.BANDO].edificios)
@@ -98,7 +99,9 @@ func _ready() -> void:
 	_control.aviso.connect(_avisos.decir)
 	_niebla.preparar(mapa)
 	_control.preparar(simulacion, seleccion, _camara, _vista_ordenes, _vista_edificios, _vista_defensas)
-	if not guardada.is_empty():
+	if guardada.is_empty():
+		_avisos.presentar(facciones[ControlOrdenes.RIVAL])
+	else:
 		comandante.restaurar(guardada.comandante)
 		seleccion.restaurar(guardada.seleccion)
 		_camara.restaurar(guardada.camara)
@@ -113,19 +116,22 @@ func _empezar_partida() -> void:
 	simulacion = Simulacion.new(mapa, randi())
 	for bando in 2:
 		var esquina := mapa.puesto_jugador if bando == ControlOrdenes.BANDO else mapa.puesto_enemigo
-		var puesto := simulacion.crear_edificio(puesto_de_mando, bando, esquina)
+		var puesto := simulacion.crear_edificio(facciones[bando].puesto, bando, esquina)
 		assert(puesto, "El Puesto de Mando no cabe en %s" % esquina)
 	for lugar in datos_mapa.puntos_suministro:
 		var punto := PuntoSuministro.new()
 		punto.lugar = lugar
 		simulacion.economia.puntos.append(punto)
 	for bando in 2:
-		for i in unidades_iniciales.size():
+		var iniciales := unidades_iniciales.duplicate()
+		while unidades_iniciales.is_empty() and iniciales.size() < soldados_iniciales:
+			iniciales.append(facciones[bando].puesto.recluta[0])
+		for i in iniciales.size():
 			# En dos filas, con espacio para distinguirlos.
 			var lugar := Vector2(mapa.inicio_jugador) + Vector2(i % 4 - 1.5, floorf(i / 4.0)) * 2.0
 			if bando != ControlOrdenes.BANDO:
 				lugar = Vector2(mapa.ancho, mapa.alto) - lugar
-			simulacion.crear_unidad(unidades_iniciales[i], bando, lugar)
+			simulacion.crear_unidad(iniciales[i], bando, lugar)
 
 
 func _process(delta: float) -> void:

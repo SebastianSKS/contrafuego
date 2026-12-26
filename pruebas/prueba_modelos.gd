@@ -1,7 +1,9 @@
 extends Caso
 ## Los modelos hechos en Blender traen todo lo que el juego les pide.
 
-const SOLDADOS: Array[String] = ["fusilero", "ametrallador", "antiblindaje", "medico", "tirador", "operador_dron", "ingeniero", "morterista"]
+const SOLDADOS: Array[String] = ["fusilero", "ametrallador", "antiblindaje", "medico", "tirador", "operador_dron", "ingeniero", "morterista",
+	"fusilero_interior", "ametrallador_interior", "antiblindaje_interior", "medico_interior", "tirador_interior",
+	"operador_dron_interior", "ingeniero_interior", "morterista_interior"]
 const VEHICULOS: Array[String] = ["blindado", "camioneta", "camion", "tanque", "obus"]
 const EDIFICIOS: Array[String] = ["puesto_de_mando", "cuartel", "taller", "hospital_litoral", "hospital_interior"]
 const AZUL := Color(0.1, 0.52, 0.56)
@@ -28,7 +30,7 @@ func prueba_soldados_completos_y_del_tamano_justo() -> void:
 func prueba_cada_postura_se_muestra_y_dispara_hacia_delante() -> void:
 	for nombre in SOLDADOS:
 		# El mortero no se apunta de pie: se planta en el suelo.
-		if nombre == "morterista":
+		if nombre.begins_with("morterista"):
 			continue
 		var modelo := _crear(nombre)
 		var alturas: Dictionary[String, float] = {}
@@ -79,18 +81,18 @@ func prueba_un_herido_se_acuesta_y_se_levanta() -> void:
 			modelo.animar(0.0, 0.05)
 		verificar_igual(String(modelo.postura()), "quieto", nombre)
 		verificar(esqueleto.get_bone_global_pose(cabeza).origin.y > 1.2, "%s está de pie" % nombre)
-		if nombre == "medico":
+		if nombre.begins_with("medico"):
 			modelo.atender(true)
 			for i in 20:
 				modelo.animar(0.0, 0.05)
 			verificar_igual(String(modelo.postura()), "atender", nombre)
 			verificar(esqueleto.get_bone_global_pose(cabeza).origin.y < 1.1, "de rodillas")
-		if nombre == "ingeniero":
+		if nombre.begins_with("ingeniero"):
 			modelo.trabajar(true)
 			for i in 20:
 				modelo.animar(0.0, 0.05)
 			verificar_igual(String(modelo.postura()), "trabajar", nombre)
-		if nombre == "operador_dron":
+		if nombre.begins_with("operador_dron"):
 			modelo.pilotar(true)
 			for i in 20:
 				modelo.animar(0.0, 0.05)

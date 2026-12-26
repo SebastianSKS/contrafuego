@@ -33,10 +33,10 @@ De Defilade no se copia código, arte, nombres, textos, mapas ni interfaz. El g�
 
 La cuenca de **Varn**, un valle minero, queda partida entre dos fuerzas. No se usan países, ejércitos ni conflictos reales.
 
-- **Guardia del Litoral** (jugador, azul verdoso): ejército regular.
-- **Mando Interior** (computadora, ocre): fuerza escindida.
+- **Guardia del Litoral** (jugador, azul verdoso): ejército regular. Caro y preciso.
+- **Mando Interior** (computadora, ocre): fuerza escindida e irregular. Barata, numerosa y con más camionetas.
 
-Hasta la Entrega 10h ambos bandos tienen las mismas unidades. Así el equilibrio se ajusta una sola vez.
+En qué se distinguen: sección 6, "Bandos distintos".
 
 ## 4. Una partida
 
@@ -51,7 +51,7 @@ Hay un solo recurso, los *suministros*. No hay trabajadores recolectando: el jue
 
 ## 5. Contenido de la base
 
-Los números son el punto de partida y viven en Resources. Se ajustarán jugando.
+Los números son los de la Guardia del Litoral y viven en Resources. Los del Mando Interior están en la sección 6, "Bandos distintos".
 
 | Soldado | Papel | Vida | Alcance | Costo |
 |---|---|---|---|---|
@@ -199,6 +199,32 @@ Los números son el punto de partida y viven en Resources. Se ajustarán jugando
 **El enemigo** lleva hasta 3 morteros, 2 obuses y 2 tanques. Los dos caros los pide cuando ya tiene un blindado o domina 3 puntos. Si un obús tuyo se delata, manda a cuatro soldados y a sus camionetas por él.
 
 **Queda fuera:** munición, humo, bengalas y tripulaciones.
+
+### Bandos distintos (Entrega 10h)
+
+Los dos bandos tienen las mismas clases de tropa y los mismos edificios, con números distintos:
+
+| Mando Interior | Costo | Contra el Litoral | En qué es peor |
+|---|---|---|---|
+| Miliciano | 40 | 50 | Puntería 0.30 en vez de 0.45 |
+| Ametrallador | 70 | 90 | Puntería 0.26 en vez de 0.32 |
+| Antiblindaje | 90 | 110 | Puntería 0.42 en vez de 0.50 |
+| Tirador | 105 | 130 | Puntería 0.72 en vez de 0.85 |
+| Mortero | 95 | 120 | Sus granadas se desvían 4.2 m en vez de 3 |
+| Médico e ingeniero | 65 | 80 | En nada |
+| Operador de dron | 130 | 150 | En nada |
+| Camioneta | 120 | 160 | En nada |
+| Camión | 85 | 100 | En nada |
+| Blindado viejo | 235 | 300 | Vida 500 en vez de 600, y peor puntería |
+| Tanque viejo | 410 | 520 | Vida 680 en vez de 800, menos blindaje de frente y peor puntería |
+| Obús viejo | 330 | 420 | Sus granadas se desvían 7 m en vez de 5 |
+
+- También recluta más rápido: un miliciano tarda 6.5 s y un fusilero, 8.
+- Su comandante pide camionetas antes (una por cada 6 soldados en vez de 10) y hasta 4 en vez de 2.
+- Uno contra uno, el fusilero casi siempre le gana al miliciano. **Con el mismo dinero quedan parejos**, porque ellos son más. Conviene pelear desde cobertura y no dejarse rodear.
+- **Se ven distintos:** el Litoral lleva casco, chaleco y uniforme completo; el Interior, gorra, cartuchera cruzada y pantalón de civil. Al empezar, un aviso dice contra quién peleas.
+- El límite sigue siendo de 50 tropas para los dos.
+- **Queda fuera:** elegir bando (irá en los menús, 8c), modelos propios para sus vehículos y armas exclusivas de un bando.
 
 ## 7. Contrato de obediencia
 

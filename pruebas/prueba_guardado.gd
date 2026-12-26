@@ -157,6 +157,12 @@ func prueba_se_abre_una_partida_de_la_version_1() -> void:
 		var mapa := MapaSim.desde_datos(load(leida.datos.mapa))
 		var sim := EstadoPartida.restaurar(leida.datos.simulacion, mapa)
 		verificar(sim != null and sim.tick > 3000 and sim.edificios.size() > 2, "trae su partida")
+		# Entonces los dos bandos usaban los mismos datos.
+		for suyo: Variant in sim.edificios + sim.unidades:
+			var ruta: String = suyo.datos.resource_path
+			verificar("_interior" in ruta if suyo.bando == 1 else not "_interior" in ruta,
+				"bando %d con lo suyo: %s" % [suyo.bando, ruta])
+			verificar(suyo.vida <= suyo.datos.vida, "sin vida de más")
 		var comandante := Comandante.new(1, mapa, 0)
 		comandante.restaurar(leida.datos.comandante)
 		sim.construibles = [FACCION.edificios, FACCION.edificios]

@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="DatosArma" format=3]
+
+[ext_resource type="Script" path="res://datos/armas/datos_arma.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Mortero hechizo"
+alcance = 55.0
+alcance_minimo = 14.0
+dano = 65.0
+contra_edificios = 0.6
+contra_casas = 0.5
+contra_vehiculos = 0.4
+disparos_por_rafaga = 1
+pausa = 5.0
+dispara_en_marcha = false
+velocidad_proyectil = 25.0
+supresion = 0.6
+radio_explosion = 3.5
+indirecta = true
+dispersion = 4.2
+preparacion = 2.5
