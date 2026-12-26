@@ -6,10 +6,11 @@
 [ext_resource type="Resource" path="res://datos/edificios/taller_interior.tres" id="4"]
 [ext_resource type="Resource" path="res://datos/edificios/hospital_interior.tres" id="5"]
 [ext_resource type="Resource" path="res://datos/edificios/puesto_de_mando_interior.tres" id="6"]
+[ext_resource type="Resource" path="res://datos/edificios/base_avanzada_interior.tres" id="7"]
 
 [resource]
 script = ExtResource("1")
-edificios = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4"), ExtResource("5")])
+edificios = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("7")])
 nombre = "Mando Interior"
 color = Color(0.78, 0.42, 0.1, 1)
 descripcion = "Son más, más baratos y con más camionetas.

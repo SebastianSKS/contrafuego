@@ -603,7 +603,7 @@ func prueba_construir_con_tecla_y_con_boton() -> void:
 	verificar("Faltan" in avisos.text, "avisa si no alcanza")
 	_avanzar(21.0)
 	verificar_igual(vista.modelo_de(-3).scale.y, 1.0, "al terminar se ve entera")
-	verificar("Cuartel terminado" in avisos.text, "y lo avisa")
+	verificar("terminada: Cuartel" in avisos.text, "y lo avisa")
 	sim.economia.suministros[0] = 1000
 	_avanzar(0.1)
 	# El panel se acomoda en los cuadros reales del motor.
@@ -729,7 +729,7 @@ func prueba_el_panel_sigue_a_cada_edificio() -> void:
 	verificar_igual(visibles.call(), 0, "en obra no ofrece nada")
 	_juego.seleccion.elegir_edificio(taller.id)
 	_avanzar(0.1)
-	verificar_igual(visibles.call(), 5, "el taller ofrece sus cinco vehículos")
+	verificar_igual(visibles.call(), 6, "el taller ofrece sus seis vehículos")
 	verificar("Repara" in panel._estado.text, "y explica lo que hace")
 	taller.vida = 0.0
 	sim.eventos.clear()
@@ -1136,4 +1136,64 @@ func prueba_lo_roto_se_ve_roto() -> void:
 	verificar(not vista._en_pie.has(arbol), "y el que estaba en pie ya no se ve")
 	await _avanzar(1.3)
 	verificar(vista._caidos[arbol].basis.y.y < 0.2, "queda acostado")
+	_juego.free()
+
+
+func prueba_suben_con_clic_derecho_y_bajan_con_u() -> void:
+	await _abrir()
+	var sim: Simulacion = _juego.simulacion
+	var cerca: Vector2 = sim.unidad(1).posicion
+	var vehiculo := sim.crear_unidad(load("res://datos/unidades/transporte.tres"), 0,
+		sim.destino_posible(1, cerca + Vector2(7, 0)))
+	_camara.ir_a(vehiculo.posicion)
+	await _avanzar(1.2)
+	var suben: PackedInt32Array = [1, 2]
+	_juego.seleccion.elegir(suben)
+	_juego.seleccion.guardar_grupo(3)
+	await _clic(_en_pantalla(vehiculo.id), MOUSE_BUTTON_RIGHT)
+	await _avanzar(0.2)
+	verificar_igual(sim.unidad(1).tarea.tipo, Orden.Tipo.SUBIR, "clic derecho sobre el transporte: suben")
+	await _avanzar(10.0)
+	verificar_igual(Transporte.pasajeros(sim, vehiculo).size(), 2, "van dentro")
+	verificar_igual(_elegidas(), [vehiculo.id], "queda elegido el transporte")
+	var vista: VistaUnidades = _juego.get_node("VistaUnidades")
+	verificar(vista.modelo_de(1) == null, "ya no se ven")
+	verificar(_juego._panel_seleccion._texto.text.contains("Lleva 2 de 8"), "el panel dice a quiénes lleva")
+	_juego.seleccion.elegir([])
+	await _tecla(KEY_3)
+	verificar_igual(_elegidas(), [vehiculo.id], "por su grupo responde el transporte")
+	await _tecla(KEY_U)
+	await _avanzar(4.0)
+	verificar_igual(sim.a_bordo.size(), 0, "U: bajan")
+	verificar(vista.modelo_de(1) != null and vista.modelo_de(2) != null, "y se ven otra vez")
+	await _tecla(KEY_U)
+	verificar(_juego.get_node("Interfaz/Avisos").text.contains("vacío"), "vacío, avisa en vez de callar")
+	_juego.free()
+
+
+func prueba_la_base_avanzada_se_coloca_con_k() -> void:
+	await _abrir()
+	var sim: Simulacion = _juego.simulacion
+	sim.economia.suministros[0] = 1000
+	var punto: PuntoSuministro = sim.economia.puntos[0]
+	for otro in sim.economia.puntos:
+		if otro.lugar.distance_to(Vector2(sim.mapa.inicio_jugador)) < punto.lugar.distance_to(Vector2(sim.mapa.inicio_jugador)):
+			punto = otro
+	var datos: DatosEdificio = sim.construibles[0][3]
+	var esquina := Vector2i(-1, -1)
+	punto.bando = 0
+	for y in range(-14, 15):
+		for x in range(-14, 15):
+			var sitio := Vector2i(punto.lugar) + Vector2i(x, y)
+			if esquina.x < 0 and sim.impedimento(datos, 0, sitio) == Simulacion.Impedimento.NINGUNO:
+				esquina = sitio
+	verificar(esquina.x >= 0, "hay lugar junto al punto")
+	_camara.ir_a(punto.lugar)
+	await _avanzar(1.2)
+	var antes := sim.edificios.size()
+	await _tecla(KEY_K)
+	await _clic(_suelo(Vector2(esquina) + Vector2(datos.tamano) / 2.0))
+	await _avanzar(0.3)
+	verificar_igual(sim.edificios.size(), antes + 1, "K y clic la levanta")
+	verificar(sim.edificios[-1].datos.avanzada, "es la base avanzada")
 	_juego.free()

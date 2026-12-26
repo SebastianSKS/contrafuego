@@ -16,7 +16,8 @@ const ANCHO_HERIDO := 1.1
 ## Milisegundos para que dos pulsaciones del mismo número centren la cámara.
 const DOBLE_PULSACION := 350
 ## Tecla de cada edificio, en el orden del catálogo de la facción.
-const TECLAS_CONSTRUIR: Array[StringName] = [&"construir_1", &"construir_2", &"construir_3"]
+const TECLAS_CONSTRUIR: Array[StringName] = [&"construir_1", &"construir_2", &"construir_3",
+	&"construir_4"]
 ## Tecla de cada soldado, en el orden de DatosEdificio.recluta.
 const TECLAS_RECLUTAR: Array[StringName] = [&"reclutar_1", &"reclutar_2", &"reclutar_3", &"reclutar_4",
 	&"reclutar_5", &"reclutar_6", &"reclutar_7", &"reclutar_8"]
@@ -33,6 +34,8 @@ const MOTIVOS: Dictionary[Simulacion.Impedimento, String] = {
 	Simulacion.Impedimento.SIN_SALIDA: "No hay espacio para que salga un vehículo.",
 	Simulacion.Impedimento.MUCHAS_DEFENSAS: "Ya tienes el máximo de defensas.",
 	Simulacion.Impedimento.SIN_CAMINO: "El ingeniero no puede llegar ahí.",
+	Simulacion.Impedimento.SIN_PUNTO: "Va junto a un punto de suministro tuyo.",
+	Simulacion.Impedimento.YA_HAY: "Ya tienes una base avanzada: solo puede haber una.",
 }
 const SIN_LUGAR_PARA_DEFENSA := "Ahí no cabe: busca suelo libre."
 const COLOR_CAJA := Color(0.55, 1.0, 0.75)
@@ -67,6 +70,8 @@ var _fortificando := -1
 var _vertical := false
 ## La casa bajo el cursor a la que entrarían los elegidos con un clic derecho, o 0.
 var casa_senalada := 0
+## El transporte propio bajo el cursor al que subirían, o 0.
+var transporte_senalado := 0
 
 
 func preparar(simulacion: Simulacion, seleccion: Seleccion, camara: CamaraRts,
@@ -92,9 +97,11 @@ func actualizar(fraccion: float) -> void:
 	var sobre_enemigo := not _seleccion.esta_vacia() \
 		and (unidad_en(_raton, RIVAL) != 0 or edificio_en(_raton, RIVAL) != null
 		or (Input.is_key_pressed(KEY_CTRL) and _por_derribar(_raton) != null))
-	casa_senalada = _casa_para_entrar(_raton) if not sobre_enemigo and not _es_caja and not _eligiendo_avance \
-		and not _eligiendo_dron and not _eligiendo_fuego and _colocando == -1 and _fortificando == -1 else 0
-	Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND if casa_senalada else
+	var libre := not sobre_enemigo and not _es_caja and not _eligiendo_avance \
+		and not _eligiendo_dron and not _eligiendo_fuego and _colocando == -1 and _fortificando == -1
+	transporte_senalado = _transporte_para_subir(_raton) if libre else 0
+	casa_senalada = _casa_para_entrar(_raton) if libre and transporte_senalado == 0 else 0
+	Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND if casa_senalada or transporte_senalado else
 		Input.CURSOR_CROSS if _eligiendo_avance or _eligiendo_dron or _eligiendo_fuego or sobre_enemigo else Input.CURSOR_ARROW)
 	# Con soldados elegidos, el cursor enseña dónde quedarían a cubierto.
 	_vista_ordenes.senalar_cobertura(_simulacion.mapa,
@@ -157,6 +164,58 @@ func bombardear() -> void:
 	dejar_de_colocar()
 	_dejar_de_elegir()
 	_eligiendo_fuego = true
+
+
+## Bajan todos los que lleven los transportes elegidos. Encadenada, al llegar a donde van.
+func bajar(encadenar := false) -> void:
+	var cargados: PackedInt32Array = []
+	var hay := false
+	for id in _seleccion.ids():
+		var unidad := _simulacion.unidad(id)
+		if unidad and Transporte.lleva_tropa(unidad.datos):
+			hay = true
+			if encadenar or not Transporte.pasajeros(_simulacion, unidad).is_empty():
+				cargados.append(id)
+	if not cargados.is_empty():
+		_simulacion.ordenar(Orden.bajar(BANDO, cargados, encadenar))
+	elif hay:
+		aviso.emit("El transporte va vacío. Elige soldados y haz clic derecho en él para que suban.")
+	elif not _seleccion.esta_vacia():
+		aviso.emit("Solo un transporte lleva soldados.")
+
+
+## El transporte bajo el cursor si alguno de los elegidos puede subir, o 0.
+func _transporte_para_subir(en_pantalla: Vector2) -> int:
+	if _por_subir().is_empty():
+		return 0
+	return unidad_en(en_pantalla, BANDO, true)
+
+
+## Los elegidos que caben en un transporte.
+func _por_subir() -> PackedInt32Array:
+	var suyos: PackedInt32Array = []
+	for id in _seleccion.ids():
+		var unidad := _simulacion.unidad(id)
+		if unidad and Transporte.puede_subir(unidad.datos):
+			suyos.append(id)
+	return suyos
+
+
+## Devuelve si ahí hay un transporte y los elegidos van a subir.
+func _subir_en(en_pantalla: Vector2, encadenar: bool) -> bool:
+	var vehiculo := _simulacion.unidad(_transporte_para_subir(en_pantalla))
+	if vehiculo == null:
+		return false
+	var ids := _por_subir()
+	_simulacion.ordenar(Orden.subir(BANDO, ids, vehiculo.id, encadenar))
+	_vista_ordenes.marcar(vehiculo.posicion, VistaOrdenes.COLOR_ORDEN)
+	var caben := Transporte.libres(_simulacion, vehiculo)
+	for unidad in Transporte.por_subir(_simulacion, vehiculo):
+		caben -= int(not ids.has(unidad.id))
+	if ids.size() > caben:
+		aviso.emit("Ese transporte va lleno." if caben <= 0
+			else "Solo caben %d más: los demás esperan junto al transporte." % caben)
+	return true
 
 
 ## Los que tiran por encima de las casas, de entre los elegidos.
@@ -335,6 +394,8 @@ func _unhandled_input(evento: InputEvent) -> void:
 		_pedir_dron()
 	elif evento.is_action_pressed(&"orden_bombardear"):
 		bombardear()
+	elif evento.is_action_pressed(&"orden_bajar"):
+		bajar(tecla != null and tecla.shift_pressed)
 	elif evento.is_action_pressed(&"cancelar"):
 		_dejar_de_elegir()
 		dejar_de_colocar()
@@ -457,6 +518,8 @@ func _ordenar_en(en_pantalla: Vector2, tipo: Orden.Tipo, encadenar: bool) -> voi
 		_simulacion.ordenar(Orden.atacar(BANDO, ids, edificio.id, encadenar))
 		_vista_ordenes.marcar(edificio.fachada(_simulacion.unidad(ids[0]).posicion),
 			VistaOrdenes.COLOR_ATAQUE)
+		return
+	if tipo == Orden.Tipo.MOVER and _subir_en(en_pantalla, encadenar):
 		return
 	var caido := herido_en(en_pantalla)
 	if caido and tipo == Orden.Tipo.MOVER:
@@ -708,6 +771,10 @@ func _usar_grupo(numero: int, guardar: bool) -> void:
 	for id in _seleccion.grupo(numero):
 		if _simulacion.unidad(id):
 			miembros.append(id)
+	# Por los que van a bordo responde su transporte.
+	for pasajero in _simulacion.a_bordo:
+		if _seleccion.grupo(numero).has(pasajero.id) and not miembros.has(pasajero.transporte):
+			miembros.append(pasajero.transporte)
 	if miembros.is_empty():
 		return
 	_seleccion.elegir(miembros)
@@ -722,12 +789,13 @@ func _usar_grupo(numero: int, guardar: bool) -> void:
 
 
 ## Unidad visible de ese bando bajo el cursor, o 0. Si hay varias, la más cercana.
-func unidad_en(en_pantalla: Vector2, bando := BANDO) -> int:
+func unidad_en(en_pantalla: Vector2, bando := BANDO, solo_transportes := false) -> int:
 	var pixeles_por_metro := get_viewport_rect().size.y / _camara.size
 	var mejor := 0
 	var mejor_distancia := maxf(RADIO_CLIC_MINIMO, ANCHO_SOLDADO * pixeles_por_metro)
 	for unidad in _simulacion.unidades:
-		if unidad.bando != bando or not VistaUnidades.la_ve_el_jugador(_simulacion, unidad):
+		if unidad.bando != bando or not VistaUnidades.la_ve_el_jugador(_simulacion, unidad) \
+				or (solo_transportes and not Transporte.lleva_tropa(unidad.datos)):
 			continue
 		var silueta := _silueta(unidad)
 		var cerca := Geometry2D.get_closest_point_to_segment(en_pantalla, silueta[0], silueta[1])

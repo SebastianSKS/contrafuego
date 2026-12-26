@@ -19,6 +19,9 @@ extends Resource
 @export var repara := false
 ## Terminado, devuelve vida a los soldados de su bando que estén cerca.
 @export var cura := false
+## Se levanta junto a un punto de suministro propio, aunque el resto de la base esté
+## lejos. Solo se puede tener una a la vez.
+@export var avanzada := false
 ## Si cae, su bando pierde la partida.
 @export var es_nucleo := false
 ## Escena que lo representa. Su raíz hereda de ModeloEdificio. La simulación no la usa.

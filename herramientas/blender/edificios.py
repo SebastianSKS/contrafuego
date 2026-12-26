@@ -1,4 +1,4 @@
-"""Los tres edificios, como construcciones de pueblo mexicano tomadas por la tropa.
+"""Los edificios de las bases, como construcciones de pueblo mexicano tomadas por la tropa.
 
 Cada uno trae "base" y "alto"; al derrumbarse, lo alto se cae."""
 import math
@@ -316,9 +316,65 @@ def hospital(nombre, letrero, franja, muro):
     guardar(nombre, b, a)
 
 
+def base_avanzada():
+    """Puesto de campaña: contenedor, tienda de lona y un muro de costales alrededor."""
+    limpiar()
+    b, a = Malla(), Malla()
+    b.caja((4.9, 0.08, 4.9), (0, 0.04, 0), tono(MADERA_OSCURA, 0.8), 0.02)
+
+    def muro(ancho, lado):
+        # Gaviones de tela y malla, con una entrada en cada lado.
+        for x in (-1.95, -1.2, 1.2, 1.95):
+            b.caja((0.7, 0.85, 0.5), (x, 0.48, -0.27), tono(SACO, 0.86), 0.04)
+            for k in range(3):
+                b.caja((0.72, 0.02, 0.52), (x, 0.26 + k * 0.24, -0.27), tono(SACO, 0.6))
+            b.caja((0.56, 0.06, 0.36), (x, 0.92, -0.27), tono(MADERA_OSCURA, 0.95), 0.02)
+        marco = b.marco.copy()
+        for x in (-1.95, -1.4, 1.4, 1.95):
+            punto = marco @ mover(x, 0.93, -0.27)
+            saco(b, punto.translation, lado * math.pi / 2 + math.pi / 2)
+        b.marco = marco
+
+    por_lado(b, (4.9, 4.9), muro)
+    # Contenedor de mando, con su puerta y el letrero del bando.
+    b.caja((3.0, 1.55, 1.35), (-0.35, 0.86, -1.05), BANDO, 0.02)
+    for i in range(14):
+        x = -1.76 + i * 0.217
+        for z in (-1.74, -0.36):
+            b.caja((0.09, 1.4, 0.04), (x, 0.86, z), BANDO_OSCURO)
+    b.caja((0.62, 1.2, 0.08), (0.65, 0.7, -0.35), METAL, 0.015)
+    b.caja((0.9, 0.4, 0.08), (-0.7, 1.1, -0.34), VIDRIO)
+    # Tienda de lona a dos aguas.
+    a.perfil([(-1.15, 0.1), (1.15, 0.1), (1.1, 0.95), (0, 1.75), (-1.1, 0.95)], -0.05, 1.8, LONA, 'z', 0.02)
+    a.perfil([(-0.36, 0.12), (0.36, 0.12), (0.26, 1.2), (-0.26, 1.2)], 1.78, 1.83, HUECO)
+    for lado in (-1, 1):
+        a.caja((1.42, 0.05, 1.95), (0.6 * lado, 1.38, 0.87), tono(LONA, 1.14), 0.01, girar(z=-0.63 * lado))
+    a.caja((0.2, 0.06, 2.0), (0, 1.79, 0.87), BANDO, 0.01)
+    # Techo del contenedor: costales, generador y antena.
+    a.caja((3.05, 0.06, 1.4), (-0.35, 1.67, -1.05), CONCRETO_OSCURO)
+    for i in range(5):
+        saco(a, (-1.7 + i * 0.56, 1.7, -0.5), math.pi / 2)
+        saco(a, (-1.7 + i * 0.56, 1.7, -1.6), math.pi / 2)
+    a.caja((0.7, 0.45, 0.5), (0.6, 1.92, -1.05), LAMINA_OSCURA, 0.03)
+    a.tubo((-1.3, 1.7, -1.05), (-1.3, 3.9, -1.05), 0.04, 0.02, METAL, 5)
+    for i in range(3):
+        a.caja((0.55 - i * 0.12, 0.03, 0.03), (-1.3, 3.0 + i * 0.32, -1.05), METAL)
+    a.tubo((-0.5, 1.7, -1.05), (-0.5, 1.95, -1.05), 0.05, 0.05, METAL, 6)
+    a.tubo((-0.5, 1.96, -1.05), (-0.3, 2.14, -0.85), 0.08, 0.34, CONCRETO, 12)
+    # Cajas de munición y tambos.
+    for x, z, t in ((1.65, 0.3, MADERA), (1.65, 0.85, MADERA_OSCURA), (-1.7, 0.4, MADERA)):
+        b.caja((0.5, 0.34, 0.44), (x, 0.25, z), t, 0.02)
+    b.caja((0.46, 0.3, 0.4), (1.62, 0.57, 0.5), MADERA, 0.02, girar(y=0.3))
+    for x, z in ((-1.75, 1.05), (-1.62, 1.55)):
+        b.tubo((x, 0.08, z), (x, 0.75, z), 0.2, 0.2, OXIDO if z > 1.2 else color("4d5a40"), 10)
+    bandera(a, 1.55, 0.1, -1.55, 3.4)
+    guardar("base_avanzada", b, a)
+
+
 def crear():
     puesto_de_mando()
     cuartel()
     taller()
+    base_avanzada()
     hospital("hospital_litoral", "SALUD LITORAL", "1f6d63", "eceae0")
     hospital("hospital_interior", "SALUD INTERIOR", "7a2f3a", "e2d6b8")

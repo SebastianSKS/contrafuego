@@ -28,6 +28,7 @@ static func guardar(sim: Simulacion) -> Dictionary:
 		destrozos = {rotas = sim.destrozos.rotas, golpes = sim.destrozos.golpes},
 		unidades = sim.unidades.map(campos),
 		heridos = sim.heridos.map(campos),
+		a_bordo = sim.a_bordo.map(campos),
 		drones = sim.drones.map(campos),
 		defensas = sim.defensas.map(campos),
 		# En pausa se pueden dar órdenes que aún no se aplican.
@@ -97,6 +98,11 @@ static func restaurar(datos: Dictionary, mapa: MapaSim) -> Simulacion:
 		if not poner_campos(caido, guardado) or not caido.datos is DatosUnidad:
 			return null
 		sim.heridos.append(caido)
+	for guardado: Dictionary in datos.get("a_bordo", []):
+		var pasajero := Unidad.new()
+		if not poner_campos(pasajero, guardado) or not pasajero.datos is DatosUnidad:
+			return null
+		sim.a_bordo.append(pasajero)
 	for guardado: Dictionary in datos.get("drones", []):
 		var dron := Dron.new()
 		if not poner_campos(dron, guardado) or not dron.datos is DatosDron:

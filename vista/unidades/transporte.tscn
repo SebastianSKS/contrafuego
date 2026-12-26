@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://vista/unidades/modelo_vehiculo.gd" id="1"]
+[ext_resource type="PackedScene" path="res://arte/unidades/transporte.glb" id="2"]
+
+[node name="Transporte" type="Node3D"]
+script = ExtResource("1")
+figura = ExtResource("2")
+radio_rueda = 0.44
+via = 1.04
+ejes = PackedFloat32Array(-1.42, -0.47, 0.48, 1.43)

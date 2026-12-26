@@ -43,6 +43,10 @@ enum Tipo {
 	ENTRAR,
 	## Reparar el puente "objetivo", caído o dañado. Solo ingenieros.
 	REPARAR,
+	## Subir al vehículo propio "objetivo". Quien no cabe se queda junto a él.
+	SUBIR,
+	## Los vehículos se detienen y bajan a todos los que llevan.
+	BAJAR,
 }
 
 var tipo: Tipo
@@ -93,6 +97,14 @@ static func entrar(de_bando: int, ids: PackedInt32Array, casa: int, encadenada :
 
 static func reparar(de_bando: int, ids: PackedInt32Array, puente: int, encadenada := false) -> Orden:
 	return _crear(Tipo.REPARAR, de_bando, ids, Vector2.ZERO, puente, encadenada)
+
+
+static func subir(de_bando: int, ids: PackedInt32Array, vehiculo: int, encadenada := false) -> Orden:
+	return _crear(Tipo.SUBIR, de_bando, ids, Vector2.ZERO, vehiculo, encadenada)
+
+
+static func bajar(de_bando: int, ids: PackedInt32Array, encadenada := false) -> Orden:
+	return _crear(Tipo.BAJAR, de_bando, ids, Vector2.ZERO, 0, encadenada)
 
 
 static func alto(de_bando: int, ids: PackedInt32Array) -> Orden:

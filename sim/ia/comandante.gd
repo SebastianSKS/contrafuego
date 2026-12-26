@@ -80,6 +80,21 @@ const CAZADORES_DE_BATERIA := 4
 const ESPERA_TRAS_CAZAR := 60 * Simulacion.TICKS_POR_SEGUNDO
 ## No van tan lejos si en casa quedan menos que esto.
 const TROPAS_PARA_CAZAR := 10
+## Transportes: solo cuando ya hay tropa de sobra que llevar. Con menos gente no vale la
+## pena cargarlo, y no recoge a quien esté más lejos que esto.
+const TROPAS_PARA_TRANSPORTE := 8
+const TRANSPORTES_MAXIMOS := 1
+const PASAJE_MINIMO := 3
+const CERCA_DEL_TRANSPORTE := 35.0
+const ESPERA_A_SUBIR := 20 * Simulacion.TICKS_POR_SEGUNDO
+## Con un enemigo a la vista a menos de esto, bajan todos: dentro se perderían.
+const PELIGRO_A_BORDO := 40.0
+## La base avanzada: con cuántos soldados y puntos la quiere, a cuánto de su Puesto como
+## mínimo y hasta dónde del punto le busca lugar.
+const TROPAS_PARA_AVANZADA := 11
+const PUNTOS_PARA_AVANZADA := 2
+const LEJOS_DE_CASA := 35.0
+const ALREDEDOR_DEL_PUNTO := 13
 ## Un camión por cada punto que domine, hasta este número.
 const CAMIONES_MAXIMOS := 2
 ## Con menos de esta parte de su vida, una camioneta vuelve al taller; con la otra, sale.
@@ -129,6 +144,8 @@ var _proximo_asalto := PRIMER_ASALTO
 var _fase_desde := 0
 var _grupo: PackedInt32Array = []
 var _tamano_inicial := 0
+## Los del asalto que van a bordo o a punto de subir. Al bajar vuelven al grupo.
+var _embarcados: PackedInt32Array = []
 var _paso := -1
 var _defendiendo := false
 var _invasor := Vector2.INF
@@ -189,6 +206,7 @@ func avanzar(sim: Simulacion) -> void:
 	_contar_camiones(sim)
 	_administrar(sim, casa, meta, tropas)
 	_volar_drones(sim, meta, tropas)
+	_transportar(sim, casa, tropas)
 	if tropas.is_empty() or _defender(sim, casa, tropas):
 		return
 	_capturar(sim, casa, meta, tropas)
@@ -252,7 +270,7 @@ func _administrar(sim: Simulacion, casa: Edificio, meta: Edificio, tropas: Array
 		faltan_medicos -= int(unidad.datos.sana)
 		captores += int(unidad.datos.captura)
 		vehiculos += int(unidad.datos.es_vehiculo)
-		blindados += int(unidad.datos.blindado)
+		blindados += int(unidad.datos.blindado and not Transporte.lleva_tropa(unidad.datos))
 		contra_vehiculos += int(unidad.datos.arma.contra_vehiculos > 1.0)
 	var a_la_vista := 0
 	for unidad in sim.unidades:
@@ -282,7 +300,7 @@ func _administrar(sim: Simulacion, casa: Edificio, meta: Edificio, tropas: Array
 			dinero -= costo
 			if edificio.datos.recluta[cual].sana:
 				faltan_medicos -= 1
-			elif edificio.datos.recluta.size() > 1:
+			elif edificio.datos.recluta.size() > 1 and not edificio.datos.avanzada:
 				_deseo = -1
 
 
@@ -331,6 +349,9 @@ func _elegir_vehiculo(sim: Simulacion, opciones: Array[DatosUnidad], soldados: i
 			if sim.tick >= _camion_desde and tiene < mini(sim.economia.puntos_de(bando), CAMIONES_MAXIMOS):
 				_deseo_vehiculo = i
 				return true
+		elif Transporte.lleva_tropa(opciones[i]):
+			if soldados >= TROPAS_PARA_TRANSPORTE and tiene < TRANSPORTES_MAXIMOS:
+				de_combate.append(i)
 		elif opciones[i].costo >= COSTO_CARO and not le_alcanza:
 			continue
 		elif opciones[i].costo >= COSTO_CARO:
@@ -355,6 +376,9 @@ func _edificio_que_falta(sim: Simulacion, cuantas_tropas: int) -> int:
 			quiere = int(cuantas_tropas >= TROPAS_PARA_TALLER)
 		elif datos.cura:
 			quiere = int(cuantas_tropas >= TROPAS_PARA_HOSPITAL)
+		elif datos.avanzada:
+			quiere = int(cuantas_tropas >= TROPAS_PARA_AVANZADA and sim.economia.puntos_de(bando) >= PUNTOS_PARA_AVANZADA
+				and _punto_para_avanzada(sim) != Vector2.INF)
 		elif not datos.recluta.is_empty():
 			quiere = 2 if sim.economia.puntos_de(bando) >= PUNTOS_PARA_OTRO_CUARTEL else 1
 		for edificio in sim.edificios:
@@ -364,10 +388,50 @@ func _edificio_que_falta(sim: Simulacion, cuantas_tropas: int) -> int:
 	return -1
 
 
+## El punto propio más cercano al rival, si está lejos de casa y nadie lo amenaza. INF si no hay.
+func _punto_para_avanzada(sim: Simulacion) -> Vector2:
+	var casa := sim.nucleo(bando).centro()
+	var meta := sim.nucleo(1 - bando).centro()
+	var elegido := Vector2.INF
+	for punto in sim.economia.puntos:
+		var lugar := punto.lugar
+		if punto.bando == bando and lugar.distance_to(casa) >= LEJOS_DE_CASA \
+				and lugar.distance_squared_to(meta) < elegido.distance_squared_to(meta) \
+				and not sim.unidades.any(func(u: Unidad) -> bool: return u.bando != bando \
+					and sim.es_visible(u) and u.posicion.distance_to(lugar) < OBRA_SEGURA):
+			elegido = lugar
+	return elegido
+
+
+## El sitio permitido más cercano a ese punto; a igual distancia, el que da a su Puesto.
+func _lugar_para_avanzada(sim: Simulacion, datos: DatosEdificio, casa: Edificio) -> Vector2i:
+	var punto := _punto_para_avanzada(sim)
+	if punto == Vector2.INF:
+		return SIN_LUGAR
+	var sitios: Array[Vector2i] = []
+	var vale: Dictionary[Vector2i, float] = {}
+	var medio := Vector2(datos.tamano) / 2.0
+	var desde := Vector2i((punto - medio).floor())
+	for y in range(-ALREDEDOR_DEL_PUNTO, ALREDEDOR_DEL_PUNTO + 2):
+		for x in range(-ALREDEDOR_DEL_PUNTO, ALREDEDOR_DEL_PUNTO + 2):
+			var esquina := desde + Vector2i(x, y)
+			var centro := Vector2(esquina) + medio
+			if centro.distance_to(punto) <= ALREDEDOR_DEL_PUNTO:
+				sitios.append(esquina)
+				vale[esquina] = centro.distance_to(punto) + centro.distance_to(casa.centro()) * 0.01
+	sitios.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return vale[a] < vale[b])
+	for esquina in sitios:
+		if sim.impedimento(datos, bando, esquina) == Simulacion.Impedimento.NINGUNO:
+			return esquina
+	return SIN_LUGAR
+
+
 ## Primera celda del sitio permitido más cercano a su Puesto. A igual distancia, el
 ## que da al rival. Se busca con el rival siempre "adelante" para que las dos bases
 ## construyan en espejo: si no, una queda con el Cuartel al frente y la otra, atrás.
 func _lugar_para(sim: Simulacion, datos: DatosEdificio, casa: Edificio, meta: Edificio) -> Vector2i:
+	if datos.avanzada:
+		return _lugar_para_avanzada(sim, datos, casa)
 	var mejor := SIN_LUGAR
 	var cerca := INF
 	var adelante := Vector2(1.0 if meta.centro().x > casa.centro().x else -1.0,
@@ -390,6 +454,13 @@ func _lugar_para(sim: Simulacion, datos: DatosEdificio, casa: Edificio, meta: Ed
 func _a_quien_reclutar(sim: Simulacion, edificio: Edificio, cuantos: int, captores: int,
 		contra_vehiculos: int, falta_medico: bool) -> int:
 	var opciones := edificio.datos.recluta
+	if edificio.datos.avanzada:
+		# Cerca del frente solo repone a quienes capturan y a los médicos.
+		if _defendiendo:
+			return -1
+		if falta_medico:
+			return opciones.find_custom(func(d: DatosUnidad) -> bool: return d.sana)
+		return 0 if captores < CAPTORES_MINIMOS * 2 else -1
 	# Dos cohetes por cada vehículo que ha visto.
 	if contra_vehiculos + edificio.cola.size() < _vehiculos_vistos * 2:
 		for i in opciones.size():
@@ -402,7 +473,7 @@ func _a_quien_reclutar(sim: Simulacion, edificio: Edificio, cuantos: int, captor
 	if opciones.size() == 1:
 		# Donde hay variedad se arma un ejército mejor.
 		var hay_variedad := sim.edificios.any(func(e: Edificio) -> bool: return e.bando == bando \
-			and e.vida > 0.0 and e.terminado() and e.datos.recluta.size() > 1)
+			and e.vida > 0.0 and e.terminado() and e.datos.recluta.size() > 1 and not e.datos.avanzada)
 		return -1 if hay_variedad else 0
 	if falta_medico:
 		for i in opciones.size():
@@ -824,7 +895,7 @@ func _taller(sim: Simulacion) -> Edificio:
 
 
 func _en_equipo(id: int) -> bool:
-	return _equipos.values().any(func(equipo: PackedInt32Array) -> bool: return equipo.has(id))
+	return _embarcados.has(id) or _equipos.values().any(func(equipo: PackedInt32Array) -> bool: return equipo.has(id))
 
 
 ## Si hay invasores, los que están en casa van contra el más cercano al Puesto.
@@ -884,7 +955,80 @@ func _reunir(sim: Simulacion, casa: Edificio, tropas: Array[Unidad]) -> void:
 	_elegir_paso(sim)
 	asaltos += 1
 	_cambiar_fase(sim, Fase.REUNION)
-	_ordenar_mover(sim, _grupo, _punto_de_reunion(casa))
+	var cargan := _embarcar(sim)
+	_ordenar_mover(sim, PackedInt32Array(Array(_grupo).filter(func(id: int) -> bool: return not cargan.has(id))),
+		_punto_de_reunion(casa))
+
+
+## Los de a pie más cercanos a cada transporte del grupo suben a él. Devuelve los
+## transportes que se quedan a esperarlos.
+func _embarcar(sim: Simulacion) -> PackedInt32Array:
+	var cargan: PackedInt32Array = []
+	for id in _grupo:
+		var vehiculo := sim.unidad(id)
+		if not Transporte.lleva_tropa(vehiculo.datos) or not Transporte.pasajeros(sim, vehiculo).is_empty():
+			continue
+		var cerca: Array[Unidad] = []
+		for otro in _grupo:
+			var unidad := sim.unidad(otro)
+			if Transporte.puede_subir(unidad.datos) and not _embarcados.has(otro) and unidad.dron == 0 \
+					and unidad.posicion.distance_to(vehiculo.posicion) <= CERCA_DEL_TRANSPORTE:
+				cerca.append(unidad)
+		if cerca.size() < PASAJE_MINIMO:
+			continue
+		cerca.sort_custom(func(a: Unidad, b: Unidad) -> bool:
+			var lejos_a := a.posicion.distance_squared_to(vehiculo.posicion)
+			var lejos_b := b.posicion.distance_squared_to(vehiculo.posicion)
+			return a.id < b.id if lejos_a == lejos_b else lejos_a < lejos_b)
+		var van: PackedInt32Array = []
+		for unidad in cerca.slice(0, vehiculo.datos.plazas):
+			van.append(unidad.id)
+		sim.ordenar(Orden.alto(bando, [id]))
+		sim.ordenar(Orden.subir(bando, van, id))
+		_embarcados.append_array(van)
+		cargan.append(id)
+	_grupo = PackedInt32Array(Array(_grupo).filter(func(id: int) -> bool: return not _embarcados.has(id)))
+	return cargan
+
+
+## Lleva a los que subieron hasta la reunión y los baja en cuanto hay peligro. En el
+## asalto bajan al otro lado del paso: ver _esperar_al_grupo.
+func _transportar(sim: Simulacion, casa: Edificio, tropas: Array[Unidad]) -> void:
+	var siguen: PackedInt32Array = []
+	for pasajero in sim.a_bordo:
+		if _embarcados.has(pasajero.id):
+			siguen.append(pasajero.id)
+	for id in _embarcados:
+		var unidad := sim.unidad(id)
+		if unidad and unidad.tarea and unidad.tarea.tipo == Orden.Tipo.SUBIR:
+			siguen.append(id)
+		elif unidad and fase != Fase.ESPERA and not _grupo.has(id):
+			_grupo.append(id)
+	_embarcados = siguen
+	for vehiculo in tropas:
+		if not Transporte.lleva_tropa(vehiculo.datos) or (vehiculo.tarea and vehiculo.tarea.tipo == Orden.Tipo.BAJAR):
+			continue
+		var cargado := not Transporte.pasajeros(sim, vehiculo).is_empty()
+		var suben := Transporte.por_subir(sim, vehiculo)
+		if not cargado and suben.is_empty():
+			continue
+		var peligro := sim.unidades.any(func(u: Unidad) -> bool: return u.bando != bando and sim.es_visible(u) \
+			and u.posicion.distance_to(vehiculo.posicion) < PELIGRO_A_BORDO)
+		var suelto := not _grupo.has(vehiculo.id)
+		if not suben.is_empty() and (peligro or suelto or sim.tick - _fase_desde >= ESPERA_A_SUBIR):
+			# Ya no se les espera: siguen a pie.
+			var a_pie: PackedInt32Array = []
+			for unidad in suben:
+				a_pie.append(unidad.id)
+			_ordenar_mover(sim, a_pie, _punto_de_reunion(casa))
+		elif not suben.is_empty():
+			continue
+		if cargado and (peligro or suelto):
+			sim.ordenar(Orden.bajar(bando, [vehiculo.id]))
+		elif vehiculo.tarea == null and fase == Fase.ASALTO:
+			sim.ordenar(Orden.bajar(bando, [vehiculo.id]))
+		elif vehiculo.tarea == null and vehiculo.posicion.distance_to(_punto_de_reunion(casa)) > RADIO_REUNION:
+			_ordenar_mover(sim, [vehiculo.id], _punto_de_reunion(casa))
 
 
 func _esperar_al_grupo(sim: Simulacion, casa: Edificio, meta: Edificio) -> void:
@@ -895,7 +1039,7 @@ func _esperar_al_grupo(sim: Simulacion, casa: Edificio, meta: Edificio) -> void:
 	var listos := 0
 	for id in _grupo:
 		listos += int(sim.unidad(id).posicion.distance_to(punto) <= RADIO_REUNION)
-	if listos < _grupo.size() and sim.tick - _fase_desde < ESPERA_MAXIMA:
+	if (listos < _grupo.size() or _suben(sim)) and sim.tick - _fase_desde < ESPERA_MAXIMA:
 		return
 	_cambiar_fase(sim, Fase.ASALTO)
 	if not _pasos.is_empty():
@@ -905,6 +1049,21 @@ func _esperar_al_grupo(sim: Simulacion, casa: Edificio, meta: Edificio) -> void:
 			paso + paso.direction_to(meta.centro()) * DISTANCIA_AL_PASO, true))
 	# Avanzar y no atacar: así primero se ocupan de quien les dispara.
 	sim.ordenar(Orden.avanzar(bando, _grupo, meta.centro(), not _pasos.is_empty()))
+	for id in _grupo:
+		var vehiculo := sim.unidad(id)
+		if _pasos.is_empty() or not Transporte.lleva_tropa(vehiculo.datos) or Transporte.pasajeros(sim, vehiculo).is_empty():
+			continue
+		# Los deja al otro lado del paso y sigue con ellos.
+		var orilla := _pasos[_paso]
+		sim.ordenar(Orden.mover(bando, [id], orilla))
+		sim.ordenar(Orden.mover(bando, [id], orilla + orilla.direction_to(meta.centro()) * DISTANCIA_AL_PASO, true))
+		sim.ordenar(Orden.bajar(bando, [id], true))
+		sim.ordenar(Orden.avanzar(bando, [id], meta.centro(), true))
+
+
+## Si alguno de los que van a ir a bordo todavía no sube.
+func _suben(sim: Simulacion) -> bool:
+	return Array(_embarcados).any(func(id: int) -> bool: return sim.unidad(id) != null)
 
 
 func _asaltar(sim: Simulacion, casa: Edificio, meta: Edificio, tropas: Array[Unidad]) -> void:
@@ -919,8 +1078,9 @@ func _asaltar(sim: Simulacion, casa: Edificio, meta: Edificio, tropas: Array[Uni
 	var enemigos := 0
 	for unidad in sim.unidades:
 		enemigos += int(unidad.bando != bando and sim.es_visible(unidad))
-	if retiradas < MAXIMO_RETIRADAS and _grupo.size() * 2 <= _tamano_inicial \
-			and enemigos >= _grupo.size():
+	var quedan := _grupo.size() + _embarcados.size()
+	if retiradas < MAXIMO_RETIRADAS and quedan * 2 <= _tamano_inicial \
+			and enemigos >= quedan:
 		retiradas += 1
 		_ordenar_mover(sim, _grupo, casa.centro())
 		_descansar(sim)

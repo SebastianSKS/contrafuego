@@ -38,13 +38,13 @@ var _de_heridos: Array[Dictionary] = []
 var _de_edificios: Array[Dictionary] = []
 ## De puntos que se están capturando: {lugar, dominio, color}.
 var _de_puntos: Array[Dictionary] = []
-## De casas ocupadas o a las que apunta el cursor: {lugar, texto, color}.
+## De casas y transportes propios ocupados, o a los que apunta el cursor: {lugar, texto, color}.
 var _de_casas: Array[Dictionary] = []
 ## De defensas propias en obra: {lugar, avance}.
 var _de_defensas: Array[Dictionary] = []
 
 
-## "senalada" es la casa a la que se puede entrar con un clic, o 0.
+## "senalada" es la casa o el transporte al que se puede entrar con un clic, o 0.
 func actualizar(simulacion: Simulacion, facciones: Array[DatosFaccion], elegidas: Seleccion,
 		camara: Camera3D, fraccion: float, senalada := 0) -> void:
 	_barras.clear()
@@ -103,7 +103,8 @@ func actualizar(simulacion: Simulacion, facciones: Array[DatosFaccion], elegidas
 			var centro := puente.centro()
 			_de_edificios.append({lugar = camara.unproject_position(Vector3(centro.x, 2.5, centro.y)),
 				vida = puente.vida / puente.vida_maxima(), avance = 1.0})
-	_poner_letreros(simulacion, facciones, camara, senalada)
+	_poner_letreros(simulacion, facciones, camara, senalada if senalada < 0 else 0)
+	_poner_pasajes(simulacion, facciones[0].color, camara, fraccion, senalada)
 	_de_puntos.clear()
 	for punto in simulacion.economia.puntos:
 		# Solo mientras cambia de manos.
@@ -141,6 +142,19 @@ func _poner_letreros(simulacion: Simulacion, facciones: Array[DatosFaccion], cam
 			texto += "   Entrar" if bando == 0 else "   Asaltar"
 		_de_casas.append({texto = texto, color = facciones[bando].color.lightened(0.45), lugar = camara.unproject_position(
 			Vector3(casa.centro().x, VistaCasas.altura_de(casa.zona) + 1.2, casa.centro().y))})
+
+
+## Cuántos lleva cada transporte propio y cuántos caben.
+func _poner_pasajes(simulacion: Simulacion, color: Color, camara: Camera3D, fraccion: float, senalado: int) -> void:
+	for vehiculo in simulacion.unidades:
+		if vehiculo.bando != 0 or not Transporte.lleva_tropa(vehiculo.datos):
+			continue
+		var dentro := Transporte.pasajeros(simulacion, vehiculo).size()
+		if dentro or vehiculo.id == senalado:
+			_de_casas.append({color = color.lightened(0.45),
+				texto = "%d/%d%s" % [dentro, vehiculo.datos.plazas, "   Subir" if vehiculo.id == senalado else ""],
+				lugar = camara.unproject_position(VistaUnidades.pies_de(simulacion, vehiculo, fraccion)
+					+ Vector3.UP * (vehiculo.datos.altura + 1.6))})
 
 
 func letreros() -> PackedStringArray:

@@ -61,16 +61,23 @@ func mostrar_silueta(simulacion: Simulacion, datos: DatosEdificio, esquina: Vect
 	_silueta.position = Vector3(esquina.x, 0.05, esquina.y) + tamano / 2.0
 	_material_silueta.albedo_color = COLOR_PERMITIDO if permitido else COLOR_IMPEDIDO
 	_silueta.show()
-	var usados := 0
-	for edificio in simulacion.edificios:
-		if edificio.bando != ControlOrdenes.BANDO or edificio.vida <= 0.0 or not edificio.terminado():
-			continue
-		if usados == _alcances.size():
+	var centros: PackedVector2Array = []
+	if datos.avanzada:
+		for punto in simulacion.economia.puntos:
+			if punto.bando == ControlOrdenes.BANDO:
+				centros.append(punto.lugar)
+	else:
+		for edificio in simulacion.edificios:
+			if edificio.bando == ControlOrdenes.BANDO and edificio.vida > 0.0 and edificio.terminado():
+				centros.append(edificio.centro())
+	for i in centros.size():
+		if i == _alcances.size():
 			_alcances.append(_crear_alcance())
-		_alcances[usados].position = Vector3(edificio.centro().x, 0.06, edificio.centro().y)
-		_alcances[usados].show()
-		usados += 1
-	for i in range(usados, _alcances.size()):
+		(_alcances[i].mesh as TorusMesh).outer_radius = Simulacion.RADIO_AVANZADA if datos.avanzada else Simulacion.RADIO_OBRA + 2.0
+		(_alcances[i].mesh as TorusMesh).inner_radius = (_alcances[i].mesh as TorusMesh).outer_radius - 0.25
+		_alcances[i].position = Vector3(centros[i].x, 0.06, centros[i].y)
+		_alcances[i].show()
+	for i in range(centros.size(), _alcances.size()):
 		_alcances[i].hide()
 
 
@@ -94,8 +101,6 @@ func _crear(edificio: Edificio, color: Color) -> void:
 
 func _crear_alcance() -> MeshInstance3D:
 	var malla := TorusMesh.new()
-	malla.outer_radius = Simulacion.RADIO_OBRA + 2.0
-	malla.inner_radius = malla.outer_radius - 0.25
 	malla.rings = 72
 	malla.ring_segments = 4
 	malla.material = _translucido(COLOR_ALCANCE)

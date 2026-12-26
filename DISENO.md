@@ -69,7 +69,7 @@ Los números son los de la Guardia del Litoral y viven en Resources. Los del Man
 | Blindado ligero con ametralladora | Fuerte contra infantería, vulnerable a cohetes y por detrás | 600 | 300 |
 | Camioneta artillada (10e) | La más rápida. Caza camiones y soldados sueltos; las balas la destruyen | 260 | 160 |
 | Camión de suministros (10e) | Trae suministros de los puntos. Sin arma ni blindaje | 220 | 100 |
-
+| Transporte (11b) | Lleva a 8 soldados deprisa. Ametralladora; si lo destruyen, se pierden todos | 480 | 200 |
 | Tanque (10g) | El más fuerte. De frente aguanta mucho; por los lados y por detrás, no | 800 | 520 |
 | Obús (10g) | Camión con un cañón de artillería: de 30 a 90 m, por encima de todo. Sin blindaje | 240 | 420 |
 
@@ -77,8 +77,9 @@ Los números son los de la Guardia del Litoral y viven en Resources. Los del Man
 |---|---|---|
 | Puesto de Mando | Núcleo, recluta fusileros | inicial |
 | Cuartel | Recluta los tres soldados, al médico, al tirador, al operador de dron, al ingeniero y al mortero | 150 |
-| Taller | Produce los cinco vehículos y repara | 250 |
+| Taller | Produce los seis vehículos y repara | 250 |
 | Hospital | Cura a los soldados cercanos que lleven 6 s sin recibir fuego | 200 |
+| Base avanzada (11b) | Junto a un punto propio, lejos de la base. Recluta fusileros, médicos e ingenieros. Solo una | 200 |
 
 ## 6. Combate
 
@@ -118,6 +119,17 @@ Los números son los de la Guardia del Litoral y viven en Resources. Los del Man
 - **La computadora** repara el que deja a sus vehículos sin paso al Puesto rival, y sus camiones esperan en vez de insistir. No tira puentes a propósito.
 - Romper algo solo abre camino. Lo único que lo cierra es un puente, y solo para vehículos: así ninguna partida se queda sin final.
 - **Queda fuera:** contenedores que se rompan, incendios, y puentes dañados que aguanten a unos vehículos y a otros no.
+
+### Transporte de tropas y base avanzada (Entrega 11b)
+
+- **Subir:** clic derecho en un transporte propio con soldados elegidos. Caben 8 de cualquier tipo, a pie; suben los más próximos y el resto espera junto a él. Si el vehículo se mueve, lo siguen hasta donde se detenga.
+- **Bajar:** U, o su botón, y salen por atrás, uno cada 0.3 s. Con Mayús, bajan al llegar a donde va. Cualquier otra orden al transporte corta la bajada y se va con los que quedan.
+- **A bordo** no ven, no disparan y nadie les tira. **Si destruyen el vehículo, mueren todos**, sin heridos que salvar: un médico ya no puede hacer nada.
+- Siguen contando entre las 50 tropas. Un operador que sube suelta su dron. Un grupo con número responde por medio de su transporte.
+- El del Mando Interior es más barato y aguanta menos: 155 y 400 de vida.
+- **Base avanzada:** se construye a 22 m o menos de un punto de suministro propio, aunque el resto de la base esté lejos. Solo una en pie. Recluta cerca del frente y a su lado se puede construir lo demás. Perderla no hace perder la partida; perder el punto tampoco la quita.
+- **La computadora** compra un transporte con 8 soldados o más, sube hasta 8 de los que van al asalto y los baja al cruzar el paso, o antes si ve a un enemigo a menos de 40 m. Levanta su base avanzada con 11 tropas y 2 puntos, junto al más adelantado que nadie amenace.
+- **Queda fuera:** disparar desde dentro, llevar heridos o vehículos, y elegir quién baja.
 
 ### Heridos y médico (Entrega 10b)
 
@@ -286,6 +298,8 @@ Reglas que se comprueban con pruebas automáticas:
 | Orden según contexto (mover, atacar, capturar) | Clic derecho |
 | Encadenar órdenes | Mayús + clic derecho |
 | Entrar a una casa / salir | Clic derecho en ella / clic derecho afuera |
+| Subir a un transporte | Clic derecho en él con soldados elegidos |
+| Bajar de un transporte | Con él elegido, U o su botón; con Mayús, al llegar |
 | Elegir a los que están dentro | Clic en la casa |
 | Derribar una casa o un puente | Ctrl + clic derecho |
 | Reparar un puente | Clic derecho en él con un ingeniero |
@@ -298,7 +312,7 @@ Reglas que se comprueban con pruebas automáticas:
 | Quitar una defensa enemiga o terminar una propia | Clic derecho sobre ella con un ingeniero |
 | Quitar una defensa propia | Ctrl + clic derecho con un ingeniero |
 | Dar su ruta a un camión | Clic derecho en un punto tuyo |
-| Construir Cuartel / Taller | C / T, o su botón, y clic |
+| Construir Cuartel / Taller / Hospital / Base avanzada | C / T / M / K, o su botón, y clic |
 | Reclutar | Clic en el edificio y Z, X, V, B, N, G, F o J, o su botón |
 | Punto de reunión | Clic derecho con el edificio elegido |
 | Guardar / cargar | F5 / F9 |

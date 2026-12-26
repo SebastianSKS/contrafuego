@@ -1,7 +1,7 @@
 # Progreso
 
-**Ahora:** Entrega 11c, más destrucción, terminada; espera tu aprobación. El usuario la pidió antes que la 11b. También falta aprobar la 10i-1 y la 10i-2.
-**Sigue:** Entrega 11b, transporte de tropas y base avanzada. Las ciudades de 384 m (10i-3 en adelante) esperan a que terminen las 11. El sonido (8b) queda para después por decisión del usuario; ya hay permiso para descargar sonidos CC0.
+**Ahora:** Entrega 11b, transporte de tropas y base avanzada, terminada; espera tu aprobación. También falta aprobar la 10i-1 y la 10i-2.
+**Sigue:** Entrega 11d, soldados más humanos. Las ciudades de 384 m (10i-3 en adelante) esperan a que terminen las 11. El sonido (8b) queda para después por decisión del usuario; ya hay permiso para descargar sonidos CC0.
 
 ## Entregas
 
@@ -58,8 +58,8 @@ El usuario pidió el 2026-12-25 sumarlas antes de agrandar las ciudades.
 | # | Contenido | Se da por buena si | Estado |
 |---|---|---|---|
 | 11a | Entrar a casas y bodegas y disparar desde las ventanas | Adentro se aguanta más, y hay cómo sacarlos | Aprobada |
-| 11b | Transporte de tropas y base avanzada | Suben, bajan y se pierden con el vehículo | Pendiente |
-| 11c | Más destrucción: puentes, muros que un tanque atraviesa, árboles que caen | Nadie queda atascado al cambiar el mapa | Por aprobar |
+| 11b | Transporte de tropas y base avanzada | Suben, bajan y se pierden con el vehículo | Por aprobar |
+| 11c | Más destrucción: puentes, muros que un tanque atraviesa, árboles que caen | Nadie queda atascado al cambiar el mapa | Aprobada |
 | 11d | Soldados más humanos: arrastran heridos, se rinden, prisioneros | Nunca pasan por encima de una orden | Pendiente |
 | 11e | Informe al terminar la partida | Sus números cuadran con lo que pasó | Pendiente |
 | 11f | Mapas generados | Cada uno es justo y se termina | Pendiente |
@@ -83,6 +83,14 @@ El multijugador no está: el juego es de una persona contra la computadora.
 | Disco C: con 92 GB libres | Alcanza de sobra; el proyecto será pequeño |
 
 ## Bitácora
+
+### 2026-12-26: Entrega 11b
+- **Transporte:** vehículo nuevo del Taller, con modelo propio. Lleva a 8; suben con clic derecho y bajan con U. Si lo destruyen, mueren todos los de dentro. Reglas en DISENO.md, sección 6.
+- **Base avanzada:** edificio nuevo, con modelo propio. Va junto a un punto tuyo (K), recluta cerca del frente y deja construir a su lado. Solo una por bando.
+- **La computadora los usa,** no en todas las partidas: compra un transporte cerca de 4 de cada 10 veces, cuando ya tiene 8 soldados. En 8 partidas de prueba subieron 19 y bajaron los 19.
+- **Nadie se atora:** 72 trayectos con 8 a bordo entre lugares al azar de las dos ciudades: el transporte llega, bajan todos y vuelven a subir.
+- **Equilibrio:** 192 partidas con los lados alternados, todas terminan, entre 7 y 47 minutos, y quedan 96 a 96. En las primeras 96 la base de abajo ganó solo 38; para saber si era azar jugué otras 96 con semillas nuevas y ganó 52. En total, 90 de 192.
+- **Límites:** no se dispara desde dentro ni se elige quién baja. La lista de controles (F3) ya casi llena la pantalla; se resuelve con el tutorial de la 8c.
 
 ### 2026-12-26: Entrega 11c
 - **Se rompe el mapa:** cohetes, cañón y artillería tiran muros, costales y árboles. El tanque los atraviesa, pero prefiere rodear si no es largo. Reglas en DISENO.md, sección 6.

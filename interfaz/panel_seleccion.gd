@@ -5,11 +5,13 @@ extends PanelContainer
 
 signal fortificar(cual: int)
 signal bombardear
+signal bajar
 
 var _texto := Label.new()
 var _fila := HBoxContainer.new()
 var _botones: Array[Button] = []
 var _fuego: Button
+var _bajar: Button
 ## De quién son los botones que se ven.
 var _datos: DatosUnidad
 
@@ -29,6 +31,9 @@ func _ready() -> void:
 		func() -> void: bombardear.emit())
 	_fuego.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	columna.add_child(_fuego)
+	_bajar = Estilo.boton("Bajar a todos   (%s)" % Estilo.tecla(&"orden_bajar"), func() -> void: bajar.emit())
+	_bajar.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	columna.add_child(_bajar)
 	hide()
 
 
@@ -39,6 +44,8 @@ func actualizar(simulacion: Simulacion, seleccion: Seleccion) -> void:
 		_poner_botones(simulacion, seleccion)
 		_fuego.visible = Array(seleccion.ids()).any(func(id: int) -> bool:
 			return simulacion.unidad(id).datos.arma.indirecta)
+		_bajar.visible = Array(seleccion.ids()).any(func(id: int) -> bool:
+			return not Transporte.pasajeros(simulacion, simulacion.unidad(id)).is_empty())
 
 
 func _poner_botones(simulacion: Simulacion, seleccion: Seleccion) -> void:
@@ -73,6 +80,8 @@ static func resumen(simulacion: Simulacion, seleccion: Seleccion) -> String:
 			return _ficha(simulacion, unidad)
 		if Acarreo.es_camion(unidad.datos):
 			return "%s\n%s" % [unidad.datos.nombre, _labor(simulacion, unidad)]
+		if Transporte.lleva_tropa(unidad.datos):
+			return "%s\n%s" % [unidad.datos.nombre, _pasaje(simulacion, unidad)]
 		if unidad.datos.arma.indirecta:
 			return "%s\n%s" % [unidad.datos.nombre, _tiro(simulacion, unidad)]
 	var cuantos: Dictionary[DatosUnidad, int] = {}
@@ -95,6 +104,20 @@ static func resumen(simulacion: Simulacion, seleccion: Seleccion) -> String:
 	if drones:
 		partes.append("(drones listos: %d de %d)" % [listos, drones])
 	return "   ".join(partes)
+
+
+## A quiénes lleva un transporte.
+static func _pasaje(simulacion: Simulacion, vehiculo: Unidad) -> String:
+	var dentro := Transporte.pasajeros(simulacion, vehiculo)
+	if dentro.is_empty():
+		return "Vacío: caben %d. Elige soldados y haz clic derecho en él" % vehiculo.datos.plazas
+	var cuantos: Dictionary[DatosUnidad, int] = {}
+	for unidad in dentro:
+		cuantos[unidad.datos] = cuantos.get(unidad.datos, 0) + 1
+	var partes: PackedStringArray = []
+	for datos in cuantos:
+		partes.append("%d %s" % [cuantos[datos], (datos.nombre if cuantos[datos] == 1 else datos.nombre_plural).to_lower()])
+	return "Lleva %d de %d: %s\nSi lo destruyen, se pierden todos" % [dentro.size(), vehiculo.datos.plazas, ", ".join(partes)]
 
 
 ## Quién es, qué ha hecho y cuánto le falta para ascender.

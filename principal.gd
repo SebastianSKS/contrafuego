@@ -104,6 +104,7 @@ func _ready() -> void:
 	_panel_economia.construir.connect(_control.colocar)
 	_panel_seleccion.fortificar.connect(_control.fortificar)
 	_panel_seleccion.bombardear.connect(_control.bombardear)
+	_panel_seleccion.bajar.connect(_control.bajar)
 	_panel_edificio.reclutar.connect(_control.reclutar)
 	_panel_edificio.cancelar.connect(_control.cancelar_recluta)
 	_control.aviso.connect(_avisos.decir)
@@ -177,7 +178,7 @@ func _process(delta: float) -> void:
 	_vista_ordenes.actualizar(simulacion, seleccion, fraccion, delta)
 	_vista_combate.actualizar(delta_vista)
 	_niebla.actualizar(simulacion, delta)
-	_barras.actualizar(simulacion, facciones, seleccion, _camara, fraccion, _control.casa_senalada)
+	_barras.actualizar(simulacion, facciones, seleccion, _camara, fraccion, _control.casa_senalada + _control.transporte_senalado)
 	_decisiones.actualizar(simulacion, seleccion, _camara, fraccion)
 	_panel_seleccion.actualizar(simulacion, seleccion)
 	_panel_edificio.actualizar(simulacion, seleccion)
@@ -201,6 +202,14 @@ func _atender_eventos() -> void:
 				if evento.bando == ControlOrdenes.BANDO and evento.rango > 0:
 					_avisos.decir("Murió: %s." % evento.quien)
 				_avisar_camion_perdido(evento)
+				_avisar_transporte_perdido(evento)
+			Simulacion.Evento.SUBE:
+				# Si ya subieron todos los elegidos, queda elegido su transporte.
+				var elegido := seleccion.contiene(evento.id)
+				seleccion.soltar(evento.id)
+				if elegido and seleccion.esta_vacia():
+					seleccion.sumar([evento.vehiculo])
+				_vista_unidades.retirar(evento.id)
 			Simulacion.Evento.HERIDO:
 				seleccion.soltar(evento.id)
 				if evento.bando == ControlOrdenes.BANDO and not _explico_heridos:
@@ -231,7 +240,7 @@ func _atender_eventos() -> void:
 			Simulacion.Evento.OBRA_TERMINADA:
 				var obra := simulacion.edificio(evento.id)
 				if obra and obra.bando == ControlOrdenes.BANDO:
-					_avisos.decir("%s terminado." % obra.datos.nombre)
+					_avisos.decir("Obra terminada: %s." % obra.datos.nombre)
 			Simulacion.Evento.DRON_CAE:
 				if _vista_drones.derribar(evento.id):
 					_vista_combate.averia(evento.lugar)
@@ -282,6 +291,12 @@ func _avisar_camion_perdido(baja: Dictionary) -> void:
 			if era_mio else "Emboscada: le quitaste %d suministros al enemigo." % baja.botin)
 	elif era_mio and baja.camion:
 		_avisos.decir("Destruyeron tu camión. Iba vacío.")
+
+
+func _avisar_transporte_perdido(baja: Dictionary) -> void:
+	if baja.pasajeros > 0:
+		_avisos.decir(("Destruyeron tu transporte con %d a bordo." if baja.bando == ControlOrdenes.BANDO
+			else "Destruiste un transporte con %d a bordo.") % baja.pasajeros)
 
 
 func _avisar_camion_enemigo() -> void:

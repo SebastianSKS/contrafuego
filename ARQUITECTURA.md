@@ -23,7 +23,7 @@ De aquí salen casi gratis las pruebas sin ventana, el guardado, las repeticione
 
 ```
 sim/         mundo, tick, unidades, azar con semilla
-  ordenes/   ia/   combate/   rutas/   economia/   defensas/
+  ordenes/   ia/   combate/   rutas/   economia/   defensas/   casas/   terreno/   transporte/
 guardado/    archivo de partida: firma, versión y migraciones
 vista/       camara/  unidades/  mapa/  efectos/
 interfaz/    HUD, menús, tutorial
@@ -229,6 +229,15 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 - `rutas_tanque` es una tercera cuadrícula: también sirve la celda donde solo estorba algo rompible, con cuatro veces su peso. Quien use rutas de una unidad debe pedirlas con `Simulacion.rutas_de`. Para aparecer o estacionarse, un tanque usa las de vehículo.
 - Nada de esto vuelve a marcar el mapa entero, que tarda más de 100 ms: `abrir_bloque` une zonas y `cerrar_celdas` solo recorre el lado que quedó aparte. Una prueba compara el resultado con revisar todo.
 
+## 4u. Transporte y base avanzada
+
+- `Transporte` (`sim/transporte/`) sube y baja. Quien sube sale de `Simulacion.unidades` y pasa a `a_bordo`, con `Unidad.transporte` = id del vehículo. Es el mismo arreglo que `heridos`: nada de lo que recorre `unidades` necesita saber que existe.
+- Por eso `Simulacion.unidad(id)` da null para quien va a bordo. Quien guarde ids (grupos del jugador, grupo del comandante) debe contar con ello.
+- Las listas solo cambian al final de `Transporte.avanzar`, nunca mientras se recorren. `poner_en_tierra` reparte el lugar con `Formacion`, como cualquier orden.
+- `dar_por_muerta` de un vehículo llama a `perder`; el evento BAJA trae cuántos iban (`pasajeros`).
+- `DatosUnidad.plazas` hace transporte a cualquier vehículo y `DatosEdificio.avanzada` cambia la regla de cercanía: no hay nombres en la lógica.
+- `Comandante._embarcados` guarda aparte a los que suben, fuera de `_grupo`, y los devuelve al bajar.
+
 ## 5. IA en tres niveles
 
 | Nivel | Decide | Frecuencia |
@@ -363,6 +372,10 @@ Los modelos cuestan cerca de un tercio de los FPS de media y bastante menos en e
 | Explosiones seguidas | 187 | 178 | |
 
 La simulación no cambió. El costo es de la tarjeta gráfica: texturas, árboles con hojas y mugre calculada en cada píxel.
+
+### Entrega 11b (transporte y base avanzada)
+
+Medido alternando dos veces con la versión anterior, con la PC conectada. Combate de 50 contra 50 con blindados: Paso de Varn, 187 y 194 FPS de media, y 88 y 89 en el peor 1 %, contra 170 y 180, y 85 y 84. Puerto Coral, 207 y 204, y 101 y 102, contra 215 y 211, y 103 y 102. La diferencia está dentro de lo que varía una medición.
 
 ### Entrega 11c (muros, árboles y puentes)
 

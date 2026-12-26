@@ -11,7 +11,8 @@ Entrar a una casa: clic derecho en ella. Salir: clic derecho afuera
 Elegir a los de adentro: clic en la casa
 Derribar una casa o un puente: Ctrl + clic derecho
 Capturar: mover fusileros a una bandera
-Construir: C, T o M y clic
+Construir: C, T, M o K y clic
+Base avanzada: K, junto a un punto tuyo
 Reclutar: clic en el edificio y Z, X, V, B, N, G, F o J
 Fortificar: elige un ingeniero, Z, X, V o B y clic. Girar: R
 Salvar a un herido: clic derecho con un médico
@@ -27,6 +28,8 @@ Barra amarilla: suprimido
 Bombardear un lugar: elige mortero u obús, W y clic
 Anillo rojo en el suelo: ahí va a caer. Muévete
 Blindado y tanque: cohetes por un lado o por detrás
+Subir a un transporte: clic derecho en él
+Bajar: elige el transporte y U. Con Mayús, al llegar
 Tanque: atraviesa muros, costales y árboles
 Camión: trabaja solo. Clic derecho en un punto tuyo: esa es su ruta
 Camión enemigo cargado: destrúyelo y te quedas con la mitad

@@ -70,6 +70,9 @@ var sin_remedio := false
 ## La casa en la que está metida, o 0. La lleva Guarnicion.
 var dentro := 0
 
+## El vehículo en el que va, o 0. Mientras tanto no está en Simulacion.unidades.
+var transporte := 0
+
 ## --- Heridos y médicos (los lleva Sanidad) ---
 ## Estando herido, tick en que muere si nadie lo atiende.
 var muere_en := -1
@@ -130,6 +133,7 @@ func camina() -> bool:
 ## Dónde terminará cuando cumpla todo lo que tiene ordenado.
 func destino_final() -> Vector2:
 	for i in range(pendientes.size() - 1, -1, -1):
-		if pendientes[i].tipo not in [Orden.Tipo.ATACAR, Orden.Tipo.BOMBARDEAR]:
+		if pendientes[i].tipo not in [Orden.Tipo.ATACAR, Orden.Tipo.BOMBARDEAR,
+				Orden.Tipo.SUBIR, Orden.Tipo.BAJAR]:
 			return pendientes[i].destino
 	return ruta[-1] if se_mueve() else puesto

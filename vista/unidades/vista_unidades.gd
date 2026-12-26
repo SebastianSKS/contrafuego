@@ -143,6 +143,14 @@ func dar_de_baja(id: int) -> void:
 	get_tree().create_timer(DURACION_CUERPO).timeout.connect(modelo.queue_free)
 
 
+## Subió a un vehículo: desaparece sin dejar cuerpo. Al bajar se crea otra vez.
+func retirar(id: int) -> void:
+	if _modelos.has(id):
+		_modelos[id].queue_free()
+		_modelos.erase(id)
+		_anillos.erase(id)
+
+
 func modelo_de(id: int) -> ModeloUnidad:
 	return _modelos.get(id)
 

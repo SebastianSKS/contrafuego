@@ -77,6 +77,11 @@ func prueba_las_dos_bases_construyen_en_espejo() -> void:
 		sim.crear_edificio(LITORAL.puesto, 1, mapa.puesto_enemigo)]
 	sim.construibles = [LITORAL.edificios, LITORAL.edificios]
 	sim.economia.suministros.assign([5000, 5000])
+	for lugar in VARN.puntos_suministro:
+		var punto := PuntoSuministro.new()
+		punto.lugar = lugar
+		punto.bando = int(lugar.distance_to(bases[1].centro()) < lugar.distance_to(bases[0].centro()))
+		sim.economia.puntos.append(punto)
 	for datos in LITORAL.edificios:
 		var zonas: Array[Rect2i] = []
 		for bando in 2:

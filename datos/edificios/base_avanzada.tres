@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="DatosEdificio" format=3]
+
+[ext_resource type="Script" path="res://datos/edificios/datos_edificio.gd" id="1"]
+[ext_resource type="PackedScene" path="res://vista/edificios/base_avanzada.tscn" id="2"]
+[ext_resource type="Script" path="res://datos/unidades/datos_unidad.gd" id="3"]
+[ext_resource type="Resource" path="res://datos/unidades/fusilero.tres" id="4"]
+[ext_resource type="Resource" path="res://datos/unidades/medico.tres" id="5"]
+[ext_resource type="Resource" path="res://datos/unidades/ingeniero.tres" id="6"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Base avanzada"
+descripcion = "Va junto a un punto tuyo. Recluta cerca del frente y permite construir a su lado. Solo una."
+vida = 700.0
+tamano = Vector2i(5, 5)
+altura = 2.8
+costo = 200
+duracion = 25.0
+avanzada = true
+modelo = ExtResource("2")
+recluta = Array[ExtResource("3")]([ExtResource("4"), ExtResource("5"), ExtResource("6")])

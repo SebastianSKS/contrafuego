@@ -8,6 +8,7 @@
 [ext_resource type="Resource" path="res://datos/unidades/camion.tres" id="6"]
 [ext_resource type="Resource" path="res://datos/unidades/tanque.tres" id="7"]
 [ext_resource type="Resource" path="res://datos/unidades/obus.tres" id="8"]
+[ext_resource type="Resource" path="res://datos/unidades/transporte.tres" id="9"]
 
 [resource]
 script = ExtResource("1")
@@ -19,5 +20,5 @@ altura = 3.6
 costo = 250
 duracion = 30.0
 repara = true
-recluta = Array[ExtResource("3")]([ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8")])
+recluta = Array[ExtResource("3")]([ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8"), ExtResource("9")])
 modelo = ExtResource("2")

@@ -9,19 +9,24 @@ enum Evento { DISPARO, IMPACTO, BAJA, DERRUMBE, CAPTURA, OBRA, OBRA_TERMINADA, D
 	ENTREGA,
 	DEFENSA_LISTA, DEFENSA_CAE, DEFENSA_IMPEDIDA, MINA,
 	## Se rompió un muro o cayó un árbol; cayó un puente; un ingeniero lo levantó.
-	ROTURA, DERRUMBE_PUENTE, PUENTE_LISTO }
+	ROTURA, DERRUMBE_PUENTE, PUENTE_LISTO,
+	## Un soldado subió a un vehículo.
+	SUBE }
 ## Por qué no se puede construir en un lugar o reclutar en un edificio.
 enum Impedimento { NINGUNO, SIN_SUMINISTROS, OCUPADO, LEJOS, HAY_SOLDADOS, EN_PUNTO,
 	SIN_TERMINAR, COLA_LLENA, MUCHAS_TROPAS, CIERRA_PASO, SIN_SALIDA,
-	MUCHAS_DEFENSAS, SIN_CAMINO }
+	MUCHAS_DEFENSAS, SIN_CAMINO, SIN_PUNTO, YA_HAY }
 ## Tareas que no terminan al dejar de caminar: cada una tiene quien la dé por cumplida.
 const CON_ENCARGADO: Array[Orden.Tipo] = [Orden.Tipo.ATACAR, Orden.Tipo.ATENDER, Orden.Tipo.FORTIFICAR,
-	Orden.Tipo.RETIRAR, Orden.Tipo.BOMBARDEAR, Orden.Tipo.ENTRAR, Orden.Tipo.REPARAR]
+	Orden.Tipo.RETIRAR, Orden.Tipo.BOMBARDEAR, Orden.Tipo.ENTRAR, Orden.Tipo.REPARAR,
+	Orden.Tipo.SUBIR, Orden.Tipo.BAJAR]
 
 ## Ganador cuando los dos bandos caen en el mismo tick.
 const EMPATE := -1
 ## Metros desde un edificio propio terminado hasta donde se puede construir.
 const RADIO_OBRA := 20.0
+## Y desde un punto propio hasta la base avanzada.
+const RADIO_AVANZADA := 22.0
 ## Soldados por bando, contando los que están en cola. Mantiene el juego fluido.
 const TROPAS_MAXIMAS := 50
 
@@ -41,6 +46,7 @@ var sanidad := Sanidad.new()
 var vuelo := Vuelo.new()
 var ingenieria := Ingenieria.new()
 var guarnicion := Guarnicion.new()
+var transporte := Transporte.new()
 var destrozos := Destrozos.new()
 var economia := Economia.new()
 var acarreo := Acarreo.new()
@@ -50,6 +56,8 @@ var tick := 0
 var unidades: Array[Unidad] = []
 ## Los que cayeron y aún se pueden salvar. No están en "unidades": nadie les tira.
 var heridos: Array[Unidad] = []
+## Los que van dentro de un vehículo. Tampoco están en "unidades".
+var a_bordo: Array[Unidad] = []
 ## Los que están en el aire. No son unidades: nada de lo que pasa en el suelo les afecta.
 var drones: Array[Dron] = []
 ## Las que levantaron los ingenieros, también las que están en obra.
@@ -141,7 +149,13 @@ func crear_edificio(datos: DatosEdificio, bando: int, esquina: Vector2i) -> Edif
 func impedimento(datos: DatosEdificio, bando: int, esquina: Vector2i) -> Impedimento:
 	var zona := Rect2i(esquina, datos.tamano)
 	var centro := Vector2(zona.position) + Vector2(zona.size) / 2.0
-	if not edificios.any(func(e: Edificio) -> bool: return e.bando == bando and e.vida > 0.0 \
+	if datos.avanzada:
+		if edificios.any(func(e: Edificio) -> bool: return e.bando == bando and e.vida > 0.0 and e.datos == datos):
+			return Impedimento.YA_HAY
+		if not economia.puntos.any(func(p: PuntoSuministro) -> bool:
+				return p.bando == bando and p.lugar.distance_to(centro) <= RADIO_AVANZADA):
+			return Impedimento.SIN_PUNTO
+	elif not edificios.any(func(e: Edificio) -> bool: return e.bando == bando and e.vida > 0.0 \
 			and e.terminado() and e.fachada(centro).distance_to(centro) <= RADIO_OBRA):
 		return Impedimento.LEJOS
 	# Con un paso libre alrededor, ningún edificio puede encerrar a nadie.
@@ -183,12 +197,12 @@ func impedimento_recluta(en: Edificio, cual: int) -> Impedimento:
 	return Impedimento.NINGUNO
 
 
-## Soldados de ese bando, contando heridos y los que se están reclutando.
+## Soldados de ese bando, contando heridos, a bordo y los que se están reclutando.
 func tropas(bando: int) -> int:
 	var suma := 0
 	for actual in unidades:
 		suma += int(actual.bando == bando)
-	for actual in heridos:
+	for actual in heridos + a_bordo:
 		suma += int(actual.bando == bando)
 	for actual in edificios:
 		if actual.bando == bando and actual.vida > 0.0:
@@ -443,6 +457,7 @@ func avanzar() -> void:
 				and not actual.se_mueve() and not actual.tarea.desviada:
 			terminar_tarea(actual)
 	guarnicion.avanzar(self)
+	transporte.avanzar(self)
 	vuelo.avanzar(self)
 	ingenieria.avanzar(self)
 	combate.avanzar(self)
@@ -509,8 +524,26 @@ func dar_por_muerta(actual: Unidad) -> void:
 	economia.suministros[1 - actual.bando] += botin
 	anotar({tipo = Evento.BAJA, id = actual.id, lugar = actual.posicion, bando = actual.bando,
 		quien = Escalafon.tratamiento(actual), rango = actual.rango, vehiculo = actual.datos.es_vehiculo,
-		camion = Acarreo.es_camion(actual.datos), carga = actual.carga, botin = botin})
+		camion = Acarreo.es_camion(actual.datos), carga = actual.carga, botin = botin,
+		pasajeros = transporte.perder(self, actual) if Transporte.lleva_tropa(actual.datos) else 0})
 	bajas[actual.bando] += 1
+
+
+## Quien subió a un vehículo deja de estar en el campo.
+func embarcar(actual: Unidad) -> void:
+	_por_id.erase(actual.id)
+	a_bordo.append(actual)
+
+
+## Bajó del vehículo: se aparta un poco para dejar lugar a los demás.
+func poner_en_tierra(actual: Unidad) -> void:
+	a_bordo.erase(actual)
+	unidades.append(actual)
+	_por_id[actual.id] = actual
+	var solo: Array[Unidad] = [actual]
+	var lejos := Formacion.repartir(solo, actual.posicion + actual.mirando * Transporte.DESPEJE,
+		rutas, rutas_vehiculo, _celdas_reservadas(solo), rutas_tanque)
+	_empezar(actual, Tarea.new(Orden.Tipo.MOVER, lejos[actual.id]))
 
 
 ## Vuelve a la partida un herido que ya se levantó.
@@ -539,6 +572,8 @@ func huella() -> int:
 	for actual in defensas:
 		estado.append_array([actual.id, actual.bando, actual.zona, actual.vida, actual.trabajo, actual.retiro,
 			actual.descubierta, actual.autor, actual.cargas])
+	for actual in a_bordo:
+		estado.append_array([actual.id, actual.transporte, actual.vida, actual.experiencia, actual.dron_listo_en])
 	for actual in heridos:
 		estado.append_array([actual.id, actual.posicion, actual.muere_en, actual.atencion,
 			actual.nombre, actual.experiencia])
@@ -638,6 +673,19 @@ func _aplicar(orden: Orden) -> void:
 				for actual in obedecen:
 					if Ingenieria.es_ingeniero(actual.datos):
 						asignar(actual, Tarea.new(orden.tipo, roto.fachada(actual.posicion), roto.id), orden.encadenar)
+		Orden.Tipo.SUBIR:
+			var vehiculo := unidad(orden.objetivo)
+			if vehiculo and vehiculo.bando == orden.bando and Transporte.lleva_tropa(vehiculo.datos):
+				var fuera := transporte.mandar(self, obedecen, vehiculo, orden.encadenar)
+				if not fuera.is_empty():
+					var junto := Formacion.repartir(fuera, vehiculo.posicion,
+						rutas, rutas_vehiculo, _celdas_reservadas(fuera), rutas_tanque)
+					for actual in fuera:
+						asignar(actual, Tarea.new(Orden.Tipo.MOVER, junto[actual.id]), orden.encadenar)
+		Orden.Tipo.BAJAR:
+			for actual in obedecen:
+				if Transporte.lleva_tropa(actual.datos):
+					asignar(actual, Tarea.new(orden.tipo, actual.destino_final()), orden.encadenar)
 		Orden.Tipo.ATENDER:
 			var caido := herido(orden.objetivo)
 			if caido and caido.bando == orden.bando:
@@ -733,7 +781,10 @@ func _empezar(actual: Unidad, tarea: Tarea) -> void:
 		# Sale de inmediato; Ingenieria lo detiene al llegar.
 		movimiento.ir_a(actual, Vector2(tarea.destino.floor()) + Vector2(0.5, 0.5))
 		return
-	if tarea.tipo == Orden.Tipo.REPARAR:
+	if tarea.tipo == Orden.Tipo.BAJAR:
+		movimiento.detener(actual)
+		return
+	if tarea.tipo in [Orden.Tipo.REPARAR, Orden.Tipo.SUBIR]:
 		acercar(actual, tarea.destino)
 		return
 	if tarea.tipo == Orden.Tipo.ATENDER:

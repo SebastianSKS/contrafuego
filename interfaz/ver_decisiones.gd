@@ -54,6 +54,10 @@ func _motivo(unidad: Unidad) -> String:
 				return "Obedece: entrar a la casa"
 			Orden.Tipo.REPARAR:
 				return "Obedece: reparar el puente"
+			Orden.Tipo.SUBIR:
+				return "Obedece: subir al transporte"
+			Orden.Tipo.BAJAR:
+				return "Obedece: bajar a su tropa"
 			Orden.Tipo.ATENDER:
 				return "Obedece: atender al herido"
 			Orden.Tipo.AVANZAR when not unidad.tarea.desviada:
