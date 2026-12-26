@@ -108,6 +108,11 @@ var contra := 0
 var calma_en := 0
 var piensa_en := 0
 
+## --- Patrulla (la lleva Patrullas) ---
+## La patrulla de la que forma parte y su equipo en ella. 0 si ninguna.
+var patrulla := 0
+var equipo := 0
+
 ## --- Ingeniero (lo lleva Ingenieria) ---
 ## La defensa en la que trabaja o a la que va por su cuenta. 0 si ninguna.
 var labora := 0

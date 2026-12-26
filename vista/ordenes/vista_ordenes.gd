@@ -25,12 +25,20 @@ const RADIO_DESTINO := 0.36
 const LADOS_ARO := 20
 const LADOS_ALCANCE := 96
 
+## Casas de una patrulla: por registrar, en ello y ya registradas.
+const COLOR_PENDIENTE := Color(1.0, 0.72, 0.25, 0.75)
+const COLOR_EN_ELLO := Color(1.0, 1.0, 1.0, 0.95)
+const COLOR_REGISTRADA := Color(0.45, 1.0, 0.6, 0.75)
+
 const COLOR_CAIDA := Color(0.95, 0.08, 0.04)
 const COLOR_CAIDA_PROPIA := Color(0.9, 0.6, 0.12)
 
 ## Operadores de los que se enseña hasta dónde llega su dron, o artilleros de los
 ## que se enseña desde dónde y hasta dónde tiran.
 var alcances: PackedInt32Array = []
+
+## La zona que el jugador está marcando: {centro, radio}. Vacía si ninguna.
+var zona_previa := {}
 
 var _marcas: Array[Dictionary] = []
 ## Granadas en el aire: {lugar, radio, sale, llega, color, ancho}. Los dos tiempos, en ticks.
@@ -110,10 +118,18 @@ func franjas_visibles() -> int:
 func actualizar(simulacion: Simulacion, elegidas: Seleccion, fraccion: float, delta: float) -> void:
 	_lista_franjas.clear()
 	_lista_aros.clear()
+	if zona_previa:
+		_circulo(zona_previa.centro, zona_previa.radio)
+		for casa in Patrullas.casas_de(simulacion, zona_previa.centro, zona_previa.radio):
+			_marco(Rect2(casa.zona).grow(0.3), COLOR_PENDIENTE)
+	var senaladas := {}
 	for id in elegidas.ids():
 		var unidad := simulacion.unidad(id)
 		if unidad == null:
 			continue
+		if unidad.patrulla and not senaladas.has(unidad.patrulla):
+			senaladas[unidad.patrulla] = true
+			_senalar_patrulla(simulacion, simulacion.patrulla(unidad.patrulla))
 		if unidad.tarea == null:
 			if Acarreo.es_camion(unidad.datos):
 				_senalar_ruta(simulacion, unidad, fraccion)
@@ -177,13 +193,28 @@ func _circulo(centro: Vector2, radio: float, ancho := ANCHO_MARCO * 2.0, color :
 			centro + Vector2.from_angle(TAU * (i + 1) / LADOS_ALCANCE) * radio, Color(color, 0.8), ancho)
 
 
-## Un marco alrededor y, si lo tiene, el camino a su punto de reunión.
-func _senalar_edificio(edificio: Edificio) -> void:
-	var marco := Rect2(edificio.zona).grow(0.5)
+func _senalar_patrulla(simulacion: Simulacion, patrulla: Patrulla) -> void:
+	if patrulla == null:
+		return
+	_circulo(patrulla.centro, patrulla.radio)
+	var en_ello := {}
+	for equipo: Dictionary in patrulla.equipos.values():
+		en_ello[equipo.parada] = true
+	for casa in Patrullas.casas_de(simulacion, patrulla.centro, patrulla.radio):
+		_marco(Rect2(casa.zona).grow(0.3), COLOR_EN_ELLO if en_ello.has(casa.id) else
+			COLOR_REGISTRADA if patrulla.revisadas.has(casa.id) else COLOR_PENDIENTE)
+
+
+func _marco(marco: Rect2, color: Color) -> void:
 	var esquinas: PackedVector2Array = [marco.position, Vector2(marco.end.x, marco.position.y),
 		marco.end, Vector2(marco.position.x, marco.end.y)]
 	for i in 4:
-		_franja(esquinas[i], esquinas[(i + 1) % 4], Color(COLOR_ORDEN, 0.9), ANCHO_MARCO)
+		_franja(esquinas[i], esquinas[(i + 1) % 4], color, ANCHO_MARCO)
+
+
+## Un marco alrededor y, si lo tiene, el camino a su punto de reunión.
+func _senalar_edificio(edificio: Edificio) -> void:
+	_marco(Rect2(edificio.zona).grow(0.5), Color(COLOR_ORDEN, 0.9))
 	if edificio.reunion != Vector2.INF:
 		_franja(edificio.fachada(edificio.reunion), edificio.reunion, COLOR_CAMINO)
 		_aro(edificio.reunion, RADIO_REUNION, COLOR_ORDEN)

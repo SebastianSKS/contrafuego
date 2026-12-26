@@ -241,7 +241,7 @@ func _orden_al_azar(sim: Simulacion, azar: RandomNumberGenerator, bando: int) ->
 		return
 	var punto := Vector2(azar.randf_range(45, 90), azar.randf_range(45, 85))
 	var encadenar := azar.randf() < 0.2
-	match azar.randi_range(0, 7):
+	match azar.randi_range(0, 8):
 		0, 1, 2:
 			sim.ordenar(Orden.mover(bando, ids, punto, encadenar))
 		3, 4:
@@ -252,6 +252,8 @@ func _orden_al_azar(sim: Simulacion, azar: RandomNumberGenerator, bando: int) ->
 			sim.ordenar(Orden.alto(bando, ids))
 		7:
 			sim.ordenar(Orden.mantener(bando, ids))
+		8:
+			sim.ordenar(Orden.patrullar(bando, ids, punto, 25.0, encadenar))
 
 
 func prueba_el_contrato_se_cumple_en_batallas_con_ordenes_al_azar() -> void:

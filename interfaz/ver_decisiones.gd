@@ -21,7 +21,7 @@ func actualizar(simulacion: Simulacion, elegidas: Seleccion, camara: Camera3D, f
 		for id in elegidas.ids():
 			var unidad := simulacion.unidad(id)
 			if unidad:
-				_anotar(unidad, camara, fraccion)
+				_anotar(simulacion, unidad, camara, fraccion)
 	queue_redraw()
 
 
@@ -29,7 +29,7 @@ func notas() -> Array[Dictionary]:
 	return _notas
 
 
-func _anotar(unidad: Unidad, camara: Camera3D, fraccion: float) -> void:
+func _anotar(simulacion: Simulacion, unidad: Unidad, camara: Camera3D, fraccion: float) -> void:
 	var lugar := VistaUnidades.lugar_visible(unidad, fraccion)
 	var borde: PackedVector2Array = []
 	for i in LADOS + 1:
@@ -40,7 +40,7 @@ func _anotar(unidad: Unidad, camara: Camera3D, fraccion: float) -> void:
 		soldado = camara.unproject_position(Vector3(lugar.x, 0.0, lugar.y)),
 		ancla = camara.unproject_position(Vector3(unidad.ancla.x, 0.0, unidad.ancla.y)),
 		borde = borde,
-		motivo = _motivo(unidad),
+		motivo = "Patrulla: %s" % Patrullas.texto(simulacion, unidad) if unidad.patrulla else _motivo(unidad),
 	})
 
 

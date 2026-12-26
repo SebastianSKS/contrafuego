@@ -13,7 +13,9 @@ enum Evento { DISPARO, IMPACTO, BAJA, DERRUMBE, CAPTURA, OBRA, OBRA_TERMINADA, D
 	## Un soldado subió a un vehículo.
 	SUBE,
 	## Se rindió, lo tomaron prisionero, lo entregaron en la base o quedó libre.
-	RENDIDO, PRESO, ENTREGADO, LIBRE }
+	RENDIDO, PRESO, ENTREGADO, LIBRE,
+	## Una patrulla terminó con una casa o con toda su zona.
+	CASA_LIMPIA, ZONA_LIMPIA }
 ## Por qué no se puede construir en un lugar o reclutar en un edificio.
 enum Impedimento { NINGUNO, SIN_SUMINISTROS, OCUPADO, LEJOS, HAY_SOLDADOS, EN_PUNTO,
 	SIN_TERMINAR, COLA_LLENA, MUCHAS_TROPAS, CIERRA_PASO, SIN_SALIDA,
@@ -50,6 +52,7 @@ var vuelo := Vuelo.new()
 var ingenieria := Ingenieria.new()
 var guarnicion := Guarnicion.new()
 var transporte := Transporte.new()
+var registro := Patrullas.new()
 var rescate := Rescate.new()
 var cautivos := Cautivos.new()
 var destrozos := Destrozos.new()
@@ -69,6 +72,8 @@ var a_bordo: Array[Unidad] = []
 var drones: Array[Dron] = []
 ## Las que levantaron los ingenieros, también las que están en obra.
 var defensas: Array[Defensa] = []
+## Las zonas que hay soldados registrando.
+var patrullas: Array[Patrulla] = []
 ## Incluye los destruidos, que ya no estorban, para que los ids no cambien.
 var edificios: Array[Edificio] = []
 ## Las del pueblo, también las caídas. No son de ningún bando.
@@ -437,6 +442,14 @@ func rendido(id: int) -> Unidad:
 	return null
 
 
+## La patrulla con ese id, o null.
+func patrulla(id: int) -> Patrulla:
+	for actual in patrullas:
+		if actual.id == id:
+			return actual
+	return null
+
+
 ## La defensa con ese id, o null.
 func defensa(id: int) -> Defensa:
 	for actual in defensas:
@@ -488,6 +501,7 @@ func avanzar() -> void:
 	_retirar_ruinas()
 	economia.avanzar(self)
 	acarreo.avanzar(self)
+	registro.avanzar(self)
 	ia_soldado.avanzar(self)
 	iniciativa.avanzar(self)
 	_revisar_final()
@@ -597,6 +611,8 @@ func huella() -> int:
 			actual.descubierta, actual.autor, actual.cargas])
 	for actual in a_bordo:
 		estado.append_array([actual.id, actual.transporte, actual.vida, actual.experiencia, actual.dron_listo_en])
+	for actual in patrullas:
+		estado.append_array(actual.estado())
 	for actual in rendidos:
 		estado.append_array([actual.id, actual.posicion, actual.ruta, actual.rendida_en, actual.captor, actual.vida])
 	for actual in heridos:
@@ -613,6 +629,7 @@ func huella() -> int:
 			actual.dentro, actual.acarrea, actual.punto, actual.carga, actual.faena, actual.labora, actual.repara_hasta,
 			actual.arrastra, actual.sujeta, actual.abrigo, actual.va_por,
 			actual.iniciativa, actual.contra, actual.calma_en, actual.piensa_en,
+			actual.patrulla, actual.equipo,
 			actual.tarea.resumen() if actual.tarea else [],
 			actual.pendientes.map(func(t: Tarea) -> Array: return t.resumen())])
 	return hash(estado)
@@ -638,6 +655,9 @@ func _aplicar(orden: Orden) -> void:
 		# Nadie da órdenes a unidades del otro bando.
 		if candidata and candidata.bando == orden.bando:
 			obedecen.append(candidata)
+			if orden.tipo != Orden.Tipo.DRON:
+				# Mandar un dron no interrumpe lo que hace su operador. Lo demás sí.
+				candidata.patrulla = 0
 	match orden.tipo:
 		Orden.Tipo.CONSTRUIR:
 			_construir(orden)
@@ -714,6 +734,17 @@ func _aplicar(orden: Orden) -> void:
 			for actual in obedecen:
 				if Transporte.lleva_tropa(actual.datos):
 					asignar(actual, Tarea.new(orden.tipo, actual.destino_final()), orden.encadenar)
+		Orden.Tipo.PATRULLAR:
+			var pueden := obedecen.filter(func(u: Unidad) -> bool: return Patrullas.puede(u.datos))
+			if not pueden.is_empty():
+				var nueva := Patrulla.new()
+				nueva.id = nuevo_id()
+				nueva.bando = orden.bando
+				nueva.centro = orden.destino
+				nueva.radio = clampf(orden.objetivo, Patrullas.RADIO_MINIMO, Patrullas.RADIO_MAXIMO)
+				patrullas.append(nueva)
+				for actual in pueden:
+					asignar(actual, Tarea.new(orden.tipo, orden.destino, nueva.id), orden.encadenar)
 		Orden.Tipo.ARRASTRAR:
 			# Con uno basta: el más cercano.
 			var tirado := herido(orden.objetivo)
@@ -809,6 +840,14 @@ func _empezar(actual: Unidad, tarea: Tarea) -> void:
 	actual.labora = 0
 	_dejar_a_quien_ayuda(actual)
 	actual.tarea = tarea
+	if tarea.tipo == Orden.Tipo.PATRULLAR:
+		# No es algo que se termine: se une a la patrulla y de ahí recibe sus tareas.
+		actual.patrulla = tarea.objetivo
+		actual.equipo = 0
+		actual.tarea = null
+		actual.ancla = actual.posicion
+		movimiento.detener(actual)
+		return
 	if actual.dentro:
 		# Desde dentro tira a lo que le ordenen, y solo sale si no lo alcanza.
 		if tarea.objetivo == actual.dentro and tarea.tipo == Orden.Tipo.ENTRAR:

@@ -18,7 +18,7 @@ RTS isométrico de guerra moderna. Godot 4.7.2, GDScript, Blender. Solo PC, un j
 7. Al cerrar: qué quedó, cómo probarlo, capturas, FPS y qué sigue. Actualiza PROGRESO.md.
 
 ## Alcance
-Base: 1 mapa, 2 bandos, 3 soldados, 1 vehículo, 4 edificios (el Hospital y las casas que se derrumban los pidió el usuario el 2026-12-25). El 2026-12-25 pidió además todo lo investigado en Defilade: son las entregas 10a a 10l de PROGRESO.md, una por una y en ese orden (la 10i, una ciudad por entrega). Ese mismo día pidió sumar las seis de la lista 11 (11a a 11f), que van antes de la 10i-3. Nada fuera de esa lista. Sonido, menús y campaña van después; multijugador, no.
+Base: 1 mapa, 2 bandos, 3 soldados, 1 vehículo, 4 edificios (el Hospital y las casas que se derrumban los pidió el usuario el 2026-12-25). El 2026-12-25 pidió además todo lo investigado en Defilade: son las entregas 10a a 10l de PROGRESO.md, una por una y en ese orden (la 10i, una ciudad por entrega). Ese mismo día pidió sumar las seis de la lista 11 (11a a 11f), que van antes de la 10i-3. El 2026-12-26 pidió más autonomía (11g) y patrullar casa por casa (11h). Nada fuera de esa lista. Sonido, menús y campaña van después; multijugador, no.
 
 Estilo: guerra sucia y creíble con modelos y texturas propios (DISENO.md, sección 9).
 

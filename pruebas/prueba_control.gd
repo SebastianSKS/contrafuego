@@ -1275,3 +1275,47 @@ func prueba_rendidos_y_prisioneros_se_ven_y_se_avisan() -> void:
 	verificar(vista.modelo_de(suyo.id) == null, "y deja de verse")
 	verificar(avisos.text.contains("+40"), "avisa lo que dio: %s" % avisos.text)
 	_juego.free()
+
+
+func prueba_patrullar_con_p_y_arrastrando() -> void:
+	_abrir()
+	var sim: Simulacion = _juego.simulacion
+	var avisos: Label = _juego.get_node("Interfaz/Avisos")
+	var panel: Control = _juego.get_node("Interfaz/PanelSeleccion")
+	var ordenes: Node = _juego.get_node("VistaOrdenes")
+	var casa: Casa = sim.casas[0]
+	for otra in sim.casas:
+		if otra.centro().distance_to(sim.mapa.inicio_jugador) < casa.centro().distance_to(sim.mapa.inicio_jugador):
+			casa = otra
+	_camara.ir_a(casa.centro())
+	_avanzar(2.0)
+	_juego.seleccion.elegir([1, 2, 3, 4])
+	_avanzar(0.1)
+	verificar(panel._patrullar.visible, "hay botón")
+	_tecla(KEY_P)
+	_avanzar(0.1)
+	verificar(not ordenes.zona_previa.is_empty(), "enseña la zona antes de ordenar")
+	_clic(_suelo(casa.centro()), MOUSE_BUTTON_RIGHT)
+	_avanzar(0.1)
+	verificar(ordenes.zona_previa.is_empty() and sim.patrullas.is_empty(), "clic derecho lo cancela")
+	_tecla(KEY_P)
+	_arrastrar(_suelo(casa.centro()), _suelo(casa.centro() + Vector2(14, 0)))
+	_avanzar(0.1)
+	verificar_igual(sim.patrullas.size(), 1, "patrullas")
+	if sim.patrullas:
+		verificar(absf(sim.patrullas[0].radio - 14.0) <= 1.0, "arrastrar da el tamaño: %s" % sim.patrullas[0].radio)
+		verificar(sim.patrullas[0].centro.distance_to(casa.centro()) < 0.5, "y el clic, el centro")
+	verificar("Van a registrar" in avisos.text, "lo dice: %s" % avisos.text)
+	verificar_igual(_elegidas(), [1, 2, 3, 4], "siguen elegidos")
+	verificar("Patrulla: 0 de" in panel._texto.text, "la ficha lleva la cuenta: %s" % panel._texto.text)
+	_tecla(KEY_F4)
+	_avanzar(0.5)
+	_tecla(KEY_F4)
+	panel._patrullar.pressed.emit()
+	_clic(_suelo(casa.centro()))
+	_avanzar(0.1)
+	verificar_igual(sim.patrulla(sim.unidad(1).patrulla).radio, Patrullas.RADIO_NORMAL, "con un clic, el tamaño normal")
+	_tecla(KEY_S)
+	_avanzar(0.7)
+	verificar(sim.patrullas.is_empty() and not "Patrulla:" in panel._texto.text, "S los detiene")
+	_juego.free()

@@ -173,6 +173,20 @@ Pedido del usuario el 2026-12-26: más autonomía. Un soldado **sin órdenes** d
 - No aplica a vehículos, médicos, ingenieros, operadores de dron, morteros ni a quien está en una casa: tienen su propio trabajo.
 - El panel de abajo dice qué hace cada quien por su cuenta; F4 enseña el motivo y hasta dónde puede ir.
 
+### Patrullar una zona (Entrega 11h)
+
+Pedido del usuario el 2026-12-26: dejarlos patrullando y que registren edificio por edificio, con tácticas. Es una **orden** (P), no algo que hagan solos.
+
+- **La zona:** P y clic marca 25 m a la redonda; arrastrando se escoge de 12 a 45 m. Antes de soltar se ven las casas que abarca.
+- **Equipos de unos cuatro.** Cada uno toma la casa libre más próxima: dos equipos no van a la misma. Si uno se queda solo, se junta con otro equipo.
+- **En cada casa:** se acercan dispuestos a combatir; la mitad cubre desde dos esquinas opuestas, que juntas ven las cuatro caras, y hasta tres entran. Adentro miran 3 segundos y siguen con otra.
+- **Si hay enemigos adentro:** le tiran 5 segundos y luego unos lo fijan mientras los otros asaltan por la puerta. Si hace falta, entran también los que cubrían.
+- **Al terminar** la zona avisan y vuelven a empezar, hasta recibir otra orden. **Cualquier orden la cancela en el mismo tick**, salvo mandar un dron.
+- **No se atoran:** si en 40 segundos sin pelea (90 con ella) no llegan, dejan esa casa para la siguiente vuelta. No se detienen a sitiar edificios.
+- Los malheridos cubren en vez de entrar. Médicos y vehículos acompañan sin entrar. Morteros, obuses, camiones y transportes no patrullan.
+- Con menos de tres casas también recorren cuatro puntos de la zona.
+- La computadora todavía no usa esta orden.
+
 ### Nombre, rango y ascensos (Entrega 10c)
 
 - Cada soldado tiene nombre y apellido propios. No se repiten entre los que siguen en la partida. Los vehículos no llevan nombre ni rango.
@@ -337,6 +351,7 @@ Reglas que se comprueban con pruebas automáticas:
 | Llevarse a un herido | Clic derecho sobre él sin médicos elegidos |
 | Tomar a un rendido o rescatar a uno tuyo | Mandar a un soldado a pie a su lado |
 | Avanzar atacando | A + clic |
+| Patrullar una zona casa por casa | P, o su botón, y clic; arrastrando se escoge el tamaño |
 | Mandar el dron a vigilar | D + clic |
 | Estrellar el dron | Clic derecho en un enemigo con un operador elegido |
 | Bombardear un lugar | Con un mortero o un obús elegido, W, o su botón, y clic |

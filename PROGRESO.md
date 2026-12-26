@@ -1,6 +1,6 @@
 # Progreso
 
-**Ahora:** Entrega 11g, más autonomía para los soldados, terminada; espera tu aprobación junto con la 11d. También falta aprobar la 10i-1 y la 10i-2.
+**Ahora:** Entrega 11h, patrullar una zona casa por casa, terminada; espera tu aprobación junto con la 11d y la 11g. También falta aprobar la 10i-1 y la 10i-2.
 **Sigue:** Entrega 11e, informe al terminar la partida. Las ciudades de 384 m (10i-3 en adelante) esperan a que terminen las 11. El sonido (8b) queda para después por decisión del usuario; ya hay permiso para descargar sonidos CC0.
 
 ## Entregas
@@ -62,6 +62,7 @@ El usuario pidió el 2026-12-25 sumarlas antes de agrandar las ciudades.
 | 11c | Más destrucción: puentes, muros que un tanque atraviesa, árboles que caen | Nadie queda atascado al cambiar el mapa | Aprobada |
 | 11d | Soldados más humanos: arrastran heridos, se rinden, prisioneros | Nunca pasan por encima de una orden | Por aprobar |
 | 11g | Más autonomía: apoyan, flanquean y se repliegan (la pidió el usuario el 2026-12-26) | Cualquier orden la cancela en el mismo tick | Por aprobar |
+| 11h | Patrullar una zona edificio por edificio, en equipos (la pidió el usuario el 2026-12-26) | Registran todas las casas y cualquier orden la cancela en el mismo tick | Por aprobar |
 | 11e | Informe al terminar la partida | Sus números cuadran con lo que pasó | Pendiente |
 | 11f | Mapas generados | Cada uno es justo y se termina | Pendiente |
 
@@ -84,6 +85,14 @@ El multijugador no está: el juego es de una persona contra la computadora.
 | Disco C: con 92 GB libres | Alcanza de sobra; el proyecto será pequeño |
 
 ## Bitácora
+
+### 2026-12-26: Entrega 11h
+- **Patrullar una zona con P**, pedida por el usuario. Se parten en equipos, unos cubren y otros entran, y siguen con la próxima casa hasta recibir otra orden. Reglas en DISENO.md, sección 6.
+- **Medido en 12 zonas** de las dos ciudades, con 10 y 22 soldados: registraron todas las casas en 28 a 41 s sin enemigos y en 36 a 89 s con hasta 4 escondidos en casas, sin bajas propias.
+- **La orden gana:** cancelada en el mismo tick en seis momentos distintos de la patrulla. En 1080 órdenes al azar, ya con patrullas entre ellas, ninguna desobediencia.
+- Corregido al verlo en el juego: con la base enemiga a tiro se quedaban sitiándola y daban casas por registradas sin entrar.
+- 353 pruebas sin fallas. 96 partidas entre computadoras terminan (9 a 44 min); Litoral gana 50 y la base de abajo 46.
+- **Límites:** la computadora no usa la patrulla. Con 100 soldados patrullando a la vez hay picos de tick de 20 ms.
 
 ### 2026-12-26: Entrega 11g
 - **Más autonomía, pedida por el usuario.** Sin órdenes, los soldados apoyan a un compañero que pelea cerca, flanquean a un enemigo cubierto y se repliegan malheridos. Hasta 15 m de su puesto, y vuelven. Reglas en DISENO.md, sección 6.

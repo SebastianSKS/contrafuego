@@ -49,6 +49,9 @@ enum Tipo {
 	BAJAR,
 	## Un soldado lleva al herido "objetivo" con el médico o al hospital más cercano.
 	ARRASTRAR,
+	## Registrar casa por casa la zona con centro en "destino" y "objetivo" metros de
+	## radio, una y otra vez, hasta recibir otra orden.
+	PATRULLAR,
 }
 
 var tipo: Tipo
@@ -103,6 +106,10 @@ static func reparar(de_bando: int, ids: PackedInt32Array, puente: int, encadenad
 
 static func arrastrar(de_bando: int, ids: PackedInt32Array, herido: int, encadenada := false) -> Orden:
 	return _crear(Tipo.ARRASTRAR, de_bando, ids, Vector2.ZERO, herido, encadenada)
+
+
+static func patrullar(de_bando: int, ids: PackedInt32Array, centro: Vector2, radio: float, encadenada := false) -> Orden:
+	return _crear(Tipo.PATRULLAR, de_bando, ids, centro, roundi(radio), encadenada)
 
 
 static func subir(de_bando: int, ids: PackedInt32Array, vehiculo: int, encadenada := false) -> Orden:

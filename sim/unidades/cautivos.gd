@@ -49,7 +49,7 @@ func avanzar(sim: Simulacion) -> void:
 
 
 func _se_rinde(sim: Simulacion, unidad: Unidad) -> bool:
-	if unidad.tarea or unidad.mantener or unidad.dentro or unidad.datos.es_vehiculo or unidad.arrastra \
+	if unidad.tarea or unidad.mantener or unidad.patrulla or unidad.dentro or unidad.datos.es_vehiculo or unidad.arrastra \
 			or unidad.vida > unidad.datos.vida * MALHERIDO or unidad.supresion < CLAVADO \
 			or not sim.es_visible(unidad):
 		return false

@@ -403,6 +403,9 @@ func _ponerse_a_distancia(unidad: Unidad) -> void:
 ## Quien avanza se detiene si tiene a quién tirarle. El médico y el operador, además, cuando
 ## pelean sus compañeros o tiene un herido entre manos: no se adelanta al grupo.
 func _tiene_que_parar(unidad: Unidad) -> bool:
+	# Quien patrulla no se queda sitiando un edificio que tenga a tiro.
+	if unidad.patrulla and unidad.objetivo < 0 and unidad.atiende == 0:
+		return false
 	# A un dron se le tira sin detener el avance.
 	return (unidad.objetivo != 0 and _sim.dron(unidad.objetivo) == null) or unidad.atiende != 0 \
 		or ((unidad.datos.sana or unidad.datos.dron or unidad.datos.arma.indirecta) and Sanidad.pelean_a_su_lado(_sim, unidad))

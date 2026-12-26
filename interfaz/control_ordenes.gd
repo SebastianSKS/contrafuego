@@ -62,6 +62,10 @@ var _eligiendo_avance := false
 var _eligiendo_dron := false
 ## Se pulsó W: el siguiente clic izquierdo es donde caerán las granadas.
 var _eligiendo_fuego := false
+## Se pulsó P: se marca la zona arrastrando desde su centro.
+var _eligiendo_zona := false
+## Dónde se empezó a marcar, o INF.
+var _centro_zona := Vector2.INF
 ## Edificio que se está colocando, según el catálogo. -1 si ninguno.
 var _colocando := -1
 ## Defensa que se está colocando, según el catálogo del ingeniero. -1 si ninguna.
@@ -92,17 +96,25 @@ func actualizar(fraccion: float) -> void:
 		_eligiendo_dron = false
 	if _eligiendo_fuego and _artilleros().is_empty():
 		_eligiendo_fuego = false
+	if _eligiendo_zona and _patrulleros().is_empty():
+		_dejar_de_elegir()
+	_vista_ordenes.zona_previa = {}
+	if _eligiendo_zona:
+		var bajo_cursor := _camara.punto_en_suelo(_raton)
+		_vista_ordenes.zona_previa = {radio = _radio_zona(bajo_cursor),
+			centro = bajo_cursor if _centro_zona == Vector2.INF else _centro_zona}
 	_vista_ordenes.alcances = _operadores() if _eligiendo_dron \
 		else _artilleros() if _eligiendo_fuego else PackedInt32Array()
 	var sobre_enemigo := not _seleccion.esta_vacia() \
 		and (unidad_en(_raton, RIVAL) != 0 or edificio_en(_raton, RIVAL) != null
 		or (Input.is_key_pressed(KEY_CTRL) and _por_derribar(_raton) != null))
 	var libre := not sobre_enemigo and not _es_caja and not _eligiendo_avance \
-		and not _eligiendo_dron and not _eligiendo_fuego and _colocando == -1 and _fortificando == -1
+		and not _eligiendo_dron and not _eligiendo_fuego and not _eligiendo_zona and _colocando == -1 and _fortificando == -1
 	transporte_senalado = _transporte_para_subir(_raton) if libre else 0
 	casa_senalada = _casa_para_entrar(_raton) if libre and transporte_senalado == 0 else 0
 	Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND if casa_senalada or transporte_senalado else
-		Input.CURSOR_CROSS if _eligiendo_avance or _eligiendo_dron or _eligiendo_fuego or sobre_enemigo else Input.CURSOR_ARROW)
+		Input.CURSOR_CROSS if _eligiendo_avance or _eligiendo_dron or _eligiendo_fuego \
+			or _eligiendo_zona or sobre_enemigo else Input.CURSOR_ARROW)
 	# Con soldados elegidos, el cursor enseña dónde quedarían a cubierto.
 	_vista_ordenes.senalar_cobertura(_simulacion.mapa,
 		BuscadorRutas.NINGUNA if _seleccion.esta_vacia() or _es_caja
@@ -152,6 +164,8 @@ func _dejar_de_elegir() -> void:
 	_eligiendo_avance = false
 	_eligiendo_dron = false
 	_eligiendo_fuego = false
+	_eligiendo_zona = false
+	_centro_zona = Vector2.INF
 
 
 ## Pide el lugar que van a bombardear los morteros y obuses elegidos.
@@ -164,6 +178,45 @@ func bombardear() -> void:
 	dejar_de_colocar()
 	_dejar_de_elegir()
 	_eligiendo_fuego = true
+
+
+## Pide la zona que van a registrar los elegidos.
+func patrullar() -> void:
+	if _patrulleros().is_empty():
+		if not _seleccion.esta_vacia():
+			aviso.emit("Ninguno de los elegidos puede patrullar.")
+		return
+	_cancelar_caja()
+	dejar_de_colocar()
+	_dejar_de_elegir()
+	_eligiendo_zona = true
+
+
+func _patrulleros() -> PackedInt32Array:
+	var suyos: PackedInt32Array = []
+	for id in _seleccion.ids():
+		var unidad := _simulacion.unidad(id)
+		if unidad and Patrullas.puede(unidad.datos):
+			suyos.append(id)
+	return suyos
+
+
+## Con un clic, el tamaño normal; arrastrando, hasta donde se suelte.
+func _radio_zona(hasta: Vector2) -> float:
+	if _centro_zona == Vector2.INF or _centro_zona.distance_to(hasta) < Patrullas.RADIO_MINIMO / 2.0:
+		return Patrullas.RADIO_NORMAL
+	return clampf(_centro_zona.distance_to(hasta), Patrullas.RADIO_MINIMO, Patrullas.RADIO_MAXIMO)
+
+
+func _patrullar_en(encadenar: bool) -> void:
+	var centro := _centro_zona
+	var radio := _radio_zona(_camara.punto_en_suelo(_raton))
+	_dejar_de_elegir()
+	_simulacion.ordenar(Orden.patrullar(BANDO, _patrulleros(), centro, radio, encadenar))
+	_vista_ordenes.marcar(centro, VistaOrdenes.COLOR_ORDEN)
+	var casas := Patrullas.casas_de(_simulacion, centro, radio).size()
+	aviso.emit("Van a registrar %d casa%s. Cualquier orden los detiene." % [casas, "" if casas == 1 else "s"] if casas
+		else "Ahí no hay casas: van a recorrer la zona.")
 
 
 ## Bajan todos los que lleven los transportes elegidos. Encadenada, al llegar a donde van.
@@ -363,12 +416,15 @@ func _unhandled_input(evento: InputEvent) -> void:
 		if boton.button_index == MOUSE_BUTTON_LEFT:
 			if boton.pressed:
 				_empezar(boton)
+			elif _centro_zona != Vector2.INF:
+				_raton = boton.position
+				_patrullar_en(boton.shift_pressed)
 			elif _presionado:
 				_terminar(boton)
 		elif boton.button_index == MOUSE_BUTTON_RIGHT and boton.pressed:
 			if _colocando != -1 or _fortificando != -1:
 				dejar_de_colocar()
-			elif _eligiendo_avance or _eligiendo_dron or _eligiendo_fuego:
+			elif _eligiendo_avance or _eligiendo_dron or _eligiendo_fuego or _eligiendo_zona:
 				_dejar_de_elegir()
 			elif boton.ctrl_pressed:
 				_derribar_en(boton.position, boton.shift_pressed)
@@ -394,6 +450,8 @@ func _unhandled_input(evento: InputEvent) -> void:
 		_pedir_dron()
 	elif evento.is_action_pressed(&"orden_bombardear"):
 		bombardear()
+	elif evento.is_action_pressed(&"orden_patrullar"):
+		patrullar()
 	elif evento.is_action_pressed(&"orden_bajar"):
 		bajar(tecla != null and tecla.shift_pressed)
 	elif evento.is_action_pressed(&"cancelar"):
@@ -432,6 +490,9 @@ func _empezar(boton: InputEventMouseButton) -> void:
 		# Con Mayús se pueden encadenar varios sin volver a pulsar A.
 		_eligiendo_avance = boton.shift_pressed
 		_ordenar_en(boton.position, Orden.Tipo.AVANZAR, boton.shift_pressed)
+		return
+	if _eligiendo_zona:
+		_centro_zona = _camara.punto_en_suelo(boton.position)
 		return
 	if _eligiendo_dron:
 		_eligiendo_dron = false

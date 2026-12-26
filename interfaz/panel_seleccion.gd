@@ -6,12 +6,14 @@ extends PanelContainer
 signal fortificar(cual: int)
 signal bombardear
 signal bajar
+signal patrullar
 
 var _texto := Label.new()
 var _fila := HBoxContainer.new()
 var _botones: Array[Button] = []
 var _fuego: Button
 var _bajar: Button
+var _patrullar: Button
 ## De quién son los botones que se ven.
 var _datos: DatosUnidad
 
@@ -34,6 +36,11 @@ func _ready() -> void:
 	_bajar = Estilo.boton("Bajar a todos   (%s)" % Estilo.tecla(&"orden_bajar"), func() -> void: bajar.emit())
 	_bajar.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	columna.add_child(_bajar)
+	_patrullar = Estilo.boton("Patrullar una zona   (%s)" % Estilo.tecla(&"orden_patrullar"),
+		func() -> void: patrullar.emit())
+	_patrullar.tooltip_text = "Registran la zona casa por casa: unos cubren y otros entran"
+	_patrullar.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	columna.add_child(_patrullar)
 	hide()
 
 
@@ -44,6 +51,8 @@ func actualizar(simulacion: Simulacion, seleccion: Seleccion) -> void:
 		_poner_botones(simulacion, seleccion)
 		_fuego.visible = Array(seleccion.ids()).any(func(id: int) -> bool:
 			return simulacion.unidad(id).datos.arma.indirecta)
+		_patrullar.visible = Array(seleccion.ids()).any(func(id: int) -> bool:
+			return Patrullas.puede(simulacion.unidad(id).datos))
 		_bajar.visible = Array(seleccion.ids()).any(func(id: int) -> bool:
 			return not Transporte.pasajeros(simulacion, simulacion.unidad(id)).is_empty())
 
@@ -74,6 +83,26 @@ func _poner_botones(simulacion: Simulacion, seleccion: Seleccion) -> void:
 
 
 static func resumen(simulacion: Simulacion, seleccion: Seleccion) -> String:
+	return _elegidos(simulacion, seleccion) + _de_patrulla(simulacion, seleccion)
+
+
+## Cuánto lleva registrado la patrulla del primero que esté en una.
+static func _de_patrulla(simulacion: Simulacion, seleccion: Seleccion) -> String:
+	for id in seleccion.ids():
+		var unidad := simulacion.unidad(id)
+		var patrulla := simulacion.patrulla(unidad.patrulla)
+		if patrulla == null:
+			continue
+		var casas := Patrullas.casas_de(simulacion, patrulla.centro, patrulla.radio)
+		var listas := casas.filter(func(c: Casa) -> bool: return patrulla.revisadas.has(c.id)).size()
+		var avance := "\nPatrulla: %d de %d casas registradas" % [listas, casas.size()] if casas else "\nPatrulla: recorre la zona"
+		if patrulla.vueltas:
+			avance += "   (vuelta %d)" % (patrulla.vueltas + 1)
+		return avance + ("   %s" % Patrullas.texto(simulacion, unidad) if seleccion.ids().size() == 1 else "")
+	return ""
+
+
+static func _elegidos(simulacion: Simulacion, seleccion: Seleccion) -> String:
 	if seleccion.ids().size() == 1:
 		var unidad := simulacion.unidad(seleccion.ids()[0])
 		if not unidad.datos.es_vehiculo:

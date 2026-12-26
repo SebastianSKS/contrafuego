@@ -106,6 +106,7 @@ func _ready() -> void:
 	_panel_seleccion.fortificar.connect(_control.fortificar)
 	_panel_seleccion.bombardear.connect(_control.bombardear)
 	_panel_seleccion.bajar.connect(_control.bajar)
+	_panel_seleccion.patrullar.connect(_control.patrullar)
 	_panel_edificio.reclutar.connect(_control.reclutar)
 	_panel_edificio.cancelar.connect(_control.cancelar_recluta)
 	_control.aviso.connect(_avisos.decir)
@@ -221,6 +222,10 @@ func _atender_eventos() -> void:
 					_avisos.decir("Se levantó %s." % evento.quien)
 			Simulacion.Evento.RENDIDO, Simulacion.Evento.PRESO, Simulacion.Evento.ENTREGADO, Simulacion.Evento.LIBRE:
 				_atender_rendido(evento)
+			Simulacion.Evento.ZONA_LIMPIA:
+				if evento.bando == ControlOrdenes.BANDO:
+					_avisos.decir("Zona registrada: %d casa%s. Siguen patrullando." % [evento.casas, "" if evento.casas == 1 else "s"]
+						if evento.casas else "Zona recorrida. Siguen patrullando.")
 			Simulacion.Evento.ASCENSO:
 				if evento.bando == ControlOrdenes.BANDO:
 					_avisos.decir("Ascenso: %s." % evento.quien)

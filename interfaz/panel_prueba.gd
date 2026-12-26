@@ -7,6 +7,7 @@ Sumar o quitar: Mayús + clic
 Mover: clic derecho en el suelo
 Atacar: clic derecho en un enemigo o su base
 Avanzar atacando: A y clic
+Registrar una zona casa por casa: P y arrastrar
 Entrar a una casa: clic derecho en ella. Salir: clic derecho afuera
 Elegir a los de adentro: clic en la casa
 Derribar una casa o un puente: Ctrl + clic derecho
@@ -39,8 +40,7 @@ Mantener posición, sin hacer nada por su cuenta: H
 Crear grupo: Ctrl + 1 a 9     Llamarlo: 1 a 9
 
 Cámara: flechas, bordes o botón central
-Acercar: rueda     Girar: Q / E
-Volver a la base: Inicio     Base enemiga: Fin
+Acercar: rueda     Girar: Q / E     Bases: Inicio / Fin
 Guardar: F5     Cargar: F9
 Pantalla completa: F11     Ocultar esto: F3
 Ver por qué se mueve cada soldado: F4"""

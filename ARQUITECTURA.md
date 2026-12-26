@@ -257,6 +257,14 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 - `_dejar_a_quien_ayuda` también la cancela: es el único lugar donde una orden interrumpe lo que se hace por cuenta propia.
 - Cada soldado lo piensa 2 veces por segundo y espera 3 s si no halló nada. Los sitios con cobertura a 15 m se calculan una vez por celda y se olvidan cuando cambia el mapa; línea de visión y ruta se comprueban solo en los mejores.
 
+## 4x. Patrullas
+
+- `Patrullas` (`sim/patrullas/`) lleva cada `Patrulla` de `Simulacion.patrullas`: zona, casas registradas y, por equipo, su parada y su paso (acercarse, cubrir, entrar, registrar). Se decide cada 10 ticks.
+- `Unidad.patrulla` y `Unidad.equipo` dicen a cuál pertenece. `_aplicar` pone `patrulla` en 0 con cualquier orden menos `DRON`: es lo único que hace falta para cancelarla. La patrulla sin nadie se borra sola.
+- Solo reparte tareas normales, AVANZAR y ENTRAR, con `asignar`. Movimiento, combate y guarniciones no cambian, salvo una regla en `Combate._tiene_que_parar`: quien patrulla no se planta a tirarle a un edificio.
+- `Tarea` de tipo PATRULLAR nunca queda activa: `_empezar` la cambia por la pertenencia. Así se puede encadenar con Mayús.
+- Se guarda completa. Las partidas anteriores cargan sin patrullas, sin migración.
+
 ## 5. IA en tres niveles
 
 | Nivel | Decide | Frecuencia |
@@ -391,6 +399,12 @@ Los modelos cuestan cerca de un tercio de los FPS de media y bastante menos en e
 | Explosiones seguidas | 187 | 178 | |
 
 La simulación no cambió. El costo es de la tarjeta gráfica: texturas, árboles con hojas y mugre calculada en cada píxel.
+
+### Entrega 11h (patrullas)
+
+Combate de 50 contra 50 con 12 blindados, media de cuatro corridas alternadas con la versión anterior: Paso de Varn, 174 FPS contra 172; Puerto Coral, 189 contra 187. El peor 1 % de todas, 80. Entre corridas de la misma versión hubo hasta 38 FPS de diferencia, así que no se distinguen.
+
+Tick con 100 soldados durante un minuto, en patrulla contra avanzando: 2.3 ms de mediana en ambos; peor 1 %, 10.0 contra 7.6 ms; máximo, 20.4 contra 17.0.
 
 ### Entrega 11g (iniciativa)
 

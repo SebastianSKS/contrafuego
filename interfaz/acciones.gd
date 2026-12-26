@@ -17,6 +17,7 @@ const TECLAS: Dictionary[StringName, Key] = {
 	&"orden_dron": KEY_D,
 	&"orden_bombardear": KEY_W,
 	&"orden_bajar": KEY_U,
+	&"orden_patrullar": KEY_P,
 	&"construir_1": KEY_C,
 	&"construir_2": KEY_T,
 	&"construir_3": KEY_M,
