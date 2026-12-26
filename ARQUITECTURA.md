@@ -203,7 +203,7 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 - Cada una es un `DatosMapa` en `datos/mapas/`. Paso de Varn se hizo a mano; las demás las traza un script de `herramientas/mapas/` (`python herramientas/mapas/puerto.py`), que escribe el `.tres`. `dibujo.py` copia cada cosa girada 180 grados, así los dos bandos reciben lo mismo.
 - Símbolos: `.` suelo, `=` camino, `P` puente, `~` agua, `+` muro bajo, `#` muro alto, `B` casa, `T` árbol, `,` patio de concreto, `:` asfalto y `X` estorbo. Los tres últimos llegaron con el puerto. `X` no se cruza, tapa la vista y cubre; lo que se ve ahí es un adorno.
 - **Aspecto:** `DatosMapa` dice qué árboles salen, si el agua es de mar y qué adornos hay (grúas, barcos, tanques). Los adornos son solo dibujo.
-- **Marcas:** `DatosMapa.marcas` nombra la familia de letreros de toda la ciudad; vacía, cada lado lleva las de su bando. Las familias están en `VistaCasas.MARCAS` y las piezas en `herramientas/blender/marcas.py`. Agregar una marca es sumar un renglón ahí y subir su cuenta.
+- **Marcas:** `DatosMapa.marcas` nombra la familia de letreros de toda la ciudad; vacía, cada lado lleva las de su bando. Las familias están en `VistaCasas.MARCAS` y las piezas en `herramientas/blender/marcas.py`. Agregar una marca es sumar un renglón ahí y subir su cuenta. Las que están en `CON_ANUNCIOS` también pintan los muros altos de 6 m o más: cada anuncio son seis piezas de 1 m, una por celda, para que se rompa junto con su pedazo de muro.
 - **Huellas de la gente:** las piezas salen de `herramientas/blender/gente.py` y las reparte el final de `herramientas/mapas/salitre.py` con su propio azar, para no mover la ciudad. `cabe()` cuida la base, los puntos y lo ya puesto. Entre estorbos de un mismo grupo, 5 m: más juntos, el combate encarece el tick.
 - `VistaMapa` reconoce por la forma: un bloque de `#` de dos metros o más de ancho son contenedores, y una casa de 10 metros o más por lado es una bodega. Se derrumban con las reglas de cualquier casa.
 - **Agregar una ciudad:** crear su `.tres` y sumarlo a la lista `ciudades` de `inicio.tscn`. `prueba_ciudades.gd` la toma de ahí: revisa que sea justa, sin rincones encerrados, que lo que estorba se vea, que los grupos con vehículos la crucen y que las partidas terminen.
@@ -444,6 +444,8 @@ La simulación no cambió. El costo es de la tarjeta gráfica: texturas, árbole
 | Centro, ahora | 158 | 82 | 140 | 80 |
 
 Tick en el tianguis: mediana de 4.0 ms, contra 3.8 con el lote vacío.
+
+Las bardas pintadas no se notan: entre 147 y 149 FPS junto a ellas, contra 145 sin ellas.
 
 ### Entrega 12b (Villa Salitre)
 

@@ -12,6 +12,7 @@ ACERO = color("5d6266")
 OSCURO = color("2a2d2e")
 CONCRETO = color("8c887d")
 BLANCO = color("f3eee0")
+LARGO_BARDA = 6
 
 # Clave, letrero del comercio, nombre en el anuncio, lema, fondo, letra, color del dibujo y dibujo.
 CHUSCAS = (
@@ -121,12 +122,18 @@ def dibujo(m, cual, tinte, letra):
 
 def _lona(m, marca, ancho, alto, base):
     """El anuncio por las dos caras, con su marco. Queda centrado en X y Z."""
-    _, _, nombre, lema, fondo, letra, emblema, cual = marca
+    fondo = marca[4]
     m.caja((ancho, alto, 0.16), (0, base + alto / 2, 0), color(fondo))
     for y in (base, base + alto):
         m.caja((ancho + 0.16, 0.12, 0.24), (0, y, 0), ACERO)
     for x in (-ancho / 2, ancho / 2):
         m.caja((0.12, alto, 0.24), (x, base + alto / 2, 0), ACERO)
+    _pintar(m, marca, ancho, alto, base, 0.08)
+
+
+def _pintar(m, marca, ancho, alto, base, hondo):
+    """Dibujo, nombre y lema por las dos caras, a "hondo" metros del centro."""
+    _, _, nombre, lema, _, letra, emblema, cual = marca
     palabras = nombre.split(" ")
     renglones = [nombre]
     if len(nombre) > 11:
@@ -139,14 +146,14 @@ def _lona(m, marca, ancho, alto, base):
     chico = min(libre / (len(lema) * 0.54), alto * 0.17)
     for giro in (0.0, math.pi):
         cara = girar(y=giro)
-        m.marco = cara @ mover(-ancho / 2 + alto * 0.42 + 0.1, base + alto / 2, 0.08) @ escala(alto / 1.9)
+        m.marco = cara @ mover(-ancho / 2 + alto * 0.42 + 0.1, base + alto / 2, hondo) @ escala(alto / 1.9)
         dibujo(m, cual, color(emblema), color(letra))
         m.marco = cara
         x = alto * 0.4 + 0.1
         for k, renglon in enumerate(renglones):
             y = base + alto * (0.62 if len(renglones) == 1 else 0.76 - k * 0.29)
-            m.texto(renglon, tamano, (x, y, 0.09), color(letra))
-        m.texto(lema, chico, (x, base + alto * 0.17, 0.09), color(letra))
+            m.texto(renglon, tamano, (x, y, hondo + 0.01), color(letra))
+        m.texto(lema, chico, (x, base + alto * 0.17, hondo + 0.01), color(letra))
     m.marco = mover(0, 0, 0)
 
 
@@ -185,9 +192,55 @@ def espectacular(marca):
     m.objeto("espectacular_" + marca[0])
 
 
+def _recortar(puntos, x, signo):
+    """La parte de un polígono que queda de un lado del plano X = x."""
+    salida = []
+    for i, b in enumerate(puntos):
+        a = puntos[i - 1]
+        da, db = (a.x - x) * signo, (b.x - x) * signo
+        if (da > 0) != (db > 0) and da != db:
+            salida.append(a.lerp(b, da / (da - db)))
+        if db > 0:
+            salida.append(b)
+    return salida
+
+
+def _tramo_de_barda(m, fondo):
+    """Un metro de barda aplanada, con guardapolvo y remate."""
+    m.sombra = (0.0, 0.7, 0.72)
+    m.caja((1.0, 2.36, 0.5), (0, 1.18, 0), fondo)
+    m.caja((1.0, 0.3, 0.54), (0, 0.15, 0), tono(CONCRETO, 0.8))
+    m.caja((1.0, 0.12, 0.64), (0, 2.42, 0), CONCRETO)
+
+
+def barda(marca):
+    """Seis tramos de un metro: el muro se rompe por metros, y con él su pedazo del anuncio."""
+    pintura = Malla()
+    _pintar(pintura, marca, LARGO_BARDA, 1.9, 0.38, 0.25)
+    for i in range(LARGO_BARDA):
+        m = Malla()
+        _tramo_de_barda(m, color(marca[4]))
+        izquierda = i - LARGO_BARDA / 2
+        for cara, tinte in zip(pintura.caras, pintura.colores):
+            puntos = _recortar(_recortar([pintura.vertices[k] for k in cara], izquierda, 1), izquierda + 1, -1)
+            if len(puntos) < 3:
+                continue
+            inicio = len(m.vertices)
+            for p in puntos:
+                m.vertices.append(mover(-izquierda - 0.5, 0, 0) @ p)
+                m.huesos.append(None)
+            m.caras.append(list(range(inicio, inicio + len(puntos))))
+            m.colores.append(tinte)
+        m.objeto("barda_%s_%d" % (marca[0], i + 1))
+
+
 def crear():
+    m = Malla()
+    _tramo_de_barda(m, tono(BLANCO, 0.9))
+    m.objeto("barda_encalada")
     for marca in CHUSCAS:
         clave, letrero, _, _, fondo, letra, emblema, _ = marca
         comercio(clave, letrero, fondo, letra, emblema, 14)
         anuncio(marca)
         espectacular(marca)
+        barda(marca)

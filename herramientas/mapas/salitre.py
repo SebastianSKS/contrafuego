@@ -432,7 +432,35 @@ def orillado(x, y, w, h):
     return (izquierda or derecha) and all(m.en(i, j) == ":" for i in calle for j in range(y - 5, y + h + 5))
 
 
+def orilla_de_calle(x, y, w, h):
+    return any(0 <= x + i < LADO and 0 <= y + j < LADO and m.en(x + i, y + j) == ":" for i in range(-6, w + 6) for j in range(-6, h + 6))
+
+
+def a_la_vista(x, y, w, h):
+    """Sin casas que la tapen desde la cámara, ni a ella ni a su pareja girada."""
+    return all(m.en(min(max(x + i + k, 0), LADO - 1), min(max(y + j + k, 0), LADO - 1)) != "B"
+               for k in range(-16, 17) for i in range(w) for j in range(h))
+
+
+def lejos_de_las_vides(x, y, w, h):
+    return all(math.hypot(x + w / 2 - v[0], y + h / 2 - v[1]) > 9 for v in m.adornos["vid"])
+
+
 print("coches", repartir(COCHES, 30, OESTE, (4, 2), ":", 0, True, (0, 90, 180, 270), orillado, 16))
+
+# Bardas nuevas con anuncio, a la vista desde las calles. Las pinta VistaMapa, igual que las que ya había.
+gente = random.Random(5)
+for zona in ((26, 100, 46, 120), (76, 100, 46, 100), (76, 210, 46, 140), (130, 370, 90, 120)):
+    x0, y0, ancho, alto = zona
+    for _ in range(4000):
+        w, h = gente.choice(((6, 1), (1, 6)))
+        x, y = gente.randrange(x0, x0 + ancho - w), gente.randrange(y0, y0 + alto - h)
+        if cabe(x, y, w, h, ".,", 3) and orilla_de_calle(x, y, w, h) and a_la_vista(x, y, w, h) \
+                and lejos_de_las_vides(x, y, w, h):
+            m.rellenar("#", x, y, w, h)
+            puestos.append((x, y, w, h))
+            print("barda", x, y, w, h)
+            break
 # Alrededor de cada punto, nada que le estorbe a un blindado.
 for x, y in PUNTOS:
     m.rellenar(".", x - 4, y - 4, 9, 9, "T+#")

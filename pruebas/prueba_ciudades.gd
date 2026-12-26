@@ -118,8 +118,42 @@ func prueba_cada_familia_de_marcas_tiene_todas_sus_piezas() -> void:
 			var piezas: Array[String] = ["comercio_%s_%d" % [familia, i]]
 			if familia in VistaCasas.CON_ANUNCIOS:
 				piezas.append_array(["anuncio_%s_%d" % [familia, i], "espectacular_%s_%d" % [familia, i]] as Array[String])
+				for tramo in range(1, VistaMapa.LARGO_BARDA + 1):
+					piezas.append("barda_%s_%d_%d" % [familia, i, tramo])
 			for pieza in piezas:
 				verificar(Figuras.malla(PiezasMapa.FIGURAS, pieza) != null, "existe %s" % pieza)
+
+
+func prueba_las_bardas_llevan_su_anuncio_en_orden_y_se_rompen_por_metros() -> void:
+	var datos: DatosMapa = load("res://datos/mapas/villa_salitre.tres")
+	var mapa := MapaSim.desde_datos(datos)
+	var vista := VistaMapa.new()
+	vista.dibujar(mapa, datos)
+	var marcas: Dictionary[int, int] = {}
+	var primeras: Array[Vector2i] = []
+	for celda in vista._rompibles:
+		var pieza: String = vista._rompibles[celda][0]
+		if not pieza.begins_with("barda_chusco_") or not pieza.ends_with("_1"):
+			continue
+		primeras.append(celda)
+		var marca := pieza.trim_suffix("_1")
+		marcas[marca.get_slice("_", 2).to_int()] = 1
+		var sitio: Transform3D = vista._rompibles[celda][1]
+		for tramo in VistaMapa.LARGO_BARDA:
+			# El anuncio avanza hacia el +X de la pieza: así se lee de corrido.
+			var lugar := sitio * Vector3(tramo, 0, 0)
+			var copia: Array = vista._rompibles.get(Vector2i(floori(lugar.x), floori(lugar.z)), [""])
+			verificar_igual(copia[0], "%s_%d" % [marca, tramo + 1], "tramo %d de la barda en %s" % [tramo + 1, celda])
+	verificar_igual(marcas.size(), VistaCasas.MARCAS.chusco, "las doce marcas tienen barda")
+	var sim := Simulacion.new(mapa)
+	var antes := vista._rompibles.size()
+	sim.destrozos.golpear(sim, Vector2(primeras[0]) + Vector2(0.5, 0.5), 5000.0, 0.3, Vector2(primeras[0]) - Vector2(5, 5))
+	sim.avanzar()
+	vista.destrozos.actualizar(sim, false)
+	verificar(not vista._rompibles.has(primeras[0]), "el pedazo golpeado se cae")
+	verificar(sim.destrozos.rotas.size() < VistaMapa.LARGO_BARDA, "no se cae toda la barda")
+	verificar_igual(vista._rompibles.size(), antes - sim.destrozos.rotas.size(), "y los demás pedazos siguen en pie")
+	vista.free()
 
 
 func prueba_grupos_mixtos_cruzan_cada_ciudad_sin_atorarse() -> void:

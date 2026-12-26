@@ -16,7 +16,8 @@ const COLOR_LOSA := Color("6f6b62")
 const MARCAS_DE_BANDO: Array[String] = ["litoral", "interior"]
 ## Familias de marcas y cuántas trae cada una. Las piezas son "comercio_<familia>_<número>".
 const MARCAS: Dictionary[String, int] = {"litoral": 4, "interior": 4, "chusco": 12}
-## Las que además tienen "anuncio_...", para las azoteas de los departamentos.
+## Las que además tienen "anuncio_...", para las azoteas de los departamentos, y
+## "barda_..._<tramo>", para los muros altos.
 const CON_ANUNCIOS: Array[String] = ["chusco"]
 const ALTURA_PISO := 2.9
 ## Desde este ancho ya no es casa sino bodega: una sola nave de lámina.

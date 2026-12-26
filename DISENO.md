@@ -331,7 +331,7 @@ Se toma la forma del lugar, no sus nombres ni un calco: el trazado se repite gir
 
 **Gente que ya no está.** Tendederos con ropa, juguetes y bicicletas tirados, un puesto de tacos con las sillas puestas, una cancha con porterías, una parada de camión, un tianguis a medio levantar, un parque con su kiosco, carteles de una feria y de un perro perdido, y coches con la cajuela abierta y maletas. Nada de esto estorba las órdenes: lo que cubre se ve como cobertura.
 
-**Marcas inventadas, y graciosas.** Reemplazan en estas ciudades a los letreros serios. Van en anuncios de azotea, espectaculares, cortinas, toldos y camiones; las bardas pintadas quedaron sin hacer.
+**Marcas inventadas, y graciosas.** Reemplazan en estas ciudades a los letreros serios. Van en anuncios de azotea, espectaculares, bardas, cortinas, toldos y camiones.
 
 | Marca | Qué vende | Lema |
 |---|---|---|
