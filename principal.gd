@@ -31,12 +31,14 @@ static var lado := 0
 static var dificultad: DatosDificultad = preload("res://datos/dificultades/normal.tres")
 ## Si se gana por puntos, además de destruyendo el Puesto.
 static var por_puntos := false
+## Si el mapa se toma por zonas. Va antes que lo anterior.
+static var por_zonas := false
 ## Partida que debe continuar la próxima escena que se abra. Vacía: empieza una nueva.
 static var por_continuar := {}
 
 var mapa: MapaSim
 var simulacion: Simulacion
-## Dirige al enemigo. Sin él, sus soldados solo se defienden.
+## Dirige al enemigo. Sin él, sus soldados solo se defienden. Por zonas no hay: los manda Zonas.
 var comandante: Comandante
 var seleccion := Seleccion.new()
 var pausado := false
@@ -59,6 +61,8 @@ var _explico_casas := false
 var _explico_granadas := false
 var _explico_humo := false
 var _explico_aire := false
+var _panel_zonas := PanelZonas.new()
+var _senales_zonas := SenalesZonas.new()
 var _explico_helicoptero := false
 ## Mientras se vuela un dron. Va sobre la interfaz.
 var piloto := PilotoDron.new()
@@ -142,9 +146,11 @@ func _ready() -> void:
 	else:
 		simulacion = EstadoPartida.restaurar(guardada.simulacion, mapa)
 		por_puntos = simulacion.conquista.activa
+		por_zonas = simulacion.zonas.activa
 	for bando in 2:
 		simulacion.construibles[bando] = facciones[bando].edificios
-	comandante = Comandante.new(ControlOrdenes.RIVAL, mapa, randi(), facciones[ControlOrdenes.RIVAL], dificultad)
+	if not por_zonas:
+		comandante = Comandante.new(ControlOrdenes.RIVAL, mapa, randi(), facciones[ControlOrdenes.RIVAL], dificultad)
 	_vista_mapa.casas.actualizar(simulacion.casas, false)
 	_vista_mapa.destrozos.actualizar(simulacion, false)
 	_vista_puntos.preparar(simulacion.economia.puntos)
@@ -187,11 +193,15 @@ func _ready() -> void:
 	_minimapa.preparar(simulacion, datos_mapa, facciones, _camara, _control, _niebla, _frente)
 	_letreros.preparar(simulacion, _camara)
 	_marcador.preparar(facciones)
+	_preparar_zonas()
 	if guardada.is_empty():
-		_avisos.presentar(facciones[ControlOrdenes.RIVAL], por_puntos)
+		_avisos.presentar(facciones[ControlOrdenes.RIVAL], por_puntos, simulacion.zonas.lista.size())
 	else:
-		comandante.restaurar(guardada.comandante)
-		dificultad = comandante.dificultad
+		if comandante:
+			comandante.restaurar(guardada.comandante)
+			dificultad = comandante.dificultad
+		else:
+			dificultad = EstadoPartida.recurso(guardada.dificultad)
 		seleccion.restaurar(guardada.seleccion)
 		_camara.restaurar(guardada.camara)
 		_niebla.restaurar(guardada.explorado)
@@ -211,9 +221,12 @@ func _empezar_partida() -> void:
 		var punto := PuntoSuministro.new()
 		punto.lugar = lugar
 		simulacion.economia.puntos.append(punto)
-	if por_puntos:
+	if por_zonas:
+		simulacion.zonas.empezar(simulacion, Zonas.de_mapa(datos_mapa), facciones[ControlOrdenes.RIVAL], dificultad.tropas_de_zonas)
+	elif por_puntos:
 		simulacion.conquista.empezar(simulacion)
-	for bando in 2:
+	# Por zonas, el enemigo llega con cada zona que se abre.
+	for bando in 1 if por_zonas else 2:
 		var iniciales := unidades_iniciales.duplicate()
 		while unidades_iniciales.is_empty() and iniciales.size() < soldados_iniciales:
 			iniciales.append(facciones[bando].puesto.recluta[0])
@@ -223,6 +236,28 @@ func _empezar_partida() -> void:
 			if bando != ControlOrdenes.BANDO:
 				lugar = Vector2(mapa.ancho, mapa.alto) - lugar
 			simulacion.crear_unidad(iniciales[i], bando, lugar)
+
+
+func _preparar_zonas() -> void:
+	var interfaz := $Interfaz
+	interfaz.add_child(_senales_zonas)
+	interfaz.move_child(_senales_zonas, _barras.get_index() + 1)
+	interfaz.add_child(_panel_zonas)
+	interfaz.move_child(_panel_zonas, _marcador.get_index() + 1)
+	_senales_zonas.preparar(simulacion, _camara)
+	_panel_zonas.preparar(simulacion, facciones)
+	_panel_zonas.ver.connect(_camara.ir_a)
+	_panel_zonas.desbloquear.connect(func(cual: int) -> void:
+		simulacion.ordenar(Orden.desbloquear(ControlOrdenes.BANDO, cual)))
+	_minimapa.panel_zonas = _panel_zonas
+	_minimapa.senales = _senales_zonas
+	if por_zonas:
+		_niebla.tapar_zonas(mapa)
+
+
+## Cómo se llama el modo que se juega.
+static func modo() -> String:
+	return "Por zonas" if por_zonas else "Conquista" if por_puntos else "Destrucción"
 
 
 func _process(delta: float) -> void:
@@ -247,7 +282,8 @@ func _process(delta: float) -> void:
 		if _desde_el_final >= PAUSA_FINAL:
 			_final.mostrar(simulacion, facciones, dificultad)
 			# Se transparentan, no se ocultan: algunos deciden solos si se ven.
-			for panel: Control in [_panel_economia, _panel_seleccion, _panel_edificio, _grupos, _barras, _letreros, _marcador, _decisiones, _minimapa, $Interfaz/Panel]:
+			for panel: Control in [_panel_economia, _panel_seleccion, _panel_edificio, _grupos, _barras, _letreros, _marcador, _panel_zonas, _senales_zonas,
+					_decisiones, _minimapa, $Interfaz/Panel]:
 				panel.modulate.a = 0.0
 	var fraccion := _acumulado / Simulacion.DURACION_TICK
 	var delta_vista := 0.0 if pausado else delta
@@ -281,6 +317,11 @@ func _process(delta: float) -> void:
 	_letreros.actualizar(fraccion, delta_vista)
 	_barras.actualizar(simulacion, facciones, seleccion, _camara, fraccion, _control.casa_senalada + _control.transporte_senalado,
 		_control.que_hara_en_casa())
+	if por_zonas:
+		_panel_zonas.actualizar()
+		_senales_zonas.actualizar()
+		# Los avisos van debajo, mida lo que mida.
+		_avisos.offset_top = maxf(116.0, _panel_zonas.get_rect().end.y + 12.0)
 	_minimapa.actualizar(delta)
 	_decisiones.actualizar(simulacion, seleccion, _camara, fraccion)
 	_panel_seleccion.actualizar(simulacion, seleccion, _control.modo(), delta)
@@ -406,8 +447,38 @@ func _atender_eventos() -> void:
 					_panel_economia.sumar(evento.cantidad)
 			Simulacion.Evento.CAPTURA:
 				_avisar_captura(evento.bando)
+			Simulacion.Evento.SE_FUE:
+				seleccion.olvidar(evento.id)
+				_vista_unidades.retirar(evento.id)
+			Simulacion.Evento.ZONA_ABIERTA, Simulacion.Evento.ZONA_SIN_DEFENSORES, Simulacion.Evento.ZONA_REINICIA, \
+			Simulacion.Evento.OLEADA_VIENE, Simulacion.Evento.ZONA_TOMADA, Simulacion.Evento.ZONA_PERDIDA, \
+			Simulacion.Evento.CONTRAATAQUE:
+				_atender_zona(evento)
 			_:
 				_vista_combate.mostrar(evento, simulacion, _vista_unidades)
+
+
+func _atender_zona(evento: Dictionary) -> void:
+	var zona := simulacion.zonas.lista[evento.zona]
+	match evento.tipo:
+		Simulacion.Evento.ZONA_ABIERTA:
+			_niebla.tapar_zonas(mapa)
+			_avisos.decir("%s está abierta. Elimina a sus defensores." % zona.nombre)
+		Simulacion.Evento.ZONA_SIN_DEFENSORES:
+			_avisos.decir("%s, sin defensores. Aguanta en la bandera %d s." % [zona.nombre,
+				simulacion.zonas.hace_falta(zona) / Simulacion.TICKS_POR_SEGUNDO])
+		Simulacion.Evento.ZONA_REINICIA:
+			_avisos.decir("Te quedaste sin nadie en el punto: el contador vuelve a empezar y la oleada se repliega.")
+		Simulacion.Evento.OLEADA_VIENE:
+			_avisos.decir("Oleada %d de %d: viene por la flecha roja." % [evento.oleada, simulacion.zonas.datos.oleadas_en.size()])
+		Simulacion.Evento.CONTRAATAQUE:
+			_avisos.decir("¡Contraataque! Van por %s en %d s. Decide a quién dejas ahí." % [zona.nombre, simulacion.zonas.datos.segundos_de_alerta])
+		Simulacion.Evento.ZONA_PERDIDA:
+			_avisos.decir("Perdiste %s. Puedes recuperarla." % zona.nombre)
+		Simulacion.Evento.ZONA_TOMADA:
+			_avisos.decir("¡Tomaste %s! +%d suministros." % [zona.nombre, evento.premio] if evento.premio else "Recuperaste %s." % zona.nombre)
+			if evento.premio:
+				_panel_economia.sumar(evento.premio)
 
 
 func _atender_rendido(evento: Dictionary) -> void:
@@ -453,7 +524,7 @@ func _dejar_de_pilotar() -> void:
 
 
 func _tapados() -> Array[Control]:
-	return [_panel_economia, _panel_seleccion, _panel_edificio, _grupos, _barras, _letreros, _marcador, _decisiones,
+	return [_panel_economia, _panel_seleccion, _panel_edificio, _grupos, _barras, _letreros, _marcador, _panel_zonas, _senales_zonas, _decisiones,
 		_minimapa, _control, $Interfaz/Panel]
 
 
@@ -638,7 +709,7 @@ func abrir_menu() -> void:
 	_aviso_pausa.hide()
 	_control.soltar_raton()
 	_camara.set_process(false)
-	_menu.abrir(datos_mapa.nombre, facciones[ControlOrdenes.BANDO], dificultad, simulacion.tick, por_puntos)
+	_menu.abrir(datos_mapa.nombre, facciones[ControlOrdenes.BANDO], dificultad, simulacion.tick, modo())
 
 
 func cerrar_menu() -> void:
@@ -665,13 +736,14 @@ func _guardar_en(en: String, nombre: String) -> Error:
 	return Guardado.escribir({
 		mapa = EstadoPartida.guardar_mapa(datos_mapa),
 		simulacion = EstadoPartida.guardar(simulacion),
-		comandante = comandante.estado(),
+		comandante = comandante.estado() if comandante else {},
+		dificultad = dificultad.resource_path,
 		seleccion = seleccion.estado(),
 		camara = _camara.estado(),
 		explorado = _niebla.explorado(),
 		facciones = facciones.map(func(f: DatosFaccion) -> String: return f.resource_path),
 	}, en, {
-		nombre = nombre, modo = "Conquista" if por_puntos else "Destrucción", ciudad = datos_mapa.nombre, tick = simulacion.tick,
+		nombre = nombre, modo = modo(), ciudad = datos_mapa.nombre, tick = simulacion.tick,
 		bando = facciones[ControlOrdenes.BANDO].nombre, dificultad = dificultad.nombre,
 	})
 
@@ -700,6 +772,7 @@ static func leer_guardada(cual := Guardado.ruta) -> Dictionary:
 	var datos: Dictionary = leida.datos
 	var suyo := EstadoPartida.restaurar_mapa(datos.mapa)
 	if datos.facciones.size() != 2 or datos.facciones.any(func(f: Variant) -> bool: return not EstadoPartida.recurso(f) is DatosFaccion) \
-			or suyo == null or EstadoPartida.restaurar(datos.simulacion, MapaSim.desde_datos(suyo)) == null:
+			or suyo == null or EstadoPartida.restaurar(datos.simulacion, MapaSim.desde_datos(suyo)) == null \
+			or (datos.comandante.is_empty() and not EstadoPartida.recurso(datos.get("dificultad", "")) is DatosDificultad):
 		return {problema = "La partida usa datos que este juego no tiene."}
 	return leida

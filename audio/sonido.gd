@@ -361,6 +361,14 @@ func atender(evento: Dictionary, simulacion: Simulacion, unidades: VistaUnidades
 		Simulacion.Evento.ENTREGA:
 			if mio:
 				tocar_interfaz(&"suministros")
+		Simulacion.Evento.ZONA_TOMADA:
+			tocar_interfaz(&"captura")
+		Simulacion.Evento.ZONA_PERDIDA, Simulacion.Evento.ZONA_REINICIA:
+			tocar_interfaz(&"perdido")
+		Simulacion.Evento.ZONA_SIN_DEFENSORES:
+			tocar_interfaz(&"listo")
+		Simulacion.Evento.ZONA_ABIERTA, Simulacion.Evento.OLEADA_VIENE, Simulacion.Evento.CONTRAATAQUE:
+			tocar_interfaz(&"alarma")
 		Simulacion.Evento.CAPTURA:
 			if mio:
 				tocar_interfaz(&"captura")

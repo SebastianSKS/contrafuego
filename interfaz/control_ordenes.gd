@@ -47,6 +47,7 @@ const MOTIVOS: Dictionary[Simulacion.Impedimento, String] = {
 	Simulacion.Impedimento.SIN_AVANZADA: "Va cerca de tu base avanzada ya terminada.",
 	Simulacion.Impedimento.MUCHOS_FORTINES: "Ya tienes el máximo de fortines.",
 	Simulacion.Impedimento.SIN_TALLER: "Primero termina un taller: desde ahí se pide el apoyo aéreo.",
+	Simulacion.Impedimento.ZONA_CERRADA: "Esa zona sigue cerrada: desbloquéala primero.",
 }
 const SIN_LUGAR_PARA_DEFENSA := "Ahí no cabe: busca suelo libre."
 ## Con más elegidos, los círculos de alcance no se distinguirían.
@@ -1033,11 +1034,14 @@ func _mandar(orden: Orden) -> void:
 
 func _mandar_a(punto: Vector2, ids: PackedInt32Array, tipo: Orden.Tipo, encadenar: bool) -> void:
 	var bandera := _simulacion.economia.punto_en(punto)
-	if bandera and bandera.bando != BANDO:
+	if _simulacion.mapa.esta_cerrada(Vector2i(punto.floor())):
+		aviso.emit(MOTIVOS[Simulacion.Impedimento.ZONA_CERRADA])
+	elif bandera and bandera.bando != BANDO:
 		if Array(ids).all(func(id: int) -> bool: return Acarreo.es_camion(_simulacion.unidad(id).datos)):
 			aviso.emit("Ese punto no es tuyo: el camión solo carga en los que ya capturaste.")
 		elif not Array(ids).any(func(id: int) -> bool: return _simulacion.unidad(id).datos.captura):
-			aviso.emit("Solo los fusileros capturan puntos.")
+			if not _simulacion.zonas.activa:
+				aviso.emit("Solo los fusileros capturan puntos.")
 	var color := VistaOrdenes.COLOR_ORDEN
 	if tipo == Orden.Tipo.AVANZAR:
 		_mandar(Orden.avanzar(BANDO, ids, punto, encadenar))

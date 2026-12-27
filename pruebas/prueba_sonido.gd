@@ -3,8 +3,9 @@ extends Caso
 ## edificios golpeados se vean golpeados.
 
 const DT := 1.0 / 60.0
-## Eventos que ya suenan de otra forma: el aviso de "no se pudo" y la zona completa.
-const CALLADOS: Array[Simulacion.Evento] = [Simulacion.Evento.DEFENSA_IMPEDIDA, Simulacion.Evento.CASA_LIMPIA]
+## Eventos que ya suenan de otra forma: el aviso de "no se pudo", la zona completa y quien se va sin que lo vean.
+const CALLADOS: Array[Simulacion.Evento] = [Simulacion.Evento.DEFENSA_IMPEDIDA, Simulacion.Evento.CASA_LIMPIA,
+	Simulacion.Evento.SE_FUE]
 
 var _juego: Node3D
 var _sonido: Sonido

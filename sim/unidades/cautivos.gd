@@ -33,7 +33,7 @@ const INFORMES := 40
 func avanzar(sim: Simulacion) -> void:
 	for unidad in sim.unidades:
 		if (sim.tick + unidad.id) % TICKS_ENTRE_DUDAS == 0 and _se_rinde(sim, unidad):
-			_rendir(sim, unidad)
+			rendir(sim, unidad)
 	if sim.unidades.any(func(u: Unidad) -> bool: return u.rendida_en >= 0):
 		sim.unidades = sim.unidades.filter(func(u: Unidad) -> bool: return u.rendida_en < 0)
 	for unidad in sim.unidades:
@@ -66,7 +66,7 @@ func _se_rinde(sim: Simulacion, unidad: Unidad) -> bool:
 	return contra >= CONTRA
 
 
-func _rendir(sim: Simulacion, unidad: Unidad) -> void:
+func rendir(sim: Simulacion, unidad: Unidad) -> void:
 	sim.movimiento.detener(unidad)
 	unidad.objetivo = 0
 	unidad.dron = 0
@@ -108,6 +108,10 @@ func _sigue(sim: Simulacion, rendido: Unidad) -> bool:
 			sim.anotar({tipo = Simulacion.Evento.PRESO, id = rendido.id, bando = rendido.bando,
 				quien = Escalafon.tratamiento(rendido)})
 		elif sim.tick - rendido.rendida_en >= TICKS_PARA_ESCAPAR:
+			if sim.zonas.activa and rendido.bando == Zonas.RIVAL:
+				# Ya no tiene con quién volver.
+				sim.marcharse(rendido)
+				return false
 			_liberar(sim, rendido, true)
 			return false
 		return true

@@ -437,6 +437,19 @@ Al terminar, además del resultado:
 - **La computadora** pide las dos cosas en Normal y Difícil, contra lo que ha visto, y compra antiaéreos si le mandaste algo. Desde el minuto 7 y cada 4 deja de reclutar para juntar lo que cuestan. En Fácil no los pide. En Villa Salitre se ven varios por partida; en los mapas chicos, con menos ingresos, en cerca de la mitad de las partidas.
 - **Queda fuera:** bombas guiadas, minas desde el aire, bajar tropas del helicóptero, aeropuertos y combates entre aviones.
 
+### Por zonas (Entregas 15a a 15c)
+
+- El mapa tiene 6 zonas. Empiezas con la de tu base; las demás tienen niebla y nadie entra, ni a pie, ni en vehículo, ni construyendo.
+- **Preparación:** sin límite de tiempo y sin ataques. Se construye, recluta y acomoda. Cada preparación produce hasta 400 suministros.
+- **Desbloquear siguiente zona:** solo las pegadas a una tuya. Si hay varias, eliges, la cámara te la enseña y confirmas.
+- **Ataque:** elimina a los defensores y aguanta 2 minutos en el círculo de la bandera. A los 15, 55 y 95 s llegan 3 oleadas, cada una mayor, avisadas 10 s antes con una flecha roja en la pantalla y en el minimapa.
+- **El contador** se detiene con un enemigo dentro del círculo. Si te quedas sin nadie ahí 5 s, vuelve a empezar y la oleada se repliega.
+- **Premio:** 200 suministros por la primera zona y 50 más por cada una siguiente.
+- **Contraataques:** desde la segunda zona y solo mientras atacas. Avisan 45 s antes y dicen a cuál van: siempre una que dé al enemigo. Si el enemigo se queda solo 20 s en el punto, la pierdes. Se recupera eliminándolo y aguantando 30 s, y hasta entonces no hay preparación.
+- **Ganas** al tener las 6. **Pierdes** si cae tu Puesto de Mando, que solo se ataca si una zona vecina no es tuya.
+- El enemigo no construye, no recluta ni cobra: llega con cada zona, oleada y contraataque. La dificultad cambia cuántos son.
+- **Queda fuera:** ataques aéreos del enemigo y misiones distintas por zona.
+
 ### Varn en invierno (Entrega 14e)
 
 - Es Paso de Varn, con las mismas casas y banderas, nevado. Se elige en el inicio.

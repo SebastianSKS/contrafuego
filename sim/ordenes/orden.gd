@@ -66,6 +66,8 @@ enum Tipo {
 	## Pedir un apoyo aéreo en "destino". "objetivo" es mil veces su lugar en
 	## Aviacion.CATALOGO más los grados, de 0 a 359, del rumbo con el que llega.
 	AEREO,
+	## Abrir la zona "objetivo" y empezar a atacarla. Solo en el modo por zonas.
+	DESBLOQUEAR,
 }
 
 var tipo: Tipo
@@ -83,6 +85,10 @@ static func mover(de_bando: int, ids: PackedInt32Array, a: Vector2, encadenada :
 
 static func aereo(de_bando: int, cual: int, a: Vector2, rumbo := 0.0) -> Orden:
 	return _crear(Tipo.AEREO, de_bando, [], a, cual * 1000 + posmod(roundi(rad_to_deg(rumbo)), 360), false)
+
+
+static func desbloquear(de_bando: int, zona: int) -> Orden:
+	return _crear(Tipo.DESBLOQUEAR, de_bando, [], Vector2.ZERO, zona, false)
 
 
 static func avanzar(de_bando: int, ids: PackedInt32Array, a: Vector2, encadenada := false) -> Orden:

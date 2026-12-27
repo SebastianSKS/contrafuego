@@ -11,6 +11,14 @@ inicio_enemigo = Vector2i(105, 21)
 puesto_jugador = Vector2i(12, 104)
 puesto_enemigo = Vector2i(111, 19)
 puntos_suministro = PackedVector2Array(39.5, 90.5, 88.5, 37.5, 22.5, 50.5, 105.5, 77.5)
+zonas = Dictionary[String, Vector2]({
+"Tu base": Vector2(22.5, 106.5),
+"Barrio de abajo": Vector2(39.5, 90.5),
+"La arboleda": Vector2(22.5, 50.5),
+"Barrio de arriba": Vector2(88.5, 37.5),
+"La ribera": Vector2(105.5, 77.5),
+"Base enemiga": Vector2(105.5, 21.5)
+})
 nieve = true
 arboles = PackedStringArray("arbol_pino", "arbol_pino", "arbol_pino", "arbol_pino", "arbol_quemado", "arbol_alamo")
 filas = PackedStringArray(

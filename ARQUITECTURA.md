@@ -342,6 +342,14 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 - `desenlace` trae `por_puntos` cuando se ganó así. `Comandante._a_donde()` decide a dónde va cada asalto en los dos modos.
 - `Principal.por_puntos` lo elige el inicio; al cargar manda lo guardado.
 
+## 4zm. Por zonas
+
+- `Zonas` (`sim/zonas/`) lleva la fase, el contador, las oleadas y los contraataques; `Zona`, el estado de cada una. Se activa con `empezar()`, después de los Puestos y las banderas. Sin eso no hace nada, y las partidas viejas no lo traen. No hay `Comandante` en este modo.
+- **Agregar o cambiar zonas:** `zonas` en el `.tres` del mapa (nombre y centro), y en su generador de `herramientas/mapas/`. Cada celda es de la zona cuyo centro le quede más cerca caminando. Si está vacío, `Zonas.de_mapa()` las saca de las bases y los puntos de suministro. Dos zonas son vecinas si, abiertas solo esas dos, un vehículo va de un centro al otro.
+- **Afinar:** `datos/zonas/ajustes.tres`. Las listas van por zonas ya tomadas y repiten la última. La dificultad multiplica con `tropas_de_zonas`; con qué tropa llega cada ejército está en su facción.
+- **Paso cerrado:** `MapaSim.zona_de` y `zonas_cerradas`. `es_transitable()`, `pisables()` y `rompibles()` ya las descuentan, así que las rutas no saben de zonas. Al abrir una se releen las tres mallas (`releer_rutas()`), dos de ellas a la vez en hilos.
+- Se abre con la orden `DESBLOQUEAR`. La pantalla son `PanelZonas` y `SenalesZonas`; la niebla y el minimapa reciben una textura con lo cerrado.
+
 ## 4zf. Mapa vivo
 
 - Todo es vista: nada entra a la simulación ni al guardado.

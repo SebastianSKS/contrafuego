@@ -11,6 +11,14 @@ inicio_enemigo = Vector2i(107, 38)
 puesto_jugador = Vector2i(10, 86)
 puesto_enemigo = Vector2i(113, 37)
 puntos_suministro = PackedVector2Array(38.5, 66.5, 14.5, 40.5, 89.5, 61.5, 113.5, 87.5)
+zonas = Dictionary[String, Vector2]({
+"Tu base": Vector2(20.5, 89.5),
+"Las bodegas": Vector2(38.5, 66.5),
+"Muelle viejo": Vector2(14.5, 40.5),
+"Los contenedores": Vector2(89.5, 61.5),
+"Muelle nuevo": Vector2(113.5, 87.5),
+"Base enemiga": Vector2(107.5, 38.5)
+})
 arboles = PackedStringArray("palmera", "palmera", "palmera", "arbol_roble")
 mar = true
 adornos = Dictionary[String, PackedVector3Array]({

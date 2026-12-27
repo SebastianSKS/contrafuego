@@ -67,9 +67,9 @@ func _trabajar(sim: Simulacion, camion: Unidad) -> void:
 		if not _en_casa(casa, camion.posicion):
 			_ir(sim, camion, casa.fachada(camion.posicion))
 		elif _faenar(sim, camion, TICKS_AL_DESCARGAR):
-			sim.economia.mover(camion.bando, "camiones", camion.carga)
+			var entra := sim.economia.producir(sim, camion.bando, "camiones", camion.carga)
 			sim.anotar({tipo = Simulacion.Evento.ENTREGA, id = camion.id, bando = camion.bando,
-				lugar = camion.posicion, cantidad = camion.carga})
+				lugar = camion.posicion, cantidad = entra})
 			camion.carga = 0
 		return
 	if camion.punto == -1 or sim.economia.puntos[camion.punto].bando != camion.bando \

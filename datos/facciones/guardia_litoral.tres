@@ -8,6 +8,14 @@
 [ext_resource type="Resource" path="res://datos/edificios/puesto_de_mando.tres" id="6"]
 [ext_resource type="Resource" path="res://datos/edificios/base_avanzada.tres" id="7"]
 [ext_resource type="Resource" path="res://datos/edificios/fortin.tres" id="fortin"]
+[ext_resource type="Script" path="res://datos/unidades/datos_unidad.gd" id="unidad"]
+[ext_resource type="Resource" path="res://datos/unidades/fusilero.tres" id="z_fusilero"]
+[ext_resource type="Resource" path="res://datos/unidades/ametrallador.tres" id="z_ametrallador"]
+[ext_resource type="Resource" path="res://datos/unidades/antiblindaje.tres" id="z_antiblindaje"]
+[ext_resource type="Resource" path="res://datos/unidades/tirador.tres" id="z_tirador"]
+[ext_resource type="Resource" path="res://datos/unidades/camioneta.tres" id="z_camioneta"]
+[ext_resource type="Resource" path="res://datos/unidades/blindado.tres" id="z_blindado"]
+[ext_resource type="Resource" path="res://datos/unidades/tanque.tres" id="z_tanque"]
 
 [resource]
 script = ExtResource("1")
@@ -18,3 +26,5 @@ color_grafica = Color(0.1216, 0.6275, 0.6745, 1)
 descripcion = "Ejército regular, con buena puntería y mejores blindados.
 Pero todo les cuesta más."
 puesto = ExtResource("6")
+tropa_de_zonas = Array[ExtResource("unidad")]([ExtResource("z_fusilero"), ExtResource("z_ametrallador"), ExtResource("z_fusilero"), ExtResource("z_antiblindaje"), ExtResource("z_fusilero"), ExtResource("z_fusilero"), ExtResource("z_ametrallador"), ExtResource("z_fusilero"), ExtResource("z_tirador"), ExtResource("z_antiblindaje")])
+vehiculos_de_zonas = Array[ExtResource("unidad")]([ExtResource("z_camioneta"), ExtResource("z_camioneta"), ExtResource("z_blindado"), ExtResource("z_tanque")])

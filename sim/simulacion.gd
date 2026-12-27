@@ -21,13 +21,19 @@ enum Evento { DISPARO, IMPACTO, BAJA, DERRUMBE, CAPTURA, OBRA, OBRA_TERMINADA, D
 	## Un fortín se quedó sin gente; alguien se quedó con él.
 	FORTIN_VACIO, FORTIN_TOMADO,
 	## Alguien pidió un avión o un helicóptero; lo derribaron; cayó una bomba de fuego.
-	AIRE_VIENE, AIRE_CAE, BOMBA }
+	AIRE_VIENE, AIRE_CAE, BOMBA,
+	## Modo por zonas: se desbloqueó, cayó el último defensor, el contador volvió a empezar,
+	## se avisa por dónde viene una oleada, se tomó, se perdió, y a cuál va un contraataque.
+	ZONA_ABIERTA, ZONA_SIN_DEFENSORES, ZONA_REINICIA, OLEADA_VIENE, ZONA_TOMADA, ZONA_PERDIDA, CONTRAATAQUE,
+	## Alguien dejó el mapa sin que nadie lo viera.
+	SE_FUE }
 ## Por qué no se puede construir en un lugar o reclutar en un edificio.
 enum Impedimento { NINGUNO, SIN_SUMINISTROS, OCUPADO, LEJOS, HAY_SOLDADOS, EN_PUNTO,
 	SIN_TERMINAR, COLA_LLENA, MUCHAS_TROPAS, CIERRA_PASO, SIN_SALIDA,
 	MUCHAS_DEFENSAS, SIN_CAMINO, SIN_PUNTO, YA_HAY,
 	SIN_AVANZADA, MUCHOS_FORTINES,
-	SIN_TALLER, EN_ESPERA }
+	SIN_TALLER, EN_ESPERA,
+	ZONA_CERRADA }
 ## Tareas que no terminan al dejar de caminar: cada una tiene quien la dé por cumplida.
 const CON_ENCARGADO: Array[Orden.Tipo] = [Orden.Tipo.ATACAR, Orden.Tipo.ATENDER, Orden.Tipo.FORTIFICAR,
 	Orden.Tipo.RETIRAR, Orden.Tipo.BOMBARDEAR, Orden.Tipo.ENTRAR, Orden.Tipo.REPARAR,
@@ -108,6 +114,7 @@ var salvados: PackedInt32Array = [0, 0]
 ## Prisioneros que cada bando llevó a su base.
 var presos: PackedInt32Array = [0, 0]
 var conquista := Conquista.new()
+var zonas := Zonas.new()
 ## Solo los del último tick.
 var eventos: Array[Dictionary] = []
 
@@ -184,6 +191,8 @@ func crear_edificio(datos: DatosEdificio, bando: int, esquina: Vector2i) -> Edif
 func impedimento(datos: DatosEdificio, bando: int, esquina: Vector2i) -> Impedimento:
 	var zona := Rect2i(esquina, datos.tamano)
 	var centro := Vector2(zona.position) + Vector2(zona.size) / 2.0
+	if mapa.esta_cerrada(Vector2i(centro.floor())):
+		return Impedimento.ZONA_CERRADA
 	if datos.avanzada:
 		if edificios.any(func(e: Edificio) -> bool: return e.bando == bando and e.vida > 0.0 and e.datos == datos):
 			return Impedimento.YA_HAY
@@ -293,9 +302,7 @@ func _levantar(datos: DatosEdificio, bando: int, zona: Rect2i) -> Edificio:
 		rutas_vehiculo.bloquear_vehiculos(zona)
 		rutas_tanque.bloquear_vehiculos(zona)
 	else:
-		rutas.revisar_mapa()
-		rutas_vehiculo.revisar_mapa()
-		rutas_tanque.revisar_mapa()
+		releer_rutas()
 	ia_soldado.olvidar_sitios()
 	iniciativa.olvidar_sitios()
 	apartar_destinos()
@@ -308,6 +315,18 @@ func _levantar(datos: DatosEdificio, bando: int, zona: Rect2i) -> Edificio:
 	nuevo.descubierto = datos.es_nucleo
 	edificios.append(nuevo)
 	return nuevo
+
+
+## Cambió por dónde se pasa en buena parte del mapa.
+func releer_rutas() -> void:
+	rutas.revisar_mapa()
+	# En 512 metros cada una tarda un sexto de segundo. No comparten nada: van a la vez.
+	var otra := Thread.new()
+	otra.start(rutas_tanque.revisar_mapa)
+	rutas_vehiculo.revisar_mapa()
+	otra.wait_to_finish()
+	ia_soldado.olvidar_sitios()
+	iniciativa.olvidar_sitios()
 
 
 ## Quien iba a un lugar que ahora no se pisa va al más cercano, y quien
@@ -533,6 +552,7 @@ func avanzar() -> void:
 	rescate.avanzar(self)
 	sanidad.avanzar(self)
 	cautivos.avanzar(self)
+	zonas.avanzar(self)
 	_retirar_ruinas()
 	economia.avanzar(self)
 	conquista.avanzar(self)
@@ -621,6 +641,14 @@ func dar_por_muerta(actual: Unidad) -> void:
 	bajas[actual.bando] += 1
 
 
+## Deja el mapa sin que nadie lo vea.
+func marcharse(actual: Unidad) -> void:
+	_por_id.erase(actual.id)
+	unidades.erase(actual)
+	informe.perdio(self, actual)
+	anotar({tipo = Evento.SE_FUE, id = actual.id, bando = actual.bando})
+
+
 ## Quien subió a un vehículo deja de estar en el campo.
 func embarcar(actual: Unidad) -> void:
 	_por_id.erase(actual.id)
@@ -649,7 +677,7 @@ func reincorporar(actual: Unidad) -> void:
 
 ## Número que resume el estado. Dos partidas iguales dan la misma huella.
 func huella() -> int:
-	var estado: Array = [tick, humos, conquista.tanteo, combate.estado(), aviacion.estado(), economia.estado(), bajas, salvados, presos, desenlace, informe.estado()]
+	var estado: Array = [tick, humos, conquista.tanteo, zonas.estado(), combate.estado(), aviacion.estado(), economia.estado(), bajas, salvados, presos, desenlace, informe.estado()]
 	for actual in edificios:
 		estado.append_array([actual.id, actual.bando, actual.vida, actual.zona, actual.atacado_en,
 			actual.avance, actual.descubierto, actual.cola, actual.avance_recluta, actual.reunion,
@@ -692,13 +720,13 @@ func huella() -> int:
 
 
 ## Se pierde al caer el Puesto de Mando. Quedarse sin soldados no basta: mientras
-## siga en pie, el Puesto cobra y puede reclutar.
+## siga en pie, el Puesto cobra y puede reclutar. Por zonas, el del rival no decide nada.
 func _revisar_final() -> void:
 	if not desenlace.is_empty():
 		return
 	var pierden: PackedInt32Array = []
 	for actual in edificios:
-		if actual.datos.es_nucleo and actual.vida <= 0.0:
+		if actual.datos.es_nucleo and actual.vida <= 0.0 and not (zonas.activa and actual.bando == Zonas.RIVAL):
 			pierden.append(actual.bando)
 	if not pierden.is_empty():
 		desenlace = {ganador = EMPATE if pierden.size() > 1 else 1 - pierden[0], tick = tick}
@@ -757,6 +785,9 @@ func _aplicar(orden: Orden) -> void:
 						rutas, rutas_vehiculo, _celdas_reservadas(fuera), rutas_tanque)
 					for actual in fuera:
 						asignar(actual, Tarea.new(Orden.Tipo.MOVER, junto[actual.id]), orden.encadenar)
+		Orden.Tipo.DESBLOQUEAR:
+			if orden.bando == Zonas.JUGADOR:
+				zonas.desbloquear(self, orden.objetivo)
 		Orden.Tipo.DRON:
 			vuelo.mandar(self, obedecen, orden.destino, orden.objetivo)
 		Orden.Tipo.AEREO:

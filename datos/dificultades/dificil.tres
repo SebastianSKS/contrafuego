@@ -13,3 +13,5 @@ tropas_para_asaltar = 30
 equipos_de_captura = 3
 tropas_para_puntos_lejanos = 6
 segundos_entre_granadas = 20
+tropas_de_zonas = 1.15
+descripcion_de_zonas = "Bastante más gente en cada defensa, oleada y contraataque."

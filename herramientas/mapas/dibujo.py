@@ -43,7 +43,7 @@ class Mapa:
                 if puestos == cuantos:
                     return
 
-    def guardar(self, archivo, nombre, descripcion, inicio, puesto, tamano_puesto, puntos, arboles=(), mar=False, marcas=""):
+    def guardar(self, archivo, nombre, descripcion, inicio, puesto, tamano_puesto, puntos, arboles=(), mar=False, marcas="", zonas=()):
         def par(clase, p):
             return "%s(%s)" % (clase, ", ".join("%g" % v for v in p))
         for x, y in list(puntos):
@@ -58,6 +58,10 @@ class Mapa:
                   "puesto_jugador = " + par("Vector2i", puesto),
                   "puesto_enemigo = " + par("Vector2i", (self.lado - puesto[0] - tamano_puesto, self.lado - puesto[1] - tamano_puesto)),
                   "puntos_suministro = " + par("PackedVector2Array", [v for p in puntos for v in p])]
+        if zonas:
+            # Las del modo por zonas: nombre y centro.
+            lineas.append("zonas = Dictionary[String, Vector2]({\n%s\n})" % ",\n".join(
+                '"%s": %s' % (n, par("Vector2", c)) for n, c in zonas))
         if arboles:
             lineas.append("arboles = PackedStringArray(%s)" % ", ".join('"%s"' % a for a in arboles))
         if mar:

@@ -10,6 +10,8 @@ const PASO := 1.0
 ## Segundos entre cálculos. También dura esto la transición de uno a otro.
 const INTERVALO := 0.2
 const RECUERDOS_MAXIMOS := 3000
+## Segundos en que se despeja una zona recién desbloqueada.
+const DESPEJE := 1.6
 
 var _mapa: MapaSim
 ## Copia de lo que tapa la vista: el otro hilo no debe leer un mapa que cambia.
@@ -22,6 +24,9 @@ var _bloque_de: Dictionary[int, int] = {}
 var _material := ShaderMaterial.new()
 var _tarea := -1
 var _reloj := INTERVALO
+## Dónde tapan las zonas cerradas, o null si no es ese modo.
+var cerrado: ImageTexture
+var _apertura := 1.0
 
 ## Los que vuelan llevan la visión en negativo: nada les tapa la vista.
 ## Lo de abajo lo usa el hilo mientras _tarea está activa, y nadie más.
@@ -64,6 +69,20 @@ func preparar_frente(textura_frente: Texture2D, mio: Color, suyo: Color) -> void
 	_material.set_shader_parameter(&"color_suyo", suyo)
 
 
+## Tapa las zonas cerradas. Las que dejaron de estarlo se despejan poco a poco.
+func tapar_zonas(mapa: MapaSim) -> void:
+	var datos: PackedByteArray = []
+	datos.resize(_ancho * _alto)
+	for y in _alto:
+		for x in _ancho:
+			datos[y * _ancho + x] = 255 if mapa.zonas_cerradas[mapa.zona_de[mini(y * ESCALA, mapa.alto - 1) * mapa.ancho + mini(x * ESCALA, mapa.ancho - 1)]] else 0
+	var nueva := ImageTexture.create_from_image(Image.create_from_data(_ancho, _alto, false, Image.FORMAT_R8, datos))
+	_material.set_shader_parameter(&"cerrado_antes", cerrado if cerrado else nueva)
+	_material.set_shader_parameter(&"cerrado", nueva)
+	_apertura = 0.0 if cerrado else 1.0
+	cerrado = nueva
+
+
 ## De 0, sin pintar, a 1. De lejos ayuda a leer el mapa; de cerca estorbaría.
 func pintar_frente(fuerza: float) -> void:
 	_material.set_shader_parameter(&"fuerza_frente", fuerza)
@@ -94,6 +113,8 @@ func _agregar_bloque(zona: Rect2i) -> void:
 
 func actualizar(simulacion: Simulacion, delta: float) -> void:
 	_reloj += delta
+	_apertura = minf(_apertura + delta / DESPEJE, 1.0)
+	_material.set_shader_parameter(&"apertura", _apertura)
 	_material.set_shader_parameter(&"mezcla", minf(_reloj / INTERVALO, 1.0))
 	if _reloj < INTERVALO:
 		return

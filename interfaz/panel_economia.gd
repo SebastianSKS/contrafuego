@@ -105,7 +105,7 @@ func actualizar(simulacion: Simulacion) -> void:
 	_suministros.text = str(tengo)
 	if Time.get_ticks_msec() - _entrega_en < DURA_ENTREGA:
 		_suministros.text += " +%d" % _entregado
-	_ingreso.text = "+%d/min" % economia.pago_por_minuto(ControlOrdenes.BANDO)
+	_ingreso.text = "+%d/min" % economia.pago_por_minuto(ControlOrdenes.BANDO) if simulacion.zonas.produce() else "en el tope"
 	_puntos.text = "%d/%d" % [economia.puntos_de(ControlOrdenes.BANDO), economia.puntos.size()]
 	_tropas.text = "%d/%d" % [simulacion.tropas(ControlOrdenes.BANDO), Simulacion.TROPAS_MAXIMAS]
 	for i in _botones.size():

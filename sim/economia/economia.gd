@@ -33,13 +33,22 @@ func mover(bando: int, concepto: String, cuanto: int) -> void:
 	cuentas[bando][concepto] = cuentas[bando].get(concepto, 0) + cuanto
 
 
+## Lo que se produce, que en la preparación del modo por zonas tiene un tope. Devuelve lo que entró.
+func producir(sim: Simulacion, bando: int, concepto: String, cuanto: int) -> int:
+	var entra := sim.zonas.permitir(bando, cuanto)
+	mover(bando, concepto, entra)
+	return entra
+
+
 func avanzar(sim: Simulacion) -> void:
 	if (sim.tick + 1) % TICKS_POR_PAGO == 0:
 		for bando in 2:
-			if sim.nucleo(bando):
-				mover(bando, "base", PAGO_BASE)
-				mover(bando, "puntos", pago(bando) - PAGO_BASE)
-	if sim.tick % TICKS_POR_REVISION == 0:
+			# Por zonas, el enemigo ni construye ni recluta: no cobra.
+			if sim.nucleo(bando) and not (sim.zonas.activa and bando == Zonas.RIVAL):
+				producir(sim, bando, "base", PAGO_BASE)
+				producir(sim, bando, "puntos", pago(bando) - PAGO_BASE)
+	# Por zonas, las banderas son de quien tenga la zona.
+	if sim.tick % TICKS_POR_REVISION == 0 and not sim.zonas.activa:
 		_revisar_puntos(sim)
 	for edificio in sim.edificios:
 		if edificio.vida <= 0.0:

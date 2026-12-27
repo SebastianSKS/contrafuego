@@ -82,5 +82,7 @@ m.sembrar("T", 14, 0, 100, 32, 15, ".", 1)
 if __name__ == "__main__":
     m.guardar("puerto_coral.tres", "Puerto Coral",
               "Muelles, bodegas y contenedores. Un canal parte la ciudad: solo se cruza por tres puentes.",
-              (20, 89), (10, 86), 5, [(38.5, 66.5), (14.5, 40.5)], ("palmera", "palmera", "palmera", "arbol_roble"), True)
+              (20, 89), (10, 86), 5, [(38.5, 66.5), (14.5, 40.5)], ("palmera", "palmera", "palmera", "arbol_roble"), True,
+              zonas=[("Tu base", (20.5, 89.5)), ("Las bodegas", (38.5, 66.5)), ("Muelle viejo", (14.5, 40.5)),
+                     ("Los contenedores", (89.5, 61.5)), ("Muelle nuevo", (113.5, 87.5)), ("Base enemiga", (107.5, 38.5))])
     print("\n".join("".join(f) for f in m.celdas))

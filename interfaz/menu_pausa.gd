@@ -53,9 +53,9 @@ func _ready() -> void:
 	hide()
 
 
-func abrir(ciudad: String, bando: DatosFaccion, dificultad: DatosDificultad, tick: int, por_puntos: bool) -> void:
+func abrir(ciudad: String, bando: DatosFaccion, dificultad: DatosDificultad, tick: int, modo: String) -> void:
 	var reloj: String = preload("res://interfaz/grafica_tropas.gd").reloj(tick)
-	_donde.text = "%s   %s\n%s   Dificultad: %s   Tiempo: %s" % [ciudad, bando.nombre, "Conquista" if por_puntos else "Destrucción", dificultad.nombre, reloj]
+	_donde.text = "%s   %s\n%s   Dificultad: %s   Tiempo: %s" % [ciudad, bando.nombre, modo, dificultad.nombre, reloj]
 	_nombre = "%s, minuto %d" % [ciudad, tick / (60 * Simulacion.TICKS_POR_SEGUNDO)]
 	_volver()
 	show()

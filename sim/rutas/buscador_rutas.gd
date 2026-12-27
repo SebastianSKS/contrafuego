@@ -341,6 +341,11 @@ func zona(celda: Vector2i) -> int:
 	return _zonas[celda.y * _mapa.ancho + celda.x] if _mapa.contiene(celda) else 0
 
 
+## Es zona() de todo el mapa a la vez.
+func zonas() -> PackedInt32Array:
+	return _zonas
+
+
 ## Si se puede caminar en línea recta sin rozar obstáculos.
 func paso_libre(desde: Vector2, hasta: Vector2) -> bool:
 	var pasos := ceili(desde.distance_to(hasta) / PASO)
@@ -533,7 +538,7 @@ func _cabe_rompiendo(celda: Vector2i) -> bool:
 	for y in range(-1, 2):
 		for x in range(-1, 2):
 			var vecina := celda + Vector2i(x, y)
-			if not _mapa.es_transitable(vecina) and not (_mapa.contiene(vecina) and _mapa.rompible(vecina)):
+			if not _mapa.es_transitable(vecina) and not (_mapa.contiene(vecina) and _mapa.rompible(vecina) and not _mapa.esta_cerrada(vecina)):
 				return false
 	return true
 

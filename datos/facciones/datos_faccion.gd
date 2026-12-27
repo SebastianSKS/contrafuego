@@ -22,6 +22,12 @@ extends Resource
 @export var tropas_por_camioneta := 10
 @export var camionetas_maximas := 2
 
+@export_group("Por zonas")
+## Con quién defiende y ataca en ese modo, en orden y repitiéndose. Los vehículos, del más
+## ligero al más pesado: traen uno mejor con cada zona que se les toma.
+@export var tropa_de_zonas: Array[DatosUnidad]
+@export var vehiculos_de_zonas: Array[DatosUnidad]
+
 
 func modelo_de(comun: PackedScene) -> PackedScene:
 	return modelos_propios.get(comun, comun)

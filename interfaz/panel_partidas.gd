@@ -129,4 +129,4 @@ static func detalle_de(partida: Dictionary) -> String:
 	if ficha.is_empty():
 		return cuando
 	return "%s   %s   %s   %s%s   %s de juego" % [cuando, ficha.get("ciudad", ""), ficha.get("bando", ""),
-		ficha.get("dificultad", ""), "   Conquista" if ficha.get("modo") == "Conquista" else "", preload("res://interfaz/grafica_tropas.gd").reloj(int(ficha.get("tick", 0)))]
+		ficha.get("dificultad", ""), "   %s" % ficha.modo if ficha.get("modo", "Destrucción") != "Destrucción" else "", preload("res://interfaz/grafica_tropas.gd").reloj(int(ficha.get("tick", 0)))]

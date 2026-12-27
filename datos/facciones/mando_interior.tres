@@ -28,6 +28,14 @@
 [ext_resource type="Texture2D" path="res://arte/iconos/retratos/minas_interior.png" id="r_minas_interior"]
 [ext_resource type="Texture2D" path="res://arte/iconos/retratos/trinchera.png" id="r_trinchera"]
 [ext_resource type="Texture2D" path="res://arte/iconos/retratos/trinchera_interior.png" id="r_trinchera_interior"]
+[ext_resource type="Script" path="res://datos/unidades/datos_unidad.gd" id="unidad"]
+[ext_resource type="Resource" path="res://datos/unidades/fusilero_interior.tres" id="z_fusilero"]
+[ext_resource type="Resource" path="res://datos/unidades/ametrallador_interior.tres" id="z_ametrallador"]
+[ext_resource type="Resource" path="res://datos/unidades/antiblindaje_interior.tres" id="z_antiblindaje"]
+[ext_resource type="Resource" path="res://datos/unidades/tirador_interior.tres" id="z_tirador"]
+[ext_resource type="Resource" path="res://datos/unidades/camioneta_interior.tres" id="z_camioneta"]
+[ext_resource type="Resource" path="res://datos/unidades/blindado_interior.tres" id="z_blindado"]
+[ext_resource type="Resource" path="res://datos/unidades/tanque_interior.tres" id="z_tanque"]
 
 [resource]
 script = ExtResource("1")
@@ -54,3 +62,5 @@ Pero apuntan peor y sus blindados aguantan menos."
 puesto = ExtResource("6")
 tropas_por_camioneta = 6
 camionetas_maximas = 4
+tropa_de_zonas = Array[ExtResource("unidad")]([ExtResource("z_fusilero"), ExtResource("z_ametrallador"), ExtResource("z_fusilero"), ExtResource("z_antiblindaje"), ExtResource("z_fusilero"), ExtResource("z_fusilero"), ExtResource("z_ametrallador"), ExtResource("z_fusilero"), ExtResource("z_tirador"), ExtResource("z_antiblindaje")])
+vehiculos_de_zonas = Array[ExtResource("unidad")]([ExtResource("z_camioneta"), ExtResource("z_camioneta"), ExtResource("z_blindado"), ExtResource("z_tanque")])

@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="DatosZonas" format=3]
+
+[ext_resource type="Script" path="res://datos/zonas/datos_zonas.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+segundos_de_dominio = 120
+segundos_de_gracia = 5
+defensores = PackedInt32Array(5, 6, 8, 9, 11)
+vehiculos_de_defensa = PackedInt32Array(0, 0, 0, 1, 1)
+oleadas_en = PackedInt32Array(15, 55, 95)
+oleadas = PackedInt32Array(3, 5, 8)
+mas_por_zona = 1
+vehiculos_de_oleada = PackedInt32Array(0, 0, 1, 1, 2)
+recompensa = 200
+recompensa_por_zona = 50
+tope_de_produccion = 400
+contraataques_desde = 1
+segundos_primer_contraataque = 75
+segundos_entre_contraataques = 180
+segundos_de_alerta = 45
+segundos_para_perder = 20
+segundos_de_reconquista = 30
+contraataque = PackedInt32Array(4, 5, 6, 7, 8)

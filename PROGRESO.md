@@ -1,7 +1,7 @@
 # Progreso
 
 **Ahora:** las entregas 16 (menús, interfaz, iconos y modelos propios de cada ejército) y 17 (anuncios ilustrados). Listas; falta que el usuario las apruebe.
-**Sigue:** el modo de conquista por zonas (entregas 15), con su plan por aprobar. También falta aprobar la 8b, la 12c, la 10i-1, la 10i-2 y las siete de la lista del video (13c, 14a a 14e y 10j). Después: 8c-2 (tutorial) y 12d (Puerto Acero).
+**Sigue:** aprobar el modo por zonas (15a a 15c) y volver a los anuncios y menús (16 y 17). También falta aprobar la 8b, la 12c, la 10i-1, la 10i-2 y las siete de la lista del video (13c, 14a a 14e y 10j). Después: 8c-2 (tutorial) y 12d (Puerto Acero).
 
 ## Entregas
 
@@ -80,6 +80,9 @@ El usuario pidió el 2026-12-25 sumarlas antes de agrandar las ciudades.
 | 14e | Nieve en un mapa | Se ve y se siente distinta, y sigue siendo justa | Por aprobar |
 | 16 | Menús, interfaz e iconos nuevos, y modelos propios de cada ejército (la pidió el usuario el 2026-12-26) | Cada ejército se reconoce por su figura y no solo por su color, a más de 60 FPS | Por aprobar |
 | 17 | Anuncios con las ilustraciones del usuario en tiendas, espectaculares, bardas y carteles (la pidió el 2026-12-27) | Se leen desde la cámara del juego sin bajar los FPS | Por aprobar |
+| 15a | Zonas con niebla y paso cerrado, defensores, punto de 2 minutos y 3 oleadas con aviso | Nadie entra a una zona cerrada y siempre se llega a la nueva | Por aprobar |
+| 15b | Preparación sin límite de tiempo, recompensas y tope de producción | No hay ataques y esperar no da un ejército gratis | Por aprobar |
+| 15c | Contraataques con aviso, reconquista y equilibrio por dificultad | Una zona se pierde, se recupera y la partida guardada sigue igual | Por aprobar |
 
 El multijugador no está: el juego es de una persona contra la computadora.
 
@@ -100,6 +103,15 @@ El multijugador no está: el juego es de una persona contra la computadora.
 | Disco C: con 92 GB libres | Alcanza de sobra; el proyecto será pequeño |
 
 ## Bitácora
+
+### 2026-12-27: Entregas 15a, 15b y 15c, el modo por zonas
+- Tercer modo, "Por zonas", en Nueva partida. Los otros dos no cambian. Reglas en DISENO.md, sección 6.
+- Seis zonas en cada ciudad y también en los mapas generados. Van en los datos del mapa; tiempos, oleadas, premios y contraataques, en `datos/zonas/ajustes.tres`.
+- **Cambio sobre el plan:** si te echan del punto, la oleada se repliega completa. Al principio se quedaba, y desde el punto de la primera zona mataba a cada recluta que salía del Puesto. Por lo mismo, al Puesto solo le tiran los contraataques que van por él.
+- **Decidido aquí:** el tope de 400 es lo que se produce en cada preparación, no lo que se guarda; los dos últimos defensores salen al punto; recuperar una zona pide 30 s sin oleadas y no paga; al tomar una zona, el enemigo que ves se rinde y el que no, se va.
+- **Equilibrio**, con un jugador automático torpe, que no se cubre ni usa granadas (2 o 3 partidas por caso): en Fácil gana todas en 26 a 28 minutos; en Normal ganó 2 de 2 en Puerto Coral y perdió las 4 en Paso de Varn, dos de ellas con 5 zonas tomadas; en Difícil no ganó ninguna. Falta que lo juegue una persona.
+- Abrir una zona detiene el juego un instante: 22 ms en 128 m y 0.4 s en Villa Salitre.
+- 46 archivos, 493 pruebas, 0 fallidas. En Villa Salitre con 50 contra 50: 118 a 124 FPS, igual que la entrega anterior.
 
 ### 2026-12-27: Entrega 17
 - Seis marcas ilustradas, cinco de ellas nuevas. En Villa Salitre van en espectaculares, azoteas, bardas, puestos de tacos y tiendas, con la cortina pintada y su mascota en el letrero.

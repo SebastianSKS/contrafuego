@@ -34,6 +34,8 @@ var listo_en: Array[Array] = [[0, 0], [0, 0]]
 func impedimento(sim: Simulacion, bando: int, cual: int, lugar: Vector2) -> Simulacion.Impedimento:
 	if not sim.mapa.contiene(Vector2i(lugar.floor())):
 		return Simulacion.Impedimento.OCUPADO
+	if sim.mapa.esta_cerrada(Vector2i(lugar.floor())):
+		return Simulacion.Impedimento.ZONA_CERRADA
 	if cual == HELICOPTERO and de(bando, HELICOPTERO):
 		# Ya está pagado: solo cambia de lugar.
 		return Simulacion.Impedimento.NINGUNO

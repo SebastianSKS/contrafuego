@@ -33,6 +33,8 @@ func actualizar(simulacion: Simulacion, delta: float) -> bool:
 	if _falta > 0.0:
 		return false
 	_falta = INTERVALO
+	if simulacion.zonas.activa:
+		return _pintar_zonas(simulacion)
 	var ahora: Array[Array] = []
 	for punto in simulacion.economia.puntos:
 		ahora.append([punto.lugar, punto.bando])
@@ -44,6 +46,26 @@ func actualizar(simulacion: Simulacion, delta: float) -> bool:
 		return false
 	_duenos = ahora
 	textura.update(_pintar(ahora))
+	return true
+
+
+## Por zonas no hay que adivinar: cada celda es de quien tenga la suya.
+func _pintar_zonas(simulacion: Simulacion) -> bool:
+	var ahora: Array[Array] = []
+	var tono: PackedByteArray = []
+	for zona in simulacion.zonas.lista:
+		ahora.append([zona.lugar, zona.estado])
+		tono.append({Zona.Estado.PROPIA: 255, Zona.Estado.CERRADA: 128}.get(zona.estado, 0))
+	if ahora == _duenos:
+		return false
+	_duenos = ahora
+	var mapa := simulacion.mapa
+	var datos: PackedByteArray = []
+	datos.resize(_ancho * _alto)
+	for y in _alto:
+		for x in _ancho:
+			datos[y * _ancho + x] = tono[mapa.zona_de[mini(y * ESCALA, mapa.alto - 1) * mapa.ancho + mini(x * ESCALA, mapa.ancho - 1)]]
+	textura.update(Image.create_from_data(_ancho, _alto, false, Image.FORMAT_R8, datos))
 	return true
 
 

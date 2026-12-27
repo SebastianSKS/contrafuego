@@ -473,4 +473,6 @@ if __name__ == "__main__":
               (56, 276), (44, 272), 5,
               PUNTOS,
               ("arbol_roble", "arbol_roble", "arbol_alamo", "arbol_alamo", "arbol_pino", "arbol_jacaranda", "arbol_quemado"),
-              marcas="chusco")
+              marcas="chusco",
+              zonas=[("Tu base", (56.5, 276.5)), ("Barrio norte", (149, 76)), ("El centro", (177, 256)),
+                     ("La otra orilla", (335, 256)), ("Barrio sur", (363, 436)), ("Base enemiga", (455.5, 235.5))])

@@ -242,7 +242,7 @@ func _elegir_blanco(unidad: Unidad, enemigos: Array[Unidad], candidatos: PackedI
 	for edificio in _sim.edificios:
 		# Un fortín vacío sirve más entero.
 		if edificio.bando != unidad.bando and edificio.vida > 0.0 and not Fortines.esta_vacio(edificio) \
-				and _pared_a_tiro(unidad, edificio):
+				and not _sim.zonas.a_salvo(edificio) and _pared_a_tiro(unidad, edificio):
 			return edificio.id
 	return 0
 
@@ -287,7 +287,7 @@ func _elegir_blanco_lejano(unidad: Unidad, enemigos: Array[Unidad]) -> int:
 		return mejor
 	for edificio in _sim.edificios:
 		if edificio.bando != unidad.bando and edificio.vida > 0.0 and edificio.descubierto \
-				and _pared_a_tiro(unidad, edificio) and _observado(unidad.bando, edificio.fachada(unidad.posicion)):
+				and not _sim.zonas.a_salvo(edificio) and _pared_a_tiro(unidad, edificio) and _observado(unidad.bando, edificio.fachada(unidad.posicion)):
 			return edificio.id
 	return 0
 

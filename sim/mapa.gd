@@ -71,6 +71,10 @@ var _parapetos: PackedByteArray
 var _zanjas: PackedByteArray
 ## Nubes de humo: x, y y radio. Las pone Granadas.
 var humos: PackedVector3Array = []
+## --- Modo por zonas ---
+## De qué zona es cada celda y, por zona, 1 si está cerrada: ahí nadie pone un pie. Vacías en los demás modos.
+var zona_de: PackedByteArray = []
+var zonas_cerradas: PackedByteArray = []
 
 
 ## Devuelve los problemas del mapa. Una lista vacía significa que es válido.
@@ -187,7 +191,20 @@ func _donde(tipos: Array[Celda]) -> PackedByteArray:
 
 ## 1 donde se puede caminar. Es es_transitable() de todo el mapa.
 func pisables() -> PackedByteArray:
-	return _donde(TRANSITABLES)
+	return _sin_cerradas(_donde(TRANSITABLES))
+
+
+func _sin_cerradas(celdas: PackedByteArray) -> PackedByteArray:
+	if zonas_cerradas.has(1):
+		for i in celdas.size():
+			if zonas_cerradas[zona_de[i]]:
+				celdas[i] = 0
+	return celdas
+
+
+## Si es de una zona que todavía no se desbloquea.
+func esta_cerrada(celda: Vector2i) -> bool:
+	return not zonas_cerradas.is_empty() and contiene(celda) and zonas_cerradas[zona_de[celda.y * ancho + celda.x]] == 1
 
 
 ## 1 donde hay algo en pie que se puede romper. Es rompible() de todo el mapa.
@@ -197,7 +214,7 @@ func rompibles() -> PackedByteArray:
 	while i != -1:
 		resultado[i] = _rompibles[i]
 		i = resultado.find(1, i + 1) if i + 1 < resultado.size() else -1
-	return resultado
+	return _sin_cerradas(resultado)
 
 
 ## 1 donde el escombro o un vado cierran el paso a los vehículos.
@@ -296,9 +313,9 @@ func esta_despejado(zona: Rect2i) -> bool:
 	return true
 
 
-## Fuera del mapa nada es transitable.
+## Fuera del mapa y en una zona cerrada nada es transitable.
 func es_transitable(celda: Vector2i) -> bool:
-	return contiene(celda) and tipo(celda) in TRANSITABLES
+	return contiene(celda) and tipo(celda) in TRANSITABLES and not esta_cerrada(celda)
 
 
 ## Si hay una nube de humo entre dos puntos. De muy cerca se ve a pesar de él.

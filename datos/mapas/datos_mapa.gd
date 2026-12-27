@@ -16,6 +16,11 @@ extends Resource
 ## Centro de cada punto de suministro.
 @export var puntos_suministro: PackedVector2Array
 
+## Las del modo por zonas: su nombre y dónde está su punto de control. Cada una abarca lo
+## que le quede más cerca caminando. La que tiene tu Puesto es donde empiezas. Se pueden
+## poner más o menos de seis. Vacía, Zonas las saca de las bases y los puntos de suministro.
+@export var zonas: Dictionary[String, Vector2]
+
 ## Nevado: fuera de los caminos se anda más despacio y el agua es hielo. Ver MapaSim.
 @export var nieve := false
 

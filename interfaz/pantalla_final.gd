@@ -10,7 +10,7 @@ const Grafica := preload("res://interfaz/grafica_tropas.gd")
 ## Concepto de Economia.cuentas y cómo se dice. "antes" solo sale en partidas viejas.
 const INGRESOS: Dictionary[String, String] = {
 	"antes": "Movido antes del informe", "base": "Pago del Puesto", "puntos": "Puntos capturados",
-	"camiones": "Entregas de camiones", "botin": "Quitado a camiones", "presos": "Prisioneros"}
+	"camiones": "Entregas de camiones", "zonas": "Zonas tomadas", "botin": "Quitado a camiones", "presos": "Prisioneros"}
 const GASTOS: Dictionary[String, String] = {
 	"tropas": "Reclutar", "edificios": "Construir", "defensas": "Fortificar", "aire": "Apoyo aéreo"}
 const EDIFICIOS_CONTADOS := 3
@@ -56,6 +56,8 @@ func mostrar(simulacion: Simulacion, facciones: Array[DatosFaccion], dificultad:
 		_motivo.text = "Llegaron juntos a la meta." if final.ganador == Simulacion.EMPATE \
 			else "Llegaste primero a la meta de puntos." if final.ganador == ControlOrdenes.BANDO \
 			else "El enemigo llegó primero a la meta de puntos."
+	if final.get("por_zonas", false):
+		_motivo.text = "Tomaste las %d zonas del mapa." % simulacion.zonas.lista.size()
 	_motivo.text += "   Duración: %s   Dificultad: %s" % [Grafica.reloj(final.tick), dificultad.nombre]
 	if simulacion.informe.desde:
 		_motivo.text += "\nEsta partida se guardó antes de que hubiera informe: cuenta desde %s." \
@@ -74,6 +76,9 @@ func _poner_comparacion() -> void:
 	var columna := _columna(360)
 	_encabezado(columna, "Comparación")
 	var tabla := _tabla(columna, ["", "Tú", "Enemigo"])
+	if _simulacion.zonas.activa:
+		var mias := _simulacion.zonas.en(Zona.Estado.PROPIA).size()
+		_fila(tabla, "Zonas al final", [mias, _simulacion.zonas.lista.size() - mias])
 	if _simulacion.conquista.activa:
 		_fila(tabla, "Puntos de conquista", _simulacion.conquista.tanteo)
 	_fila(tabla, "Tropas que llegaron", [informe.total(0, Informe.LLEGARON), informe.total(1, Informe.LLEGARON)])

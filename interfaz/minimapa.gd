@@ -14,6 +14,7 @@ const COLOR_HUMO := Color(0.86, 0.88, 0.9, 0.8)
 const TICKS_ALERTA := 2 * Simulacion.TICKS_POR_SEGUNDO
 ## Segundos entre un dibujo de las tropas y otro. Hacerlo en cada cuadro costaba 3 ms.
 const INTERVALO := 0.1
+const LETRA_ZONA := 15
 ## Píxeles por lado del punto con que se dibuja a cada soldado.
 const LADO_PUNTO := 16
 
@@ -37,6 +38,9 @@ var _giro := INF
 static var _disco: ImageTexture
 static var _aro: ImageTexture
 var _moviendo := false
+## Quién dice qué zona se está por abrir y por dónde vienen. Null fuera del modo por zonas.
+var panel_zonas: PanelZonas
+var senales: SenalesZonas
 
 
 func _ready() -> void:
@@ -128,6 +132,8 @@ func actualizar(delta: float) -> void:
 		_fondo.rotation = _giro
 		_tropas.queue_redraw()
 	(_fondo.material as ShaderMaterial).set_shader_parameter(&"niebla", _niebla.textura())
+	if _niebla.cerrado:
+		(_fondo.material as ShaderMaterial).set_shader_parameter(&"cerrado", _niebla.cerrado)
 	queue_redraw()
 
 
@@ -174,6 +180,8 @@ func _dibujar_tropas() -> void:
 		return
 	for i in _simulacion.economia.puntos.size():
 		var punto := _simulacion.economia.puntos[i]
+		if _simulacion.mapa.esta_cerrada(Vector2i(punto.lugar.floor())):
+			continue
 		_cuadro(punto.lugar, 7.0 if _simulacion.conquista.centrales.has(i) else 4.0, VistaPuntos.COLOR_NADIE if punto.bando == PuntoSuministro.NADIE else _colores[punto.bando])
 	for humo in _simulacion.humos:
 		# El humo ajeno, solo si alguien propio alcanza a verlo.
@@ -200,6 +208,26 @@ func _dibujar_tropas() -> void:
 		for unidad in _simulacion.unidades:
 			if unidad.bando == bando and VistaUnidades.la_ve_el_jugador(_simulacion, unidad):
 				_unidad(unidad)
+	if _simulacion.zonas.activa:
+		_dibujar_zonas()
+
+
+## El número de cada una en su punto, la que se está por abrir y por dónde vienen.
+func _dibujar_zonas() -> void:
+	var zonas := _simulacion.zonas
+	var pulso := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 180.0)
+	for i in zonas.lista.size():
+		var centro := en_plano(zonas.lista[i].lugar)
+		if i == zonas.atacada or i == panel_zonas.elegida or zonas.contraataque.get("zona", -1) == i:
+			_sello(_aro, centro, 13.0 + 4.0 * pulso, Estilo.AMARILLO if i != zonas.contraataque.get("zona", -1) else COLOR_FUEGO)
+		var texto := str(i + 1)
+		var ancho := Estilo.NEGRITA.get_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, -1, LETRA_ZONA).x
+		var base := centro + Vector2(-ancho / 2.0, -8.0)
+		_tropas.draw_string_outline(Estilo.NEGRITA, base, texto, HORIZONTAL_ALIGNMENT_LEFT, -1, LETRA_ZONA, 5, COLOR_FILO)
+		_tropas.draw_string(Estilo.NEGRITA, base, texto, HORIZONTAL_ALIGNMENT_LEFT, -1, LETRA_ZONA, Estilo.HUESO)
+	for senal in senales.senales:
+		_sello(_aro, en_plano(senal.lugar), 6.0 + 6.0 * pulso, COLOR_FUEGO)
+		_sello(_disco, en_plano(senal.lugar), 4.0, COLOR_FUEGO)
 
 
 func _cuadro(lugar: Vector2, medio: float, color: Color) -> void:

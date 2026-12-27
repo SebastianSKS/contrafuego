@@ -64,6 +64,7 @@ func _ready() -> void:
 	var cual := maxi(dificultades.find_custom(func(d: DatosDificultad) -> bool: return d.nombre == nivel), 0)
 	Principal.dificultad = dificultades[cual]
 	Principal.por_puntos = Ajustes.leer("partida", "conquista", false)
+	Principal.por_zonas = Ajustes.leer("partida", "zonas", false)
 	Estilo.acento = facciones[Principal.lado].color
 	_oscurecer()
 	_poner_portada()
@@ -215,7 +216,7 @@ func _poner_reglas(columna: VBoxContainer, nivel: int) -> void:
 	Estilo.seccion("Dificultad", columna)
 	_de_la_dificultad = _eleccion(columna, dificultades.map(func(d: DatosDificultad) -> String: return d.nombre), nivel, elegir_dificultad)
 	Estilo.seccion("Se gana por", columna)
-	_de_como = _eleccion(columna, ["Destrucción", "Conquista"], int(Principal.por_puntos), elegir_como)
+	_de_como = _eleccion(columna, ["Destrucción", "Conquista", "Por zonas"], 2 if Principal.por_zonas else int(Principal.por_puntos), elegir_como)
 
 
 ## Su gente y sus máquinas, con el nombre abajo.
@@ -356,18 +357,21 @@ func elegir_dificultad(cual: int) -> void:
 	_describir()
 
 
-## 0, destruir el Puesto; 1, además por puntos.
+## 0, destruir el Puesto; 1, además por puntos; 2, tomar el mapa zona por zona.
 func elegir_como(cual: int) -> void:
 	Principal.por_puntos = cual == 1
+	Principal.por_zonas = cual == 2
 	Ajustes.poner("partida", "conquista", Principal.por_puntos)
+	Ajustes.poner("partida", "zonas", Principal.por_zonas)
 	_describir()
 
 
 func _describir() -> void:
-	_de_como.text = "Las banderas suman puntos y la central, el triple. Gana quien llegue primero a la meta." if Principal.por_puntos \
+	_de_como.text = "Abres el mapa zona por zona: elimina a los defensores y aguanta dos minutos contra las oleadas." if Principal.por_zonas \
+		else "Las banderas suman puntos y la central, el triple. Gana quien llegue primero a la meta." if Principal.por_puntos \
 		else "Gana quien destruya el Puesto de Mando del otro."
 	_del_bando.text = facciones[Principal.lado].descripcion
-	_de_la_dificultad.text = Principal.dificultad.descripcion
+	_de_la_dificultad.text = Principal.dificultad.descripcion_de_zonas if Principal.por_zonas else Principal.dificultad.descripcion
 
 
 func elegir_ciudad(ciudad: DatosMapa) -> void:

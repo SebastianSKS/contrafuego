@@ -32,3 +32,8 @@ extends Resource
 @export var por_ciento_en_casas := 20
 ## Y cuántos cuidan la base mientras los demás asaltan.
 @export var por_ciento_de_guardia := 30
+
+@export_group("Por zonas")
+## Tropas de cada defensa, oleada y contraataque: 1 es lo que dice datos/zonas/ajustes.tres.
+@export var tropas_de_zonas := 1.0
+@export_multiline var descripcion_de_zonas: String

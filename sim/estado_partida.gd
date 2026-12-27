@@ -35,6 +35,7 @@ static func guardar(sim: Simulacion) -> Dictionary:
 		cuentas = sim.economia.cuentas,
 		informe = campos(sim.informe),
 		conquista = campos(sim.conquista),
+		zonas = sim.zonas.guardar(),
 		patrullas = sim.patrullas.map(campos),
 		drones = sim.drones.map(campos),
 		naves = sim.aviacion.naves.map(campos),
@@ -50,6 +51,9 @@ static func guardar(sim: Simulacion) -> Dictionary:
 ## "mapa" es el terreno original, sin los edificios de la partida. Devuelve null
 ## si los datos piden algo que el juego no tiene.
 static func restaurar(datos: Dictionary, mapa: MapaSim) -> Simulacion:
+	var zonas := Zonas.restaurar(datos.get("zonas", {}), mapa)
+	if zonas == null:
+		return null
 	var edificios: Array[Edificio] = []
 	for guardado: Dictionary in datos.edificios:
 		var edificio := Edificio.new()
@@ -89,6 +93,7 @@ static func restaurar(datos: Dictionary, mapa: MapaSim) -> Simulacion:
 		destrozos.golpes.assign(datos.destrozos.golpes)
 		destrozos.restaurar(mapa)
 	var sim := Simulacion.new(mapa)
+	sim.zonas = zonas
 	for puente in puentes:
 		if puente.caido:
 			sim.rutas.pesar(puente.zona)
