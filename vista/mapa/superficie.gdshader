@@ -8,11 +8,15 @@ uniform sampler2D desgaste : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec4 tinte : source_color = vec4(1.0);
 // De 0 a 1: hollín y boquetes de un edificio golpeado.
 uniform float dano = 0.0;
+// 1 en los mapas nevados. Lo pone Invierno.
+global uniform float nieve;
 const vec3 POLVO = vec3(0.36, 0.29, 0.20);
 const vec3 LODO = vec3(0.13, 0.10, 0.07);
 
 varying vec3 lugar;
 varying vec3 cara;
+// Cuánto mira hacia arriba de verdad, aunque la pieza esté estirada como los techos.
+varying float tendido;
 
 vec3 a_lineal(vec3 c) {
 	return mix(pow((c + 0.055) / 1.055, vec3(2.4)), c / 12.92, lessThan(c, vec3(0.04045)));
@@ -21,6 +25,8 @@ vec3 a_lineal(vec3 c) {
 void vertex() {
 	lugar = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	cara = normalize(MODEL_NORMAL_MATRIX * NORMAL);
+	mat3 m = mat3(MODEL_MATRIX);
+	tendido = normalize(m * (NORMAL / vec3(dot(m[0], m[0]), dot(m[1], m[1]), dot(m[2], m[2])))).y;
 }
 
 void fragment() {
@@ -61,6 +67,12 @@ void fragment() {
 		float orilla = smoothstep(limite + 0.03, limite + 0.06, mancha);
 		color = mix(color, vec3(0.24, 0.12, 0.08) * (0.5 + 0.8 * grano), orilla * 0.8);
 		color = mix(color, vec3(0.008), smoothstep(limite + 0.09, limite + 0.11, mancha));
+	}
+	if (nieve > 0.5) {
+		// Se asienta en lo que mira hacia arriba y se queda algo al pie de las paredes.
+		float cubre = smoothstep(0.35, 0.75, tendido + (d.g - 0.5) * 0.35) * smoothstep(1.02, 0.86, d.g * 0.7 + grano * 0.3 + dano * 0.4);
+		cubre = max(cubre, pared * smoothstep(0.35, 0.0, lugar.y + (d.g - 0.5) * 0.5) * 0.8);
+		color = mix(color, mix(vec3(0.52, 0.57, 0.66), vec3(0.74, 0.77, 0.82), grano), cubre * 0.94);
 	}
 	ALBEDO = color * tinte.rgb;
 	ROUGHNESS = 0.95;

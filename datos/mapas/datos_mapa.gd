@@ -16,6 +16,9 @@ extends Resource
 ## Centro de cada punto de suministro.
 @export var puntos_suministro: PackedVector2Array
 
+## Nevado: fuera de los caminos se anda más despacio y el agua es hielo. Ver MapaSim.
+@export var nieve := false
+
 @export_group("Aspecto")
 ## Piezas que salen donde hay un árbol, al azar. Repetir una la hace más común.
 @export var arboles: PackedStringArray = ["arbol_pino", "arbol_pino", "arbol_roble", "arbol_roble", "arbol_roble",

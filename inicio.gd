@@ -3,7 +3,7 @@ extends Control
 
 const JUEGO := "res://principal.tscn"
 const Principal := preload("res://principal.gd")
-const LADO_VISTA := 300
+const LADO_VISTA := 266
 
 @export var ciudades: Array[DatosMapa]
 ## Una por bando: sus colores marcan cada base en el plano.

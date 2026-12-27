@@ -9,6 +9,9 @@ uniform sampler2D desgaste : filter_linear_mipmap, repeat_enable;
 uniform vec2 tamano;
 // 1 si el agua es de mar: azul, y con orillas rectas de muelle.
 uniform float mar = 0.0;
+// 1 si está nevado: entonces el agua es hielo y "huellas" dice dónde se pisó.
+uniform float nevado = 0.0;
+uniform sampler2D huellas : filter_linear, repeat_disable, hint_default_black;
 
 varying vec2 lugar;
 
@@ -68,6 +71,23 @@ void fragment() {
 	float ola = ruido(lugar * 1.1 + vec2(TIME * 0.15, TIME * 0.5)) * ruido(lugar * 2.6 - vec2(TIME * 0.2, TIME * -0.35));
 	color = mix(color, mix(mix(vec3(0.17, 0.135, 0.075), vec3(0.055, 0.065, 0.045), hondo),
 		mix(vec3(0.05, 0.10, 0.105), vec3(0.022, 0.062, 0.078), smoothstep(0.3, 0.75, grande * 0.6 + media * 0.4)), mar) + ola * vec3(0.05, 0.05, 0.04), agua);
+
+	if (nevado > 0.5) {
+		vec3 nieve = mix(vec3(0.50, 0.55, 0.64), vec3(0.72, 0.75, 0.80), smoothstep(0.25, 0.75, mancha)) * (0.86 + fino.g * 0.28);
+		// En caminos, calles y tablas queda a parches, y se rompe donde asoman las piedras.
+		float firme = max(max(smoothstep(0.3, 0.7, celda.r), smoothstep(0.4, 0.7, celda.b) * 0.8), max(calle, puente));
+		float cubre = mix(0.97, smoothstep(0.42, 0.72, media * 0.75 + fino.r * 0.3) * 0.75, firme);
+		cubre *= 1.0 - smoothstep(0.72, 0.86, mancha + fino.g * 0.12) * 0.35;
+		float pisada = texture(huellas, lugar / tamano).r;
+		vec3 hollada = mix(nieve * 0.62, color, 0.45);
+		color = mix(color, mix(nieve, hollada, pisada), cubre * (1.0 - agua));
+		// Hielo: gris azulado, con grietas claras y nieve que el viento amontona.
+		float grieta = smoothstep(0.035, 0.0, abs(texture(desgaste, lugar / 17.0).g - 0.5)) + smoothstep(0.02, 0.0, abs(texture(desgaste, lugar.yx / 7.0).g - 0.52)) * 0.5;
+		vec3 hielo = mix(vec3(0.20, 0.29, 0.35), vec3(0.33, 0.43, 0.49), media) + grieta * 0.14;
+		hielo = mix(hielo, nieve, smoothstep(0.5, 0.68, grande * 0.55 + media * 0.45) * 0.85);
+		hielo = mix(hielo, hielo * 0.8, pisada * 0.6);
+		color = mix(color, hielo, agua);
+	}
 
 	// Fuera del mapa el terreno se apaga poco a poco.
 	vec2 fuera = max(max(-lugar, lugar - tamano), vec2(0.0));

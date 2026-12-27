@@ -296,6 +296,12 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 | Difícil, cada 10 s (descartado) | 32 de 32 |
 | Difícil, cada 20 s | 26 de 32, igual que antes de las granadas |
 
+## 4zk. Nieve
+
+- `DatosMapa.nieve` lo activa todo: en esos mapas el agua se vuelve `Celda.HIELO`, que se pisa a pie y no en vehículo, y `MapaSim` frena fuera de los caminos.
+- `herramientas/mapas/invierno.py` hace el mapa a partir de Paso de Varn. Si cambia el original, se vuelve a correr.
+- La nieve se pinta en los shaders con el parámetro global `nieve`; `Invierno` (`vista/mapa/`) pone la luz, los copos y la textura de huellas.
+
 ## 4zj. Fortín
 
 - Un edificio con `DatosEdificio.dotacion` es un fortín: otro con más gente u otra arma es otro `.tres`. `Fortines` (`sim/edificios/`) lleva la gente, los relevos, la toma y la trinchera; los disparos los resuelve `Combate`.
@@ -517,6 +523,10 @@ Los modelos cuestan cerca de un tercio de los FPS de media y bastante menos en e
 | Explosiones seguidas | 187 | 178 | |
 
 La simulación no cambió. El costo es de la tarjeta gráfica: texturas, árboles con hojas y mugre calculada en cada píxel.
+
+### Entrega 14e (nieve)
+
+Las 460 pasaron. En la nieve, 72 partidas por puntos y 16 por destrucción acabaron todas: por puntos ganó 40 de 72 el lado de abajo y 44 de 72 el Mando Interior, que cruza el hielo con más gente; con esa muestra no se distingue del azar. El mismo combate de 100 soldados: 164 FPS de media y 76 en el peor 1 % en la nieve, contra 166 y 78 en Paso de Varn.
 
 ### Entrega 14d (fortín)
 

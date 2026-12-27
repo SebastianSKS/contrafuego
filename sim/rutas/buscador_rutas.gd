@@ -46,6 +46,12 @@ func _init(mapa: MapaSim, base: BuscadorRutas = null, aplasta := false) -> void:
 	revisar_mapa()
 	if _aplasta:
 		_pesar_todo()
+	elif mapa.nieve and base == null:
+		for y in mapa.alto:
+			for x in mapa.ancho:
+				if mapa.tipo(Vector2i(x, y)) == MapaSim.Celda.HIELO:
+					_rejilla.set_point_weight_scale(Vector2i(x, y), 1.0 / MapaSim.FRENO_HIELO)
+					_pesadas[Vector2i(x, y)] = true
 
 
 ## Vuelve a leer el mapa. Hay que llamarlo si cambió por dónde se puede pasar; en
@@ -348,7 +354,7 @@ func paso_libre(desde: Vector2, hasta: Vector2) -> bool:
 
 
 func freno_en(punto: Vector2) -> float:
-	return 1.0 if _pesadas.is_empty() else _mapa.freno(Vector2i(punto.floor()))
+	return 1.0 if _pesadas.is_empty() and not _mapa.nieve else _mapa.freno_al_andar(Vector2i(punto.floor()))
 
 
 ## Si la unidad puede estar parada ahí sin tocar obstáculos.

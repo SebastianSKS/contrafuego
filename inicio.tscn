@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Resource" path="res://datos/mapas/varn_invierno.tres" id="varn_invierno"]
 [ext_resource type="Script" path="res://inicio.gd" id="1"]
 [ext_resource type="Script" path="res://datos/mapas/datos_mapa.gd" id="2"]
 [ext_resource type="Resource" path="res://datos/mapas/paso_de_varn.tres" id="3"]
@@ -19,7 +20,7 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 script = ExtResource("1")
-ciudades = Array[ExtResource("2")]([ExtResource("villa_salitre"), ExtResource("3"), ExtResource("4")])
+ciudades = Array[ExtResource("2")]([ExtResource("villa_salitre"), ExtResource("3"), ExtResource("4"), ExtResource("varn_invierno")])
 facciones = Array[ExtResource("5")]([ExtResource("6"), ExtResource("7")])
 dificultades = Array[ExtResource("8")]([ExtResource("9"), ExtResource("10"), ExtResource("11")])
 

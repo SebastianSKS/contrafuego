@@ -32,6 +32,7 @@ var _piezas := PiezasMapa.new()
 var _rompibles: Dictionary[Vector2i, Array] = {}
 var _imagen: Image
 var _textura: ImageTexture
+var _material_suelo: ShaderMaterial
 
 
 ## "datos" trae el aspecto. Sin él, el de un pueblo de tierra adentro.
@@ -39,6 +40,7 @@ func dibujar(mapa: MapaSim, datos := DatosMapa.new()) -> void:
 	for hijo in get_children():
 		hijo.queue_free()
 	_rompibles.clear()
+	Invierno.cubrir(datos.nieve)
 	_suelo(mapa, datos.mar)
 	if datos.mar:
 		_muelles(mapa)
@@ -81,6 +83,8 @@ func _suelo(mapa: MapaSim, mar: bool) -> void:
 	material.set_shader_parameter(&"terreno", _textura)
 	material.set_shader_parameter(&"tamano", Vector2(mapa.ancho, mapa.alto))
 	material.set_shader_parameter(&"mar", float(mar))
+	material.set_shader_parameter(&"nevado", float(mapa.nieve))
+	_material_suelo = material
 	material.set_shader_parameter(&"detalle", preload("res://arte/texturas/suelo.png"))
 	material.set_shader_parameter(&"desgaste", preload("res://arte/texturas/desgaste.png"))
 	var plano := PlaneMesh.new()
@@ -91,6 +95,11 @@ func _suelo(mapa: MapaSim, mar: bool) -> void:
 	suelo.position = Vector3(mapa.ancho / 2.0, 0.0, mapa.alto / 2.0)
 	suelo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(suelo)
+
+
+## Dónde está pisada la nieve: blanco es lo pisado.
+func poner_huellas(huellas: Texture2D) -> void:
+	_material_suelo.set_shader_parameter(&"huellas", huellas)
 
 
 ## Cambia de qué es el suelo en esas celdas.
@@ -111,7 +120,7 @@ func _color_de(tipo: MapaSim.Celda) -> Color:
 			return TIERRA
 		Celda.PUENTE:
 			return PUENTE
-		Celda.AGUA:
+		Celda.AGUA, Celda.HIELO:
 			return Color(PASTO, 0.0)
 		Celda.ASFALTO:
 			return ASFALTO

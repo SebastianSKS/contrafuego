@@ -17,14 +17,26 @@ const COLORES: Dictionary[MapaSim.Celda, Color] = {
 	MapaSim.Celda.ESCOMBRO: Color("5b5047"),
 	MapaSim.Celda.VADO: Color("4c5f55"),
 	MapaSim.Celda.TRONCO: Color("55503a"),
+	MapaSim.Celda.HIELO: Color("8fb0bf"),
+}
+## Lo que cambia de color con la nieve.
+const NEVADOS: Dictionary[MapaSim.Celda, Color] = {
+	MapaSim.Celda.SUELO: Color("c3c9cf"),
+	MapaSim.Celda.CAMINO: Color("948a7e"),
+	MapaSim.Celda.AGUA: Color("8fb0bf"),
+	MapaSim.Celda.ARBOL: Color("4f6257"),
+	MapaSim.Celda.EDIFICIO: Color("8c7c68"),
 }
 
 
 static func imagen_de(ciudad: DatosMapa) -> Image:
 	var alto := ciudad.filas.size()
+	var colores := COLORES.duplicate()
+	if ciudad.nieve:
+		colores.merge(NEVADOS, true)
 	var imagen := Image.create_empty(ciudad.filas[0].length(), alto, false, Image.FORMAT_RGB8)
 	for y in alto:
 		var fila := ciudad.filas[y]
 		for x in fila.length():
-			imagen.set_pixel(x, y, COLORES[MapaSim.SIMBOLOS[fila[x]]])
+			imagen.set_pixel(x, y, colores[MapaSim.SIMBOLOS[fila[x]]])
 	return imagen

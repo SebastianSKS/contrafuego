@@ -420,6 +420,14 @@ Al terminar, además del resultado:
 - **Tus soldados no las lanzan solos:** se gastarían cuando no quieres.
 - **Queda fuera:** humo de los vehículos, granadas que se devuelven y munición contada.
 
+### Varn en invierno (Entrega 14e)
+
+- Es Paso de Varn, con las mismas casas y banderas, nevado. Se elige en el inicio.
+- **El río está congelado:** a pie se cruza por donde sea, al 60 % de la velocidad y sin cubierta. Los vehículos siguen necesitando los puentes, así que tirar uno ya no detiene a la infantería.
+- **La nieve frena** un 12 % fuera de los caminos, a todos por igual.
+- Quien pasa deja huellas. Las del enemigo solo se marcan si alguien lo ve.
+- **Queda fuera:** hielo que se rompe, frío que hiere y cambios de clima durante la partida.
+
 ### Fortín (Entrega 14d)
 
 - **Construirlo:** F2 y clic a 20 m o menos de tu base avanzada terminada. Cuesta 130 y tarda 20 s. Dos por bando como mucho.

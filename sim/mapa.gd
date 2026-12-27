@@ -5,7 +5,9 @@ extends RefCounted
 
 enum Celda { SUELO, CAMINO, PUENTE, AGUA, MURO_BAJO, MURO_ALTO, EDIFICIO, ARBOL, ESCOMBRO, PATIO, ASFALTO, ESTORBO,
 	## Un puente caído y un árbol caído. No vienen en los mapas: salen de Destrozos.
-	VADO, TRONCO }
+	VADO, TRONCO,
+	## Agua congelada. Sale del agua de un mapa con nieve.
+	HIELO }
 
 const SIMBOLOS: Dictionary[String, Celda] = {
 	".": Celda.SUELO,
@@ -21,11 +23,14 @@ const SIMBOLOS: Dictionary[String, Celda] = {
 	"X": Celda.ESTORBO,
 }
 const TRANSITABLES: Array[Celda] = [Celda.SUELO, Celda.CAMINO, Celda.PUENTE, Celda.ESCOMBRO,
-	Celda.PATIO, Celda.ASFALTO, Celda.VADO, Celda.TRONCO]
+	Celda.PATIO, Celda.ASFALTO, Celda.VADO, Celda.TRONCO, Celda.HIELO]
 ## Se pisa, pero ahí no se construye.
-const ESTORBADAS: Array[Celda] = [Celda.ESCOMBRO, Celda.VADO, Celda.TRONCO]
+const ESTORBADAS: Array[Celda] = [Celda.ESCOMBRO, Celda.VADO, Celda.TRONCO, Celda.HIELO]
 ## Parte de su velocidad a la que se cruza un puente caído.
 const FRENO_VADO := 0.45
+## Y el hielo, y el campo nevado.
+const FRENO_HIELO := 0.6
+const FRENO_NIEVE := 0.88
 const OPACAS: Array[Celda] = [Celda.MURO_ALTO, Celda.EDIFICIO, Celda.ARBOL, Celda.ESTORBO]
 ## La trinchera cubre por los cuatro lados a quien está dentro.
 enum Cobertura { NINGUNA, BAJA, TRINCHERA, ALTA }
@@ -48,6 +53,7 @@ var puesto_jugador: Vector2i
 var puesto_enemigo: Vector2i
 ## Las casas del pueblo, tal como venían en el mapa.
 var casas: Array[Rect2i] = []
+var nieve := false
 var _celdas: PackedByteArray
 ## 1 donde la celda tapa la vista y las balas.
 var _opacas: PackedByteArray
@@ -111,12 +117,19 @@ static func desde_datos(datos: DatosMapa) -> MapaSim:
 	for simbolo in SIMBOLOS:
 		tipos[simbolo.unicode_at(0)] = SIMBOLOS[simbolo]
 		opacos[simbolo.unicode_at(0)] = int(SIMBOLOS[simbolo] in OPACAS)
+	mapa.nieve = datos.nieve
+	if datos.nieve:
+		tipos["~".unicode_at(0)] = Celda.HIELO
 	var letras := "".join(datos.filas).to_ascii_buffer()
 	for i in letras.size():
 		mapa._celdas[i] = tipos[letras[i]]
 		mapa._opacas[i] = opacos[letras[i]]
 	mapa._frenos.resize(mapa.ancho * mapa.alto)
 	mapa._frenos.fill(1.0)
+	if datos.nieve:
+		for i in mapa._celdas.size():
+			if mapa._celdas[i] == Celda.HIELO:
+				mapa._frenos[i] = FRENO_HIELO
 	mapa._parapetos.resize(mapa.ancho * mapa.alto)
 	mapa._zanjas.resize(mapa.ancho * mapa.alto)
 	mapa._coberturas.resize(mapa.ancho * mapa.alto * 4)
@@ -190,10 +203,11 @@ func rompibles() -> PackedByteArray:
 ## 1 donde el escombro o un vado cierran el paso a los vehículos.
 func estorbos_de_vehiculo() -> PackedByteArray:
 	var resultado := _junto_a_escombro.duplicate()
-	var i := _celdas.find(Celda.VADO)
-	while i != -1:
-		resultado[i] = 1
-		i = _celdas.find(Celda.VADO, i + 1) if i + 1 < _celdas.size() else -1
+	for cual: Celda in [Celda.VADO, Celda.HIELO]:
+		var i := _celdas.find(cual)
+		while i != -1:
+			resultado[i] = 1
+			i = _celdas.find(cual, i + 1) if i + 1 < _celdas.size() else -1
 	return resultado
 
 
@@ -243,13 +257,18 @@ func freno(celda: Vector2i) -> float:
 	return _frenos[celda.y * ancho + celda.x]
 
 
+## Lo mismo, contando la nieve. No se usa para trazar rutas: es casi igual en todo el campo.
+func freno_al_andar(celda: Vector2i) -> float:
+	return freno(celda) * (FRENO_NIEVE if nieve and tipo(celda) == Celda.SUELO else 1.0)
+
+
 func es_zanja(celda: Vector2i) -> bool:
 	return contiene(celda) and _zanjas[celda.y * ancho + celda.x] == 1
 
 
 ## Si el escombro impide que un vehículo pase por esa celda.
 func estorba_a_vehiculos(celda: Vector2i) -> bool:
-	return tipo(celda) == Celda.VADO or _junto_a_escombro[celda.y * ancho + celda.x] == 1
+	return tipo(celda) in [Celda.VADO, Celda.HIELO] or _junto_a_escombro[celda.y * ancho + celda.x] == 1
 
 
 func _llenar(zona: Rect2i, celda: Celda) -> void:

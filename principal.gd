@@ -73,6 +73,8 @@ var _por_caer: Dictionary[int, bool] = {}
 @onready var _vista_edificios: VistaEdificios = $VistaEdificios
 @onready var _vista_ordenes: VistaOrdenes = $VistaOrdenes
 @onready var _vista_combate: VistaCombate = $VistaCombate
+## Solo en un mapa nevado.
+var _invierno: Invierno
 @onready var _niebla: NieblaGuerra = $Niebla
 @onready var _sonido: Sonido = $Sonido
 @onready var _letreros: LetrerosMapa = $Interfaz/Letreros
@@ -118,6 +120,10 @@ func _ready() -> void:
 		return
 	# Antes de poner edificios y de cargar: aquí el pueblo está entero.
 	_vista_mapa.dibujar(mapa, datos_mapa)
+	if datos_mapa.nieve:
+		_invierno = Invierno.new()
+		add_child(_invierno)
+		_invierno.preparar(mapa, _vista_mapa, $Sol, $Ambiente.environment)
 	_camara.preparar(Rect2(0, 0, mapa.ancho, mapa.alto), Vector2(mapa.inicio_jugador))
 	if guardada.is_empty():
 		_empezar_partida()
@@ -232,6 +238,8 @@ func _process(delta: float) -> void:
 	_panel_economia.actualizar(simulacion)
 	_marcador.actualizar(simulacion)
 	_vista_ordenes.actualizar(simulacion, seleccion, fraccion, delta)
+	if _invierno:
+		_invierno.actualizar(simulacion, _camara.punto_en_suelo(get_viewport().get_visible_rect().size / 2.0), delta_vista)
 	_vista_combate.humear(simulacion.edificios, delta_vista)
 	_vista_combate.nublar(simulacion.humos, simulacion.tick, delta_vista)
 	_vista_combate.actualizar(delta_vista)
