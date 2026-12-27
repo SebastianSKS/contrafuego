@@ -52,6 +52,9 @@ const TROPAS_POR_OPERADOR := 8
 const OPERADORES_MAXIMOS := 2
 const TROPAS_POR_INGENIERO := 7
 const INGENIEROS_MAXIMOS := 2
+## Con menos fuego encima que esto suben a la azotea; con más, bajan.
+const CALMA_PARA_SUBIR := 0.2
+const FUEGO_PARA_BAJAR := 0.6
 ## No fortifica un lugar si ve enemigos a menos de esto, ni si le queda menos dinero.
 const OBRA_SEGURA := 35.0
 const AHORRO_AL_FORTIFICAR := 30
@@ -91,6 +94,10 @@ const TROPAS_PARA_AVANZADA := 11
 const PUNTOS_PARA_AVANZADA := 2
 const LEJOS_DE_CASA := 35.0
 const ALREDEDOR_DEL_PUNTO := 13
+## Casas reforzadas que quiere en su mitad, y desde cuándo ya no refuerza nada: sin este
+## tope, las partidas entre dos que se atrincheran no se acaban.
+const CASAS_REFORZADAS := 2
+const DEJA_DE_FORTIFICAR := 15 * 60 * Simulacion.TICKS_POR_SEGUNDO
 ## Un camión por cada punto que domine, hasta este número.
 const CAMIONES_MAXIMOS := 2
 ## Con menos de esta parte de su vida, una camioneta vuelve al taller; con la otra, sale.
@@ -224,6 +231,7 @@ func avanzar(sim: Simulacion) -> void:
 	_reparar_puentes(sim, casa, meta, tropas)
 	_fortificar(sim, casa, meta, tropas)
 	_guarnecer(sim, casa, meta, tropas)
+	_usar_azoteas(sim, tropas)
 	match fase:
 		Fase.ESPERA:
 			var suficientes := mini(
@@ -886,6 +894,10 @@ func _fortificar(sim: Simulacion, casa: Edificio, meta: Edificio, tropas: Array[
 		if not Ingenieria.es_ingeniero(ingeniero.datos) or ingeniero.tarea or ingeniero.labora \
 				or _grupo.has(ingeniero.id):
 			continue
+		var llena := _casa_por_fortificar(sim, ingeniero)
+		if llena:
+			sim.ordenar(Orden.fortificar_casa(bando, [ingeniero.id], llena.id))
+			return
 		var catalogo := ingeniero.datos.defensas
 		var elegido := -2
 		var lugar := Vector2.INF
@@ -909,6 +921,46 @@ func _fortificar(sim: Simulacion, casa: Edificio, meta: Edificio, tropas: Array[
 			sim.ordenar(orden)
 		# Una por decisión: así dos no eligen el mismo sitio.
 		return
+
+
+## La casa entera más próxima con gente suya adentro y sin enemigos cerca, o null.
+func _casa_por_fortificar(sim: Simulacion, ingeniero: Unidad) -> Casa:
+	if sim.economia.suministros[bando] < Casa.COSTO_OBRA + AHORRO_AL_FORTIFICAR or sim.tick > DEJA_DE_FORTIFICAR:
+		return null
+	var suyo := sim.nucleo(bando).centro()
+	var del_rival := sim.nucleo(1 - bando).centro()
+	if sim.casas.filter(func(c: Casa) -> bool: return c.obra > 0.0 and c.vida > 0.0 \
+			and c.centro().distance_to(suyo) < c.centro().distance_to(del_rival)).size() >= CASAS_REFORZADAS:
+		return null
+	var mejor: Casa = null
+	var cerca := VIAJE_A_CASA
+	for unidad in sim.unidades:
+		var casa := sim.casa(unidad.dentro) if unidad.bando == bando and unidad.dentro else null
+		if casa == null or casa.fortificada() or casa.estado() != Casa.Estado.ENTERA:
+			continue
+		var lejos := casa.centro().distance_to(ingeniero.posicion)
+		if lejos < cerca and not sim.unidades.any(func(u: Unidad) -> bool: return u.bando != bando \
+				and sim.es_visible(u) and u.posicion.distance_to(casa.centro()) < OBRA_SEGURA):
+			mejor = casa
+			cerca = lejos
+	return mejor
+
+
+## Los que cuidan una casa vigilan desde arriba y bajan cuando el fuego los clava.
+func _usar_azoteas(sim: Simulacion, tropas: Array[Unidad]) -> void:
+	var suben: PackedInt32Array = []
+	var bajan: PackedInt32Array = []
+	for unidad in tropas:
+		if unidad.dentro == 0 or unidad.tarea:
+			continue
+		if unidad.en_azotea and (unidad.supresion > FUEGO_PARA_BAJAR or sim.tick > DEJA_DE_FORTIFICAR):
+			bajan.append(unidad.id)
+		elif not unidad.en_azotea and sim.tick <= DEJA_DE_FORTIFICAR and unidad.supresion < CALMA_PARA_SUBIR and sim.casa(unidad.dentro).con_azotea():
+			suben.append(unidad.id)
+	if not suben.is_empty():
+		sim.ordenar(Orden.azotea(bando, suben, true))
+	if not bajan.is_empty():
+		sim.ordenar(Orden.azotea(bando, bajan, false))
 
 
 ## Atravesada en el camino entre ese lugar y el Puesto rival, o null si no cabe.

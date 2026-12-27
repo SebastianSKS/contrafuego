@@ -35,7 +35,7 @@ static func de(simulacion: Simulacion, unidad: Unidad) -> Dictionary:
 	if unidad.camina():
 		return _es("En marcha", COLOR_NORMAL)
 	if unidad.dentro:
-		return _es("En casa", COLOR_BIEN)
+		return _es("En azotea" if unidad.en_azotea else "En casa", COLOR_BIEN)
 	if unidad.labora:
 		return _es("Trabaja", COLOR_BIEN)
 	if unidad.datos.captura:

@@ -9,6 +9,10 @@ const SUPRIMIDA := 0.5
 ## Lo que le queda de velocidad a quien arrastra a un herido.
 const CON_UN_HERIDO := 0.5
 
+## Lo que gana quien está en una azotea.
+const ALCANCE_EN_ALTO := 1.2
+const VISION_EN_ALTO := 1.25
+
 var id: int
 var bando: int
 var datos: DatosUnidad
@@ -78,6 +82,8 @@ var sin_remedio := false
 
 ## La casa en la que está metida, o 0. La lleva Guarnicion.
 var dentro := 0
+## Está en el techo de esa casa y no en una ventana.
+var en_azotea := false
 
 ## El vehículo en el que va, o 0. Mientras tanto no está en Simulacion.unidades.
 var transporte := 0
@@ -176,3 +182,11 @@ func destino_final() -> Vector2:
 				Orden.Tipo.SUBIR, Orden.Tipo.BAJAR, Orden.Tipo.LANZAR]:
 			return pendientes[i].destino
 	return ruta[-1] if se_mueve() else puesto
+
+
+func alcance() -> float:
+	return datos.arma.alcance * (ALCANCE_EN_ALTO if en_azotea else 1.0)
+
+
+func vision() -> float:
+	return datos.vision * (VISION_EN_ALTO if en_azotea else 1.0)

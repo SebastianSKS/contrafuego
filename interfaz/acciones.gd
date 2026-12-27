@@ -62,7 +62,7 @@ const NOMBRES: Dictionary[String, Dictionary] = {
 	},
 	"Reclutar y fortificar": {
 		&"reclutar_1": "Opción 1", &"reclutar_2": "Opción 2", &"reclutar_3": "Opción 3",
-		&"reclutar_4": "Opción 4", &"reclutar_5": "Opción 5", &"reclutar_6": "Opción 6",
+		&"reclutar_4": "Opción 4", &"reclutar_5": "Opción 5 / fortificar casa", &"reclutar_6": "Opción 6",
 		&"reclutar_7": "Opción 7", &"reclutar_8": "Opción 8",
 	},
 	"Cámara": {

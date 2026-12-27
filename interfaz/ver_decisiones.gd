@@ -55,6 +55,8 @@ func _motivo(unidad: Unidad) -> String:
 				return "Obedece: entrar a la casa"
 			Orden.Tipo.REPARAR:
 				return "Obedece: reparar el puente"
+			Orden.Tipo.FORTIFICAR_CASA:
+				return "Obedece: fortificar la casa"
 			Orden.Tipo.SUBIR:
 				return "Obedece: subir al transporte"
 			Orden.Tipo.BAJAR:
@@ -67,7 +69,7 @@ func _motivo(unidad: Unidad) -> String:
 				return "Obedece: avanzar"
 			Orden.Tipo.ATACAR when not unidad.tarea.desviada:
 				return "Obedece: atacar"
-	return "Dentro de una casa" if unidad.dentro else unidad.motivo
+	return ("En una azotea" if unidad.en_azotea else "Dentro de una casa") if unidad.dentro else unidad.motivo
 
 
 func _draw() -> void:

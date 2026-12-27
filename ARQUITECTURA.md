@@ -296,6 +296,14 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 | Difícil, cada 10 s (descartado) | 32 de 32 |
 | Difícil, cada 20 s | 26 de 32, igual que antes de las granadas |
 
+## 4zh. Casas fortificadas y azoteas
+
+- `Casa.obra` es el trabajo que lleva la obra y `Unidad.en_azotea`, si está arriba. Las dos se guardan; en una partida vieja valen cero y falso.
+- Qué casa tiene azotea sale de `Casa.techo_plano()`. `VistaCasas` usa esas mismas funciones para dibujarlas: si cambian las formas, cambian en `Casa`.
+- El alcance y la visión de una unidad se piden con `unidad.alcance()` y `unidad.vision()`, no con sus datos: la azotea los aumenta.
+- En la azotea su posición sigue siendo la de su ventana. `VistaCasas.en_azotea` dice dónde se dibuja.
+- **Duración:** `Comandante.CASAS_REFORZADAS` y `DEJA_DE_FORTIFICAR` existen porque sin ellos 1 de 16 partidas entre dos comandantes pasó de 40 minutos. Con ellos terminaron 40 de 40, la más larga en 41, y la media quedó en 22; antes de esta entrega era de unos 20.
+
 ## 4zg. Conquista
 
 - `Conquista` (`sim/economia/`) lleva la meta, el tanteo y las centrales. Se activa con `empezar()` cuando ya están los Puestos y las banderas; sin eso no hace nada. Una partida vieja no la trae y sigue en Destrucción.
@@ -497,6 +505,10 @@ Los modelos cuestan cerca de un tercio de los FPS de media y bastante menos en e
 | Explosiones seguidas | 187 | 178 | |
 
 La simulación no cambió. El costo es de la tarjeta gráfica: texturas, árboles con hojas y mugre calculada en cada píxel.
+
+### Entrega 14b (casas fortificadas y azoteas)
+
+Las 438 pasaron. El mismo combate de 100 soldados, dos vueltas alternadas en la misma sesión: 144 FPS de media y 72 en el peor 1 %, contra 144 y 73 de la 14a. (Ese día la PC corría más despacio que cuando se midió la 14a.)
 
 ### Entrega 14a (conquista)
 

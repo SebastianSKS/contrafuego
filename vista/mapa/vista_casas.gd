@@ -20,14 +20,11 @@ const MARCAS: Dictionary[String, int] = {"litoral": 4, "interior": 4, "chusco": 
 ## "barda_..._<tramo>", para los muros altos.
 const CON_ANUNCIOS: Array[String] = ["chusco"]
 const ALTURA_PISO := 2.9
-## Desde este ancho ya no es casa sino bodega: una sola nave de lámina.
-const ANCHO_BODEGA := 10
-## Desde este largo, y sin ser bodega, es un edificio de departamentos.
-const LARGO_DEPARTAMENTOS := 16
-const PISOS_DEPARTAMENTOS := 4
+const PISOS_DEPARTAMENTOS := Casa.PISOS_DEPARTAMENTOS
 const COLORES_BODEGA: Array[Color] = [Color("7f8d92"), Color("a59c86"), Color("6f7f74"), Color("8a6a58")]
 const COLORES_TECHO_BODEGA: Array[Color] = [Color("8c8f8e"), Color("7c6a5c"), Color("6d7f86")]
 const HOLLIN := 0.24
+
 ## Parte del largo de la casa que ya se vino abajo cuando está dañada.
 const PARTE_CAIDA := 0.4
 const DURACION_DERRUMBE := 1.3
@@ -39,13 +36,15 @@ var _estados: Array[Casa.Estado] = []
 var _lugares: Array[Dictionary] = []
 ## De cada pieza, dónde quedó cada copia: [grupo, lugar en el grupo].
 var _copias: Dictionary[String, Array] = {}
+## Los costales de cada casa fortificada.
+var _refuerzos: Dictionary[int, Node3D] = {}
 ## El nodo propio de cada casa dañada o caída.
 var _nodos: Dictionary[int, Node3D] = {}
 
 
 ## Variación fija por posición.
 static func variante_de(celda: Vector2i) -> int:
-	return absi(hash(celda))
+	return Casa.variante_de(celda)
 
 
 static func altura_de(zona: Rect2i) -> float:
@@ -53,7 +52,7 @@ static func altura_de(zona: Rect2i) -> float:
 
 
 static func es_bodega(zona: Rect2i) -> bool:
-	return mini(zona.size.x, zona.size.y) >= ANCHO_BODEGA
+	return Casa.es_bodega(zona)
 
 
 static func _color_de(zona: Rect2i) -> Color:
@@ -62,9 +61,7 @@ static func _color_de(zona: Rect2i) -> Color:
 
 
 static func _pisos_de(zona: Rect2i) -> int:
-	if maxi(zona.size.x, zona.size.y) >= LARGO_DEPARTAMENTOS and not es_bodega(zona):
-		return PISOS_DEPARTAMENTOS
-	return 2 if es_bodega(zona) else 1 + variante_de(zona.position) % 2
+	return Casa.pisos_de(zona)
 
 
 ## El bando cuya base queda más cerca.
@@ -98,6 +95,8 @@ func actualizar(casas: Array[Casa], animar := true) -> Array[Casa]:
 	var caidas: Array[Casa] = []
 	for i in casas.size():
 		var estado := casas[i].estado()
+		if casas[i].obra > 0.0 or _refuerzos.has(i):
+			_reforzar(i, casas[i])
 		if estado == _estados[i]:
 			continue
 		if _estados[i] == Casa.Estado.ENTERA:
@@ -114,6 +113,32 @@ func actualizar(casas: Array[Casa], animar := true) -> Array[Casa]:
 		if anterior:
 			anterior.queue_free()
 	return caidas
+
+
+## Costales al pie de cada ventana y en la orilla de la azotea. Suben con la obra.
+func _reforzar(indice: int, casa: Casa) -> void:
+	if casa.vida <= 0.0:
+		if _refuerzos.has(indice):
+			_refuerzos[indice].queue_free()
+			_refuerzos.erase(indice)
+		return
+	if not _refuerzos.has(indice):
+		var piezas := PiezasMapa.new()
+		for ventana in casa.ventanas():
+			var afuera := casa.hacia_afuera(ventana)
+			var giro := Basis(Vector3.UP, atan2(afuera.x, afuera.y))
+			var al_pie := ventana + afuera * 0.35
+			for corrido: float in [-0.5, 0.5]:
+				var lugar := al_pie + afuera.orthogonal() * corrido
+				piezas.poner("costales", Transform3D(giro, Vector3(lugar.x, 0.0, lugar.y)))
+		_refuerzos[indice] = Node3D.new()
+		add_child(_refuerzos[indice])
+		piezas.volcar(_refuerzos[indice])
+	_refuerzos[indice].scale.y = clampf(casa.obra / Casa.TICKS_OBRA, 0.1, 1.0)
+
+
+func refuerzo_de(indice: int) -> Node3D:
+	return _refuerzos.get(indice)
 
 
 func nodo_de(indice: int) -> Node3D:
@@ -181,7 +206,7 @@ func _levantar(piezas: PiezasMapa, zona: Rect2i, marcas: String, danada: bool) -
 		_techo_de_nave(piezas, en_pie, altura, fachada, variante)
 		return
 	_fachadas(piezas, zona, pisos, variante, marcas, Rect2(caido), alto_caido)
-	if variante / 3 % 4 == 0 and pisos < PISOS_DEPARTAMENTOS:
+	if not Casa.techo_plano(zona):
 		_techo(piezas, en_pie, altura, fachada, variante)
 	else:
 		_azotea(piezas, en_pie, altura, fachada, variante)
@@ -398,6 +423,13 @@ static func puesto_en(casa: Casa, ventana: Vector2) -> Transform3D:
 	var arriba := casa.estado() == Casa.Estado.ENTERA and not es_bodega(casa.zona) and _pisos_de(casa.zona) > 1 \
 		and variante_de(Vector2i(ventana * 2.0)) % 2 == 0
 	return Transform3D(Basis(Vector3.UP, atan2(afuera.x, afuera.y)), Vector3(pared.x, ALTURA_PISO if arriba else 0.0, pared.y))
+
+
+## Dónde se para en la azotea quien está sobre esa ventana, detrás del pretil.
+static func en_azotea(casa: Casa, ventana: Vector2) -> Transform3D:
+	var afuera := casa.hacia_afuera(ventana)
+	var lugar := ventana - afuera * 0.75
+	return Transform3D(Basis(Vector3.UP, atan2(afuera.x, afuera.y)), Vector3(lugar.x, altura_de(casa.zona) + 0.1, lugar.y))
 
 
 static func _ancho_de(zona: Rect2i, lado: int) -> int:

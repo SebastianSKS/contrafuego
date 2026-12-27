@@ -164,7 +164,7 @@ func _contra_quien_pelean(sim: Simulacion, unidad: Unidad) -> Unidad:
 		if enemigo == null or enemigo == mejor or not sim.es_visible(enemigo) or not Combate.prefiere(unidad, enemigo):
 			continue
 		var lejos := enemigo.posicion.distance_to(unidad.ancla)
-		if lejos < cerca and lejos <= unidad.datos.arma.alcance + RADIO \
+		if lejos < cerca and lejos <= unidad.alcance() + RADIO \
 				and _cuantos(sim, unidad, enemigo.id, APOYA) < APOYAN:
 			mejor = enemigo
 			cerca = lejos

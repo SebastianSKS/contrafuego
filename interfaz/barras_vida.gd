@@ -52,7 +52,7 @@ var _de_defensas: Array[Dictionary] = []
 
 ## "senalada" es la casa o el transporte al que se puede entrar con un clic, o 0.
 func actualizar(simulacion: Simulacion, facciones: Array[DatosFaccion], elegidas: Seleccion,
-		camara: Camera3D, fraccion: float, senalada := 0) -> void:
+		camara: Camera3D, fraccion: float, senalada := 0, que_hara := "Entrar") -> void:
 	_barras.clear()
 	for unidad in simulacion.unidades:
 		var llena := unidad.vida / unidad.datos.vida
@@ -117,7 +117,7 @@ func actualizar(simulacion: Simulacion, facciones: Array[DatosFaccion], elegidas
 			var centro := puente.centro()
 			_de_edificios.append({lugar = camara.unproject_position(Vector3(centro.x, 2.5, centro.y)),
 				vida = puente.vida / puente.vida_maxima(), avance = 1.0})
-	_poner_letreros(simulacion, facciones, camara, senalada if senalada < 0 else 0)
+	_poner_letreros(simulacion, facciones, camara, senalada if senalada < 0 else 0, que_hara)
 	_poner_pasajes(simulacion, facciones[0].color, camara, fraccion, senalada)
 	_centrales.clear()
 	for i in simulacion.conquista.centrales:
@@ -144,7 +144,7 @@ func actualizar(simulacion: Simulacion, facciones: Array[DatosFaccion], elegidas
 
 
 ## Cuántos hay dentro de cada casa y cuántos caben. De las del rival, solo los que se ven.
-func _poner_letreros(simulacion: Simulacion, facciones: Array[DatosFaccion], camara: Camera3D, senalada: int) -> void:
+func _poner_letreros(simulacion: Simulacion, facciones: Array[DatosFaccion], camara: Camera3D, senalada: int, que_hara: String) -> void:
 	_de_casas.clear()
 	var cuantos: Dictionary[int, int] = {}
 	var de_quien: Dictionary[int, int] = {}
@@ -158,8 +158,10 @@ func _poner_letreros(simulacion: Simulacion, facciones: Array[DatosFaccion], cam
 		var casa := simulacion.casa(id)
 		var bando: int = de_quien.get(id, 0)
 		var texto := "%d/%d" % [cuantos[id], casa.cupo()] if bando == 0 else "%d dentro" % cuantos[id]
+		if casa.fortificada():
+			texto += "   Fortificada"
 		if id == senalada:
-			texto += "   Entrar" if bando == 0 else "   Asaltar"
+			texto += "   " + que_hara if bando == 0 else "   Asaltar"
 		_de_casas.append({texto = texto, color = facciones[bando].color.lightened(0.45), lugar = camara.unproject_position(
 			Vector3(casa.centro().x, VistaCasas.altura_de(casa.zona) + 1.2, casa.centro().y))})
 

@@ -420,6 +420,15 @@ Al terminar, además del resultado:
 - **Tus soldados no las lanzan solos:** se gastarían cuando no quieres.
 - **Queda fuera:** humo de los vehículos, granadas que se devuelven y munición contada.
 
+### Casas fortificadas y azoteas (Entrega 14b)
+
+- **Fortificar:** con un ingeniero elegido, N y clic en una casa en pie, vacía o con gente. Cuesta 40, tarda 10 s y se paga al empezar. Sirve a quien la ocupe, también al rival si la toma.
+- **Fortificada**, la casa entera para el 90 % de las balas y la dañada, el 75 %. Con el tirador en la puerta todavía para la mitad. Le entra el 60 % del daño.
+- **Azotea:** clic derecho en la casa donde ya están los elegidos: suben, y otro clic los baja. Tardan 2 s. Solo las casas de techo plano y enteras tienen azotea; las bodegas y las de teja, no. Si la casa se daña, bajan a una ventana.
+- **Arriba** ven 25 % más lejos y tiran 20 % más lejos. A cambio, no se esconden, el pretil solo para la mitad de las balas (65 % si está fortificada) y ningún techo los cuida de los morteros.
+- **La computadora** fortifica las casas donde ya tiene gente. Sus soldados vigilan desde arriba y bajan cuando el fuego los clava. Refuerza dos casas de su lado como mucho y, a los 15 minutos, deja de reforzar y de subir: si los dos se atrincheran, la partida no se acaba.
+- **Queda fuera:** morteros en azoteas y ver por encima de los muros.
+
 ### Conquista (Entrega 14a)
 
 - Se elige en el inicio, en "Se gana por". Lo de siempre se llama ahora Destrucción.

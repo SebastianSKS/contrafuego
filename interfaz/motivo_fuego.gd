@@ -20,8 +20,8 @@ static func entre(simulacion: Simulacion, unidad: Unidad, blanco: Unidad) -> Str
 	if unidad.sujeta:
 		return "Carga a un herido"
 	var lejos := unidad.posicion.distance_to(blanco.posicion)
-	if lejos > arma.alcance:
-		return "Lejos: faltan %d m" % ceili(lejos - arma.alcance)
+	if lejos > unidad.alcance():
+		return "Lejos: faltan %d m" % ceili(lejos - unidad.alcance())
 	if lejos < arma.alcance_minimo:
 		return "Demasiado cerca"
 	if not arma.indirecta and not _lo_ve(simulacion, unidad, blanco):

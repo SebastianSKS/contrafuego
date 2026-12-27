@@ -175,8 +175,8 @@ func actualizar(simulacion: Simulacion, elegidas: Seleccion, fraccion: float, de
 				_circulo(lugar, Granadas.de(unidad.datos, lanza).alcance)
 				continue
 			if con_vision:
-				_circulo(lugar, unidad.datos.vision, ANCHO_MARCO, Color.WHITE, 4)
-			_circulo(lugar, unidad.datos.dron.alcance if unidad.datos.dron else unidad.datos.arma.alcance)
+				_circulo(lugar, unidad.vision(), ANCHO_MARCO, Color.WHITE, 4)
+			_circulo(lugar, unidad.datos.dron.alcance if unidad.datos.dron else unidad.alcance())
 			if unidad.datos.arma.alcance_minimo > 0.0:
 				_circulo(lugar, unidad.datos.arma.alcance_minimo, ANCHO_MARCO * 2.0, COLOR_ATAQUE)
 	_caidas = _caidas.filter(func(c: Dictionary) -> bool: return c.llega > simulacion.tick)
@@ -253,7 +253,7 @@ func _senalar_edificio(edificio: Edificio) -> void:
 
 func _color_de(tarea: Tarea) -> Color:
 	return COLOR_CAMINO if tarea.tipo in [Orden.Tipo.MOVER, Orden.Tipo.ENTRAR, Orden.Tipo.ATENDER,
-		Orden.Tipo.FORTIFICAR, Orden.Tipo.RETIRAR, Orden.Tipo.REPARAR,
+		Orden.Tipo.FORTIFICAR, Orden.Tipo.RETIRAR, Orden.Tipo.REPARAR, Orden.Tipo.FORTIFICAR_CASA,
 		Orden.Tipo.SUBIR, Orden.Tipo.BAJAR, Orden.Tipo.ARRASTRAR, Orden.Tipo.LANZAR] else COLOR_CAMINO_ATAQUE
 
 

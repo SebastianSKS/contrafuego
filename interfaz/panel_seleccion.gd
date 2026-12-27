@@ -30,6 +30,8 @@ var _texto := Label.new()
 var _quienes := BoxContainer.new()
 var _fila := HBoxContainer.new()
 var _botones: Array[Button] = []
+var _casa: Button
+var _espera := &""
 var _avanzar: Button
 var _dron: Button
 var _fuego: Button
@@ -116,6 +118,7 @@ func _boton(en: Control, cual: StringName, texto: String, ayuda: String) -> Butt
 ## "espera" es la orden que aguarda un clic en el mapa, o nada.
 func actualizar(simulacion: Simulacion, seleccion: Seleccion, espera: StringName, delta: float) -> void:
 	visible = not seleccion.esta_vacia()
+	_espera = espera
 	if visible:
 		_texto.text = resumen(simulacion, seleccion)
 		tarjetas.actualizar(simulacion, seleccion, delta)
@@ -176,6 +179,8 @@ func _poner_botones(simulacion: Simulacion, seleccion: Seleccion) -> void:
 		for boton in _botones:
 			boton.queue_free()
 		_botones.clear()
+		if _casa:
+			_casa.queue_free()
 		for i in datos.defensas.size():
 			var defensa := datos.defensas[i]
 			var boton := Estilo.boton("%s: %s   (%s)" % [defensa.nombre, defensa.costo if defensa.costo else "gratis",
@@ -183,6 +188,12 @@ func _poner_botones(simulacion: Simulacion, seleccion: Seleccion) -> void:
 			boton.tooltip_text = defensa.descripcion
 			_fila.add_child(boton)
 			_botones.append(boton)
+		_casa = Estilo.boton("Casa: %d   (%s)" % [Casa.COSTO_OBRA, Estilo.tecla(ControlOrdenes.TECLA_CASA)],
+			func() -> void: ordenar.emit(ControlOrdenes.TECLA_CASA))
+		_casa.tooltip_text = "Llena de costales la casa en la que hagas clic: aguanta más y protege más a quien esté dentro, sea de quien sea"
+		_fila.add_child(_casa)
+	_casa.self_modulate = COLOR_ESPERA if _espera == ControlOrdenes.TECLA_CASA else Color.WHITE
+	_casa.modulate = Color.WHITE if simulacion.economia.suministros[ControlOrdenes.BANDO] >= Casa.COSTO_OBRA else Estilo.COLOR_IMPEDIDO
 	for i in _botones.size():
 		_botones[i].modulate = Color.WHITE \
 			if simulacion.economia.suministros[ControlOrdenes.BANDO] >= datos.defensas[i].costo else Estilo.COLOR_IMPEDIDO
@@ -308,6 +319,9 @@ static func _obra(simulacion: Simulacion, unidad: Unidad) -> String:
 		return "Construyendo %s: %d %%" % [defensa.datos.nombre.to_lower(), 100 * defensa.avance()] \
 			if defensa.bando == unidad.bando and defensa.retiro == 0.0 \
 			else "Quitando %s: %d %%" % [defensa.datos.nombre.to_lower(), 100 * defensa.retiro / Ingenieria.TICKS_AL_RETIRAR]
+	var casa := simulacion.casa(unidad.labora)
+	if casa and not unidad.camina():
+		return "Fortificando la casa: %d %%" % (100 * casa.obra / Casa.TICKS_OBRA)
 	var puente := simulacion.puente(unidad.labora)
 	if puente and not unidad.camina():
 		return "Reparando el puente: %d %%" % (100 * puente.vida / puente.vida_maxima())
@@ -318,6 +332,8 @@ static func _obra(simulacion: Simulacion, unidad: Unidad) -> String:
 
 ## Lo que hay que saber del tirador, del ingeniero y del operador de dron en este momento.
 static func _especialidad(simulacion: Simulacion, unidad: Unidad) -> String:
+	if unidad.en_azotea and unidad.datos.dron == null:
+		return "\nEn la azotea: ve y tira más lejos, pero todos lo ven"
 	if unidad.dentro and unidad.datos.dron == null and not Ingenieria.es_ingeniero(unidad.datos):
 		return "\nDentro de una casa: solo lo ven a %d m si no dispara" % Combate.sigilo_de(unidad) \
 			if Combate.escondida(simulacion, unidad) else "\nDentro de una casa: a la vista por disparar"

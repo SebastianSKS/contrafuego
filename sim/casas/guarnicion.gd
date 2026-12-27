@@ -13,6 +13,15 @@ const JUNTO_A_LA_PARED := 2.0
 ## De un impacto que lo alcanzaría, los que para la casa entera y la destrozada.
 const PROTECCION := 0.8
 const PROTECCION_DANADA := 0.6
+## Las mismas dos si un ingeniero la fortificó, y lo que para entonces con el tirador en la puerta.
+const PROTECCION_FORTIFICADA := 0.9
+const PROTECCION_FORTIFICADA_DANADA := 0.75
+const PROTECCION_EN_LA_PUERTA := 0.5
+## El pretil de la azotea, solo o con costales. Ahí nadie se esconde.
+const PROTECCION_AZOTEA := 0.5
+const PROTECCION_AZOTEA_FORTIFICADA := 0.65
+## Segundos que tarda en subir o bajar, sin disparar.
+const SUBIR := 2.0
 ## Lo que hace una granada que cae en el techo a quien está debajo.
 const BAJO_TECHO := 0.5
 ## Sin disparar, solo lo descubren desde más cerca que esto.
@@ -53,8 +62,12 @@ static func _va_a(unidad: Unidad, casa: Casa) -> bool:
 ## Lo que la casa protege a quien está dentro de un tirador.
 static func proteccion(sim: Simulacion, unidad: Unidad, tirador: Vector2) -> float:
 	var casa := sim.casa(unidad.dentro)
+	if unidad.en_azotea:
+		return PROTECCION_AZOTEA_FORTIFICADA if casa.fortificada() else PROTECCION_AZOTEA
 	if junto_a(casa, tirador):
-		return 0.0
+		return PROTECCION_EN_LA_PUERTA if casa.fortificada() else 0.0
+	if casa.fortificada():
+		return PROTECCION_FORTIFICADA if casa.estado() == Casa.Estado.ENTERA else PROTECCION_FORTIFICADA_DANADA
 	return PROTECCION if casa.estado() == Casa.Estado.ENTERA else PROTECCION_DANADA
 
 
@@ -103,6 +116,17 @@ func avanzar(sim: Simulacion) -> void:
 	for unidad in sim.unidades:
 		if unidad.tarea and unidad.tarea.tipo == Orden.Tipo.ENTRAR:
 			_acercarse(sim, unidad)
+		if unidad.en_azotea and not sim.casa(unidad.dentro).con_azotea():
+			# Parte del techo se vino abajo.
+			unidad.en_azotea = false
+
+
+## Sube a la azotea o baja a las ventanas. Solo si está dentro y hay a dónde subir.
+func subir(sim: Simulacion, unidad: Unidad, arriba: bool) -> void:
+	if unidad.dentro == 0 or unidad.en_azotea == arriba or (arriba and not sim.casa(unidad.dentro).con_azotea()):
+		return
+	unidad.en_azotea = arriba
+	unidad.listo_en = maxi(unidad.listo_en, sim.tick + roundi(SUBIR * Simulacion.TICKS_POR_SEGUNDO))
 
 
 func _acercarse(sim: Simulacion, unidad: Unidad) -> void:
@@ -152,6 +176,7 @@ func _meter(unidad: Unidad, casa: Casa, hay: Array[Unidad]) -> void:
 			mejor = vale
 			elegida = ventana
 	unidad.dentro = casa.id
+	unidad.en_azotea = false
 	_poner(unidad, casa, elegida)
 
 
@@ -169,6 +194,7 @@ func salir(sim: Simulacion, unidad: Unidad) -> void:
 		return
 	var casa := sim.casa(unidad.dentro)
 	unidad.dentro = 0
+	unidad.en_azotea = false
 	var salida := _umbral(casa, unidad.posicion)
 	if not sim.rutas.cabe(salida):
 		salida = puerta(sim, casa, unidad)
@@ -205,7 +231,7 @@ func ventana_para(sim: Simulacion, unidad: Unidad, blanco: int) -> Vector2:
 
 static func _alcanza(sim: Simulacion, unidad: Unidad, ventana: Vector2, blanco: int) -> bool:
 	var punto := sim.punto_de_mira(blanco, ventana)
-	return punto != Vector2.INF and ventana.distance_to(punto) <= unidad.datos.arma.alcance \
+	return punto != Vector2.INF and ventana.distance_to(punto) <= unidad.alcance() \
 		and (sim.dron(blanco) != null or sim.mapa.vista_libre(ventana, punto))
 
 

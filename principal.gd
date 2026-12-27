@@ -238,7 +238,8 @@ func _process(delta: float) -> void:
 	_frente.actualizar(simulacion, delta)
 	_niebla.pintar_frente(smoothstep(FRENTE_DESDE, FRENTE_PLENO, _camara.size))
 	_letreros.actualizar(fraccion, delta_vista)
-	_barras.actualizar(simulacion, facciones, seleccion, _camara, fraccion, _control.casa_senalada + _control.transporte_senalado)
+	_barras.actualizar(simulacion, facciones, seleccion, _camara, fraccion, _control.casa_senalada + _control.transporte_senalado,
+		_control.que_hara_en_casa())
 	_minimapa.actualizar(delta)
 	_decisiones.actualizar(simulacion, seleccion, _camara, fraccion)
 	_panel_seleccion.actualizar(simulacion, seleccion, _control.modo(), delta)

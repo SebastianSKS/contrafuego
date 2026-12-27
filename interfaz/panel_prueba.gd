@@ -9,13 +9,13 @@ Atacar: clic derecho en un enemigo o su base
 Avanzar atacando: {orden_avanzar} y clic
 Registrar una zona casa por casa: {orden_patrullar} y arrastrar
 Entrar a una casa: clic derecho en ella. Salir: clic derecho afuera
-Elegir a los de adentro: clic en la casa
+Elegir a los de adentro: clic en la casa. Azotea: clic derecho en su casa
 Derribar una casa o un puente: Ctrl + clic derecho
 Capturar: mover fusileros a una bandera
 Construir: {construir_1}, {construir_2}, {construir_3} o {construir_4} y clic
 Base avanzada: {construir_4}, junto a un punto tuyo
 Reclutar: clic en el edificio y {reclutar_1}, {reclutar_2}, {reclutar_3}, {reclutar_4}, {reclutar_5}, {reclutar_6}, {reclutar_7} o {reclutar_8}
-Fortificar: elige un ingeniero, {reclutar_1}, {reclutar_2}, {reclutar_3} o {reclutar_4} y clic. Girar: {girar_defensa}
+Fortificar: elige un ingeniero, {reclutar_1}, {reclutar_2}, {reclutar_3} o {reclutar_4} y clic. Girar: {girar_defensa}. Una casa: {reclutar_5}
 Herido: clic derecho con un médico, o con otro para llevarlo
 Bandera blanca: se rindió. Acércale un soldado a pie
 Mandar un dron a vigilar: {orden_dron} y clic

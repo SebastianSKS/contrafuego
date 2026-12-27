@@ -25,6 +25,8 @@ const TECLAS_CONSTRUIR: Array[StringName] = [&"construir_1", &"construir_2", &"c
 ## Tecla de cada soldado, en el orden de DatosEdificio.recluta.
 const TECLAS_RECLUTAR: Array[StringName] = [&"reclutar_1", &"reclutar_2", &"reclutar_3", &"reclutar_4",
 	&"reclutar_5", &"reclutar_6", &"reclutar_7", &"reclutar_8"]
+## Con un ingeniero elegido, esta fortifica una casa. Va después de las de sus defensas.
+const TECLA_CASA := &"reclutar_5"
 const MOTIVOS: Dictionary[Simulacion.Impedimento, String] = {
 	Simulacion.Impedimento.SIN_SUMINISTROS: "Faltan suministros.",
 	Simulacion.Impedimento.OCUPADO: "Ahí no cabe: hace falta un metro libre alrededor.",
@@ -77,6 +79,8 @@ var _eligiendo_zona := false
 var _lanzando := -1
 ## Se pulsó O: el siguiente clic, o el trazo si se arrastra, dice hacia dónde quedan viendo.
 var _orientando := false
+## Se pulsó la tecla de fortificar: el siguiente clic escoge la casa.
+var _eligiendo_casa := false
 ## Dónde empezó ese trazo, o INF.
 var _inicio_frente := Vector2.INF
 ## Dónde se empezó a marcar, o INF.
@@ -116,6 +120,8 @@ func actualizar(fraccion: float) -> void:
 		_eligiendo_fuego = false
 	if _eligiendo_zona and _patrulleros().is_empty():
 		_dejar_de_elegir()
+	if _eligiendo_casa and _ingenieros().is_empty():
+		_eligiendo_casa = false
 	_vista_ordenes.zona_previa = {}
 	if _eligiendo_zona:
 		var bajo_cursor := _camara.punto_en_suelo(_raton)
@@ -220,6 +226,7 @@ func pedir(cual: StringName) -> void:
 		&"orden_humo": pedir_granada(Granadas.HUMO)
 		&"orden_alto_el_fuego": alternar_fuego()
 		&"orden_orientar": pedir_orientar()
+		TECLA_CASA: pedir_casa()
 
 
 ## La orden que espera un clic en el mapa, con el nombre de su tecla en Acciones, o nada.
@@ -234,6 +241,8 @@ func modo() -> StringName:
 		return &"orden_humo" if _lanzando == Granadas.HUMO else &"orden_granada"
 	if _orientando:
 		return &"orden_orientar"
+	if _eligiendo_casa:
+		return TECLA_CASA
 	return &"orden_patrullar" if _eligiendo_zona else &""
 
 
@@ -285,6 +294,7 @@ func _dejar_de_elegir() -> void:
 	_eligiendo_zona = false
 	_lanzando = -1
 	_orientando = false
+	_eligiendo_casa = false
 	_inicio_frente = Vector2.INF
 	_centro_zona = Vector2.INF
 
@@ -362,6 +372,58 @@ func alternar_fuego() -> void:
 	var callar := _elegidos().any(func(u: Unidad) -> bool: return not u.sin_fuego and not Acarreo.es_camion(u.datos))
 	_mandar(Orden.alto_el_fuego(BANDO, _seleccion.ids(), callar))
 	aviso.emit("Alto el fuego: no disparan hasta que les mandes pelear." if callar else "Fuego libre.")
+
+
+## Pide la casa que van a fortificar los ingenieros elegidos.
+func pedir_casa() -> void:
+	if _ingenieros().is_empty():
+		return
+	if _simulacion.economia.suministros[BANDO] < Casa.COSTO_OBRA:
+		aviso.emit(MOTIVOS[Simulacion.Impedimento.SIN_SUMINISTROS])
+		return
+	_cancelar_caja()
+	dejar_de_colocar()
+	_dejar_de_elegir()
+	_eligiendo_casa = true
+
+
+func _fortificar_casa_en(en_pantalla: Vector2, seguir: bool) -> void:
+	var casa := casa_en(en_pantalla)
+	if casa == null:
+		aviso.emit("Haz clic en una casa en pie.")
+		return
+	_eligiendo_casa = seguir
+	if casa.fortificada():
+		aviso.emit("Esa casa ya está fortificada.")
+		return
+	_mandar(Orden.fortificar_casa(BANDO, _ingenieros(), casa.id, seguir))
+	_vista_ordenes.marcar(casa.fachada(_simulacion.unidad(_ingenieros()[0]).posicion), VistaOrdenes.COLOR_ORDEN)
+
+
+## Los elegidos que ya están en esa casa, si no hay nadie más elegido que pueda entrar.
+func _por_subir_a_azotea(casa: Casa) -> PackedInt32Array:
+	var suyos: PackedInt32Array = []
+	for unidad in _elegidos():
+		if unidad.dentro == casa.id:
+			suyos.append(unidad.id)
+		elif Guarnicion.puede_entrar(unidad.datos):
+			return []
+	return suyos
+
+
+## Lo que hará el clic derecho en la casa señalada, para el letrero.
+func que_hara_en_casa() -> String:
+	var casa := _simulacion.casa(casa_senalada)
+	var suyos := _por_subir_a_azotea(casa) if casa else PackedInt32Array()
+	if suyos.is_empty():
+		return "Entrar"
+	if not casa.con_azotea():
+		return "Sin azotea"
+	return "Subir a la azotea" if _sube_alguno(suyos) else "Bajar de la azotea"
+
+
+func _sube_alguno(ids: PackedInt32Array) -> bool:
+	return Array(ids).any(func(id: int) -> bool: return not _simulacion.unidad(id).en_azotea)
 
 
 ## Pide hacia qué lado quedan viendo.
@@ -703,7 +765,10 @@ func _unhandled_input(evento: InputEvent) -> void:
 		if _seleccion.edificio:
 			reclutar(cual)
 		else:
-			fortificar(cual)
+			if TECLAS_RECLUTAR[cual] == TECLA_CASA:
+				pedir_casa()
+			else:
+				fortificar(cual)
 	elif tecla and tecla.pressed and not tecla.echo:
 		var numero := tecla.physical_keycode - KEY_0
 		if numero >= 1 and numero <= 9:
@@ -744,6 +809,9 @@ func _empezar(boton: InputEventMouseButton) -> void:
 		return
 	if _lanzando != -1:
 		_lanzar_a(_blanco_de_granada(boton.position), boton.shift_pressed)
+		return
+	if _eligiendo_casa:
+		_fortificar_casa_en(boton.position, boton.shift_pressed)
 		return
 	if _orientando:
 		_inicio_frente = _camara.punto_en_suelo(boton.position)
@@ -896,6 +964,14 @@ func _entrar_en(en_pantalla: Vector2, encadenar: bool) -> bool:
 	var casa := _simulacion.casa(_casa_para_entrar(en_pantalla))
 	if casa == null:
 		return false
+	var arriba := _por_subir_a_azotea(casa)
+	if not arriba.is_empty() and not encadenar:
+		if casa.con_azotea():
+			_mandar(Orden.azotea(BANDO, arriba, _sube_alguno(arriba)))
+		else:
+			aviso.emit("Esa casa no tiene azotea a la que subir." if not Casa.techo_plano(casa.zona)
+				else "La azotea de esa casa ya se vino abajo.")
+		return true
 	var ids := _seleccion.ids()
 	_mandar(Orden.entrar(BANDO, ids, casa.id, encadenar))
 	_vista_ordenes.marcar(casa.fachada(_simulacion.unidad(ids[0]).posicion), VistaOrdenes.COLOR_ORDEN)
@@ -1126,6 +1202,8 @@ func pulsar_minimapa(punto: Vector2, derecho: bool, encadenar: bool) -> bool:
 		_lanzar_a(punto, encadenar)
 	elif _orientando:
 		_orientar_a(punto)
+	elif _eligiendo_casa:
+		aviso.emit("Haz clic en la casa, no en el minimapa.")
 	else:
 		return false
 	return true

@@ -1,7 +1,7 @@
 # Progreso
 
-**Ahora:** la lista del video, seis entregas seguidas que el usuario pidió el 2026-12-26 sin parar a aprobar entre una y otra: 13c, 14a, 14b, 14c, 14d, 14e y 10j. Listas la 13c y la 14a.
-**Sigue:** 14b, fortificar casas y azoteas. Falta aprobar la 8b, la 12c, la 10i-1 y la 10i-2. Después: 8c-2 (tutorial) y 12d (Puerto Acero).
+**Ahora:** la lista del video, seis entregas seguidas que el usuario pidió el 2026-12-26 sin parar a aprobar entre una y otra: 13c, 14a, 14b, 14c, 14d, 14e y 10j. Listas la 13c, la 14a y la 14b.
+**Sigue:** 14c, ver el interior de las casas. Falta aprobar la 8b, la 12c, la 10i-1 y la 10i-2. Después: 8c-2 (tutorial) y 12d (Puerto Acero).
 
 ## Entregas
 
@@ -74,7 +74,7 @@ El usuario pidió el 2026-12-25 sumarlas antes de agrandar las ciudades.
 | 13b | Órdenes de combate: humo, granada, alto el fuego y orientar (la pidió el usuario el 2026-12-26) | Cambian una pelea, el rival también las usa y siempre se obedecen | Aprobada |
 | 13c | Mapa vivo: frente, avisos en su lugar, frases y por qué no disparan | El mapa se entiende sin leer paneles y no delata al rival | Por aprobar |
 | 14a | Modo conquista por puntos, con bono del punto central | Es justo y todas las partidas terminan | Por aprobar |
-| 14b | Fortificar casas y subir a las azoteas | Cambian una pelea y el rival también las usa | Pendiente |
+| 14b | Fortificar casas y subir a las azoteas | Cambian una pelea y el rival también las usa | Por aprobar |
 | 14c | Ver el interior de las casas | Se ve quién está adentro sin bajar de 60 FPS | Pendiente |
 | 14d | Puesto avanzado con gente fija, unido por trinchera a la base avanzada | Aguanta más que la base sola y se puede tomar | Pendiente |
 | 14e | Nieve en un mapa | Se ve y se siente distinta, y sigue siendo justa | Pendiente |
@@ -98,6 +98,12 @@ El multijugador no está: el juego es de una persona contra la computadora.
 | Disco C: con 92 GB libres | Alcanza de sobra; el proyecto será pequeño |
 
 ## Bitácora
+
+### 2026-12-26: Entrega 14b
+- **Fortificar una casa:** ingeniero, N y clic en ella. Protege más, aguanta más y ya no se asalta gratis por la puerta.
+- **Azotea:** clic derecho en la casa donde ya están tus soldados. Ven y tiran más lejos, pero todos los ven.
+- El rival hace las dos cosas, y deja de atrincherarse a los 15 minutos para que la partida se acabe.
+- 10 pruebas nuevas; 438 en total. Las 438 pasaron. El mismo combate de 100 soldados, dos vueltas alternadas en la misma sesión: 144 FPS de media y 72 en el peor 1 %, contra 144 y 73 de la 14a. (Ese día la PC corría más despacio que cuando se midió la 14a.)
 
 ### 2026-12-26: Entrega 14a
 - **Conquista:** en el inicio, "Se gana por". Las banderas suman puntos y la central, el triple; gana quien llegue primero a la meta o destruya el Puesto.

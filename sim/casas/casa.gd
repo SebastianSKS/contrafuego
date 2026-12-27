@@ -17,8 +17,51 @@ const DANO_CASCOTES := 45.0
 ## Caben la mitad de los que tendrían ventana, hasta este número.
 const CUPO_MAXIMO := 8
 
+## Fortificarla: lo que cuesta, lo que tarda un ingeniero y la parte del daño que le entra después.
+const COSTO_OBRA := 40
+const TICKS_OBRA := 10 * Simulacion.TICKS_POR_SEGUNDO
+const DANO_FORTIFICADA := 0.6
+## Desde este ancho ya no es casa sino bodega: una sola nave de lámina.
+const ANCHO_BODEGA := 10
+## Desde este largo, y sin ser bodega, es un edificio de departamentos.
+const LARGO_DEPARTAMENTOS := 16
+const PISOS_DEPARTAMENTOS := 4
+
+## Ticks de trabajo que lleva la obra que la fortifica. Le sirve a quien la ocupe.
+var obra := 0.0
+
 ## Las ventanas de cada zona. Se calculan una vez y no son de ninguna partida.
 static var _ventanas: Dictionary[Rect2i, PackedVector2Array] = {}
+
+
+func fortificada() -> bool:
+	return obra >= TICKS_OBRA
+
+
+## Variación fija por posición. De ella salen la forma y el aspecto de cada casa.
+static func variante_de(celda: Vector2i) -> int:
+	return absi(hash(celda))
+
+
+static func es_bodega(zona_casa: Rect2i) -> bool:
+	return mini(zona_casa.size.x, zona_casa.size.y) >= ANCHO_BODEGA
+
+
+static func pisos_de(zona_casa: Rect2i) -> int:
+	if maxi(zona_casa.size.x, zona_casa.size.y) >= LARGO_DEPARTAMENTOS and not es_bodega(zona_casa):
+		return PISOS_DEPARTAMENTOS
+	return 2 if es_bodega(zona_casa) else 1 + variante_de(zona_casa.position) % 2
+
+
+## Las bodegas y las de teja no tienen a dónde subir.
+static func techo_plano(zona_casa: Rect2i) -> bool:
+	return not es_bodega(zona_casa) \
+		and (pisos_de(zona_casa) == PISOS_DEPARTAMENTOS or variante_de(zona_casa.position) / 3 % 4 != 0)
+
+
+## Si ahora se puede subir: la dañada ya perdió parte del techo.
+func con_azotea() -> bool:
+	return techo_plano(zona) and estado() == Estado.ENTERA
 
 
 func vida_maxima() -> float:

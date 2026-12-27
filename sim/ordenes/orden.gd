@@ -59,6 +59,10 @@ enum Tipo {
 	ALTO_EL_FUEGO,
 	## Quedar viendo hacia "destino", que es una dirección, al llegar o desde ahora.
 	ORIENTAR,
+	## Llenar de costales la casa "objetivo", vacía o con gente. Solo ingenieros.
+	FORTIFICAR_CASA,
+	## Los que están en una casa suben a su azotea ("objetivo" 1) o bajan (0).
+	AZOTEA,
 }
 
 var tipo: Tipo
@@ -137,6 +141,14 @@ static func alto_el_fuego(de_bando: int, ids: PackedInt32Array, si: bool) -> Ord
 
 static func orientar(de_bando: int, ids: PackedInt32Array, hacia: Vector2) -> Orden:
 	return _crear(Tipo.ORIENTAR, de_bando, ids, hacia.normalized(), 0, false)
+
+
+static func fortificar_casa(de_bando: int, ids: PackedInt32Array, casa: int, encadenada := false) -> Orden:
+	return _crear(Tipo.FORTIFICAR_CASA, de_bando, ids, Vector2.ZERO, casa, encadenada)
+
+
+static func azotea(de_bando: int, ids: PackedInt32Array, arriba: bool) -> Orden:
+	return _crear(Tipo.AZOTEA, de_bando, ids, Vector2.ZERO, int(arriba), false)
 
 
 static func alto(de_bando: int, ids: PackedInt32Array) -> Orden:

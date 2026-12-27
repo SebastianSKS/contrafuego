@@ -67,7 +67,9 @@ func actualizar(simulacion: Simulacion, facciones: Array[DatosFaccion], elegidas
 			var hacia := simulacion.casa(unidad.dentro).hacia_afuera(unidad.posicion)
 			de_frente = camara != null and Vector3(hacia.x, 0.0, hacia.y).dot(camara.global_basis.z) > 0.0
 			modelo.position = pies_de(simulacion, unidad, fraccion)
-			if modelo.visible and tomadas < _puestos.instance_count:
+			if unidad.en_azotea:
+				de_frente = false
+			elif modelo.visible and tomadas < _puestos.instance_count:
 				_puestos.set_instance_transform(tomadas, VistaCasas.puesto_en(simulacion.casa(unidad.dentro), unidad.posicion))
 				tomadas += 1
 		modelo.asomar(de_frente)
@@ -190,7 +192,7 @@ static func la_ve_el_jugador(simulacion: Simulacion, unidad: Unidad) -> bool:
 ## Quieto tras un muro bajo o clavado por el fuego. Tras una casa sigue de pie.
 func _se_agacha(simulacion: Simulacion, unidad: Unidad) -> bool:
 	if unidad.dentro:
-		return unidad.esta_suprimida()
+		return unidad.en_azotea or unidad.esta_suprimida()
 	return not unidad.camina() and (unidad.esta_suprimida() or simulacion.mapa.mejor_cobertura(
 		Vector2i(unidad.posicion.floor())) in [MapaSim.Cobertura.BAJA, MapaSim.Cobertura.TRINCHERA])
 
@@ -223,6 +225,8 @@ static func lugar_visible(unidad: Unidad, fraccion: float) -> Vector2:
 
 ## Dónde están sus pies, también si está asomada a una ventana de arriba.
 static func pies_de(simulacion: Simulacion, unidad: Unidad, fraccion: float) -> Vector3:
+	if unidad.en_azotea:
+		return VistaCasas.en_azotea(simulacion.casa(unidad.dentro), unidad.posicion).origin
 	if unidad.dentro:
 		return VistaCasas.puesto_en(simulacion.casa(unidad.dentro), unidad.posicion) * EN_LA_VENTANA
 	var lugar := lugar_visible(unidad, fraccion)

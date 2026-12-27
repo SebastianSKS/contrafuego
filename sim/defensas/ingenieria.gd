@@ -141,6 +141,8 @@ func _atender(sim: Simulacion, unidad: Unidad) -> void:
 				_cumplir_retiro(sim, unidad)
 			Orden.Tipo.REPARAR:
 				_reparar_puente(sim, unidad)
+			Orden.Tipo.FORTIFICAR_CASA:
+				_fortificar_casa(sim, unidad)
 		return
 	if unidad.labora == 0:
 		if (sim.tick + unidad.id) % TICKS_ENTRE_BUSQUEDAS == 0:
@@ -217,6 +219,30 @@ func _reparar_puente(sim: Simulacion, unidad: Unidad) -> void:
 		sim.destrozos.levantar_puente(sim, puente)
 		Escalafon.premiar(sim, unidad, Escalafon.POR_DEFENSA)
 		sim.anotar({tipo = Simulacion.Evento.PUENTE_LISTO, id = puente.id, bando = unidad.bando})
+
+
+## Se paga al empezar. Una obra a medias se queda como está y cualquiera la termina.
+func _fortificar_casa(sim: Simulacion, unidad: Unidad) -> void:
+	var casa := sim.casa(unidad.tarea.objetivo)
+	if casa.vida <= 0.0 or casa.fortificada():
+		_cumplida(sim, unidad)
+		return
+	if unidad.posicion.distance_to(casa.fachada(unidad.posicion)) > ALCANCE:
+		if not unidad.se_mueve():
+			_renunciar(sim, unidad, Simulacion.Impedimento.SIN_CAMINO)
+		return
+	if unidad.se_mueve():
+		sim.movimiento.detener(unidad)
+	if casa.obra == 0.0:
+		if sim.economia.suministros[unidad.bando] < Casa.COSTO_OBRA:
+			_renunciar(sim, unidad, Simulacion.Impedimento.SIN_SUMINISTROS)
+			return
+		sim.economia.mover(unidad.bando, "defensas", -Casa.COSTO_OBRA)
+	unidad.labora = casa.id
+	unidad.mirando = unidad.posicion.direction_to(casa.centro())
+	casa.obra = minf(casa.obra + Escalafon.rapidez_al_atender(unidad), Casa.TICKS_OBRA)
+	if casa.fortificada():
+		Escalafon.premiar(sim, unidad, Escalafon.POR_DEFENSA)
 
 
 ## Si ya puede trabajar ahí. Si no, camina hacia allá.
@@ -319,7 +345,7 @@ func _la_descubren(sim: Simulacion, defensa: Defensa) -> bool:
 		if defensa.datos.es_mina():
 			if es_ingeniero(unidad.datos) and defensa.distancia(unidad.posicion) <= DETECCION:
 				return true
-		elif unidad.posicion.distance_to(centro) <= unidad.datos.vision \
+		elif unidad.posicion.distance_to(centro) <= unidad.vision() \
 				and sim.mapa.vista_libre(unidad.posicion, centro):
 			return true
 	return false
