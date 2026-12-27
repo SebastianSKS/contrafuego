@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://datos/unidades/datos_unidad.gd" id="1"]
 [ext_resource type="PackedScene" path="res://vista/unidades/tirador_interior.tscn" id="2"]
 [ext_resource type="Resource" path="res://datos/armas/fusil_precision_interior.tres" id="3"]
+[ext_resource type="Texture2D" path="res://arte/iconos/unidad_tirador.svg" id="icono"]
 
 [resource]
 script = ExtResource("1")
@@ -16,3 +17,4 @@ arma = ExtResource("3")
 sigilo = 18.0
 costo = 105
 duracion = 12.0
+icono = ExtResource("icono")

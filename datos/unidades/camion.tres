@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://datos/unidades/datos_unidad.gd" id="1"]
 [ext_resource type="PackedScene" path="res://vista/unidades/camion.tscn" id="2"]
 [ext_resource type="Resource" path="res://datos/armas/sin_arma.tres" id="3"]
+[ext_resource type="Texture2D" path="res://arte/iconos/unidad_camion.svg" id="icono"]
 
 [resource]
 script = ExtResource("1")
@@ -22,3 +23,4 @@ dano_por_detras = 1.0
 arma = ExtResource("3")
 modelo = ExtResource("2")
 motor = &"motor_pesado"
+icono = ExtResource("icono")

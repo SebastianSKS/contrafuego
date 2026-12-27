@@ -1,19 +1,37 @@
 extends PanelContainer
-## Resumen de lo seleccionado, abajo al centro. Sin selección se oculta. Con
-## ingenieros elegidos trae los botones de lo que pueden construir y con morteros
-## u obuses, el de bombardear.
+## Los elegidos, abajo al centro: una tarjeta por cada uno y los botones de lo que
+## pueden hacer. Sin selección se oculta.
 
 signal fortificar(cual: int)
-signal bombardear
-signal bajar
-signal patrullar
+## Se pulsó el botón de esa orden: el nombre de su tecla en Acciones.
+signal ordenar(cual: StringName)
+
+const ICONOS: Dictionary[StringName, Texture2D] = {
+	&"orden_avanzar": preload("res://arte/iconos/orden_avanzar.svg"),
+	&"orden_alto": preload("res://arte/iconos/orden_alto.svg"),
+	&"orden_mantener": preload("res://arte/iconos/orden_mantener.svg"),
+	&"orden_patrullar": preload("res://arte/iconos/orden_patrullar.svg"),
+	&"orden_dron": preload("res://arte/iconos/orden_dron.svg"),
+	&"orden_bombardear": preload("res://arte/iconos/orden_bombardear.svg"),
+	&"orden_bajar": preload("res://arte/iconos/orden_bajar.svg"),
+}
+## Con más tipos que estos, el renglón solo dice cuántos son: el resto está en las tarjetas.
+const TIPOS_EN_TEXTO := 3
+## Botón cuya orden espera un clic en el mapa.
+const COLOR_ESPERA := Color(0.55, 1.0, 0.75)
+
+var tarjetas := FichasTropa.new()
 
 var _texto := Label.new()
+var _quienes := BoxContainer.new()
 var _fila := HBoxContainer.new()
 var _botones: Array[Button] = []
+var _avanzar: Button
+var _dron: Button
 var _fuego: Button
 var _bajar: Button
 var _patrullar: Button
+var _ordenes: Dictionary[StringName, Button] = {}
 ## De quién son los botones que se ven.
 var _datos: DatosUnidad
 
@@ -27,27 +45,55 @@ func _ready() -> void:
 	_fila.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_fila.add_theme_constant_override(&"separation", 8)
 	add_child(columna)
-	columna.add_child(_texto)
+	_quienes.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_quienes.add_theme_constant_override(&"separation", 8)
+	_quienes.add_child(_texto)
+	_quienes.add_child(tarjetas)
+	tarjetas.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	columna.add_child(_quienes)
+	var ordenes := HBoxContainer.new()
+	ordenes.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ordenes.add_theme_constant_override(&"separation", 6)
+	columna.add_child(ordenes)
 	columna.add_child(_fila)
-	_fuego = Estilo.boton("Bombardear un lugar   (%s)" % Estilo.tecla(&"orden_bombardear"),
-		func() -> void: bombardear.emit())
-	_fuego.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	columna.add_child(_fuego)
-	_bajar = Estilo.boton("Bajar a todos   (%s)" % Estilo.tecla(&"orden_bajar"), func() -> void: bajar.emit())
-	_bajar.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	columna.add_child(_bajar)
-	_patrullar = Estilo.boton("Patrullar una zona   (%s)" % Estilo.tecla(&"orden_patrullar"),
-		func() -> void: patrullar.emit())
-	_patrullar.tooltip_text = "Registran la zona casa por casa: unos cubren y otros entran"
-	_patrullar.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	columna.add_child(_patrullar)
+	_avanzar = _boton(ordenes, &"orden_avanzar", "Avanzar", "Van hacia donde hagas clic y se detienen a pelear con quien encuentren")
+	_boton(ordenes, &"orden_alto", "Alto", "Se detienen donde están. Si hace falta, se cubren solos")
+	_boton(ordenes, &"orden_mantener", "Mantener", "Se detienen y no hacen nada por su cuenta, ni cubrirse")
+	_patrullar = _boton(ordenes, &"orden_patrullar", "Patrullar", "Registran la zona casa por casa: unos cubren y otros entran.\nClic en el centro; arrastrando se escoge el tamaño")
+	_dron = _boton(ordenes, &"orden_dron", "Dron", "Vuela a donde hagas clic y vigila.\nPara estrellarlo: clic derecho en un enemigo")
+	_fuego = _boton(ordenes, &"orden_bombardear", "Bombardear", "Tiran una salva a donde hagas clic, aunque nadie vea qué hay ahí")
+	_bajar = _boton(ordenes, &"orden_bajar", "Bajar", "Bajan todos los que lleva")
 	hide()
 
 
-func actualizar(simulacion: Simulacion, seleccion: Seleccion) -> void:
+func _boton(en: Control, cual: StringName, texto: String, ayuda: String) -> Button:
+	var boton := Estilo.boton("%s (%s)" % [texto, Estilo.tecla(cual)], func() -> void: ordenar.emit(cual))
+	boton.icon = ICONOS[cual]
+	boton.add_theme_constant_override(&"icon_max_width", 20)
+	boton.add_theme_font_size_override(&"font_size", 15)
+	boton.tooltip_text = ayuda
+	en.add_child(boton)
+	_ordenes[cual] = boton
+	return boton
+
+
+## "espera" es la orden que aguarda un clic en el mapa, o nada.
+func actualizar(simulacion: Simulacion, seleccion: Seleccion, espera: StringName, delta: float) -> void:
 	visible = not seleccion.esta_vacia()
 	if visible:
 		_texto.text = resumen(simulacion, seleccion)
+		tarjetas.actualizar(simulacion, seleccion, delta)
+		# Uno solo: su ficha va junto a su tarjeta. Varios: el resumen va arriba.
+		var varios := seleccion.ids().size() > 1
+		if _quienes.vertical != varios or tarjetas.get_index() != int(varios):
+			_quienes.vertical = varios
+			_quienes.move_child(tarjetas, int(varios))
+		for cual in _ordenes:
+			_ordenes[cual].self_modulate = COLOR_ESPERA if cual == espera else Color.WHITE
+		_avanzar.visible = Array(seleccion.ids()).any(func(id: int) -> bool:
+			return not Acarreo.es_camion(simulacion.unidad(id).datos))
+		_dron.visible = Array(seleccion.ids()).any(func(id: int) -> bool:
+			return simulacion.unidad(id).datos.dron != null)
 		_poner_botones(simulacion, seleccion)
 		_fuego.visible = Array(seleccion.ids()).any(func(id: int) -> bool:
 			return simulacion.unidad(id).datos.arma.indirecta)
@@ -121,6 +167,8 @@ static func _elegidos(simulacion: Simulacion, seleccion: Seleccion) -> String:
 	for datos in cuantos:
 		partes.append("%d %s" % [cuantos[datos],
 			datos.nombre if cuantos[datos] == 1 else datos.nombre_plural])
+	if cuantos.size() > TIPOS_EN_TEXTO:
+		partes = ["%d elegidos" % seleccion.ids().size()]
 	var drones := 0
 	var listos := 0
 	for id in seleccion.ids():

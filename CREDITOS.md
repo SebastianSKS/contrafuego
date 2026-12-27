@@ -26,6 +26,7 @@ Los originales no se guardan aquí. `herramientas/sonido/preparar.py` los recort
 | Soldados, animaciones, vehículos, dron, edificios, casas, defensas, árboles y objetos | Scripts de `herramientas/blender/`, sin modelos ni texturas de terceros |
 | Texturas de suelo, desgaste, camuflaje, humo y cráter | `herramientas/blender/texturas.py`: ruido calculado, sin fotos ni imágenes ajenas |
 | Tonos de aviso, radio de las órdenes, silbido, dron, fuego y ecos | `herramientas/sonido/preparar.py`: calculados, sin grabaciones ajenas salvo los clics de la tabla de arriba |
+| Iconos de unidades y de órdenes | `herramientas/iconos/generar.py`: dibujados para este juego |
 | Marcas de los letreros (Salud Litoral, Salud Interior, comercios) | Inventadas. **Falta buscarlas en el IMPI antes de vender el juego** |
 
 ## Fuentes permitidas (revisadas el 2026-12-25)

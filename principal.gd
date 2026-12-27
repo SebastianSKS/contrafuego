@@ -64,6 +64,7 @@ var _por_caer: Dictionary[int, bool] = {}
 @onready var _control: ControlOrdenes = $Interfaz/Control
 @onready var _panel_seleccion: PanelContainer = $Interfaz/PanelSeleccion
 @onready var _panel_edificio: PanelContainer = $Interfaz/PanelEdificio
+@onready var _grupos: BarraGrupos = $Interfaz/Grupos
 @onready var _aviso_pausa: Label = $Interfaz/Pausa
 @onready var _panel_economia: PanelContainer = $Interfaz/PanelEconomia
 @onready var _minimapa: Minimapa = $Interfaz/Minimapa
@@ -106,9 +107,12 @@ func _ready() -> void:
 	_panel_economia.preparar(facciones[ControlOrdenes.BANDO].edificios)
 	_panel_economia.construir.connect(_control.colocar)
 	_panel_seleccion.fortificar.connect(_control.fortificar)
-	_panel_seleccion.bombardear.connect(_control.bombardear)
-	_panel_seleccion.bajar.connect(_control.bajar)
-	_panel_seleccion.patrullar.connect(_control.patrullar)
+	_panel_seleccion.ordenar.connect(_control.pedir)
+	_panel_seleccion.tarjetas.elegir.connect(_control.elegir)
+	_panel_seleccion.tarjetas.quitar.connect(_control.quitar)
+	_panel_seleccion.tarjetas.centrar.connect(_control.centrar)
+	_grupos.llamar.connect(_control.llamar_grupo)
+	_grupos.formar.connect(_control.formar_grupo)
 	_panel_edificio.reclutar.connect(_control.reclutar)
 	_panel_edificio.cancelar.connect(_control.cancelar_recluta)
 	_control.aviso.connect(_avisos.decir)
@@ -174,7 +178,7 @@ func _process(delta: float) -> void:
 		if _desde_el_final >= PAUSA_FINAL:
 			_final.mostrar(simulacion, facciones)
 			# Se transparentan, no se ocultan: algunos deciden solos si se ven.
-			for panel: Control in [_panel_economia, _panel_seleccion, _panel_edificio, _barras, _decisiones, _minimapa, $Interfaz/Panel]:
+			for panel: Control in [_panel_economia, _panel_seleccion, _panel_edificio, _grupos, _barras, _decisiones, _minimapa, $Interfaz/Panel]:
 				panel.modulate.a = 0.0
 	var fraccion := _acumulado / Simulacion.DURACION_TICK
 	var delta_vista := 0.0 if pausado else delta
@@ -195,7 +199,8 @@ func _process(delta: float) -> void:
 	_barras.actualizar(simulacion, facciones, seleccion, _camara, fraccion, _control.casa_senalada + _control.transporte_senalado)
 	_minimapa.actualizar(delta)
 	_decisiones.actualizar(simulacion, seleccion, _camara, fraccion)
-	_panel_seleccion.actualizar(simulacion, seleccion)
+	_panel_seleccion.actualizar(simulacion, seleccion, _control.modo(), delta)
+	_grupos.actualizar(simulacion, seleccion, delta)
 	_panel_edificio.actualizar(simulacion, seleccion)
 	# En pausa también avanza: se sigue avisando de guardar o de lo que falta.
 	if simulacion.desenlace.is_empty():

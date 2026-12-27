@@ -1,7 +1,7 @@
 # Progreso
 
-**Ahora:** Entrega 8b, sonido y daño visible en las bases, terminada; espera tu aprobación. También falta aprobar la 12c, la 10i-1 y la 10i-2.
-**Sigue:** Entrega 12d, Puerto Acero, basado en Azovstal.
+**Ahora:** Entrega 13a, panel de mando, terminada; espera tu aprobación. También falta aprobar la 8b, la 12c, la 10i-1 y la 10i-2.
+**Sigue:** lo que elija el usuario entre la 8c (menú de pausa y opciones) y la 12d (Puerto Acero).
 
 ## Entregas
 
@@ -69,6 +69,7 @@ El usuario pidió el 2026-12-25 sumarlas antes de agrandar las ciudades.
 | 12b | Villa Salitre (basada en Bajmut), de 512 m | Justa, sin atascos, y **todas** las partidas terminan | Aprobada |
 | 12c | Marcas graciosas y huellas de la gente que vivía ahí | Se ven sin estorbar las órdenes ni bajar de 60 FPS | Por aprobar |
 | 12d | Puerto Acero (basado en Azovstal), de 512 m | Lo mismo que la 12b | Pendiente |
+| 13a | Panel de mando: tarjetas, grupos y botones de órdenes (la pidió el usuario el 2026-12-26) | Se ve a quién tienes, cómo está y qué puede hacer, sin bajar de 60 FPS | Por aprobar |
 
 El multijugador no está: el juego es de una persona contra la computadora.
 
@@ -89,6 +90,15 @@ El multijugador no está: el juego es de una persona contra la computadora.
 | Disco C: con 92 GB libres | Alcanza de sobra; el proyecto será pequeño |
 
 ## Bitácora
+
+### 2026-12-26: Entrega 13a
+- **Tarjetas:** una por elegido con icono, vida, rango y estado; con más de 16, una por tipo. Clic, quedarse con él; Mayús + clic, quitarlo; clic derecho, ir con él.
+- **Barra de grupos** al pie, siempre en el mismo lugar, con botón + para formar uno. Avisa si le disparan o si tiene un herido.
+- **Botones** para avanzar, alto, mantener, patrullar, dron, bombardear y bajar, con ayuda al señalarlos. Solo salen los que sirven.
+- **21 iconos propios** (`herramientas/iconos/generar.py`).
+- 5 pruebas nuevas; en total, 35 grupos y 383 pruebas.
+- **Arreglado de paso:** con muchos tipos elegidos, el renglón del panel se salía de la pantalla.
+- **Límites:** en una pantalla de 1600 de ancho, la lista F3 abierta tapa parte del panel; se cierra con F3 hasta que haya tutorial (8c). Los botones de construir y reclutar siguen con texto.
 
 ### 2026-12-26: Investigación de la interfaz de Defilade
 - Pedida por el usuario. Comparación y propuesta de cinco pasos en [REFERENCIA.md](REFERENCIA.md); ninguno está aprobado. No cambió el juego.

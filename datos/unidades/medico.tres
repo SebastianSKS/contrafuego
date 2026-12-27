@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://datos/unidades/datos_unidad.gd" id="1"]
 [ext_resource type="PackedScene" path="res://vista/unidades/medico.tscn" id="2"]
 [ext_resource type="Resource" path="res://datos/armas/pistola.tres" id="3"]
+[ext_resource type="Texture2D" path="res://arte/iconos/unidad_medico.svg" id="icono"]
 
 [resource]
 script = ExtResource("1")
@@ -15,3 +16,4 @@ arma = ExtResource("3")
 sana = true
 costo = 80
 duracion = 12.0
+icono = ExtResource("icono")

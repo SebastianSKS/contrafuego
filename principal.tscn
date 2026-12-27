@@ -24,6 +24,7 @@
 [ext_resource type="Script" path="res://interfaz/panel_edificio.gd" id="27"]
 [ext_resource type="Script" path="res://audio/sonido.gd" id="sonido"]
 [ext_resource type="Script" path="res://interfaz/minimapa.gd" id="minimapa"]
+[ext_resource type="Script" path="res://interfaz/barra_grupos.gd" id="grupos"]
 [ext_resource type="Script" path="res://vista/unidades/vista_drones.gd" id="vista_drones"]
 [ext_resource type="Script" path="res://vista/defensas/vista_defensas.gd" id="vista_defensas"]
 
@@ -117,13 +118,24 @@ script = ExtResource("12")
 [node name="Minimapa" type="Control" parent="Interfaz"]
 script = ExtResource("minimapa")
 
+[node name="Grupos" type="Control" parent="Interfaz"]
+visible = false
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_top = -62.0
+offset_bottom = -12.0
+grow_horizontal = 2
+script = ExtResource("grupos")
+
 [node name="PanelSeleccion" type="PanelContainer" parent="Interfaz"]
 anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_top = -20.0
-offset_bottom = -20.0
+offset_top = -72.0
+offset_bottom = -72.0
 grow_horizontal = 2
 grow_vertical = 0
 mouse_filter = 2
@@ -134,8 +146,8 @@ anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_top = -20.0
-offset_bottom = -20.0
+offset_top = -72.0
+offset_bottom = -72.0
 grow_horizontal = 2
 grow_vertical = 0
 script = ExtResource("27")

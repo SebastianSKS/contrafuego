@@ -1382,3 +1382,132 @@ func prueba_patrullar_con_p_y_arrastrando() -> void:
 	_avanzar(0.7)
 	verificar(sim.patrullas.is_empty() and not "Patrulla:" in panel._texto.text, "S los detiene")
 	_juego.free()
+
+
+func _clic_en(control: Control, donde: Vector2, boton := MOUSE_BUTTON_LEFT, mayus := false) -> void:
+	_clic(control.get_global_transform_with_canvas() * donde, boton, mayus)
+
+
+func prueba_tarjetas_por_soldado() -> void:
+	_abrir()
+	var sim: Simulacion = _juego.simulacion
+	var tarjetas: FichasTropa = _juego.get_node("Interfaz/PanelSeleccion").tarjetas
+	_juego.seleccion.elegir([1, 2, 5])
+	sim.unidad(2).vida = sim.unidad(2).datos.vida * 0.25
+	sim.unidad(5).supresion = 1.0
+	_juego._process(0.0)
+	# El panel se acomoda al siguiente cuadro.
+	await esperar_cuadros(2)
+	verificar_igual(tarjetas.fichas.map(func(f: Dictionary) -> int: return f.ids[0]), [1, 2, 5], "una por elegido")
+	verificar_igual(tarjetas.fichas[1].vida, 0.25, "con su vida")
+	verificar_igual(tarjetas.fichas[2].texto, "Suprimido", "y lo que le pasa")
+	verificar(sim.unidad(2).nombre in tarjetas._get_tooltip(tarjetas.lugar_de(1).get_center()), "al señalarla dice quién es")
+	_clic_en(tarjetas, tarjetas.lugar_de(0).get_center(), MOUSE_BUTTON_LEFT, true)
+	verificar_igual(_elegidas(), [2, 5], "Mayús + clic lo quita")
+	_juego._process(0.0)
+	await esperar_cuadros(2)
+	var antes := _camara.foco()
+	_camara.ir_a(antes + Vector2(30, -30))
+	_avanzar(1.0)
+	await esperar_cuadros(2)
+	_clic_en(tarjetas, tarjetas.lugar_de(1).get_center(), MOUSE_BUTTON_RIGHT)
+	_avanzar(1.0)
+	verificar(_camara.foco().distance_to(sim.unidad(5).posicion) < 2.0, "clic derecho lleva la cámara con él")
+	verificar(sim.unidad(5).tarea == null, "sin mandarlo a ningún lado")
+	_clic_en(tarjetas, tarjetas.lugar_de(1).get_center())
+	verificar_igual(_elegidas(), [5], "clic: queda solo él")
+	_juego.free()
+
+
+func prueba_con_muchos_las_tarjetas_van_por_tipo() -> void:
+	_abrir()
+	var sim: Simulacion = _juego.simulacion
+	var panel: Control = _juego.get_node("Interfaz/PanelSeleccion")
+	var ids: PackedInt32Array = []
+	for i in 12:
+		sim.crear_unidad(load("res://datos/unidades/medico.tres"), 0, Vector2(20 + i, 108))
+	for unidad in sim.unidades:
+		if unidad.bando == 0:
+			ids.append(unidad.id)
+	_juego.seleccion.elegir(ids)
+	_juego._process(0.0)
+	await esperar_cuadros(2)
+	var tarjetas: FichasTropa = panel.tarjetas
+	verificar_igual(tarjetas.fichas.map(func(f: Dictionary) -> int: return f.cuantos), [4, 2, 2, 12], "una por tipo, con cuántos")
+	verificar("20 elegidos" in panel._texto.text, "el renglón no se alarga: %s" % panel._texto.text)
+	verificar(panel.get_global_rect().size.x < 900.0, "y cabe en la pantalla")
+	_clic_en(tarjetas, tarjetas.lugar_de(3).get_center())
+	verificar_igual(_elegidas().size(), 12, "clic: quedan los de ese tipo")
+	_juego.free()
+
+
+func prueba_barra_de_grupos() -> void:
+	_abrir()
+	var sim: Simulacion = _juego.simulacion
+	var barra: BarraGrupos = _juego.get_node("Interfaz/Grupos")
+	verificar(not barra.visible, "sin grupos ni elegidos no estorba")
+	_juego.seleccion.elegir([1, 2, 5])
+	_juego._process(0.0)
+	await esperar_cuadros(2)
+	verificar_igual(barra.libre, 1, "ofrece formar el primero")
+	_clic_en(barra, barra.lugar_de(0).get_center())
+	verificar_igual(Array(_juego.seleccion.grupo(1)), [1, 2, 5], "el botón + lo forma")
+	_juego.seleccion.elegir([3, 4])
+	_tecla(KEY_4, true)
+	_avanzar(0.15)
+	await esperar_cuadros(2)
+	verificar_igual(barra.grupos.map(func(g: Dictionary) -> int: return g.numero), [1, 4], "salen los que existen")
+	verificar_igual(barra.grupos.map(func(g: Dictionary) -> bool: return g.elegido), [false, true], "se marca el elegido")
+	verificar_igual(barra.libre, 2, "y ofrece el siguiente libre")
+	_clic_en(barra, barra.lugar_de(0).get_center())
+	verificar_igual(_elegidas(), [1, 2, 5], "clic lo llama")
+	_clic_en(barra, barra.lugar_de(1).get_center(), MOUSE_BUTTON_LEFT, true)
+	verificar_igual(_elegidas(), [1, 2, 3, 4, 5], "Mayús + clic lo suma")
+	sim.unidad(1).vida = 0.0
+	sim.eventos.clear()
+	sim.retirar_bajas()
+	_juego._atender_eventos()
+	_avanzar(0.15)
+	verificar_igual([barra.grupos[0].cuantos, barra.grupos[0].heridos], [2, 1], "un herido se cuenta aparte")
+	_juego.free()
+
+
+func prueba_botones_de_ordenes() -> void:
+	_abrir()
+	var sim: Simulacion = _juego.simulacion
+	var panel: Control = _juego.get_node("Interfaz/PanelSeleccion")
+	var destino := _suelo(sim.unidad(1).posicion + Vector2(5, 0))
+	_juego.seleccion.elegir([1])
+	_juego._process(0.0)
+	panel._avanzar.pressed.emit()
+	_juego._process(0.0)
+	verificar_igual(_juego._control.modo(), &"orden_avanzar", "Avanzar espera el lugar")
+	verificar_igual(panel._avanzar.self_modulate, panel.COLOR_ESPERA, "y su botón se enciende")
+	_clic(destino)
+	_avanzar(0.1)
+	verificar(sim.unidad(1).tarea != null and sim.unidad(1).tarea.tipo == Orden.Tipo.AVANZAR, "el clic lo ordena")
+	verificar_igual(_juego._control.modo(), &"", "y se apaga")
+	panel._ordenes[&"orden_alto"].pressed.emit()
+	_avanzar(0.1)
+	verificar(sim.unidad(1).tarea == null and not sim.unidad(1).mantener, "Alto lo detiene")
+	panel._ordenes[&"orden_mantener"].pressed.emit()
+	_avanzar(0.1)
+	verificar(sim.unidad(1).mantener, "Mantener lo deja fijo")
+	verificar(not panel._dron.visible and not panel._bajar.visible and not panel._fuego.visible,
+		"solo salen las órdenes que puede cumplir")
+	var camion := sim.crear_unidad(load("res://datos/unidades/camion.tres"), 0, Vector2(26, 98))
+	_juego.seleccion.elegir([camion.id])
+	_juego._process(0.0)
+	verificar(not panel._avanzar.visible, "a un camión no se le ofrece avanzar atacando")
+	_juego.free()
+
+
+func prueba_cada_unidad_y_orden_tiene_su_icono() -> void:
+	var vistos: Dictionary[String, bool] = {}
+	for archivo in ResourceLoader.list_directory("res://datos/unidades"):
+		if archivo.ends_with(".tres"):
+			var datos: DatosUnidad = load("res://datos/unidades/" + archivo)
+			verificar(datos.icono != null, "%s: icono" % archivo)
+			if datos.icono and not archivo.contains("_interior"):
+				verificar(not vistos.has(datos.icono.resource_path), "%s: es solo suyo" % archivo)
+				vistos[datos.icono.resource_path] = true

@@ -381,6 +381,14 @@ Al terminar, además del resultado:
 - **Por tipo de tropa:** cuántos llegaron, cuántos se perdieron y a cuántos derribaron. Un botón enseña las del enemigo: la partida ya terminó y no hay nada que ocultar.
 - Derribar no es matar: a un derribado lo puede levantar un médico. "Quien ya había caído" son los derribos de una mina o un proyectil cuyo autor ya no estaba.
 
+### Panel de mando (Entrega 13a)
+
+- **Tarjetas:** una por elegido, con icono de su tipo, vida, rango y qué le pasa. Con más de 16 se juntan por tipo: cuántos son y cuántos están mal o bajo fuego.
+- **Qué dice el estado,** de lo más urgente a lo menos: suprimido, flanqueado, bajo fuego, disparando, lo que hace (un herido, reparar, el dron), en marcha, en casa, a cubierto, en espera.
+- **Grupos:** siempre al pie de la pantalla, en el mismo lugar. Punto rojo: tiene un herido por salvar. Ámbar: le disparan. El botón + forma uno con los elegidos.
+- **Botones de órdenes:** solo salen las que los elegidos pueden cumplir. El que espera un clic en el mapa se enciende.
+- **Iconos, textos y acomodo propios.** Ninguno viene de otro juego.
+
 ## 7. Contrato de obediencia
 
 Es la regla más importante. La prioridad va de mayor a menor:
@@ -403,6 +411,7 @@ Reglas que se comprueban con pruebas automáticas:
 |---|---|
 | Seleccionar / arrastrar caja | Clic izquierdo |
 | Todos los de un tipo en pantalla | Doble clic |
+| Quedarse con uno / quitarlo / ir con él | En su tarjeta: clic / Mayús + clic / clic derecho |
 | Orden según contexto (mover, atacar, capturar) | Clic derecho |
 | Encadenar órdenes | Mayús + clic derecho |
 | Entrar a una casa / salir | Clic derecho en ella / clic derecho afuera |
@@ -414,9 +423,9 @@ Reglas que se comprueban con pruebas automáticas:
 | Atender a un herido | Clic derecho sobre él con un médico elegido |
 | Llevarse a un herido | Clic derecho sobre él sin médicos elegidos |
 | Tomar a un rendido o rescatar a uno tuyo | Mandar a un soldado a pie a su lado |
-| Avanzar atacando | A + clic |
+| Avanzar atacando | A, o su botón, y clic |
 | Patrullar una zona casa por casa | P, o su botón, y clic; arrastrando se escoge el tamaño |
-| Mandar el dron a vigilar | D + clic |
+| Mandar el dron a vigilar | D, o su botón, y clic |
 | Estrellar el dron | Clic derecho en un enemigo con un operador elegido |
 | Bombardear un lugar | Con un mortero o un obús elegido, W, o su botón, y clic |
 | Poner una defensa | Con un ingeniero elegido, Z, X, V o B, o su botón, y clic. R la gira; Mayús + clic pone varias |
@@ -428,8 +437,8 @@ Reglas que se comprueban con pruebas automáticas:
 | Punto de reunión | Clic derecho con el edificio elegido |
 | Guardar / cargar | F5 / F9 |
 | Volumen: 100, 60, 30 % y sin sonido | F10 |
-| Alto / mantener posición | S / H |
-| Crear y llamar grupo | Ctrl + 1–9 / 1–9 |
+| Alto / mantener posición | S / H, o sus botones |
+| Crear y llamar grupo | Ctrl + 1–9, o el botón + / 1–9, o clic en su icono. Dos veces: ir con él. Mayús + clic: sumarlo |
 | Mover cámara | Flechas, bordes o arrastrar con botón central |
 | Acercar / girar | Rueda / Q y E |
 | Pausa con órdenes | Espacio |

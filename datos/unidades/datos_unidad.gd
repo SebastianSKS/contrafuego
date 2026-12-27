@@ -51,3 +51,5 @@ extends Resource
 @export var motor: StringName
 ## Escena que la representa. Su raíz hereda de ModeloUnidad. La simulación no la usa.
 @export var modelo: PackedScene
+## Blanco, para teñirlo. Sale en las tarjetas y en los grupos. La simulación no lo usa.
+@export var icono: Texture2D

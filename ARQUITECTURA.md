@@ -279,6 +279,14 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 - **Ciudades grandes:** `Mapa(fondo, semilla, lado)` de `herramientas/mapas/dibujo.py`. Se dibuja una mitad y la otra sale girada. `salitre.py` avisa de rincones encerrados y despeja los puntos para que quepa un blindado.
 - **Departamentos:** una casa de 16 m o más de largo y menos de 10 de ancho se dibuja con cuatro pisos (`VistaCasas._pisos_de`). Para la simulación es una casa más.
 
+## 4zc. Panel de mando
+
+- `EstadoTropa` traduce una `Unidad` a dos palabras y un color. Un estado nuevo se agrega ahí, en el orden de lo que más urge.
+- `FichasTropa` (tarjetas) y `BarraGrupos` arman una lista de diccionarios 10 veces por segundo, o al instante si cambian los elegidos, y solo se redibujan si cambió. En cada cuadro costaban 0.9 ms con 44 elegidos. Las dos avisan con señales; quien decide es `ControlOrdenes`.
+- Botón y tecla pasan por la misma función de `ControlOrdenes`: `pedir(orden)` recibe el nombre de la tecla en `Acciones`. `modo()` dice cuál espera un clic.
+- Iconos: `python herramientas/iconos/generar.py` escribe los SVG blancos en `arte/iconos/`. El de cada unidad va en `DatosUnidad.icono`; una nueva sin icono no pasa las pruebas.
+- El panel queda 72 píxeles arriba del borde para que la barra de grupos nunca se mueva.
+
 ## 4zb. Sonido y daño visible
 
 - `Sonido` (`audio/sonido.gd`) recibe cada evento en `atender()`, **antes** de que la vista lo atienda, porque una baja quita su modelo. Usa las mismas reglas de visibilidad que el dibujo.
@@ -442,6 +450,12 @@ Los modelos cuestan cerca de un tercio de los FPS de media y bastante menos en e
 | Explosiones seguidas | 187 | 178 | |
 
 La simulación no cambió. El costo es de la tarjeta gráfica: texturas, árboles con hojas y mugre calculada en cada píxel.
+
+### Entrega 13a (panel de mando)
+
+Combate de 50 contra 50 con 12 blindados en Paso de Varn, tres corridas alternadas, sin nadie elegido: 175 FPS de media y 84 en el peor 1 %, contra 172 y 81 de la anterior.
+
+Con 44 soldados elegidos y nueve grupos, en otro combate: 173 FPS de media contra 183. El panel cuesta unos 0.3 ms por cuadro.
 
 ### Entrega 8b (sonido y daño visible)
 

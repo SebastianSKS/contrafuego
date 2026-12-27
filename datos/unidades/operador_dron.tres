@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" path="res://vista/unidades/operador_dron.tscn" id="2"]
 [ext_resource type="Resource" path="res://datos/armas/pistola.tres" id="3"]
 [ext_resource type="Resource" path="res://datos/drones/dron_ligero.tres" id="4"]
+[ext_resource type="Texture2D" path="res://arte/iconos/unidad_operador_dron.svg" id="icono"]
 
 [resource]
 script = ExtResource("1")
@@ -16,3 +17,4 @@ arma = ExtResource("3")
 dron = ExtResource("4")
 costo = 150
 duracion = 16.0
+icono = ExtResource("icono")

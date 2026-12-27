@@ -3,7 +3,7 @@ extends PanelContainer
 
 const CONTROLES := """Elegir: clic o arrastrar una caja
 Todos los del mismo tipo: doble clic
-Sumar o quitar: Mayús + clic
+Sumar o quitar: Mayús + clic, también en su tarjeta
 Mover: clic derecho en el suelo
 Atacar: clic derecho en un enemigo o su base
 Avanzar atacando: A y clic
@@ -37,7 +37,7 @@ Camión enemigo cargado: destrúyelo y te quedas con la mitad
 Encadenar órdenes: Mayús + clic derecho
 Alto: S     Pausa: Espacio
 Mantener posición, sin hacer nada por su cuenta: H
-Crear grupo: Ctrl + 1 a 9     Llamarlo: 1 a 9
+Crear grupo: Ctrl + 1 a 9, o el botón +     Llamarlo: 1 a 9
 
 Cámara: flechas, bordes o botón central
 Minimapa: clic para ir. Clic derecho para mandar a los elegidos

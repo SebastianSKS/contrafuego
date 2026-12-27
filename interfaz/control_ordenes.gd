@@ -162,6 +162,69 @@ func fortificar(cual: int) -> void:
 	_fortificando = cual
 
 
+## Se detienen donde están.
+func alto() -> void:
+	if not _seleccion.esta_vacia():
+		_dejar_de_elegir()
+		_mandar(Orden.alto(BANDO, _seleccion.ids()))
+
+
+## Se detienen y no se mueven por su cuenta.
+func mantener() -> void:
+	if not _seleccion.esta_vacia():
+		_dejar_de_elegir()
+		_mandar(Orden.mantener(BANDO, _seleccion.ids()))
+
+
+## Pide a dónde avanzar atacando.
+func avanzar() -> void:
+	dejar_de_colocar()
+	_dejar_de_elegir()
+	_eligiendo_avance = not _seleccion.esta_vacia()
+
+
+## Lo mismo que pulsar la tecla de esa orden.
+func pedir(cual: StringName) -> void:
+	match cual:
+		&"orden_avanzar": avanzar()
+		&"orden_alto": alto()
+		&"orden_mantener": mantener()
+		&"orden_patrullar": patrullar()
+		&"orden_dron": pedir_dron()
+		&"orden_bombardear": bombardear()
+		&"orden_bajar": bajar()
+
+
+## La orden que espera un clic en el mapa, con el nombre de su tecla en Acciones, o nada.
+func modo() -> StringName:
+	if _eligiendo_avance:
+		return &"orden_avanzar"
+	if _eligiendo_dron:
+		return &"orden_dron"
+	if _eligiendo_fuego:
+		return &"orden_bombardear"
+	return &"orden_patrullar" if _eligiendo_zona else &""
+
+
+## Quedan elegidos solo estos.
+func elegir(ids: PackedInt32Array) -> void:
+	_dejar_de_elegir()
+	_seleccion.elegir(ids)
+
+
+func quitar(ids: PackedInt32Array) -> void:
+	for id in ids:
+		_seleccion.soltar(id)
+
+
+## Lleva la cámara a la mitad de todos ellos.
+func centrar(ids: PackedInt32Array) -> void:
+	var suma := Vector2.ZERO
+	for id in ids:
+		suma += _simulacion.unidad(id).posicion
+	_camara.ir_a(suma / ids.size())
+
+
 func _dejar_de_elegir() -> void:
 	_eligiendo_avance = false
 	_eligiendo_dron = false
@@ -435,19 +498,15 @@ func _unhandled_input(evento: InputEvent) -> void:
 		if _presionado and _raton.distance_to(_inicio_pantalla) > ARRASTRE_MINIMO:
 			_es_caja = true
 	elif evento.is_action_pressed(&"orden_alto"):
-		if not _seleccion.esta_vacia():
-			_mandar(Orden.alto(BANDO, _seleccion.ids()))
+		alto()
 	elif evento.is_action_pressed(&"orden_mantener"):
-		if not _seleccion.esta_vacia():
-			_mandar(Orden.mantener(BANDO, _seleccion.ids()))
+		mantener()
 	elif evento.is_action_pressed(&"orden_avanzar"):
-		dejar_de_colocar()
-		_dejar_de_elegir()
-		_eligiendo_avance = not _seleccion.esta_vacia()
+		avanzar()
 	elif evento.is_action_pressed(&"girar_defensa"):
 		_vertical = not _vertical
 	elif evento.is_action_pressed(&"orden_dron"):
-		_pedir_dron()
+		pedir_dron()
 	elif evento.is_action_pressed(&"orden_bombardear"):
 		bombardear()
 	elif evento.is_action_pressed(&"orden_patrullar"):
@@ -470,7 +529,10 @@ func _unhandled_input(evento: InputEvent) -> void:
 	elif tecla and tecla.pressed and not tecla.echo:
 		var numero := tecla.physical_keycode - KEY_0
 		if numero >= 1 and numero <= 9:
-			_usar_grupo(numero, tecla.ctrl_pressed)
+			if tecla.ctrl_pressed:
+				formar_grupo(numero)
+			else:
+				llamar_grupo(numero)
 
 
 func _notification(que: int) -> void:
@@ -682,7 +744,7 @@ func _operadores() -> PackedInt32Array:
 
 
 ## Se pulsó D. Si no hay dron que mandar, dice por qué.
-func _pedir_dron() -> void:
+func pedir_dron() -> void:
 	var operadores := _operadores()
 	if operadores.is_empty():
 		if not _seleccion.esta_vacia():
@@ -885,11 +947,13 @@ func _reunir_a(punto: Vector2) -> void:
 		_vista_ordenes.marcar(punto, VistaOrdenes.COLOR_ORDEN)
 
 
-func _usar_grupo(numero: int, guardar: bool) -> void:
-	if guardar:
-		if not _seleccion.esta_vacia():
-			_seleccion.guardar_grupo(numero)
-		return
+func formar_grupo(numero: int) -> void:
+	if not _seleccion.esta_vacia():
+		_seleccion.guardar_grupo(numero)
+
+
+## Lo elige o, con "sumar", lo agrega. Dos veces seguidas lleva la cámara con él.
+func llamar_grupo(numero: int, sumar := false) -> void:
 	# Los heridos siguen en su grupo, pero ahora no obedecen.
 	var miembros: PackedInt32Array = []
 	for id in _seleccion.grupo(numero):
@@ -901,13 +965,13 @@ func _usar_grupo(numero: int, guardar: bool) -> void:
 			miembros.append(pasajero.transporte)
 	if miembros.is_empty():
 		return
+	if sumar:
+		_seleccion.sumar(miembros)
+		return
 	_seleccion.elegir(miembros)
 	var ahora := Time.get_ticks_msec()
 	if numero == _ultimo_grupo and ahora - _momento_grupo < DOBLE_PULSACION:
-		var suma := Vector2.ZERO
-		for id in miembros:
-			suma += _simulacion.unidad(id).posicion
-		_camara.ir_a(suma / miembros.size())
+		centrar(miembros)
 	_ultimo_grupo = numero
 	_momento_grupo = ahora
 
