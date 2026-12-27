@@ -100,6 +100,9 @@ func avanzar(simulacion: Simulacion) -> void:
 		elif unidad.objetivo and _sim.tick >= unidad.listo_en and unidad.atiende == 0 and unidad.dron == 0 and not unidad.sujeta \
 				and (unidad.labora == 0 or unidad.camina()):
 			_disparar(unidad)
+	for edificio in _sim.edificios:
+		if edificio.gente > 0.0 and edificio.vida > 0.0:
+			_atender_fortin(edificio)
 	_sim.retirar_bajas()
 	_enemigos.clear()
 	_sim = null
@@ -226,7 +229,8 @@ func _elegir_blanco(unidad: Unidad, enemigos: Array[Unidad], candidatos: PackedI
 	if volando:
 		return volando.id
 	for edificio in _sim.edificios:
-		if edificio.bando != unidad.bando and edificio.vida > 0.0 \
+		# Un fortín vacío sirve más entero.
+		if edificio.bando != unidad.bando and edificio.vida > 0.0 and not Fortines.esta_vacio(edificio) \
 				and _pared_a_tiro(unidad, edificio):
 			return edificio.id
 	return 0
@@ -537,7 +541,9 @@ func _disparar_a_pared(unidad: Unidad) -> void:
 	var dano_casa := arma.dano * arma.contra_casas
 	# Dé donde dé, lo que salta es pared y no sangre: se dibuja como cobertura.
 	_lanzar(unidad, {objetivo = pared.id,
-		dano = dano_casa if pared is not Edificio else arma.dano * arma.contra_edificios,
+		dano = dano_casa if pared is not Edificio else arma.dano * arma.contra_edificios * (Fortines.OBRA_A_BALAS \
+			if arma.velocidad_proyectil == 0.0 and Fortines.es_fortin(pared as Edificio) else 1.0),
+		gente = arma.dano * (Fortines.DE_COHETE if arma.velocidad_proyectil > 0.0 else Fortines.DE_BALA),
 		dano_casa = dano_casa, explosion = _explosion(unidad), acierta = acierta, hasta = hasta, en_cobertura = true,
 		autor = unidad.id, bando = unidad.bando, supresion = arma.supresion,
 		proyectil = arma.velocidad_proyectil > 0.0}, distancia)
@@ -694,6 +700,7 @@ func _impactar(impacto: Dictionary) -> void:
 		if autor:
 			Escalafon.premiar_asedio(_sim, autor, _sim.edificio(impacto.objetivo), impacto.dano)
 		_danar(_sim.construccion(impacto.objetivo), impacto.dano)
+		_sim.fortines.herir(_sim, _sim.edificio(impacto.objetivo), impacto.get("gente", 0.0))
 	# Las partidas viejas no traen la pared.
 	if impacto.get("pared", 0):
 		_danar(_sim.construccion(impacto.pared), impacto.dano_casa)
@@ -745,8 +752,64 @@ func _estallar(impacto: Dictionary, explosion: Dictionary) -> void:
 	for edificio in _sim.edificios:
 		if edificio.bando != impacto.bando and edificio.vida > 0.0:
 			var dano := _danar_cerca(edificio, hasta, explosion, explosion.contra_edificios)
+			var lejos := edificio.fachada(hasta).distance_to(hasta)
+			if lejos <= explosion.radio:
+				_sim.fortines.herir(_sim, edificio, explosion.dano * _merma(lejos, explosion) * Fortines.DE_EXPLOSION)
 			if autor and dano > 0.0:
 				Escalafon.premiar_asedio(_sim, autor, edificio, dano)
+
+
+## La gente de un fortín descubre, elige al más cercano y le tira. No se mueve ni recibe
+## órdenes. Cada baja alarga la pausa entre ráfagas.
+func _atender_fortin(fortin: Edificio) -> void:
+	var arma := fortin.datos.arma
+	if (_sim.tick - fortin.id) % TICKS_ENTRE_MIRADAS == 0:
+		fortin.objetivo = _mirar_desde_fortin(fortin)
+	if fortin.objetivo == 0 or _sim.tick < fortin.listo_en:
+		return
+	var blanco := _sim.unidad(fortin.objetivo)
+	var desde := fortin.fachada(blanco.posicion) if blanco else Vector2.ZERO
+	if blanco == null or blanco.vida <= 0.0 or not _sim.es_visible(blanco) or not _sim.mapa.vista_libre(desde, blanco.posicion):
+		fortin.objetivo = 0
+		return
+	if fortin.disparos_restantes <= 0:
+		fortin.disparos_restantes = arma.disparos_por_rafaga
+	fortin.disparos_restantes -= 1
+	var espera := arma.intervalo if fortin.disparos_restantes > 0 \
+		else arma.pausa * fortin.datos.dotacion / Fortines.gente(fortin)
+	fortin.listo_en = _sim.tick + maxi(roundi(espera * Simulacion.TICKS_POR_SEGUNDO), 1)
+	fortin.descubierto = true
+	var distancia := desde.distance_to(blanco.posicion)
+	var atina := arma.precision * (1.0 - PERDIDA_POR_DISTANCIA * distancia / arma.alcance)
+	if blanco.datos.es_vehiculo:
+		atina = minf(atina * PUNTERIA_A_VEHICULO, 1.0)
+	var tirada := _azar.randf()
+	var acierta := tirada < atina * (1.0 - cubierta_contra(blanco, desde))
+	var hasta := blanco.posicion
+	if not acierta:
+		hasta += Vector2.from_angle(_azar.randf() * TAU) * _azar.randf_range(0.4, DESVIO)
+	_sim.anotar({tipo = Simulacion.Evento.DISPARO, id = fortin.id, desde = desde, hasta = hasta,
+		blanco = blanco.id, velocidad = 0.0})
+	_impactar({objetivo = blanco.id, dano = arma.dano * _efecto(arma.contra_vehiculos, blanco) * (blindaje(blanco, desde) if blanco.datos.es_vehiculo else 1.0),
+		acierta = acierta, hasta = hasta, en_cobertura = tirada < atina and (not acierta or blanco.datos.es_vehiculo),
+		autor = 0, bando = fortin.bando, supresion = arma.supresion, proyectil = false})
+
+
+func _mirar_desde_fortin(fortin: Edificio) -> int:
+	var elegido := 0
+	var cerca := fortin.datos.arma.alcance
+	for otra: Unidad in _enemigos[fortin.bando]:
+		var desde := fortin.fachada(otra.posicion)
+		var distancia := desde.distance_to(otra.posicion)
+		if distancia > fortin.datos.arma.alcance \
+				or (distancia > sigilo_de(otra) and escondida(_sim, otra) and not _sim.es_visible(otra)) \
+				or not _sim.mapa.vista_libre(desde, otra.posicion):
+			continue
+		otra.visto_hasta = maxi(otra.visto_hasta, _sim.tick + TICKS_RECUERDO)
+		if distancia < cerca:
+			cerca = distancia
+			elegido = otra.id
+	return elegido
 
 
 static func _merma(lejos: float, explosion: Dictionary) -> float:

@@ -22,6 +22,11 @@ extends Resource
 ## Se levanta junto a un punto de suministro propio, aunque el resto de la base esté
 ## lejos. Solo se puede tener una a la vez.
 @export var avanzada := false
+## Gente fija que dispara sola. Con más de 0 es un fortín: ver Fortines.
+@export var dotacion := 0
+## Con qué disparan y la trinchera que cavan hasta la base avanzada.
+@export var arma: DatosArma
+@export var trinchera: DatosDefensa
 ## Si cae, su bando pierde la partida.
 @export var es_nucleo := false
 ## Escena que lo representa. Su raíz hereda de ModeloEdificio. La simulación no la usa.

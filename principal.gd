@@ -152,6 +152,7 @@ func _ready() -> void:
 	_niebla.preparar(mapa)
 	_frente = Frente.new(mapa)
 	_niebla.preparar_frente(_frente.textura, facciones[0].color.lightened(0.15), facciones[1].color.lightened(0.15))
+	_vista_combate.edificios = _vista_edificios
 	_control.preparar(simulacion, seleccion, _camara, _vista_ordenes, _vista_edificios, _vista_defensas)
 	_minimapa.preparar(simulacion, datos_mapa, facciones, _camara, _control, _niebla, _frente)
 	_letreros.preparar(simulacion, _camara)
@@ -317,6 +318,14 @@ func _atender_eventos() -> void:
 				var obra := simulacion.edificio(evento.id)
 				if obra and obra.bando == ControlOrdenes.BANDO:
 					_avisos.decir("Obra terminada: %s." % obra.datos.nombre)
+			Simulacion.Evento.FORTIN_VACIO:
+				var vacio := simulacion.edificio(evento.id)
+				if vacio and VistaEdificios.lo_conoce_el_jugador(vacio):
+					_avisos.decir("Tu fortín quedó vacío. Mete a un soldado antes que ellos." if evento.bando == ControlOrdenes.BANDO
+						else "Fortín enemigo vacío. Acerca un soldado a pie y es tuyo.")
+			Simulacion.Evento.FORTIN_TOMADO:
+				seleccion.olvidar(evento.id)
+				_avisos.decir("Tomaste un fortín." if evento.bando == ControlOrdenes.BANDO else "El enemigo tomó un fortín.")
 			Simulacion.Evento.DRON_CAE:
 				if _vista_drones.derribar(evento.id):
 					_vista_combate.averia(evento.lugar)

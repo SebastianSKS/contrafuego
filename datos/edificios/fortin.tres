@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="DatosEdificio" format=3]
+
+[ext_resource type="Script" path="res://datos/edificios/datos_edificio.gd" id="1"]
+[ext_resource type="PackedScene" path="res://vista/edificios/fortin.tscn" id="2"]
+[ext_resource type="Resource" path="res://datos/armas/ametralladora.tres" id="3"]
+[ext_resource type="Resource" path="res://datos/defensas/trinchera.tres" id="4"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Fortín"
+descripcion = "Va junto a tu base avanzada. Tres soldados fijos disparan solos. Si queda vacío, es de quien llegue primero."
+vida = 800.0
+tamano = Vector2i(4, 4)
+altura = 2.4
+costo = 130
+duracion = 20.0
+dotacion = 3
+arma = ExtResource("3")
+trinchera = ExtResource("4")
+modelo = ExtResource("2")

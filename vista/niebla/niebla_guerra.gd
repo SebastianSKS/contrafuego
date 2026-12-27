@@ -113,6 +113,11 @@ func actualizar(simulacion: Simulacion, delta: float) -> void:
 				_miradores.append(Vector3(ventana.x, ventana.y, unidad.vision()))
 		elif unidad.bando == 0:
 			_miradores.append(Vector3(unidad.posicion.x, unidad.posicion.y, unidad.vision()))
+	for edificio in simulacion.edificios:
+		if edificio.bando == 0 and edificio.gente > 0.0 and edificio.vida > 0.0:
+			for lado in MapaSim.LADOS:
+				var orilla := edificio.fachada(edificio.centro() + Vector2(lado) * 100.0) + Vector2(lado) * 0.1
+				_miradores.append(Vector3(orilla.x, orilla.y, edificio.datos.arma.alcance))
 	for dron in simulacion.drones:
 		if dron.bando == 0:
 			_miradores.append(Vector3(dron.posicion.x, dron.posicion.y, -dron.datos.vision))

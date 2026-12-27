@@ -371,7 +371,52 @@ def base_avanzada():
     guardar("base_avanzada", b, a)
 
 
+def fortin():
+    """Cuatro por cuatro metros: gaviones, troncos y una red encima. Adentro cabe la gente."""
+    limpiar()
+    b, a = Malla(), Malla()
+    b.caja((3.9, 0.08, 3.9), (0, 0.04, 0), tono(MADERA_OSCURA, 0.7), 0.02)
+
+    def muro(ancho, lado):
+        for i in range(5):
+            x = -1.56 + i * 0.78
+            alto = 0.62 if i in (1, 3) else 0.95
+            b.caja((0.74, alto, 0.5), (x, alto / 2 + 0.05, -0.27), tono(SACO, 0.8 + 0.05 * (i % 3)), 0.04)
+            for k in range(int(alto / 0.24)):
+                b.caja((0.76, 0.02, 0.52), (x, 0.24 + k * 0.24, -0.27), tono(SACO, 0.55))
+        # Tablones que apuntalan por fuera.
+        for x in (-1.2, 0.0, 1.2):
+            b.caja((0.12, 0.95, 0.07), (x, 0.48, 0.03), MADERA_OSCURA, 0.01, girar(x=-0.12))
+        marco = b.marco.copy()
+        for i in (0, 2, 4):
+            for d in (-0.2, 0.2):
+                saco(b, (marco @ mover(-1.56 + i * 0.78 + d, 1.0, -0.27)).translation, lado * math.pi / 2 + math.pi / 2, 0.42)
+        b.marco = marco
+
+    por_lado(b, (3.9, 3.9), muro)
+    # Cajas de parque en el centro.
+    b.caja((0.55, 0.32, 0.4), (0.05, 0.24, 0.15), MADERA, 0.02, girar(y=0.4))
+    b.caja((0.4, 0.22, 0.3), (0.05, 0.5, 0.15), color("4d5a40"), 0.02)
+    # Cuatro postes, dos vigas y media cubierta: de este lado se ve a la gente.
+    for x in (-1.6, 1.6):
+        for z in (-1.6, 1.6):
+            a.tubo((x, 0.1, z), (x, 2.2, z), 0.07, 0.06, MADERA_OSCURA, 6)
+        a.tubo((x, 2.2, -1.8), (x, 2.2, 1.8), 0.06, 0.06, MADERA_OSCURA, 6)
+    for i in range(9):
+        z = -1.75 + i * 0.436
+        a.tubo((-1.85, 2.28, z), (1.85, 2.28, z), 0.03, 0.03, tono(MADERA, 0.8), 5)
+    # Jirones de red sobre las varas.
+    azar = random.Random(4)
+    for i in range(26):
+        x, z = azar.uniform(-1.6, 1.6), azar.uniform(-1.6, 1.6)
+        a.caja((azar.uniform(0.25, 0.5), 0.02, azar.uniform(0.2, 0.4)), (x, 2.33 + azar.uniform(0, 0.05), z),
+               tono(RED, azar.uniform(0.75, 1.15)), 0.0, girar(y=azar.uniform(0, 3), x=azar.uniform(-0.2, 0.2)))
+    bandera(a, 1.6, 2.2, 1.6, 1.7)
+    guardar("fortin", b, a)
+
+
 def crear():
+    fortin()
     puesto_de_mando()
     cuartel()
     taller()

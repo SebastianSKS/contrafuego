@@ -92,7 +92,7 @@ func prueba_cada_accion_importante_se_oye() -> void:
 		var evento := comun.duplicate()
 		evento.tipo = tipo
 		match tipo:
-			Simulacion.Evento.DERRUMBE, Simulacion.Evento.OBRA, Simulacion.Evento.OBRA_TERMINADA:
+			Simulacion.Evento.DERRUMBE, Simulacion.Evento.OBRA, Simulacion.Evento.OBRA_TERMINADA, Simulacion.Evento.FORTIN_VACIO:
 				evento.id = puesto.id
 			Simulacion.Evento.DERRUMBE_CASA:
 				evento.id = sim.casas[0].id

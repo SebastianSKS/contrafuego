@@ -7,10 +7,11 @@
 [ext_resource type="Resource" path="res://datos/edificios/hospital_interior.tres" id="5"]
 [ext_resource type="Resource" path="res://datos/edificios/puesto_de_mando_interior.tres" id="6"]
 [ext_resource type="Resource" path="res://datos/edificios/base_avanzada_interior.tres" id="7"]
+[ext_resource type="Resource" path="res://datos/edificios/fortin.tres" id="fortin"]
 
 [resource]
 script = ExtResource("1")
-edificios = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("7")])
+edificios = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("7"), ExtResource("fortin")])
 nombre = "Mando Interior"
 color = Color(0.78, 0.42, 0.1, 1)
 color_grafica = Color(0.8157, 0.4549, 0.1412, 1)

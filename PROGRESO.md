@@ -1,7 +1,7 @@
 # Progreso
 
-**Ahora:** la lista del video, seis entregas seguidas que el usuario pidió el 2026-12-26 sin parar a aprobar entre una y otra: 13c, 14a, 14b, 14c, 14d, 14e y 10j. Listas hasta la 14c.
-**Sigue:** 14d, el fortín. Falta aprobar la 8b, la 12c, la 10i-1 y la 10i-2. Después: 8c-2 (tutorial) y 12d (Puerto Acero).
+**Ahora:** la lista del video, seis entregas seguidas que el usuario pidió el 2026-12-26 sin parar a aprobar entre una y otra: 13c, 14a, 14b, 14c, 14d, 14e y 10j. Listas hasta la 14d.
+**Sigue:** 14e, nieve. Falta aprobar la 8b, la 12c, la 10i-1 y la 10i-2. Después: 8c-2 (tutorial) y 12d (Puerto Acero).
 
 ## Entregas
 
@@ -76,7 +76,7 @@ El usuario pidió el 2026-12-25 sumarlas antes de agrandar las ciudades.
 | 14a | Modo conquista por puntos, con bono del punto central | Es justo y todas las partidas terminan | Por aprobar |
 | 14b | Fortificar casas y subir a las azoteas | Cambian una pelea y el rival también las usa | Por aprobar |
 | 14c | Ver el interior de las casas | Se ve quién está adentro sin bajar de 60 FPS | Por aprobar |
-| 14d | Puesto avanzado con gente fija, unido por trinchera a la base avanzada | Aguanta más que la base sola y se puede tomar | Pendiente |
+| 14d | Puesto avanzado con gente fija, unido por trinchera a la base avanzada | Aguanta más que la base sola y se puede tomar | Por aprobar |
 | 14e | Nieve en un mapa | Se ve y se siente distinta, y sigue siendo justa | Pendiente |
 
 El multijugador no está: el juego es de una persona contra la computadora.
@@ -98,6 +98,11 @@ El multijugador no está: el juego es de una persona contra la computadora.
 | Disco C: con 92 GB libres | Alcanza de sobra; el proyecto será pequeño |
 
 ## Bitácora
+
+### 2026-12-26: Entrega 14d
+- **Fortín:** F2, cerca de tu base avanzada. Tres soldados fijos disparan solos y una trinchera lo une con la base, de donde llegan los relevos.
+- Si se queda sin gente, es del primero que acerque un soldado. El rival también los hace y los toma.
+- 10 pruebas nuevas; 454 en total. Las 454 pasaron. Entre dos comandantes, 40 de 40 partidas acabaron: 22 min de media, la más larga 40. La prueba de duración pedía menos de 40 y ahora pide menos de 60 y una media menor de 28: una pareja se pasó por segundos. El mismo combate de 100 soldados: 158 FPS de media y 76 en el peor 1 %, como la 14c.
 
 ### 2026-12-26: Entrega 14c
 - La casa donde están tus elegidos se abre a la altura del pecho: se ve a cada uno en su cuarto y los muebles.

@@ -26,6 +26,7 @@ const TECLAS: Dictionary[StringName, Key] = {
 	&"construir_2": KEY_T,
 	&"construir_3": KEY_M,
 	&"construir_4": KEY_K,
+	&"construir_5": KEY_F2,
 	&"reclutar_1": KEY_Z,
 	&"reclutar_2": KEY_X,
 	&"reclutar_3": KEY_V,
@@ -58,7 +59,7 @@ const NOMBRES: Dictionary[String, Dictionary] = {
 	},
 	"Construir": {
 		&"construir_1": "Cuartel", &"construir_2": "Taller", &"construir_3": "Hospital",
-		&"construir_4": "Base avanzada", &"girar_defensa": "Girar una defensa",
+		&"construir_4": "Base avanzada", &"construir_5": "Fortín", &"girar_defensa": "Girar una defensa",
 	},
 	"Reclutar y fortificar": {
 		&"reclutar_1": "Opción 1", &"reclutar_2": "Opción 2", &"reclutar_3": "Opción 3",

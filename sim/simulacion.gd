@@ -17,11 +17,14 @@ enum Evento { DISPARO, IMPACTO, BAJA, DERRUMBE, CAPTURA, OBRA, OBRA_TERMINADA, D
 	## Una patrulla terminó con una casa o con toda su zona.
 	CASA_LIMPIA, ZONA_LIMPIA,
 	## Alguien lanzó una granada; una de humo empezó a soltarlo.
-	LANZA, HUMO }
+	LANZA, HUMO,
+	## Un fortín se quedó sin gente; alguien se quedó con él.
+	FORTIN_VACIO, FORTIN_TOMADO }
 ## Por qué no se puede construir en un lugar o reclutar en un edificio.
 enum Impedimento { NINGUNO, SIN_SUMINISTROS, OCUPADO, LEJOS, HAY_SOLDADOS, EN_PUNTO,
 	SIN_TERMINAR, COLA_LLENA, MUCHAS_TROPAS, CIERRA_PASO, SIN_SALIDA,
-	MUCHAS_DEFENSAS, SIN_CAMINO, SIN_PUNTO, YA_HAY }
+	MUCHAS_DEFENSAS, SIN_CAMINO, SIN_PUNTO, YA_HAY,
+	SIN_AVANZADA, MUCHOS_FORTINES }
 ## Tareas que no terminan al dejar de caminar: cada una tiene quien la dé por cumplida.
 const CON_ENCARGADO: Array[Orden.Tipo] = [Orden.Tipo.ATACAR, Orden.Tipo.ATENDER, Orden.Tipo.FORTIFICAR,
 	Orden.Tipo.RETIRAR, Orden.Tipo.BOMBARDEAR, Orden.Tipo.ENTRAR, Orden.Tipo.REPARAR,
@@ -59,6 +62,7 @@ var sanidad := Sanidad.new()
 var vuelo := Vuelo.new()
 var ingenieria := Ingenieria.new()
 var guarnicion := Guarnicion.new()
+var fortines := Fortines.new()
 var transporte := Transporte.new()
 var registro := Patrullas.new()
 var informe := Informe.new()
@@ -182,7 +186,12 @@ func impedimento(datos: DatosEdificio, bando: int, esquina: Vector2i) -> Impedim
 		if not economia.puntos.any(func(p: PuntoSuministro) -> bool:
 				return p.bando == bando and p.lugar.distance_to(centro) <= RADIO_AVANZADA):
 			return Impedimento.SIN_PUNTO
-	elif not edificios.any(func(e: Edificio) -> bool: return e.bando == bando and e.vida > 0.0 \
+	elif datos.dotacion > 0:
+		if Fortines.cuantos(self, bando) >= Fortines.MAXIMO:
+			return Impedimento.MUCHOS_FORTINES
+		if Fortines.base_de(self, bando, centro) == null:
+			return Impedimento.SIN_AVANZADA
+	elif not edificios.any(func(e: Edificio) -> bool: return e.bando == bando and e.vida > 0.0 and e.datos.dotacion == 0 \
 			and e.terminado() and e.fachada(centro).distance_to(centro) <= RADIO_OBRA):
 		return Impedimento.LEJOS
 	# Con un paso libre alrededor, ningún edificio puede encerrar a nadie.
@@ -506,6 +515,7 @@ func avanzar() -> void:
 	transporte.avanzar(self)
 	vuelo.avanzar(self)
 	ingenieria.avanzar(self)
+	fortines.avanzar(self)
 	granadas.avanzar(self)
 	combate.avanzar(self)
 	destrozos.avanzar(self)
@@ -631,7 +641,8 @@ func huella() -> int:
 	var estado: Array = [tick, humos, conquista.tanteo, combate.estado(), economia.estado(), bajas, salvados, presos, desenlace, informe.estado()]
 	for actual in edificios:
 		estado.append_array([actual.id, actual.bando, actual.vida, actual.zona, actual.atacado_en,
-			actual.avance, actual.descubierto, actual.cola, actual.avance_recluta, actual.reunion])
+			actual.avance, actual.descubierto, actual.cola, actual.avance_recluta, actual.reunion,
+			actual.gente, actual.objetivo, actual.listo_en, actual.disparos_restantes, actual.toma, actual.lo_toma])
 	for actual in casas:
 		estado.append_array([actual.vida, actual.atacado_en, actual.obra])
 	estado.append_array(destrozos.estado())

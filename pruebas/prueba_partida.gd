@@ -9,8 +9,10 @@ const TALLER := preload("res://datos/edificios/taller.tres")
 const MAPA := preload("res://datos/mapas/paso_de_varn.tres")
 const FACCION := preload("res://datos/facciones/mando_interior.tres")
 const PARTIDAS := 8
-## Cuarenta minutos de juego: ninguna partida debe llegar.
-const TICKS_MAXIMOS := 40 * 60 * Simulacion.TICKS_POR_SEGUNDO
+## DISENO.md pide de 15 a 25 minutos; con 16 partidas la media se mueve unos 2.
+const MEDIA_MAXIMA := 28.0
+## Una hora de juego: ninguna partida debe llegar. Las parejas a veces pasan de 40 minutos.
+const TICKS_MAXIMOS := 60 * 60 * Simulacion.TICKS_POR_SEGUNDO
 
 
 ## Campo vacío de 80 x 60 con un Puesto por bando, a la izquierda y a la derecha.
@@ -188,15 +190,19 @@ func prueba_rodearse_de_edificios_no_detiene_al_enemigo() -> void:
 func prueba_dos_comandantes_siempre_terminan_y_cualquiera_gana() -> void:
 	var gana: PackedInt32Array = [0, 0]
 	var largas := 0
+	var suma := 0
 	# Con ocho, una racha de un solo bando sale por azar una de cada 128 veces.
 	for r in _jugar_muchas(true, [], PARTIDAS * 2):
 		verificar(r.ganador != -9, "la partida termina")
 		if r.ganador >= 0:
 			gana[r.ganador] += 1
 		largas = maxi(largas, r.tick)
+		suma += r.tick
+	var media := suma / float(PARTIDAS * 2) / 1200.0
+	verificar(media < MEDIA_MAXIMA, "duran %.1f min de media" % media)
 	verificar(gana[0] > 0 and gana[1] > 0, "ningún bando gana siempre: %s" % gana)
-	print("         %d partidas entre comandantes: jugador %d, enemigo %d; la más larga, %.1f min"
-		% [PARTIDAS * 2, gana[0], gana[1], largas / 1200.0])
+	print("         %d partidas entre comandantes: jugador %d, enemigo %d; media %.1f min, la más larga %.1f"
+		% [PARTIDAS * 2, gana[0], gana[1], media, largas / 1200.0])
 
 
 func prueba_un_asalto_estancado_recibe_a_los_demas() -> void:

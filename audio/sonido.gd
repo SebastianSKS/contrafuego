@@ -265,6 +265,9 @@ func atender(evento: Dictionary, simulacion: Simulacion, unidades: VistaUnidades
 			var tirador := simulacion.unidad(evento.id)
 			if tirador and tirador.datos.arma.sonido and VistaUnidades.la_ve_el_jugador(simulacion, tirador):
 				tocar(tirador.datos.arma.sonido, evento.desde)
+			var fortin := simulacion.edificio(evento.id)
+			if fortin and VistaEdificios.lo_conoce_el_jugador(fortin):
+				tocar(fortin.datos.arma.sonido, evento.desde)
 			if evento.has("llega"):
 				_por_caer.append({lugar = evento.hasta,
 					tick = evento.llega - roundi(AVISO_SILBIDO * Simulacion.TICKS_POR_SEGUNDO)})
@@ -337,6 +340,12 @@ func atender(evento: Dictionary, simulacion: Simulacion, unidades: VistaUnidades
 				tocar_interfaz(&"perdido")
 		Simulacion.Evento.DRON_ESTALLA, Simulacion.Evento.MINA:
 			tocar(&"explosion", evento.lugar)
+		Simulacion.Evento.FORTIN_VACIO:
+			var vacio := simulacion.edificio(evento.id)
+			if vacio and VistaEdificios.lo_conoce_el_jugador(vacio):
+				tocar_interfaz(&"perdido" if mio else &"listo")
+		Simulacion.Evento.FORTIN_TOMADO:
+			tocar_interfaz(&"captura" if mio else &"perdido")
 		Simulacion.Evento.ENTREGA:
 			if mio:
 				tocar_interfaz(&"suministros")

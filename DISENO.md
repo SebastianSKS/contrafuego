@@ -420,6 +420,16 @@ Al terminar, además del resultado:
 - **Tus soldados no las lanzan solos:** se gastarían cuando no quieres.
 - **Queda fuera:** humo de los vehículos, granadas que se devuelven y munición contada.
 
+### Fortín (Entrega 14d)
+
+- **Construirlo:** F2 y clic a 20 m o menos de tu base avanzada terminada. Cuesta 130 y tarda 20 s. Dos por bando como mucho.
+- **Su gente:** tres soldados fijos que disparan solos con ametralladora hacia todos lados. No cuentan para el máximo de tropas ni se mueven.
+- **Trinchera:** al terminarlo se cava sola la que lo une con la base avanzada. Con la base en pie llega un relevo cada 12 s; sin ella, cada 30. Bajo fuego no llega nadie.
+- **Silenciarlo:** la obra para tres cuartas partes de las balas y menos de los cohetes y explosiones. A balas, 6 fusileros lo callan en unos 37 s, 8 en 28 y 12 en 16. Humo, morteros y tanque lo hacen más barato.
+- **Vacío es de quien llegue:** un soldado a pie junto a él 3 s, sin rivales al lado. Con el fortín cambia de dueño su trinchera. También se puede derrumbar.
+- **La computadora** también los construye, hasta el minuto 15.
+- **Queda fuera:** escoger su arma y meter soldados propios.
+
 ### Casas por dentro (Entrega 14c)
 
 - La casa se abre a la altura del pecho y se ve quién está en cada cuarto y qué ventana cuida, con muebles.
@@ -500,7 +510,7 @@ Reglas que se comprueban con pruebas automáticas:
 | Quitar una defensa enemiga o terminar una propia | Clic derecho sobre ella con un ingeniero |
 | Quitar una defensa propia | Ctrl + clic derecho con un ingeniero |
 | Dar su ruta a un camión | Clic derecho en un punto tuyo |
-| Construir Cuartel / Taller / Hospital / Base avanzada | C / T / M / K, o su botón, y clic |
+| Construir Cuartel / Taller / Hospital / Base avanzada / Fortín | C / T / M / K / F2, o su botón, y clic |
 | Reclutar | Clic en el edificio y Z, X, V, B, N, G, F o J, o su botón |
 | Punto de reunión | Clic derecho con el edificio elegido |
 | Menú de pausa | Esc, o su botón. Con una orden a medias, primero la cancela |

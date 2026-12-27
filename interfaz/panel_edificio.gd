@@ -52,6 +52,8 @@ func actualizar(simulacion: Simulacion, seleccion: Seleccion) -> void:
 		_poner_botones(edificio.datos)
 	_titulo.text = "%s     Vida: %d de %d" % [
 		edificio.datos.nombre, ceili(edificio.vida), edificio.datos.vida]
+	if Fortines.es_fortin(edificio) and edificio.terminado():
+		_titulo.text += "     Gente: %d de %d" % [Fortines.gente(edificio), edificio.datos.dotacion]
 	_estado.text = descripcion(edificio)
 	_avance.visible = not edificio.terminado() or not edificio.cola.is_empty()
 	_avance.value = edificio.avance_recluta if edificio.terminado() else edificio.avance

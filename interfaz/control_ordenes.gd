@@ -21,7 +21,7 @@ const ANCHO_HERIDO := 1.1
 const DOBLE_PULSACION := 350
 ## Tecla de cada edificio, en el orden del catálogo de la facción.
 const TECLAS_CONSTRUIR: Array[StringName] = [&"construir_1", &"construir_2", &"construir_3",
-	&"construir_4"]
+	&"construir_4", &"construir_5"]
 ## Tecla de cada soldado, en el orden de DatosEdificio.recluta.
 const TECLAS_RECLUTAR: Array[StringName] = [&"reclutar_1", &"reclutar_2", &"reclutar_3", &"reclutar_4",
 	&"reclutar_5", &"reclutar_6", &"reclutar_7", &"reclutar_8"]
@@ -42,6 +42,8 @@ const MOTIVOS: Dictionary[Simulacion.Impedimento, String] = {
 	Simulacion.Impedimento.SIN_CAMINO: "El ingeniero no puede llegar ahí.",
 	Simulacion.Impedimento.SIN_PUNTO: "Va junto a un punto de suministro tuyo.",
 	Simulacion.Impedimento.YA_HAY: "Ya tienes una base avanzada: solo puede haber una.",
+	Simulacion.Impedimento.SIN_AVANZADA: "Va cerca de tu base avanzada ya terminada.",
+	Simulacion.Impedimento.MUCHOS_FORTINES: "Ya tienes el máximo de fortines.",
 }
 const SIN_LUGAR_PARA_DEFENSA := "Ahí no cabe: busca suelo libre."
 ## Con más elegidos, los círculos de alcance no se distinguirían.

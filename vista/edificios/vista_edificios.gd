@@ -34,9 +34,19 @@ func actualizar(simulacion: Simulacion, facciones: Array[DatosFaccion]) -> void:
 		if not _modelos.has(edificio.id):
 			_crear(edificio, facciones[edificio.bando].color)
 		var modelo := _modelos[edificio.id]
+		if modelo.color_bando != facciones[edificio.bando].color:
+			# Cambió de manos.
+			modelo.queue_free()
+			_crear(edificio, facciones[edificio.bando].color)
+			modelo = _modelos[edificio.id]
 		modelo.visible = lo_conoce_el_jugador(edificio)
 		modelo.scale.y = lerpf(ALTURA_INICIAL, 1.0, edificio.avance)
 		modelo.danar(dano_de(edificio))
+		var fortin := modelo as ModeloFortin
+		if fortin:
+			var blanco := simulacion.unidad(edificio.objetivo)
+			fortin.guarnecer(Fortines.gente(edificio), blanco.posicion - edificio.centro() if blanco else Vector2.ZERO,
+				get_process_delta_time())
 
 
 func derrumbar(id: int) -> void:
@@ -73,18 +83,23 @@ func mostrar_silueta(simulacion: Simulacion, datos: DatosEdificio, esquina: Vect
 	_material_silueta.albedo_color = COLOR_PERMITIDO if permitido else COLOR_IMPEDIDO
 	_silueta.show()
 	var centros: PackedVector2Array = []
-	if datos.avanzada:
+	if datos.dotacion > 0:
+		for edificio in simulacion.edificios:
+			if edificio.bando == ControlOrdenes.BANDO and edificio.vida > 0.0 and edificio.datos.avanzada and edificio.terminado():
+				centros.append(edificio.centro())
+	elif datos.avanzada:
 		for punto in simulacion.economia.puntos:
 			if punto.bando == ControlOrdenes.BANDO:
 				centros.append(punto.lugar)
 	else:
 		for edificio in simulacion.edificios:
-			if edificio.bando == ControlOrdenes.BANDO and edificio.vida > 0.0 and edificio.terminado():
+			if edificio.bando == ControlOrdenes.BANDO and edificio.vida > 0.0 and edificio.terminado() and edificio.datos.dotacion == 0:
 				centros.append(edificio.centro())
+	var radio := Fortines.RADIO if datos.dotacion > 0 else Simulacion.RADIO_AVANZADA if datos.avanzada else Simulacion.RADIO_OBRA + 2.0
 	for i in centros.size():
 		if i == _alcances.size():
 			_alcances.append(_crear_alcance())
-		(_alcances[i].mesh as TorusMesh).outer_radius = Simulacion.RADIO_AVANZADA if datos.avanzada else Simulacion.RADIO_OBRA + 2.0
+		(_alcances[i].mesh as TorusMesh).outer_radius = radio
 		(_alcances[i].mesh as TorusMesh).inner_radius = (_alcances[i].mesh as TorusMesh).outer_radius - 0.25
 		_alcances[i].position = Vector3(centros[i].x, 0.06, centros[i].y)
 		_alcances[i].show()

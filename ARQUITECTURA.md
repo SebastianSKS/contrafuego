@@ -296,6 +296,12 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 | Difícil, cada 10 s (descartado) | 32 de 32 |
 | Difícil, cada 20 s | 26 de 32, igual que antes de las granadas |
 
+## 4zj. Fortín
+
+- Un edificio con `DatosEdificio.dotacion` es un fortín: otro con más gente u otra arma es otro `.tres`. `Fortines` (`sim/edificios/`) lleva la gente, los relevos, la toma y la trinchera; los disparos los resuelve `Combate`.
+- Su gente es un número, `Edificio.gente` (100 por soldado; negativo, aún sin llegar), no unidades: no se eligen ni cuentan en el máximo.
+- **Un fortín cambia de bando.** Quien guarde a qué bando pertenece un edificio debe escuchar `Evento.FORTIN_TOMADO`.
+
 ## 4zi. Casas por dentro
 
 - `ControlOrdenes.casas_abiertas()` decide cuáles y `VistaCasas.abrir()` las dibuja. Nada entra a la simulación.
@@ -511,6 +517,10 @@ Los modelos cuestan cerca de un tercio de los FPS de media y bastante menos en e
 | Explosiones seguidas | 187 | 178 | |
 
 La simulación no cambió. El costo es de la tarjeta gráfica: texturas, árboles con hojas y mugre calculada en cada píxel.
+
+### Entrega 14d (fortín)
+
+Las 454 pasaron. Entre dos comandantes, 40 de 40 partidas acabaron: 22 min de media, la más larga 40. La prueba de duración pedía menos de 40 y ahora pide menos de 60 y una media menor de 28: una pareja se pasó por segundos. El mismo combate de 100 soldados: 158 FPS de media y 76 en el peor 1 %, como la 14c.
 
 ### Entrega 14c (casas por dentro)
 

@@ -16,6 +16,15 @@ var cola: PackedInt32Array = []
 var avance_recluta := 0.0
 ## A dónde van los que salen de aquí. INF: se quedan junto a la puerta.
 var reunion := Vector2.INF
+## Vida que suma la gente de un fortín. -1: aún no llega. 0: está vacío.
+var gente := -1.0
+## A quién le tira esa gente, y desde qué tick puede volver a hacerlo.
+var objetivo := 0
+var listo_en := 0
+var disparos_restantes := 0
+## Ticks que lleva alguien tomándolo, y de qué bando es.
+var toma := 0
+var lo_toma := -1
 
 
 func terminado() -> bool:

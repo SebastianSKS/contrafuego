@@ -30,6 +30,8 @@ const COLOR_GRANADA := Color(0.75, 0.42, 0.16, 0.9)
 const CURVA := 0.35
 
 ## {desde, hasta, edad, dura, color, largo, grosor, sube}. "sube" es la altura de su curva.
+## De aquí salen los disparos de los fortines.
+var edificios: VistaEdificios
 var _balas: Array[Dictionary] = []
 ## {lugar, edad, dura, color, radio_inicial, radio_final, datos, sube}
 var _bolas: Array[Dictionary] = []
@@ -58,6 +60,8 @@ func _ready() -> void:
 
 func mostrar(evento: Dictionary, simulacion: Simulacion, unidades: VistaUnidades) -> void:
 	match evento.tipo:
+		Simulacion.Evento.DISPARO when evento.id < 0:
+			_disparo_de_fortin(evento, simulacion)
 		Simulacion.Evento.DISPARO:
 			_disparo(evento, simulacion, unidades)
 		Simulacion.Evento.LANZA:
@@ -273,6 +277,22 @@ func _disparo(evento: Dictionary, simulacion: Simulacion, unidades: VistaUnidade
 	if tirador.datos.arma.radio_explosion > 0.0:
 		_fogonazo(boca, tirador.datos.arma.radio_explosion)
 	_bola(boca, 0.07, COLOR_FOGONAZO, 0.22 if es_cohete else 0.13, 0.05)
+
+
+func _disparo_de_fortin(evento: Dictionary, simulacion: Simulacion) -> void:
+	var modelo := edificios.modelo_de(evento.id) as ModeloFortin
+	if modelo == null or not modelo.visible:
+		return
+	var boca := modelo.disparar(_cuenta)
+	var hasta := Vector3(evento.hasta.x, ALTURA_BLANCO, evento.hasta.y)
+	var blanco := simulacion.unidad(evento.blanco)
+	if blanco and blanco.dentro:
+		hasta.y += VistaUnidades.pies_de(simulacion, blanco, 1.0).y
+	if boca.distance_to(hasta) < 0.5:
+		return
+	_balas.append({desde = boca, hasta = hasta, edad = 0.0, dura = boca.distance_to(hasta) / VELOCIDAD_BALA,
+		color = COLOR_BALA, largo = LARGO_BALA, grosor = 0.045, sube = 0.0})
+	_bola(boca, 0.07, COLOR_FOGONAZO, 0.13, 0.05)
 
 
 ## Una granada de mano sale de donde está el soldado, sin fogonazo.

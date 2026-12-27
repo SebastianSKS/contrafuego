@@ -7,10 +7,11 @@
 [ext_resource type="Resource" path="res://datos/edificios/hospital_litoral.tres" id="5"]
 [ext_resource type="Resource" path="res://datos/edificios/puesto_de_mando.tres" id="6"]
 [ext_resource type="Resource" path="res://datos/edificios/base_avanzada.tres" id="7"]
+[ext_resource type="Resource" path="res://datos/edificios/fortin.tres" id="fortin"]
 
 [resource]
 script = ExtResource("1")
-edificios = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("7")])
+edificios = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("7"), ExtResource("fortin")])
 nombre = "Guardia del Litoral"
 color = Color(0.1, 0.52, 0.56, 1)
 color_grafica = Color(0.1216, 0.6275, 0.6745, 1)

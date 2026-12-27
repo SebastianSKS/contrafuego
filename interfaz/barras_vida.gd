@@ -40,6 +40,8 @@ var _de_heridos: Array[Dictionary] = []
 var _de_rendidos: Array[Dictionary] = []
 ## De edificios dañados o en obra, y de casas y puentes bajo fuego o en reparación: {lugar, vida, avance}.
 var _de_edificios: Array[Dictionary] = []
+## Gente que queda en cada fortín: {lugar, texto, color}.
+var _de_fortines: Array[Dictionary] = []
 ## De puntos que se están capturando: {lugar, dominio, color}.
 var _de_puntos: Array[Dictionary] = []
 ## De las banderas centrales, en conquista: {lugar, color}.
@@ -92,7 +94,10 @@ func actualizar(simulacion: Simulacion, facciones: Array[DatosFaccion], elegidas
 			_de_rendidos.append({lugar = camara.unproject_position(Vector3(va.x, rendido.datos.altura + MARGEN, va.y)),
 				color = COLOR_FONDO if rendido.captor < 0 else facciones[rendido.captor].color})
 	_de_edificios.clear()
+	_de_fortines.clear()
 	for edificio in simulacion.edificios:
+		if Fortines.es_fortin(edificio) and edificio.vida > 0.0 and edificio.terminado() and VistaEdificios.lo_conoce_el_jugador(edificio):
+			_anotar_fortin(edificio, facciones, camara)
 		if edificio.vida > 0.0 and edificio.vida < edificio.datos.vida \
 				and VistaEdificios.lo_conoce_el_jugador(edificio):
 			var centro := edificio.centro()
@@ -203,6 +208,23 @@ func barras_de_edificios() -> int:
 	return _de_edificios.size()
 
 
+func _anotar_fortin(edificio: Edificio, facciones: Array[DatosFaccion], camara: Camera3D) -> void:
+	var centro := edificio.centro()
+	var texto := "Fortín: %d de %d" % [Fortines.gente(edificio), edificio.datos.dotacion]
+	var color := facciones[edificio.bando].color.lightened(0.4)
+	if Fortines.esta_vacio(edificio):
+		texto = "Fortín vacío"
+		color = COLOR_DISPUTA
+		if edificio.toma > 0:
+			texto = "Ocupando" if edificio.lo_toma == 0 else "Lo ocupa el rival"
+	_de_fortines.append({lugar = camara.unproject_position(Vector3(centro.x, edificio.datos.altura + 1.2, centro.y)),
+		texto = texto, color = color})
+
+
+func fortines_rotulados() -> PackedStringArray:
+	return PackedStringArray(_de_fortines.map(func(f: Dictionary) -> String: return f.texto))
+
+
 func barras_de_puntos() -> int:
 	return _de_puntos.size()
 
@@ -247,6 +269,8 @@ func _draw() -> void:
 			_llenar(esquina + Vector2(0.0, TAMANO_EDIFICIO.y), Vector2(TAMANO_EDIFICIO.x, 6.0), barra.avance, COLOR_OBRA)
 		if barra.get("alarma", false):
 			_rotulo(barra.lugar - Vector2(0.0, 12.0), "Bajo fuego", COLOR_GRAVE)
+	for fortin in _de_fortines:
+		_rotulo(fortin.lugar, fortin.texto, fortin.color)
 	var letra := get_theme_default_font()
 	for letrero in _de_casas:
 		var ancho := letra.get_string_size(letrero.texto, HORIZONTAL_ALIGNMENT_LEFT, -1, TAMANO_LETRERO).x
