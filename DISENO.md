@@ -420,6 +420,14 @@ Al terminar, además del resultado:
 - **Tus soldados no las lanzan solos:** se gastarían cuando no quieres.
 - **Queda fuera:** humo de los vehículos, granadas que se devuelven y munición contada.
 
+### Conquista (Entrega 14a)
+
+- Se elige en el inicio, en "Se gana por". Lo de siempre se llama ahora Destrucción.
+- Cada 4 segundos, cada bandera dominada suma 1 punto y la central, 3. Gana quien llegue primero a la meta: 200 por cada bandera del mapa. Destruir el Puesto de Mando rival también gana.
+- **La central** es la bandera más pareja entre los dos Puestos. En los mapas sin una en medio son las dos más parejas, una de cada lado.
+- Arriba al centro se ve cuánto lleva cada bando, lo que suma y quién gana si nada cambia. Avisa cuando al rival le falta menos de un minuto.
+- **La computadora** toma primero la central, manda un equipo de captura más y dirige sus asaltos a la bandera ajena que más le conviene. Si ya tiene todas, va por el Puesto.
+
 ### Mapa vivo (Entrega 13c)
 
 - **Frente:** cada lugar es de la bandera o base más próxima, hasta 75 m. Se pinta en el suelo al alejar la cámara y siempre en el minimapa. Solo con lo que el jugador ya vio.

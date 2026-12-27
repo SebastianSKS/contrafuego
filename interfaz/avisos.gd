@@ -7,6 +7,7 @@ const DURACION_OBJETIVO := 14.0
 const DURACION_ALARMA := 5.0
 const DURACION_AVISO := 4.0
 const OBJETIVO := "Destruye el Puesto de Mando enemigo y defiende el tuyo.\nPara verlos: {camara_base_enemiga}, el suyo. {camara_inicio}, el tuyo.\nLos fusileros capturan las banderas, que dan suministros.\nClic en tu Puesto o en un Cuartel para reclutar."
+const CONQUISTA := "Gana quien junte primero los puntos de la meta. Cada bandera suma; la central, el triple.\nTambién ganas si destruyes el Puesto de Mando enemigo. {camara_base_enemiga}: verlo. {camara_inicio}: el tuyo.\nLas banderas las capturan los fusileros, y además dan suministros."
 const ALARMA := "¡Atacan tu Puesto de Mando!   ({camara_inicio}: ir a verlo)"
 
 var _restante := 0.0
@@ -14,8 +15,8 @@ var _es_alarma := false
 
 
 ## Al empezar: qué hay que hacer y contra quién.
-func presentar(rival: DatosFaccion) -> void:
-	_mostrar("%s\n\nEnfrente: %s\n%s" % [OBJETIVO, rival.nombre, rival.descripcion], COLOR_AVISO, DURACION_OBJETIVO)
+func presentar(rival: DatosFaccion, por_puntos: bool) -> void:
+	_mostrar("%s\n\nEnfrente: %s\n%s" % [CONQUISTA if por_puntos else OBJETIVO, rival.nombre, rival.descripcion], COLOR_AVISO, DURACION_OBJETIVO)
 
 
 func actualizar(simulacion: Simulacion, delta: float) -> void:

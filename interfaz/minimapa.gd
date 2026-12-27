@@ -171,8 +171,9 @@ func _draw() -> void:
 func _dibujar_tropas() -> void:
 	if _simulacion == null:
 		return
-	for punto in _simulacion.economia.puntos:
-		_cuadro(punto.lugar, 4.0, VistaPuntos.COLOR_NADIE if punto.bando == PuntoSuministro.NADIE else _colores[punto.bando])
+	for i in _simulacion.economia.puntos.size():
+		var punto := _simulacion.economia.puntos[i]
+		_cuadro(punto.lugar, 7.0 if _simulacion.conquista.centrales.has(i) else 4.0, VistaPuntos.COLOR_NADIE if punto.bando == PuntoSuministro.NADIE else _colores[punto.bando])
 	for humo in _simulacion.humos:
 		# El humo ajeno, solo si alguien propio alcanza a verlo.
 		if _simulacion.unidades.any(func(u: Unidad) -> bool:

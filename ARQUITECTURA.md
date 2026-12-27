@@ -296,6 +296,12 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 | Difícil, cada 10 s (descartado) | 32 de 32 |
 | Difícil, cada 20 s | 26 de 32, igual que antes de las granadas |
 
+## 4zg. Conquista
+
+- `Conquista` (`sim/economia/`) lleva la meta, el tanteo y las centrales. Se activa con `empezar()` cuando ya están los Puestos y las banderas; sin eso no hace nada. Una partida vieja no la trae y sigue en Destrucción.
+- `desenlace` trae `por_puntos` cuando se ganó así. `Comandante._a_donde()` decide a dónde va cada asalto en los dos modos.
+- `Principal.por_puntos` lo elige el inicio; al cargar manda lo guardado.
+
 ## 4zf. Mapa vivo
 
 - Todo es vista: nada entra a la simulación ni al guardado.
@@ -491,6 +497,10 @@ Los modelos cuestan cerca de un tercio de los FPS de media y bastante menos en e
 | Explosiones seguidas | 187 | 178 | |
 
 La simulación no cambió. El costo es de la tarjeta gráfica: texturas, árboles con hojas y mugre calculada en cada píxel.
+
+### Entrega 14a (conquista)
+
+El mismo combate, tres corridas alternadas: 169 FPS de media y 80 en el peor 1 %, contra 167 y 79 de la anterior.
 
 ### Entrega 13c (mapa vivo)
 

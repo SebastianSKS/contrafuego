@@ -145,6 +145,8 @@ var _tamano_inicial := 0
 ## Los del asalto que van a bordo o a punto de subir. Al bajar vuelven al grupo.
 var _embarcados: PackedInt32Array = []
 var _paso := -1
+## A dónde va el asalto.
+var _blanco := Vector2.INF
 var _defendiendo := false
 var _invasor := Vector2.INF
 ## Por punto de suministro: quiénes van a tomarlo y hasta cuándo no volver a intentarlo.
@@ -660,11 +662,13 @@ func _capturar(sim: Simulacion, casa: Edificio, meta: Edificio, tropas: Array[Un
 				sim.ordenar(Orden.avanzar(bando, perdidos, puntos[i].lugar))
 	var orden: Array = range(puntos.size())
 	orden.sort_custom(func(a: int, b: int) -> bool:
+		if sim.conquista.activa and sim.conquista.valor(a) != sim.conquista.valor(b):
+			return sim.conquista.valor(a) > sim.conquista.valor(b)
 		return puntos[a].lugar.distance_squared_to(casa.centro()) \
 			< puntos[b].lugar.distance_squared_to(casa.centro()))
 	for i: int in orden:
 		var lugar := puntos[i].lugar
-		if _equipos.size() >= dificultad.equipos_de_captura \
+		if _equipos.size() >= dificultad.equipos_de_captura + int(sim.conquista.activa) \
 				or sim.economia.puntos_de(bando) + _equipos.size() >= dificultad.puntos_que_busca:
 			return
 		if puntos[i].bando == bando or _equipos.has(i) or sim.tick < _evitar_hasta.get(i, 0) \
@@ -1165,13 +1169,18 @@ func _esperar_al_grupo(sim: Simulacion, casa: Edificio, meta: Edificio) -> void:
 	if (listos < _grupo.size() or _suben(sim)) and sim.tick - _fase_desde < ESPERA_MAXIMA:
 		return
 	_cambiar_fase(sim, Fase.ASALTO)
+	_blanco = _a_donde(sim, casa, meta)
+	if _blanco != meta.centro():
+		# Una bandera puede estar de este lado del río: que cada quien tome su camino.
+		sim.ordenar(Orden.avanzar(bando, _grupo, _blanco))
+		return
 	if not _pasos.is_empty():
 		var paso := _pasos[_paso]
 		sim.ordenar(Orden.avanzar(bando, _grupo, paso))
 		sim.ordenar(Orden.avanzar(bando, _grupo,
-			paso + paso.direction_to(meta.centro()) * DISTANCIA_AL_PASO, true))
+			paso + paso.direction_to(_blanco) * DISTANCIA_AL_PASO, true))
 	# Avanzar y no atacar: así primero se ocupan de quien les dispara.
-	sim.ordenar(Orden.avanzar(bando, _grupo, meta.centro(), not _pasos.is_empty()))
+	sim.ordenar(Orden.avanzar(bando, _grupo, _blanco, not _pasos.is_empty()))
 	for id in _grupo:
 		var vehiculo := sim.unidad(id)
 		if _pasos.is_empty() or not Transporte.lleva_tropa(vehiculo.datos) or Transporte.pasajeros(sim, vehiculo).is_empty():
@@ -1179,14 +1188,32 @@ func _esperar_al_grupo(sim: Simulacion, casa: Edificio, meta: Edificio) -> void:
 		# Los deja al otro lado del paso y sigue con ellos.
 		var orilla := _pasos[_paso]
 		sim.ordenar(Orden.mover(bando, [id], orilla))
-		sim.ordenar(Orden.mover(bando, [id], orilla + orilla.direction_to(meta.centro()) * DISTANCIA_AL_PASO, true))
+		sim.ordenar(Orden.mover(bando, [id], orilla + orilla.direction_to(_blanco) * DISTANCIA_AL_PASO, true))
 		sim.ordenar(Orden.bajar(bando, [id], true))
-		sim.ordenar(Orden.avanzar(bando, [id], meta.centro(), true))
+		sim.ordenar(Orden.avanzar(bando, [id], _blanco, true))
 
 
 ## Si alguno de los que van a ir a bordo todavía no sube.
 func _suben(sim: Simulacion) -> bool:
 	return Array(_embarcados).any(func(id: int) -> bool: return sim.unidad(id) != null)
+
+
+## Lo que ataca el grupo: el Puesto rival o, en conquista, la bandera ajena que más
+## convenga entre lo que suma y lo lejos que está.
+func _a_donde(sim: Simulacion, casa: Edificio, meta: Edificio) -> Vector2:
+	if not sim.conquista.activa:
+		return meta.centro()
+	var mejor := meta.centro()
+	var vale := 0.0
+	for i in sim.economia.puntos.size():
+		var punto := sim.economia.puntos[i]
+		if punto.bando == bando:
+			continue
+		var suma := (sim.conquista.valor(i) + int(punto.bando != PuntoSuministro.NADIE)) / (40.0 + punto.lugar.distance_to(casa.centro()))
+		if suma > vale:
+			vale = suma
+			mejor = punto.lugar
+	return mejor
 
 
 func _asaltar(sim: Simulacion, casa: Edificio, meta: Edificio, tropas: Array[Unidad]) -> void:
@@ -1208,13 +1235,14 @@ func _asaltar(sim: Simulacion, casa: Edificio, meta: Edificio, tropas: Array[Uni
 		_ordenar_mover(sim, _grupo, casa.centro())
 		_descansar(sim)
 		return
+	_blanco = _a_donde(sim, casa, meta)
 	# Quien se quedó sin órdenes vuelve a la carga.
 	var libres: PackedInt32Array = []
 	for id in _grupo:
 		if sim.unidad(id).tarea == null and not _aislado(sim, sim.unidad(id), meta):
 			libres.append(id)
 	if not libres.is_empty():
-		sim.ordenar(Orden.avanzar(bando, libres, meta.centro()))
+		sim.ordenar(Orden.avanzar(bando, libres, _blanco))
 	_abrir_tiro(sim, meta)
 	_sacar_de_casas(sim, meta)
 
@@ -1256,7 +1284,7 @@ func _sacar_de_casas(sim: Simulacion, meta: Edificio) -> void:
 			orden = Orden.entrar(bando, van, casa.id)
 		if orden:
 			sim.ordenar(orden)
-			sim.ordenar(Orden.avanzar(bando, orden.unidades, meta.centro(), true))
+			sim.ordenar(Orden.avanzar(bando, orden.unidades, _blanco, true))
 			return
 
 
@@ -1281,7 +1309,7 @@ func _abrir_tiro(sim: Simulacion, meta: Edificio) -> void:
 	for casa: int in estorban:
 		if estorban[casa].size() >= DERRIBADORES:
 			sim.ordenar(Orden.atacar(bando, estorban[casa], casa))
-			sim.ordenar(Orden.avanzar(bando, estorban[casa], meta.centro(), true))
+			sim.ordenar(Orden.avanzar(bando, estorban[casa], _blanco, true))
 			return
 
 

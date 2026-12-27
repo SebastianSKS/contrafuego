@@ -1,7 +1,7 @@
 # Progreso
 
-**Ahora:** la lista del video, seis entregas seguidas que el usuario pidió el 2026-12-26 sin parar a aprobar entre una y otra: 13c, 14a, 14b, 14c, 14d, 14e y 10j. Lista la 13c.
-**Sigue:** 14a, modo conquista. Falta aprobar la 8b, la 12c, la 10i-1 y la 10i-2. Después: 8c-2 (tutorial) y 12d (Puerto Acero).
+**Ahora:** la lista del video, seis entregas seguidas que el usuario pidió el 2026-12-26 sin parar a aprobar entre una y otra: 13c, 14a, 14b, 14c, 14d, 14e y 10j. Listas la 13c y la 14a.
+**Sigue:** 14b, fortificar casas y azoteas. Falta aprobar la 8b, la 12c, la 10i-1 y la 10i-2. Después: 8c-2 (tutorial) y 12d (Puerto Acero).
 
 ## Entregas
 
@@ -73,7 +73,7 @@ El usuario pidió el 2026-12-25 sumarlas antes de agrandar las ciudades.
 | 13a | Panel de mando: tarjetas, grupos y botones de órdenes (la pidió el usuario el 2026-12-26) | Se ve a quién tienes, cómo está y qué puede hacer, sin bajar de 60 FPS | Aprobada |
 | 13b | Órdenes de combate: humo, granada, alto el fuego y orientar (la pidió el usuario el 2026-12-26) | Cambian una pelea, el rival también las usa y siempre se obedecen | Aprobada |
 | 13c | Mapa vivo: frente, avisos en su lugar, frases y por qué no disparan | El mapa se entiende sin leer paneles y no delata al rival | Por aprobar |
-| 14a | Modo conquista por puntos, con bono del punto central | Es justo y todas las partidas terminan | Pendiente |
+| 14a | Modo conquista por puntos, con bono del punto central | Es justo y todas las partidas terminan | Por aprobar |
 | 14b | Fortificar casas y subir a las azoteas | Cambian una pelea y el rival también las usa | Pendiente |
 | 14c | Ver el interior de las casas | Se ve quién está adentro sin bajar de 60 FPS | Pendiente |
 | 14d | Puesto avanzado con gente fija, unido por trinchera a la base avanzada | Aguanta más que la base sola y se puede tomar | Pendiente |
@@ -98,6 +98,13 @@ El multijugador no está: el juego es de una persona contra la computadora.
 | Disco C: con 92 GB libres | Alcanza de sobra; el proyecto será pequeño |
 
 ## Bitácora
+
+### 2026-12-26: Entrega 14a
+- **Conquista:** en el inicio, "Se gana por". Las banderas suman puntos y la central, el triple; gana quien llegue primero a la meta o destruya el Puesto.
+- Marcador arriba al centro con cuánto lleva cada bando y en cuánto tiempo gana. La central se ve más grande en el minimapa y con su letrero.
+- El rival la juega: central primero, más equipos de captura y asaltos a las banderas.
+- El modo se guarda con la partida; las anteriores siguen en Destrucción.
+- 8 pruebas nuevas; 428 en total. Una de tiempo falló con la PC cargada y pasó sola. 24 partidas por puntos y 6 por destrucción terminaron. Por puntos duran unos 13 min y quedaron parejas: 11 a 13. 169 FPS de media y 80 en el peor 1 % con 100 soldados.
 
 ### 2026-12-26: Entrega 13c
 - **Frente:** al alejar la cámara, el suelo se tiñe del color de quien manda ahí, con una línea en la orilla. En el minimapa se ve siempre. Solo usa lo que tú sabes: una base avanzada que no has visto no se delata.

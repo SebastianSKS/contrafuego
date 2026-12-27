@@ -29,6 +29,8 @@ static var ciudad: DatosMapa
 static var lado := 0
 ## Qué tan bien dirige el rival.
 static var dificultad: DatosDificultad = preload("res://datos/dificultades/normal.tres")
+## Si se gana por puntos, además de destruyendo el Puesto.
+static var por_puntos := false
 ## Partida que debe continuar la próxima escena que se abra. Vacía: empieza una nueva.
 static var por_continuar := {}
 
@@ -56,6 +58,8 @@ var _explico_tanques := false
 var _explico_casas := false
 var _explico_granadas := false
 var _explico_humo := false
+## Para avisar una vez por cada racha en que el rival está por ganar.
+var _en_apuros := false
 ## Casas de las que ya se avisó que están por caer.
 var _por_caer: Dictionary[int, bool] = {}
 
@@ -82,6 +86,7 @@ var _por_caer: Dictionary[int, bool] = {}
 @onready var _panel_economia: PanelContainer = $Interfaz/PanelEconomia
 @onready var _minimapa: Minimapa = $Interfaz/Minimapa
 @onready var _avisos: Label = $Interfaz/Avisos
+@onready var _marcador: Marcador = $Interfaz/Marcador
 @onready var _final: PanelContainer = $Interfaz/Final
 @onready var _menu: MenuPausa = $Interfaz/Menu
 
@@ -118,6 +123,7 @@ func _ready() -> void:
 		_empezar_partida()
 	else:
 		simulacion = EstadoPartida.restaurar(guardada.simulacion, mapa)
+		por_puntos = simulacion.conquista.activa
 	for bando in 2:
 		simulacion.construibles[bando] = facciones[bando].edificios
 	comandante = Comandante.new(ControlOrdenes.RIVAL, mapa, randi(), facciones[ControlOrdenes.RIVAL], dificultad)
@@ -149,8 +155,9 @@ func _ready() -> void:
 	_control.preparar(simulacion, seleccion, _camara, _vista_ordenes, _vista_edificios, _vista_defensas)
 	_minimapa.preparar(simulacion, datos_mapa, facciones, _camara, _control, _niebla, _frente)
 	_letreros.preparar(simulacion, _camara)
+	_marcador.preparar(facciones)
 	if guardada.is_empty():
-		_avisos.presentar(facciones[ControlOrdenes.RIVAL])
+		_avisos.presentar(facciones[ControlOrdenes.RIVAL], por_puntos)
 	else:
 		comandante.restaurar(guardada.comandante)
 		dificultad = comandante.dificultad
@@ -173,6 +180,8 @@ func _empezar_partida() -> void:
 		var punto := PuntoSuministro.new()
 		punto.lugar = lugar
 		simulacion.economia.puntos.append(punto)
+	if por_puntos:
+		simulacion.conquista.empezar(simulacion)
 	for bando in 2:
 		var iniciales := unidades_iniciales.duplicate()
 		while unidades_iniciales.is_empty() and iniciales.size() < soldados_iniciales:
@@ -206,7 +215,7 @@ func _process(delta: float) -> void:
 		if _desde_el_final >= PAUSA_FINAL:
 			_final.mostrar(simulacion, facciones, dificultad)
 			# Se transparentan, no se ocultan: algunos deciden solos si se ven.
-			for panel: Control in [_panel_economia, _panel_seleccion, _panel_edificio, _grupos, _barras, _letreros, _decisiones, _minimapa, $Interfaz/Panel]:
+			for panel: Control in [_panel_economia, _panel_seleccion, _panel_edificio, _grupos, _barras, _letreros, _marcador, _decisiones, _minimapa, $Interfaz/Panel]:
 				panel.modulate.a = 0.0
 	var fraccion := _acumulado / Simulacion.DURACION_TICK
 	var delta_vista := 0.0 if pausado else delta
@@ -219,6 +228,7 @@ func _process(delta: float) -> void:
 	_vista_mapa.destrozos.actualizar(simulacion, true, delta_vista)
 	_vista_puntos.actualizar(simulacion.economia.puntos, facciones)
 	_panel_economia.actualizar(simulacion)
+	_marcador.actualizar(simulacion)
 	_vista_ordenes.actualizar(simulacion, seleccion, fraccion, delta)
 	_vista_combate.humear(simulacion.edificios, delta_vista)
 	_vista_combate.nublar(simulacion.humos, simulacion.tick, delta_vista)
@@ -244,6 +254,7 @@ func _atender_eventos() -> void:
 	_avisar_camion_enemigo()
 	_avisar_tanque_enemigo()
 	_avisar_casas()
+	_avisar_conquista()
 	for evento in simulacion.eventos:
 		_sonido.atender(evento, simulacion, _vista_unidades, _vista_drones)
 		_letreros.atender(evento)
@@ -421,6 +432,17 @@ func _avisar_casas() -> void:
 			_avisos.decir("¡Una casa con tus soldados está por caer! Sácalos.")
 
 
+func _avisar_conquista() -> void:
+	var conquista := simulacion.conquista
+	if not conquista.activa:
+		return
+	var apuros := conquista.le_falta(simulacion, ControlOrdenes.RIVAL) <= Marcador.APURO \
+		and conquista.le_falta(simulacion, ControlOrdenes.BANDO) > conquista.le_falta(simulacion, ControlOrdenes.RIVAL)
+	if apuros and not _en_apuros:
+		_avisos.decir("¡El enemigo está por ganar! Quítale banderas, sobre todo la central.")
+	_en_apuros = apuros
+
+
 func _avisar_caida(disparo: Dictionary) -> void:
 	var quien := simulacion.unidad(disparo.id)
 	var enemiga := quien != null and quien.bando != ControlOrdenes.BANDO
@@ -512,7 +534,7 @@ func abrir_menu() -> void:
 	_aviso_pausa.hide()
 	_control.soltar_raton()
 	_camara.set_process(false)
-	_menu.abrir(datos_mapa.nombre, facciones[ControlOrdenes.BANDO], dificultad, simulacion.tick)
+	_menu.abrir(datos_mapa.nombre, facciones[ControlOrdenes.BANDO], dificultad, simulacion.tick, por_puntos)
 
 
 func cerrar_menu() -> void:
@@ -545,7 +567,7 @@ func _guardar_en(en: String, nombre: String) -> Error:
 		explorado = _niebla.explorado(),
 		facciones = facciones.map(func(f: DatosFaccion) -> String: return f.resource_path),
 	}, en, {
-		nombre = nombre, ciudad = datos_mapa.nombre, tick = simulacion.tick,
+		nombre = nombre, modo = "Conquista" if por_puntos else "Destrucción", ciudad = datos_mapa.nombre, tick = simulacion.tick,
 		bando = facciones[ControlOrdenes.BANDO].nombre, dificultad = dificultad.nombre,
 	})
 

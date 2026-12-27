@@ -29,6 +29,7 @@
 [ext_resource type="Script" path="res://vista/defensas/vista_defensas.gd" id="vista_defensas"]
 
 [ext_resource type="Script" path="res://interfaz/letreros_mapa.gd" id="letreros"]
+[ext_resource type="Script" path="res://interfaz/marcador.gd" id="marcador"]
 [ext_resource type="Script" path="res://interfaz/menu_pausa.gd" id="menu"]
 
 [sub_resource type="Environment" id="1"]
@@ -166,17 +167,21 @@ script = ExtResource("27")
 visible = false
 anchor_left = 0.5
 anchor_right = 0.5
-offset_top = 24.0
+offset_top = 72.0
 grow_horizontal = 2
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 8
 theme_override_font_sizes/font_size = 26
 text = "PAUSA: puedes seguir dando órdenes"
 
+[node name="Marcador" type="Control" parent="Interfaz"]
+mouse_filter = 2
+script = ExtResource("marcador")
+
 [node name="Avisos" type="Label" parent="Interfaz"]
 anchor_left = 0.5
 anchor_right = 0.5
-offset_top = 68.0
+offset_top = 112.0
 grow_horizontal = 2
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 8

@@ -34,6 +34,7 @@ static func guardar(sim: Simulacion) -> Dictionary:
 		presos = sim.presos,
 		cuentas = sim.economia.cuentas,
 		informe = campos(sim.informe),
+		conquista = campos(sim.conquista),
 		patrullas = sim.patrullas.map(campos),
 		drones = sim.drones.map(campos),
 		defensas = sim.defensas.map(campos),
@@ -144,6 +145,8 @@ static func restaurar(datos: Dictionary, mapa: MapaSim) -> Simulacion:
 		sim.informe.empezar_a_media(sim)
 		for bando in 2:
 			sim.economia.cuentas[bando]["antes"] = sim.economia.suministros[bando] - Economia.INICIALES
+	# Las anteriores a este modo se ganan destruyendo el Puesto.
+	poner_campos(sim.conquista, datos.get("conquista", {}))
 	for guardada: Dictionary in datos.ordenes:
 		sim.ordenar(Orden.desde_diccionario(guardada))
 	sim._siguiente_id = datos.siguiente_id

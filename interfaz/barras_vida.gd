@@ -42,6 +42,8 @@ var _de_rendidos: Array[Dictionary] = []
 var _de_edificios: Array[Dictionary] = []
 ## De puntos que se están capturando: {lugar, dominio, color}.
 var _de_puntos: Array[Dictionary] = []
+## De las banderas centrales, en conquista: {lugar, color}.
+var _centrales: Array[Dictionary] = []
 ## De casas y transportes propios ocupados, o a los que apunta el cursor: {lugar, texto, color}.
 var _de_casas: Array[Dictionary] = []
 ## De defensas propias en obra: {lugar, avance}.
@@ -117,6 +119,11 @@ func actualizar(simulacion: Simulacion, facciones: Array[DatosFaccion], elegidas
 				vida = puente.vida / puente.vida_maxima(), avance = 1.0})
 	_poner_letreros(simulacion, facciones, camara, senalada if senalada < 0 else 0)
 	_poner_pasajes(simulacion, facciones[0].color, camara, fraccion, senalada)
+	_centrales.clear()
+	for i in simulacion.conquista.centrales:
+		var central := simulacion.economia.puntos[i]
+		_centrales.append({lugar = camara.unproject_position(Vector3(central.lugar.x, 5.4, central.lugar.y)),
+			color = Color.WHITE if central.bando == PuntoSuministro.NADIE else facciones[central.bando].color.lightened(0.4)})
 	_de_puntos.clear()
 	for punto in simulacion.economia.puntos:
 		# Solo mientras cambia de manos.
@@ -251,6 +258,8 @@ func _draw() -> void:
 	for barra in _de_puntos:
 		_llenar((barra.lugar - TAMANO_PUNTO / 2.0).round(), TAMANO_PUNTO, barra.dominio, barra.color)
 		_rotulo(barra.lugar - Vector2(0.0, 10.0), barra.texto, barra.color.lightened(0.35))
+	for central in _centrales:
+		_rotulo(central.lugar - Vector2(0.0, 18.0), "Central: vale por %d" % (Conquista.POR_BANDERA + Conquista.POR_CENTRAL), central.color)
 
 
 ## Texto con filo, centrado sobre ese punto.

@@ -52,6 +52,10 @@ func mostrar(simulacion: Simulacion, facciones: Array[DatosFaccion], dificultad:
 		_titulo.text = "DERROTA"
 		_titulo.modulate = COLOR_DERROTA
 		_motivo.text = "El enemigo destruyó tu Puesto de Mando."
+	if final.get("por_puntos", false):
+		_motivo.text = "Llegaron juntos a la meta." if final.ganador == Simulacion.EMPATE \
+			else "Llegaste primero a la meta de puntos." if final.ganador == ControlOrdenes.BANDO \
+			else "El enemigo llegó primero a la meta de puntos."
 	_motivo.text += "   Duración: %s   Dificultad: %s" % [Grafica.reloj(final.tick), dificultad.nombre]
 	if simulacion.informe.desde:
 		_motivo.text += "\nEsta partida se guardó antes de que hubiera informe: cuenta desde %s." \
@@ -70,6 +74,8 @@ func _poner_comparacion() -> void:
 	var columna := _columna(360)
 	_encabezado(columna, "Comparación")
 	var tabla := _tabla(columna, ["", "Tú", "Enemigo"])
+	if _simulacion.conquista.activa:
+		_fila(tabla, "Puntos de conquista", _simulacion.conquista.tanteo)
 	_fila(tabla, "Tropas que llegaron", [informe.total(0, Informe.LLEGARON), informe.total(1, Informe.LLEGARON)])
 	_fila(tabla, "Tropas perdidas", [informe.total(0, Informe.PERDIDOS), informe.total(1, Informe.PERDIDOS)])
 	_fila(tabla, "Heridos salvados", _simulacion.salvados)

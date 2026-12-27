@@ -98,6 +98,7 @@ var bajas: PackedInt32Array = [0, 0]
 var salvados: PackedInt32Array = [0, 0]
 ## Prisioneros que cada bando llevó a su base.
 var presos: PackedInt32Array = [0, 0]
+var conquista := Conquista.new()
 ## Solo los del último tick.
 var eventos: Array[Dictionary] = []
 
@@ -512,6 +513,7 @@ func avanzar() -> void:
 	cautivos.avanzar(self)
 	_retirar_ruinas()
 	economia.avanzar(self)
+	conquista.avanzar(self)
 	acarreo.avanzar(self)
 	registro.avanzar(self)
 	ia_soldado.avanzar(self)
@@ -625,7 +627,7 @@ func reincorporar(actual: Unidad) -> void:
 
 ## Número que resume el estado. Dos partidas iguales dan la misma huella.
 func huella() -> int:
-	var estado: Array = [tick, humos, combate.estado(), economia.estado(), bajas, salvados, presos, desenlace, informe.estado()]
+	var estado: Array = [tick, humos, conquista.tanteo, combate.estado(), economia.estado(), bajas, salvados, presos, desenlace, informe.estado()]
 	for actual in edificios:
 		estado.append_array([actual.id, actual.bando, actual.vida, actual.zona, actual.atacado_en,
 			actual.avance, actual.descubierto, actual.cola, actual.avance_recluta, actual.reunion])

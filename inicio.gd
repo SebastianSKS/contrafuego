@@ -17,6 +17,7 @@ var _partidas := PanelPartidas.new()
 var _opciones := PanelOpciones.new()
 var _del_bando: Label
 var _de_la_dificultad: Label
+var _de_como: Label
 ## Por ciudad: su recuadro y su plano sin marcas. Al cambiar de bando cambian los colores.
 var _planos: Dictionary[DatosMapa, TextureRect] = {}
 var _sin_marcas: Dictionary[DatosMapa, Image] = {}
@@ -40,6 +41,7 @@ func _ready() -> void:
 	var nivel: String = Ajustes.leer("partida", "dificultad", "Normal")
 	var cual := maxi(dificultades.find_custom(func(d: DatosDificultad) -> bool: return d.nombre == nivel), 0)
 	Principal.dificultad = dificultades[cual]
+	Principal.por_puntos = Ajustes.leer("partida", "conquista", false)
 	_poner_elecciones(cual)
 	for ciudad in ciudades:
 		_lista.add_child(_ficha(ciudad))
@@ -104,13 +106,14 @@ func _poner_elecciones(nivel: int) -> void:
 	var fila := HBoxContainer.new()
 	fila.name = "Elecciones"
 	fila.alignment = BoxContainer.ALIGNMENT_CENTER
-	fila.add_theme_constant_override(&"separation", 64)
+	fila.add_theme_constant_override(&"separation", 40)
 	_lista.add_sibling(fila)
 	_lista.get_parent().move_child(fila, _lista.get_index())
 	_del_bando = _eleccion(fila, "Diriges a", facciones.map(func(f: DatosFaccion) -> String: return f.nombre),
 		Principal.lado, elegir_bando)
 	_de_la_dificultad = _eleccion(fila, "Dificultad", dificultades.map(func(d: DatosDificultad) -> String: return d.nombre),
 		nivel, elegir_dificultad)
+	_de_como = _eleccion(fila, "Se gana por", ["Destrucción", "Conquista"], int(Principal.por_puntos), elegir_como)
 	_describir()
 
 
@@ -124,7 +127,8 @@ func _eleccion(en: Control, titulo: String, textos: Array, elegida: int, al_eleg
 	Estilo.letrero(titulo, 18, fila)
 	Estilo.opciones(fila, textos, elegida, al_elegir)
 	var texto := Estilo.letrero("", 15, columna)
-	texto.custom_minimum_size.x = 520
+	texto.custom_minimum_size.x = 460
+	texto.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	texto.modulate.a = 0.75
 	return texto
 
@@ -143,7 +147,16 @@ func elegir_dificultad(cual: int) -> void:
 	_describir()
 
 
+## 0, destruir el Puesto; 1, además por puntos.
+func elegir_como(cual: int) -> void:
+	Principal.por_puntos = cual == 1
+	Ajustes.poner("partida", "conquista", Principal.por_puntos)
+	_describir()
+
+
 func _describir() -> void:
+	_de_como.text = "Las banderas suman puntos y la central, el triple. Gana quien llegue primero a la meta." if Principal.por_puntos \
+		else "Gana quien destruya el Puesto de Mando del otro."
 	_del_bando.text = facciones[Principal.lado].descripcion
 	_de_la_dificultad.text = Principal.dificultad.descripcion
 
