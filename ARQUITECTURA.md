@@ -296,6 +296,13 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 | Difícil, cada 10 s (descartado) | 32 de 32 |
 | Difícil, cada 20 s | 26 de 32, igual que antes de las granadas |
 
+## 4zf. Mapa vivo
+
+- Todo es vista: nada entra a la simulación ni al guardado.
+- `Frente` pinta una textura de un píxel cada 4 m y solo la rehace si algo cambió de manos. La usan `niebla.gdshader` (que ya sabe qué punto del mapa hay en cada píxel, así que no agrega una pasada) y `minimapa.gdshader`.
+- `MotivoFuego` explica por qué no se dispara con las mismas reglas de `Combate`. Si cambia `Combate._a_tiro()`, cambia también esto.
+- `LetrerosMapa` pone letreros y globos a partir de `Simulacion.eventos`; lo que no llega como evento (clavados, flanqueados) lo mira cada medio segundo. Las frases están en `Frases`.
+
 ## 4zd. Menús, teclas y dificultad
 
 - `MenuPausa` es el último nodo de `Interfaz`: recibe las teclas primero y, abierto, no deja pasar ninguna. `PanelPartidas` y `PanelOpciones` se usan también en el inicio.
@@ -484,6 +491,10 @@ Los modelos cuestan cerca de un tercio de los FPS de media y bastante menos en e
 | Explosiones seguidas | 187 | 178 | |
 
 La simulación no cambió. El costo es de la tarjeta gráfica: texturas, árboles con hojas y mugre calculada en cada píxel.
+
+### Entrega 13c (mapa vivo)
+
+El mismo combate, tres corridas alternadas: 169 FPS de media y 79 en el peor 1 %, contra 165 y 79 de la anterior.
 
 ### Entrega 13b (granadas y humo)
 

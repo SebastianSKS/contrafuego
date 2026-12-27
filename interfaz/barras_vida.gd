@@ -11,6 +11,8 @@ const ANCHO_VEHICULO := 64.0
 const TAMANO_EDIFICIO := Vector2(110.0, 9.0)
 ## Cuánto se ve la barra de una casa desde el último golpe.
 const TICKS_BARRA_CASA := 8 * Simulacion.TICKS_POR_SEGUNDO
+## Cuánto dice "Bajo fuego" un edificio propio desde el último golpe.
+const TICKS_ALARMA := 4 * Simulacion.TICKS_POR_SEGUNDO
 const COLOR_OBRA := Color(0.55, 0.8, 1.0)
 const COLOR_DISPUTA := Color(1.0, 0.72, 0.25)
 const TAMANO_PUNTO := Vector2(80.0, 8.0)
@@ -97,6 +99,7 @@ func actualizar(simulacion: Simulacion, facciones: Array[DatosFaccion], elegidas
 					Vector3(centro.x, edificio.datos.altura + 2.0, centro.y)),
 				vida = edificio.vida / edificio.datos.vida,
 				avance = edificio.avance,
+				alarma = edificio.bando == 0 and simulacion.tick - edificio.atacado_en < TICKS_ALARMA,
 			})
 	for casa in simulacion.casas:
 		if casa.vida > 0.0 and simulacion.tick < casa.atacado_en + TICKS_BARRA_CASA:
@@ -121,6 +124,7 @@ func actualizar(simulacion: Simulacion, facciones: Array[DatosFaccion], elegidas
 			_de_puntos.append({
 				lugar = camara.unproject_position(Vector3(punto.lugar.x, 4.8, punto.lugar.y)),
 				dominio = absf(punto.dominio),
+				texto = "En disputa" if punto.disputado else "Capturando" if _lo_toman(simulacion, punto) else "",
 				color = COLOR_DISPUTA if punto.disputado
 					else facciones[0 if punto.dominio > 0.0 else 1].color,
 			})
@@ -232,6 +236,8 @@ func _draw() -> void:
 		_barra(esquina, TAMANO_EDIFICIO, barra.vida)
 		if barra.avance < 1.0:
 			_llenar(esquina + Vector2(0.0, TAMANO_EDIFICIO.y), Vector2(TAMANO_EDIFICIO.x, 6.0), barra.avance, COLOR_OBRA)
+		if barra.get("alarma", false):
+			_rotulo(barra.lugar - Vector2(0.0, 12.0), "Bajo fuego", COLOR_GRAVE)
 	var letra := get_theme_default_font()
 	for letrero in _de_casas:
 		var ancho := letra.get_string_size(letrero.texto, HORIZONTAL_ALIGNMENT_LEFT, -1, TAMANO_LETRERO).x
@@ -244,6 +250,22 @@ func _draw() -> void:
 		_llenar((barra.lugar - TAMANO_PUNTO / 2.0).round(), TAMANO_PUNTO, barra.avance, COLOR_OBRA)
 	for barra in _de_puntos:
 		_llenar((barra.lugar - TAMANO_PUNTO / 2.0).round(), TAMANO_PUNTO, barra.dominio, barra.color)
+		_rotulo(barra.lugar - Vector2(0.0, 10.0), barra.texto, barra.color.lightened(0.35))
+
+
+## Texto con filo, centrado sobre ese punto.
+func _rotulo(abajo: Vector2, texto: String, color: Color) -> void:
+	var letra := get_theme_default_font()
+	var ancho := letra.get_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, -1, TAMANO_LETRERO).x
+	var esquina := (abajo - Vector2(ancho / 2.0, 0.0)).round()
+	draw_string_outline(letra, esquina, texto, HORIZONTAL_ALIGNMENT_LEFT, -1, TAMANO_LETRERO, 6, Color(0, 0, 0, 0.85))
+	draw_string(letra, esquina, texto, HORIZONTAL_ALIGNMENT_LEFT, -1, TAMANO_LETRERO, color)
+
+
+## Si hay un propio tomándolo ahora mismo.
+static func _lo_toman(simulacion: Simulacion, punto: PuntoSuministro) -> bool:
+	return simulacion.unidades.any(func(u: Unidad) -> bool:
+		return u.bando == 0 and u.datos.captura and punto.contiene(u.posicion))
 
 
 ## Un galón por ascenso, uno sobre otro. "abajo" es la punta de abajo del primero.

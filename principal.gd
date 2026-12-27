@@ -11,6 +11,9 @@ const TICKS_MAXIMOS_POR_CUADRO := 5
 const PAUSA_FINAL := 2.5
 ## Con menos de esta parte de su vida se avisa que una casa ocupada puede caer.
 const CASA_POR_CAER := 0.4
+## Zoom desde el que se empieza a pintar el terreno de cada quien, y desde el que se pinta del todo.
+const FRENTE_DESDE := 34.0
+const FRENTE_PLENO := 62.0
 
 @export var datos_mapa: DatosMapa
 ## Una por bando. El bando 0 es el del jugador.
@@ -38,6 +41,7 @@ var pausado := false
 
 var _acumulado := 0.0
 var _desde_el_final := 0.0
+var _frente: Frente
 ## Si ya estaba en pausa al abrir el menú, así sigue al cerrarlo.
 var _pausa_previa := false
 ## Ya se explicó qué hacer con los heridos.
@@ -67,6 +71,7 @@ var _por_caer: Dictionary[int, bool] = {}
 @onready var _vista_combate: VistaCombate = $VistaCombate
 @onready var _niebla: NieblaGuerra = $Niebla
 @onready var _sonido: Sonido = $Sonido
+@onready var _letreros: LetrerosMapa = $Interfaz/Letreros
 @onready var _barras: Control = $Interfaz/BarrasVida
 @onready var _decisiones: Control = $Interfaz/Decisiones
 @onready var _control: ControlOrdenes = $Interfaz/Control
@@ -139,8 +144,11 @@ func _ready() -> void:
 	_control.ordeno.connect(_sonido.al_ordenar)
 	seleccion.eligio.connect(_sonido.al_elegir)
 	_niebla.preparar(mapa)
+	_frente = Frente.new(mapa)
+	_niebla.preparar_frente(_frente.textura, facciones[0].color.lightened(0.15), facciones[1].color.lightened(0.15))
 	_control.preparar(simulacion, seleccion, _camara, _vista_ordenes, _vista_edificios, _vista_defensas)
-	_minimapa.preparar(simulacion, datos_mapa, facciones, _camara, _control, _niebla)
+	_minimapa.preparar(simulacion, datos_mapa, facciones, _camara, _control, _niebla, _frente)
+	_letreros.preparar(simulacion, _camara)
 	if guardada.is_empty():
 		_avisos.presentar(facciones[ControlOrdenes.RIVAL])
 	else:
@@ -198,7 +206,7 @@ func _process(delta: float) -> void:
 		if _desde_el_final >= PAUSA_FINAL:
 			_final.mostrar(simulacion, facciones, dificultad)
 			# Se transparentan, no se ocultan: algunos deciden solos si se ven.
-			for panel: Control in [_panel_economia, _panel_seleccion, _panel_edificio, _grupos, _barras, _decisiones, _minimapa, $Interfaz/Panel]:
+			for panel: Control in [_panel_economia, _panel_seleccion, _panel_edificio, _grupos, _barras, _letreros, _decisiones, _minimapa, $Interfaz/Panel]:
 				panel.modulate.a = 0.0
 	var fraccion := _acumulado / Simulacion.DURACION_TICK
 	var delta_vista := 0.0 if pausado else delta
@@ -217,6 +225,9 @@ func _process(delta: float) -> void:
 	_vista_combate.actualizar(delta_vista)
 	_sonido.actualizar(simulacion, _camara, delta_vista)
 	_niebla.actualizar(simulacion, delta)
+	_frente.actualizar(simulacion, delta)
+	_niebla.pintar_frente(smoothstep(FRENTE_DESDE, FRENTE_PLENO, _camara.size))
+	_letreros.actualizar(fraccion, delta_vista)
 	_barras.actualizar(simulacion, facciones, seleccion, _camara, fraccion, _control.casa_senalada + _control.transporte_senalado)
 	_minimapa.actualizar(delta)
 	_decisiones.actualizar(simulacion, seleccion, _camara, fraccion)
@@ -235,6 +246,7 @@ func _atender_eventos() -> void:
 	_avisar_casas()
 	for evento in simulacion.eventos:
 		_sonido.atender(evento, simulacion, _vista_unidades, _vista_drones)
+		_letreros.atender(evento)
 		match evento.tipo:
 			Simulacion.Evento.BAJA:
 				seleccion.olvidar(evento.id)

@@ -42,6 +42,11 @@ const MOTIVOS: Dictionary[Simulacion.Impedimento, String] = {
 	Simulacion.Impedimento.YA_HAY: "Ya tienes una base avanzada: solo puede haber una.",
 }
 const SIN_LUGAR_PARA_DEFENSA := "Ahí no cabe: busca suelo libre."
+## Con más elegidos, los círculos de alcance no se distinguirían.
+const ALCANCES_MAXIMOS := 12
+## Segundos entre una revisión y otra de por qué no le tiran al enemigo señalado.
+const INTERVALO_MOTIVO := 0.15
+const TAMANO_MOTIVO := 16
 const COLOR_CAJA := Color(0.55, 1.0, 0.75)
 
 var _simulacion: Simulacion
@@ -84,6 +89,9 @@ var _fortificando := -1
 var _vertical := false
 ## La casa bajo el cursor a la que entrarían los elegidos con un clic derecho, o 0.
 var casa_senalada := 0
+## Lo que se lee junto al cursor sobre un enemigo: si le tiran y, si no, por qué.
+var motivo_fuego := ""
+var _miro_motivo_en := -1.0
 ## El transporte propio bajo el cursor al que subirían, o 0.
 var transporte_senalado := 0
 
@@ -115,6 +123,10 @@ func actualizar(fraccion: float) -> void:
 			centro = bajo_cursor if _centro_zona == Vector2.INF else _centro_zona}
 	_vista_ordenes.alcances = _operadores() if _eligiendo_dron \
 		else _artilleros() if _eligiendo_fuego else PackedInt32Array()
+	_vista_ordenes.con_vision = false
+	if not modo() and Input.is_key_pressed(KEY_CTRL) and not _seleccion.esta_vacia():
+		_vista_ordenes.con_vision = true
+		_vista_ordenes.alcances = _armados()
 	_apuntar_granada()
 	_vista_ordenes.frente_previo = {}
 	if _orientando:
@@ -122,6 +134,7 @@ func actualizar(fraccion: float) -> void:
 	var sobre_enemigo := not _seleccion.esta_vacia() \
 		and (unidad_en(_raton, RIVAL) != 0 or edificio_en(_raton, RIVAL) != null
 		or (Input.is_key_pressed(KEY_CTRL) and _por_derribar(_raton) != null))
+	_explicar_fuego()
 	var libre := not sobre_enemigo and not _es_caja and not modo() and _colocando == -1 and _fortificando == -1
 	transporte_senalado = _transporte_para_subir(_raton) if libre else 0
 	casa_senalada = _casa_para_entrar(_raton) if libre and transporte_senalado == 0 else 0
@@ -241,6 +254,28 @@ func centrar(ids: PackedInt32Array) -> void:
 	for id in ids:
 		suma += _simulacion.unidad(id).posicion
 	_camara.ir_a(suma / ids.size())
+
+
+## Los elegidos de los que se enseña el alcance.
+func _armados() -> PackedInt32Array:
+	var suyos: PackedInt32Array = []
+	for unidad in _elegidos():
+		if suyos.size() < ALCANCES_MAXIMOS and (unidad.datos.arma.alcance > 0.0 or unidad.datos.dron):
+			suyos.append(unidad.id)
+	return suyos
+
+
+## Mirar si cada uno lo tiene a tiro cuesta: unas veces por segundo bastan.
+func _explicar_fuego() -> void:
+	var ahora := Time.get_ticks_msec() / 1000.0
+	if ahora - _miro_motivo_en < INTERVALO_MOTIVO:
+		return
+	_miro_motivo_en = ahora
+	var antes := motivo_fuego
+	var blanco: Unidad = null if _seleccion.esta_vacia() or modo() or _es_caja else _simulacion.unidad(unidad_en(_raton, RIVAL))
+	motivo_fuego = MotivoFuego.resumen(_simulacion, _elegidos(), blanco) if blanco else ""
+	if motivo_fuego or antes:
+		queue_redraw()
 
 
 func _dejar_de_elegir() -> void:
@@ -1231,3 +1266,11 @@ func _draw() -> void:
 	if _es_caja:
 		draw_rect(_caja(), Color(COLOR_CAJA, 0.12))
 		draw_rect(_caja(), Color(COLOR_CAJA, 0.9), false, 1.5)
+	if motivo_fuego:
+		var letra := get_theme_default_font()
+		var ancho := letra.get_string_size(motivo_fuego, HORIZONTAL_ALIGNMENT_LEFT, -1, TAMANO_MOTIVO).x
+		var marco := Rect2(_raton + Vector2(18.0, 14.0), Vector2(ancho + 16.0, 26.0))
+		marco.position.x = minf(marco.position.x, size.x - marco.size.x)
+		draw_rect(marco, Color(0.03, 0.04, 0.04, 0.88))
+		draw_string(letra, marco.position + Vector2(8.0, 19.0), motivo_fuego, HORIZONTAL_ALIGNMENT_LEFT, -1, TAMANO_MOTIVO,
+			EstadoTropa.COLOR_NORMAL if motivo_fuego.contains("a tiro") or motivo_fuego == "A tiro" else EstadoTropa.COLOR_FUEGO)

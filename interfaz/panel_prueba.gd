@@ -26,6 +26,8 @@ Tirador: quieto y callado no lo ven
 Galones amarillos: rango. Clic para ver su ficha
 Escudo: a cubierto. Rojo: lo flanquean
 Barra amarilla: suprimido
+Hasta dónde tiran y ven los elegidos: mantener Ctrl
+Por qué no le tiran: cursor sobre el enemigo
 Granada: {orden_granada} y clic. Humo: {orden_humo} y clic. Con Mayús, varias
 El humo tapa la vista y los tiros de los dos bandos
 Granada a una casa: clic en ella. Alcanza a todos los de adentro

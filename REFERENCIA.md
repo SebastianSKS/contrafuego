@@ -184,7 +184,7 @@ La disposición, los iconos y los textos serán propios.
 - El círculo que ocupa cada base es enorme y estorba.
 - Media hora no bastó para enseñarlo bien: apoya la idea de aprender jugando.
 
-**Propuesta (sin aprobar)**, de lo que más da por lo que cuesta:
+**Propuesta (aprobada el 2026-12-26; son las entregas 13c, 14a a 14e y 10j)**, de lo que más da por lo que cuesta:
 1. **Mapa vivo:** el paso 5 de la interfaz más ganancias, "bajo fuego" y capturas escritas sobre el lugar, y frases cortas propias de los soldados.
 2. **Conquista:** segundo modo por puntos, con bono del punto central. Adelanta parte de la 10k.
 3. **Casas por dentro:** primero fortificar y azoteas; después, ver el interior.

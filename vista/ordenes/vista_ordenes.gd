@@ -37,6 +37,9 @@ const COLOR_CAIDA_PROPIA := Color(0.9, 0.6, 0.12)
 ## que se enseña desde dónde y hasta dónde tiran.
 var alcances: PackedInt32Array = []
 
+## Si además se enseña hasta dónde ven.
+var con_vision := false
+
 ## Con cuál de Granadas se apunta, o -1. Entonces los alcances son de esa granada.
 var lanza := -1
 ## Lo que va a abarcar la granada que se está apuntando: {centro, radio}. Vacía si ninguna.
@@ -171,6 +174,8 @@ func actualizar(simulacion: Simulacion, elegidas: Seleccion, fraccion: float, de
 			if lanza != -1:
 				_circulo(lugar, Granadas.de(unidad.datos, lanza).alcance)
 				continue
+			if con_vision:
+				_circulo(lugar, unidad.datos.vision, ANCHO_MARCO, Color.WHITE, 4)
 			_circulo(lugar, unidad.datos.dron.alcance if unidad.datos.dron else unidad.datos.arma.alcance)
 			if unidad.datos.arma.alcance_minimo > 0.0:
 				_circulo(lugar, unidad.datos.arma.alcance_minimo, ANCHO_MARCO * 2.0, COLOR_ATAQUE)

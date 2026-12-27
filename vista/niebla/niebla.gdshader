@@ -11,6 +11,11 @@ uniform float mezcla = 1.0;
 uniform vec2 tamano;
 uniform float oscuro_explorado = 0.42;
 uniform float oscuro_desconocido = 0.7;
+// De quién es el terreno: medio gris, de nadie. Con fuerza 0 no se pinta.
+uniform sampler2D frente : filter_linear, repeat_disable;
+uniform float fuerza_frente = 0.0;
+uniform vec3 color_mio : source_color = vec3(0.2, 0.7, 0.7);
+uniform vec3 color_suyo : source_color = vec3(0.9, 0.5, 0.2);
 
 void vertex() {
 	POSITION = vec4(VERTEX.xy, 1.0, 1.0);
@@ -25,6 +30,14 @@ void fragment() {
 	float visto = smoothstep(0.15, 0.75, vista.r);
 	float explorado = smoothstep(0.15, 0.75, vista.g);
 	float dentro = step(0.0, min(uv.x, uv.y)) * step(max(uv.x, uv.y), 1.0);
-	ALBEDO = vec3(0.02, 0.035, 0.05);
-	ALPHA = mix(oscuro_desconocido, mix(oscuro_desconocido, oscuro_explorado, explorado) * (1.0 - visto), dentro);
+	float oscuro = mix(oscuro_desconocido, mix(oscuro_desconocido, oscuro_explorado, explorado) * (1.0 - visto), dentro);
+	// Un velo del color de su dueño y, en la orilla, una línea.
+	float de_quien = texture(frente, uv).r * 2.0 - 1.0;
+	float cuanto = abs(de_quien);
+	float linea = smoothstep(0.03, 0.09, cuanto) * (1.0 - smoothstep(0.12, 0.22, cuanto));
+	float velo = (smoothstep(0.1, 0.6, cuanto) * 0.14 + linea * 0.55) * fuerza_frente * dentro;
+	vec3 color = de_quien > 0.0 ? color_mio : color_suyo;
+	// Las dos capas, el velo sobre lo oscuro, en una sola.
+	ALPHA = 1.0 - (1.0 - oscuro) * (1.0 - velo);
+	ALBEDO = (vec3(0.02, 0.035, 0.05) * oscuro * (1.0 - velo) + color * velo) / max(ALPHA, 0.001);
 }

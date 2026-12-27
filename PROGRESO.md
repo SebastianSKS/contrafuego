@@ -1,7 +1,7 @@
 # Progreso
 
-**Ahora:** Entrega 13b, granadas, humo, alto el fuego y orientar, terminada; espera tu aprobación. También falta aprobar la 8b, la 12c, la 10i-1 y la 10i-2.
-**Sigue:** lo que elija el usuario entre la 8c-2 (tutorial jugable), la lectura del mapa y la 12d (Puerto Acero).
+**Ahora:** la lista del video, seis entregas seguidas que el usuario pidió el 2026-12-26 sin parar a aprobar entre una y otra: 13c, 14a, 14b, 14c, 14d, 14e y 10j. Lista la 13c.
+**Sigue:** 14a, modo conquista. Falta aprobar la 8b, la 12c, la 10i-1 y la 10i-2. Después: 8c-2 (tutorial) y 12d (Puerto Acero).
 
 ## Entregas
 
@@ -71,7 +71,13 @@ El usuario pidió el 2026-12-25 sumarlas antes de agrandar las ciudades.
 | 12c | Marcas graciosas y huellas de la gente que vivía ahí | Se ven sin estorbar las órdenes ni bajar de 60 FPS | Por aprobar |
 | 12d | Puerto Acero (basado en Azovstal), de 512 m | Lo mismo que la 12b | Pendiente |
 | 13a | Panel de mando: tarjetas, grupos y botones de órdenes (la pidió el usuario el 2026-12-26) | Se ve a quién tienes, cómo está y qué puede hacer, sin bajar de 60 FPS | Aprobada |
-| 13b | Órdenes de combate: humo, granada, alto el fuego y orientar (la pidió el usuario el 2026-12-26) | Cambian una pelea, el rival también las usa y siempre se obedecen | Por aprobar |
+| 13b | Órdenes de combate: humo, granada, alto el fuego y orientar (la pidió el usuario el 2026-12-26) | Cambian una pelea, el rival también las usa y siempre se obedecen | Aprobada |
+| 13c | Mapa vivo: frente, avisos en su lugar, frases y por qué no disparan | El mapa se entiende sin leer paneles y no delata al rival | Por aprobar |
+| 14a | Modo conquista por puntos, con bono del punto central | Es justo y todas las partidas terminan | Pendiente |
+| 14b | Fortificar casas y subir a las azoteas | Cambian una pelea y el rival también las usa | Pendiente |
+| 14c | Ver el interior de las casas | Se ve quién está adentro sin bajar de 60 FPS | Pendiente |
+| 14d | Puesto avanzado con gente fija, unido por trinchera a la base avanzada | Aguanta más que la base sola y se puede tomar | Pendiente |
+| 14e | Nieve en un mapa | Se ve y se siente distinta, y sigue siendo justa | Pendiente |
 
 El multijugador no está: el juego es de una persona contra la computadora.
 
@@ -92,6 +98,15 @@ El multijugador no está: el juego es de una persona contra la computadora.
 | Disco C: con 92 GB libres | Alcanza de sobra; el proyecto será pequeño |
 
 ## Bitácora
+
+### 2026-12-26: Entrega 13c
+- **Frente:** al alejar la cámara, el suelo se tiñe del color de quien manda ahí, con una línea en la orilla. En el minimapa se ve siempre. Solo usa lo que tú sabes: una base avanzada que no has visto no se delata.
+- **Avisos en su lugar:** lo que entrega un camión, capturas, bajas, heridos, ascensos, "En disputa", "Capturando" y "Bajo fuego".
+- **Por qué no dispara:** apunta a un enemigo con tropas elegidas y lo dice junto al cursor. Las tarjetas dicen "Recarga" y "Captura".
+- **Alcances:** mantén Ctrl con tropas elegidas. Continuo claro, hasta dónde tiran; a rayas blancas, hasta dónde ven.
+- **Frases** de tus soldados según lo que pasa. Se apagan en Opciones. El rival nunca habla.
+- El humo sale en el minimapa.
+- 5 pruebas nuevas; 420 en total, sin fallas. Seis partidas completas terminaron. 169 FPS de media y 79 en el peor 1 % con 100 soldados.
 
 ### 2026-12-26: Entrega 13b
 - **Granada (L)** y **humo (I)**: botón, clic, y se ve quién la lanza, hasta dónde llega y lo que abarca. Una granada en una casa alcanza a todos los de adentro.

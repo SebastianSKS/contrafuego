@@ -29,6 +29,7 @@ static func aplicar(ventana: Window) -> void:
 	Sonido.leer_volumenes()
 	CamaraRts.con_bordes = Ajustes.leer("camara", "bordes", true)
 	CamaraRts.rapidez = clampf(Ajustes.leer("camara", "rapidez", 1.0), 0.5, 2.0)
+	LetrerosMapa.con_frases = Ajustes.leer("pantalla", "frases", true)
 	if Ajustes.leer("pantalla", "completa", false):
 		ventana.mode = Window.MODE_FULLSCREEN
 
@@ -77,6 +78,9 @@ func _poner_generales(en: Control) -> void:
 	_interruptor(columna, "Mover la cámara con los bordes", CamaraRts.con_bordes, func(si: bool) -> void:
 		CamaraRts.con_bordes = si
 		Ajustes.poner("camara", "bordes", si))
+	_interruptor(columna, "Frases de los soldados", LetrerosMapa.con_frases, func(si: bool) -> void:
+		LetrerosMapa.con_frases = si
+		Ajustes.poner("pantalla", "frases", si))
 	_deslizador(columna, "Rapidez de la cámara", 0.5, 2.0, CamaraRts.rapidez, func(valor: float) -> void:
 		CamaraRts.rapidez = valor
 		Ajustes.poner("camara", "rapidez", valor))

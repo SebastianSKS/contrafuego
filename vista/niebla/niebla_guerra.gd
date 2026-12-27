@@ -57,6 +57,18 @@ func preparar(mapa: MapaSim) -> void:
 	_material.set_shader_parameter(&"ahora", textura)
 
 
+## Con qué se pinta el terreno de cada quien.
+func preparar_frente(textura_frente: Texture2D, mio: Color, suyo: Color) -> void:
+	_material.set_shader_parameter(&"frente", textura_frente)
+	_material.set_shader_parameter(&"color_mio", mio)
+	_material.set_shader_parameter(&"color_suyo", suyo)
+
+
+## De 0, sin pintar, a 1. De lejos ayuda a leer el mapa; de cerca estorbaría.
+func pintar_frente(fuerza: float) -> void:
+	_material.set_shader_parameter(&"fuerza_frente", fuerza)
+
+
 ## Un edificio se levantó o cayó en esas celdas: cambia lo que se ve alrededor.
 func cambiar_edificio(zona: Rect2i, en_pie: bool) -> void:
 	terminar_calculo()

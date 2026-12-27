@@ -10,6 +10,7 @@ const COLOR_BORDE := Color(0.05, 0.07, 0.08, 0.9)
 const COLOR_FILO := Color(0.03, 0.04, 0.04, 0.9)
 const COLOR_FUEGO := Color(1.0, 0.25, 0.18)
 ## Cuánto se señala a quien recibió fuego.
+const COLOR_HUMO := Color(0.86, 0.88, 0.9, 0.8)
 const TICKS_ALERTA := 2 * Simulacion.TICKS_POR_SEGUNDO
 ## Segundos entre un dibujo de las tropas y otro. Hacerlo en cada cuadro costaba 3 ms.
 const INTERVALO := 0.1
@@ -70,7 +71,7 @@ static func _redondo(hueco: float) -> ImageTexture:
 
 
 func preparar(simulacion: Simulacion, ciudad: DatosMapa, facciones: Array[DatosFaccion], camara: CamaraRts,
-		control: ControlOrdenes, niebla: NieblaGuerra) -> void:
+		control: ControlOrdenes, niebla: NieblaGuerra, frente: Frente) -> void:
 	_simulacion = simulacion
 	_camara = camara
 	_control = control
@@ -93,6 +94,9 @@ func preparar(simulacion: Simulacion, ciudad: DatosMapa, facciones: Array[DatosF
 	_fondo.texture = _textura
 	var material_fondo := ShaderMaterial.new()
 	material_fondo.shader = preload("res://interfaz/minimapa.gdshader")
+	material_fondo.set_shader_parameter(&"frente", frente.textura)
+	material_fondo.set_shader_parameter(&"color_mio", _colores[0])
+	material_fondo.set_shader_parameter(&"color_suyo", _colores[1])
 	_fondo.material = material_fondo
 	# Al cargar una partida, lo que ya se había caído.
 	for casa in simulacion.casas:
@@ -169,6 +173,11 @@ func _dibujar_tropas() -> void:
 		return
 	for punto in _simulacion.economia.puntos:
 		_cuadro(punto.lugar, 4.0, VistaPuntos.COLOR_NADIE if punto.bando == PuntoSuministro.NADIE else _colores[punto.bando])
+	for humo in _simulacion.humos:
+		# El humo ajeno, solo si alguien propio alcanza a verlo.
+		if _simulacion.unidades.any(func(u: Unidad) -> bool:
+				return u.bando == ControlOrdenes.BANDO and u.posicion.distance_to(humo.lugar) <= u.datos.vision):
+			_sello(_disco, en_plano(humo.lugar), maxf(humo.radio * _escala, 3.0), COLOR_HUMO)
 	for edificio in _simulacion.edificios:
 		if edificio.vida > 0.0 and VistaEdificios.lo_conoce_el_jugador(edificio):
 			_cuadro(edificio.centro(), 6.0 if edificio.datos.es_nucleo else 3.5, _colores[edificio.bando])

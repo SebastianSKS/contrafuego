@@ -29,12 +29,21 @@ static func de(simulacion: Simulacion, unidad: Unidad) -> Dictionary:
 		return _es("Repara", COLOR_BIEN)
 	if unidad.dron:
 		return _es("Con dron", COLOR_BIEN)
+	var recarga := MotivoFuego.recarga(simulacion, unidad)
+	if recarga and not unidad.camina():
+		return _es(recarga, COLOR_BIEN)
 	if unidad.camina():
 		return _es("En marcha", COLOR_NORMAL)
 	if unidad.dentro:
 		return _es("En casa", COLOR_BIEN)
 	if unidad.labora:
 		return _es("Trabaja", COLOR_BIEN)
+	if unidad.datos.captura:
+		var punto := simulacion.economia.punto_en(unidad.posicion)
+		if punto and punto.disputado:
+			return _es("Disputa", COLOR_FUEGO)
+		if punto and (punto.bando != unidad.bando or absf(punto.dominio) < 1.0):
+			return _es("Captura", COLOR_BIEN)
 	if not unidad.datos.es_vehiculo and simulacion.mapa.mejor_cobertura(
 			Vector2i(unidad.posicion.floor())) != MapaSim.Cobertura.NINGUNA:
 		return _es("A cubierto", COLOR_BIEN)

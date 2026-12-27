@@ -420,6 +420,14 @@ Al terminar, además del resultado:
 - **Tus soldados no las lanzan solos:** se gastarían cuando no quieres.
 - **Queda fuera:** humo de los vehículos, granadas que se devuelven y munición contada.
 
+### Mapa vivo (Entrega 13c)
+
+- **Frente:** cada lugar es de la bandera o base más próxima, hasta 75 m. Se pinta en el suelo al alejar la cámara y siempre en el minimapa. Solo con lo que el jugador ya vio.
+- **Junto al cursor,** sobre un enemigo: "A tiro", o lo que lo impide (lejos y cuánto falta, algo o el humo lo tapa, alto el fuego, sus balas no le hacen nada, recarga). Con varios, cuántos sí y el motivo de los demás.
+- **Con Ctrl,** alcance y visión de los elegidos, hasta doce.
+- **Letreros** donde pasa: ganancias, capturas, bajas, heridos, ascensos.
+- **Frases:** cortas y siempre por algo que pasa. Tres a la vez como mucho, y cada quien calla 14 s tras hablar. Solo las tropas propias: si el rival hablara, se delataría.
+
 ## 7. Contrato de obediencia
 
 Es la regla más importante. La prioridad va de mayor a menor:
