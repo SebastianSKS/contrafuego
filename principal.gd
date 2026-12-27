@@ -22,6 +22,10 @@ const CASA_POR_CAER := 0.4
 
 ## Ciudad que se eligió al empezar. Sin ella se juega en la de la escena.
 static var ciudad: DatosMapa
+## Con quién juega: 0, la primera facción de la escena; 1, la segunda.
+static var lado := 0
+## Qué tan bien dirige el rival.
+static var dificultad: DatosDificultad = preload("res://datos/dificultades/normal.tres")
 ## Partida que debe continuar la próxima escena que se abra. Vacía: empieza una nueva.
 static var por_continuar := {}
 
@@ -34,6 +38,8 @@ var pausado := false
 
 var _acumulado := 0.0
 var _desde_el_final := 0.0
+## Si ya estaba en pausa al abrir el menú, así sigue al cerrarlo.
+var _pausa_previa := false
 ## Ya se explicó qué hacer con los heridos.
 var _explico_heridos := false
 var _explico_rendidos := false
@@ -70,10 +76,11 @@ var _por_caer: Dictionary[int, bool] = {}
 @onready var _minimapa: Minimapa = $Interfaz/Minimapa
 @onready var _avisos: Label = $Interfaz/Avisos
 @onready var _final: PanelContainer = $Interfaz/Final
+@onready var _menu: MenuPausa = $Interfaz/Menu
 
 
 func _enter_tree() -> void:
-	Acciones.registrar()
+	PanelOpciones.aplicar(get_window())
 
 
 func _ready() -> void:
@@ -81,6 +88,12 @@ func _ready() -> void:
 	por_continuar = {}
 	if not guardada.is_empty():
 		ciudad = EstadoPartida.restaurar_mapa(guardada.mapa)
+		var suyas: Array[DatosFaccion] = []
+		suyas.assign(guardada.facciones.map(EstadoPartida.recurso))
+		lado = int(suyas[0] != facciones[0])
+		facciones = suyas
+	elif lado == 1:
+		facciones = [facciones[1], facciones[0]]
 	if ciudad:
 		datos_mapa = ciudad
 	mapa = MapaSim.desde_datos(datos_mapa)
@@ -100,7 +113,7 @@ func _ready() -> void:
 		simulacion = EstadoPartida.restaurar(guardada.simulacion, mapa)
 	for bando in 2:
 		simulacion.construibles[bando] = facciones[bando].edificios
-	comandante = Comandante.new(ControlOrdenes.RIVAL, mapa, randi(), facciones[ControlOrdenes.RIVAL])
+	comandante = Comandante.new(ControlOrdenes.RIVAL, mapa, randi(), facciones[ControlOrdenes.RIVAL], dificultad)
 	_vista_mapa.casas.actualizar(simulacion.casas, false)
 	_vista_mapa.destrozos.actualizar(simulacion, false)
 	_vista_puntos.preparar(simulacion.economia.puntos)
@@ -113,6 +126,10 @@ func _ready() -> void:
 	_panel_seleccion.tarjetas.centrar.connect(_control.centrar)
 	_grupos.llamar.connect(_control.llamar_grupo)
 	_grupos.formar.connect(_control.formar_grupo)
+	_panel_economia.menu.connect(abrir_menu)
+	_menu.continuar.connect(cerrar_menu)
+	_menu.guardar.connect(_guardar_desde_el_menu)
+	_menu.cargar.connect(func(cual: String) -> void: _menu.avisar(_abrir_guardada(cual)))
 	_panel_edificio.reclutar.connect(_control.reclutar)
 	_panel_edificio.cancelar.connect(_control.cancelar_recluta)
 	_control.aviso.connect(_avisos.decir)
@@ -126,12 +143,13 @@ func _ready() -> void:
 		_avisos.presentar(facciones[ControlOrdenes.RIVAL])
 	else:
 		comandante.restaurar(guardada.comandante)
+		dificultad = comandante.dificultad
 		seleccion.restaurar(guardada.seleccion)
 		_camara.restaurar(guardada.camara)
 		_niebla.restaurar(guardada.explorado)
 		# En pausa: da tiempo a recordar cómo iba.
 		_pausar(true)
-		_avisos.decir("Partida cargada. Espacio para continuar.")
+		_avisos.decir("Partida cargada. {pausa} para continuar.")
 
 
 func _empezar_partida() -> void:
@@ -176,7 +194,7 @@ func _process(delta: float) -> void:
 		_control.dejar_de_colocar()
 		_desde_el_final += delta
 		if _desde_el_final >= PAUSA_FINAL:
-			_final.mostrar(simulacion, facciones)
+			_final.mostrar(simulacion, facciones, dificultad)
 			# Se transparentan, no se ocultan: algunos deciden solos si se ven.
 			for panel: Control in [_panel_economia, _panel_seleccion, _panel_edificio, _grupos, _barras, _decisiones, _minimapa, $Interfaz/Panel]:
 				panel.modulate.a = 0.0
@@ -436,6 +454,8 @@ func _unhandled_input(evento: InputEvent) -> void:
 			_camara.ir_a(rival.centro())
 	elif evento.is_action_pressed(&"pausa") and simulacion.desenlace.is_empty():
 		_pausar(not pausado)
+	elif evento.is_action_pressed(&"cancelar") and simulacion.desenlace.is_empty():
+		abrir_menu()
 	elif evento.is_action_pressed(&"guardar"):
 		guardar_partida()
 	elif evento.is_action_pressed(&"cargar"):
@@ -444,9 +464,7 @@ func _unhandled_input(evento: InputEvent) -> void:
 		var nuevo := Sonido.cambiar_volumen()
 		_avisos.decir("Volumen: %d %%." % roundi(nuevo * 100.0) if nuevo > 0.0 else "Sin sonido.")
 	elif evento.is_action_pressed(&"pantalla_completa"):
-		var ventana := get_window()
-		ventana.mode = Window.MODE_MAXIMIZED if ventana.mode == Window.MODE_FULLSCREEN \
-			else Window.MODE_FULLSCREEN
+		PanelOpciones.poner_pantalla_completa(get_window(), get_window().mode != Window.MODE_FULLSCREEN)
 
 
 func _pausar(si: bool) -> void:
@@ -455,39 +473,76 @@ func _pausar(si: bool) -> void:
 	_sonido.pausar(si)
 
 
+func abrir_menu() -> void:
+	if _menu.visible or not simulacion.desenlace.is_empty():
+		return
+	_pausa_previa = pausado
+	_pausar(true)
+	_aviso_pausa.hide()
+	_control.soltar_raton()
+	_camara.set_process(false)
+	_menu.abrir(datos_mapa.nombre, facciones[ControlOrdenes.BANDO], dificultad, simulacion.tick)
+
+
+func cerrar_menu() -> void:
+	_menu.hide()
+	_camara.set_process(true)
+	_pausar(_pausa_previa)
+
+
 func guardar_partida() -> void:
 	if not simulacion.desenlace.is_empty():
 		_avisos.decir("La partida ya terminó.")
 		return
-	var fallo := Guardado.escribir({
+	var fallo := _guardar_en(Guardado.ruta, "")
+	_avisos.decir("No se pudo guardar: %s." % error_string(fallo) if fallo
+		else "Partida guardada. {cargar} para volver a este momento.")
+
+
+func _guardar_desde_el_menu(en: String, nombre: String) -> void:
+	var fallo := _guardar_en(en, nombre)
+	_menu.avisar("No se pudo guardar: %s." % error_string(fallo) if fallo else "Partida guardada.")
+
+
+func _guardar_en(en: String, nombre: String) -> Error:
+	return Guardado.escribir({
 		mapa = EstadoPartida.guardar_mapa(datos_mapa),
 		simulacion = EstadoPartida.guardar(simulacion),
 		comandante = comandante.estado(),
 		seleccion = seleccion.estado(),
 		camara = _camara.estado(),
 		explorado = _niebla.explorado(),
+		facciones = facciones.map(func(f: DatosFaccion) -> String: return f.resource_path),
+	}, en, {
+		nombre = nombre, ciudad = datos_mapa.nombre, tick = simulacion.tick,
+		bando = facciones[ControlOrdenes.BANDO].nombre, dificultad = dificultad.nombre,
 	})
-	_avisos.decir("No se pudo guardar: %s." % error_string(fallo) if fallo
-		else "Partida guardada. F9 para volver a este momento.")
 
 
 func cargar_partida() -> void:
-	# Se comprueba antes de dejar la partida actual.
-	var leida := leer_guardada()
+	var problema := _abrir_guardada(Guardado.ruta)
+	if problema:
+		_avisos.decir(problema)
+
+
+## Devuelve por qué no se pudo, o nada. Se comprueba antes de dejar la partida actual.
+func _abrir_guardada(cual: String) -> String:
+	var leida := leer_guardada(cual)
 	if leida.has("problema"):
-		_avisos.decir(leida.problema)
-		return
+		return leida.problema
 	por_continuar = leida.datos
 	get_tree().reload_current_scene()
+	return ""
 
 
 ## Devuelve {datos} o {problema}. El mapa con que se comprueba se descarta.
-static func leer_guardada() -> Dictionary:
-	var leida := Guardado.leer()
+static func leer_guardada(cual := Guardado.ruta) -> Dictionary:
+	var leida := Guardado.leer(cual)
 	if leida.has("problema"):
 		return leida
 	var datos: Dictionary = leida.datos
 	var suyo := EstadoPartida.restaurar_mapa(datos.mapa)
-	if suyo == null or EstadoPartida.restaurar(datos.simulacion, MapaSim.desde_datos(suyo)) == null:
+	if datos.facciones.size() != 2 or datos.facciones.any(func(f: Variant) -> bool: return not EstadoPartida.recurso(f) is DatosFaccion) \
+			or suyo == null or EstadoPartida.restaurar(datos.simulacion, MapaSim.desde_datos(suyo)) == null:
 		return {problema = "La partida usa datos que este juego no tiene."}
 	return leida

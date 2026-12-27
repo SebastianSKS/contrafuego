@@ -37,7 +37,7 @@ func _ready() -> void:
 	$Columna/Botones/Salir.pressed.connect(func() -> void: get_tree().quit())
 
 
-func mostrar(simulacion: Simulacion, facciones: Array[DatosFaccion]) -> void:
+func mostrar(simulacion: Simulacion, facciones: Array[DatosFaccion], dificultad: DatosDificultad) -> void:
 	_simulacion = simulacion
 	var final := simulacion.desenlace
 	if final.ganador == Simulacion.EMPATE:
@@ -52,7 +52,7 @@ func mostrar(simulacion: Simulacion, facciones: Array[DatosFaccion]) -> void:
 		_titulo.text = "DERROTA"
 		_titulo.modulate = COLOR_DERROTA
 		_motivo.text = "El enemigo destruyó tu Puesto de Mando."
-	_motivo.text += "   Duración: %s" % Grafica.reloj(final.tick)
+	_motivo.text += "   Duración: %s   Dificultad: %s" % [Grafica.reloj(final.tick), dificultad.nombre]
 	if simulacion.informe.desde:
 		_motivo.text += "\nEsta partida se guardó antes de que hubiera informe: cuenta desde %s." \
 			% Grafica.reloj(simulacion.informe.desde)

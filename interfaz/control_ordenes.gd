@@ -514,6 +514,9 @@ func _unhandled_input(evento: InputEvent) -> void:
 	elif evento.is_action_pressed(&"orden_bajar"):
 		bajar(tecla != null and tecla.shift_pressed)
 	elif evento.is_action_pressed(&"cancelar"):
+		# Si no había nada que cancelar, Esc abre el menú.
+		if modo() or _colocando != -1 or _fortificando != -1:
+			get_viewport().set_input_as_handled()
 		_dejar_de_elegir()
 		dejar_de_colocar()
 	elif TECLAS_CONSTRUIR.any(func(accion: StringName) -> bool: return evento.is_action_pressed(accion)):
@@ -594,6 +597,12 @@ func _terminar(boton: InputEventMouseButton) -> void:
 				# Clic en una casa: los que están dentro.
 				_seleccion.elegir(_ocupantes_en(boton.position))
 	_cancelar_caja()
+
+
+## Se abrió el menú: lo que se arrastraba se suelta.
+func soltar_raton() -> void:
+	_cancelar_caja()
+	_centro_zona = Vector2.INF
 
 
 func _cancelar_caja() -> void:

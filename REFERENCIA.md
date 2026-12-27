@@ -143,7 +143,7 @@ Comparado con nuestro código y con capturas de la partida el 2026-12-26.
 
 **En qué ya vamos bien:** todo en español, minimapa a color desde el inicio (el suyo pide Investigación en el tutorial), avisos claros al dar una orden imposible y órdenes que siempre ganan sobre la IA. Iguales a él: registrar casas, pausa con órdenes, grupos que se guardan e informe final.
 
-**Propuesta** (el paso 1 se hizo en la entrega 13a; los demás esperan aprobación)
+**Propuesta** (el paso 1 se hizo en la 13a y el 2, en la 8c-1; los demás esperan aprobación)
 1. **Panel de mando:** tarjeta por soldado con vida y estado, barra de grupos con iconos propios, botones de órdenes y ayuda al señalar.
 2. **Menú de pausa y opciones:** teclas, volumen, varias partidas guardadas, bando y dificultad (primera mitad de la 8c).
 3. **Tutorial jugable** (segunda mitad de la 8c); la lista F3 deja de abrirse sola.

@@ -12,6 +12,12 @@ func _initialize() -> void:
 func _correr() -> void:
 	var vigia := Vigia.new()
 	OS.add_logger(vigia)
+	# Las partidas y los ajustes de quien juega no se tocan ni influyen. Una carpeta por
+	# proceso: así se pueden correr varios a la vez.
+	Guardado.carpeta = "user://pruebas_%d" % OS.get_process_id()
+	Ajustes.ruta = Guardado.carpeta + "/ajustes.cfg"
+	DirAccess.make_dir_absolute(Guardado.carpeta)
+	Guardado.ruta = Guardado.carpeta + "/rapida.partida"
 	var total := 0
 	var fallidas := 0
 	var argumentos := OS.get_cmdline_user_args()
@@ -42,4 +48,7 @@ func _correr() -> void:
 				fallidas += 1
 				print("FALLA  %s\n         %s" % [nombre, "\n         ".join(problemas)])
 	print("\n%d pruebas, %d fallidas" % [total, fallidas])
+	for archivo in DirAccess.get_files_at(Guardado.carpeta):
+		DirAccess.remove_absolute(Guardado.carpeta.path_join(archivo))
+	DirAccess.remove_absolute(Guardado.carpeta)
 	quit(1 if fallidas > 0 or total == 0 else 0)

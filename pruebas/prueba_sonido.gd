@@ -194,22 +194,15 @@ func prueba_los_motores_siguen_a_su_vehiculo_y_se_apagan() -> void:
 
 
 func prueba_el_volumen_da_la_vuelta_y_se_recuerda() -> void:
-	var antes := FileAccess.get_file_as_bytes(Sonido.AJUSTES)
 	_abrir()
 	var visto: Array[float] = []
-	Sonido._poner_volumen(1.0)
+	Sonido.poner_volumen(1.0)
 	for i in Sonido.VOLUMENES.size():
 		visto.append(Sonido.cambiar_volumen())
 		verificar_igual(AudioServer.is_bus_mute(0), visto[-1] == 0.0, "callado con %s" % visto[-1])
-		var ajustes := ConfigFile.new()
-		ajustes.load(Sonido.AJUSTES)
-		verificar_igual(ajustes.get_value("sonido", "volumen"), visto[-1], "lo guardado")
+		verificar_igual(Ajustes.leer("sonido", "volumen", -1.0), visto[-1], "lo guardado")
 	verificar_igual(visto, [0.6, 0.3, 0.0, 1.0] as Array[float], "niveles")
 	_cerrar()
-	if antes.is_empty():
-		DirAccess.remove_absolute(Sonido.AJUSTES)
-	else:
-		FileAccess.open(Sonido.AJUSTES, FileAccess.WRITE).store_buffer(antes)
 
 
 func prueba_en_un_combate_se_oyen_los_disparos_y_los_golpes() -> void:

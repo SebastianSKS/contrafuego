@@ -8,6 +8,10 @@
 [ext_resource type="Script" path="res://datos/facciones/datos_faccion.gd" id="5"]
 [ext_resource type="Resource" path="res://datos/facciones/guardia_litoral.tres" id="6"]
 [ext_resource type="Resource" path="res://datos/facciones/mando_interior.tres" id="7"]
+[ext_resource type="Script" path="res://datos/dificultades/datos_dificultad.gd" id="8"]
+[ext_resource type="Resource" path="res://datos/dificultades/facil.tres" id="9"]
+[ext_resource type="Resource" path="res://datos/dificultades/normal.tres" id="10"]
+[ext_resource type="Resource" path="res://datos/dificultades/dificil.tres" id="11"]
 
 [node name="Inicio" type="Control"]
 layout_mode = 3
@@ -17,6 +21,7 @@ anchor_bottom = 1.0
 script = ExtResource("1")
 ciudades = Array[ExtResource("2")]([ExtResource("villa_salitre"), ExtResource("3"), ExtResource("4")])
 facciones = Array[ExtResource("5")]([ExtResource("6"), ExtResource("7")])
+dificultades = Array[ExtResource("8")]([ExtResource("9"), ExtResource("10"), ExtResource("11")])
 
 [node name="Fondo" type="ColorRect" parent="."]
 layout_mode = 1
@@ -33,7 +38,7 @@ anchor_bottom = 1.0
 
 [node name="Columna" type="VBoxContainer" parent="Centro"]
 layout_mode = 2
-theme_override_constants/separation = 24
+theme_override_constants/separation = 16
 
 [node name="Titulo" type="Label" parent="Centro/Columna"]
 layout_mode = 2
@@ -58,10 +63,10 @@ theme_override_constants/separation = 16
 alignment = 1
 
 [node name="Continuar" type="Button" parent="Centro/Columna/Botones"]
-custom_minimum_size = Vector2(260, 46)
+custom_minimum_size = Vector2(200, 46)
 layout_mode = 2
 theme_override_font_sizes/font_size = 18
-text = "Continuar partida guardada"
+text = "Continuar la última"
 
 [node name="Salir" type="Button" parent="Centro/Columna/Botones"]
 custom_minimum_size = Vector2(120, 46)

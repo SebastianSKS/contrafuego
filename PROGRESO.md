@@ -1,7 +1,7 @@
 # Progreso
 
-**Ahora:** Entrega 13a, panel de mando, terminada; espera tu aprobación. También falta aprobar la 8b, la 12c, la 10i-1 y la 10i-2.
-**Sigue:** lo que elija el usuario entre la 8c (menú de pausa y opciones) y la 12d (Puerto Acero).
+**Ahora:** Entrega 8c-1, menú de pausa y opciones, terminada; espera tu aprobación. También falta aprobar la 8b, la 12c, la 10i-1 y la 10i-2.
+**Sigue:** lo que elija el usuario entre la 8c-2 (tutorial jugable) y la 12d (Puerto Acero).
 
 ## Entregas
 
@@ -22,7 +22,8 @@ Las grandes van partidas. Cada parte se termina, se prueba y lleva su commit.
 | 7 | Vehículo | No se atora y los cohetes lo frenan | Aprobada |
 | 8a | Modelos y animaciones | Se distingue cada tipo desde lejos, 60 FPS | Aprobada |
 | 8b | Sonido y efectos, con daño visible en los edificios de las bases | Cada acción importante se oye | Por aprobar |
-| 8c | Menús y tutorial | Alguien que no conoce el juego lo termina sin ayuda | Pendiente |
+| 8c-1 | Menú de pausa, opciones, varias partidas, bando y dificultad | Todo se recuerda y ninguna partida vieja se pierde | Por aprobar |
+| 8c-2 | Tutorial jugable | Alguien que no conoce el juego lo termina sin ayuda | Pendiente |
 | 8d | Casas que se derrumban (la pidió el usuario) | Una casa cae, abre paso y tiros, y la partida guardada la recuerda | Aprobada |
 | 9 | Ejecutable para Windows | Abre y se juega fuera del editor | Pendiente |
 
@@ -69,7 +70,7 @@ El usuario pidió el 2026-12-25 sumarlas antes de agrandar las ciudades.
 | 12b | Villa Salitre (basada en Bajmut), de 512 m | Justa, sin atascos, y **todas** las partidas terminan | Aprobada |
 | 12c | Marcas graciosas y huellas de la gente que vivía ahí | Se ven sin estorbar las órdenes ni bajar de 60 FPS | Por aprobar |
 | 12d | Puerto Acero (basado en Azovstal), de 512 m | Lo mismo que la 12b | Pendiente |
-| 13a | Panel de mando: tarjetas, grupos y botones de órdenes (la pidió el usuario el 2026-12-26) | Se ve a quién tienes, cómo está y qué puede hacer, sin bajar de 60 FPS | Por aprobar |
+| 13a | Panel de mando: tarjetas, grupos y botones de órdenes (la pidió el usuario el 2026-12-26) | Se ve a quién tienes, cómo está y qué puede hacer, sin bajar de 60 FPS | Aprobada |
 
 El multijugador no está: el juego es de una persona contra la computadora.
 
@@ -90,6 +91,16 @@ El multijugador no está: el juego es de una persona contra la computadora.
 | Disco C: con 92 GB libres | Alcanza de sobra; el proyecto será pequeño |
 
 ## Bitácora
+
+### 2026-12-26: Entrega 8c-1
+- **Menú de pausa** (Esc o su botón): continuar, guardar, cargar, opciones, empezar de nuevo, ir al inicio y salir. Lo que pierde algo se pregunta.
+- **Varias partidas** con nombre, ciudad, bando, dificultad y fecha. Se reemplazan y se borran desde la lista. F5 y F9 siguen siendo el guardado rápido.
+- **Opciones:** 35 teclas, tres volúmenes, pantalla completa y cámara. Los textos del juego enseñan la tecla que tengas.
+- **Bando y dificultad** en el inicio; se recuerda lo último que elegiste.
+- **La dificultad se midió** con partidas entre computadoras (ARQUITECTURA.md, sección 4zd). Falta comprobarla con una persona.
+- 9 pruebas nuevas; en total, 392. También se jugaron 6 partidas completas en Villa Salitre, en Fácil y Difícil: todas terminan.
+- Guardado en versión 3; las partidas de las versiones 1 y 2 se abren.
+- **Límites:** sin guardado automático. La lista F3 se sigue abriendo sola hasta que haya tutorial (8c-2).
 
 ### 2026-12-26: Entrega 13a
 - **Tarjetas:** una por elegido con icono, vida, rango y estado; con más de 16, una por tipo. Clic, quedarse con él; Mayús + clic, quitarlo; clic derecho, ir con él.

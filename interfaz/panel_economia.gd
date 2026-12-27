@@ -4,6 +4,7 @@ extends PanelContainer
 const DURA_ENTREGA := 3000
 
 signal construir(indice: int)
+signal menu
 
 var _suministros := Label.new()
 var _ingreso := Label.new()
@@ -29,13 +30,21 @@ func preparar(catalogo: Array[DatosEdificio]) -> void:
 	columna.add_child(_suministros)
 	columna.add_child(_ingreso)
 	for i in catalogo.size():
-		var boton := Estilo.boton("%s: %d   (%s)" % [catalogo[i].nombre, catalogo[i].costo,
-			Estilo.tecla(ControlOrdenes.TECLAS_CONSTRUIR[i])], func() -> void: construir.emit(i))
+		var boton := Estilo.boton("", func() -> void: construir.emit(i))
 		boton.tooltip_text = catalogo[i].descripcion
 		boton.custom_minimum_size.x = 190
 		boton.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		columna.add_child(boton)
 		_botones.append(boton)
+	columna.add_child(Estilo.boton("Menú   (Esc)", menu.emit))
+	add_to_group(Acciones.GRUPO)
+	poner_teclas()
+
+
+func poner_teclas() -> void:
+	for i in _botones.size():
+		_botones[i].text = "%s: %d   (%s)" % [_catalogo[i].nombre, _catalogo[i].costo,
+			Estilo.tecla(ControlOrdenes.TECLAS_CONSTRUIR[i])]
 
 
 ## Un camión acaba de entregar.

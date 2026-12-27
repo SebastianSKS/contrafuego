@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="DatosDificultad" format=3]
+
+[ext_resource type="Script" path="res://datos/dificultades/datos_dificultad.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Difícil"
+descripcion = "Reacciona el doble de rápido, sale antes por tus puntos y ataca con más gente.
+Cobra y ve lo mismo que tú: no hace trampa."
+segundos_entre_decisiones = 1
+tropas_primer_asalto = 11
+tropas_para_asaltar = 30
+equipos_de_captura = 3
+tropas_para_puntos_lejanos = 6

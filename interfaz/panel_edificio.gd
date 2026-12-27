@@ -34,7 +34,13 @@ func _ready() -> void:
 	_cancelar = Estilo.boton("Cancelar el último", func() -> void: cancelar.emit())
 	for parte: Control in [_titulo, _estado, _avance, _fila]:
 		columna.add_child(parte)
+	add_to_group(Acciones.GRUPO)
 	hide()
+
+
+## Los botones se vuelven a hacer la próxima vez que se dibuje.
+func poner_teclas() -> void:
+	_datos = null
 
 
 func actualizar(simulacion: Simulacion, seleccion: Seleccion) -> void:

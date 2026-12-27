@@ -15,7 +15,7 @@ Estado: vigente. Hecho hasta la Entrega 8a: mapa, cámara, simulación (`sim/sim
 
 - `sim/` no usa nodos, física, `Input`, reloj del sistema ni azar global. Una prueba lo revisa buscando esos nombres en el código.
 - La vista **lee** el estado, nunca lo modifica. Todo cambio entra como `Orden`.
-- El jugador y la IA enemiga usan las mismas órdenes. La IA no hace trampa.
+- El jugador y la IA enemiga usan las mismas órdenes. La IA no hace trampa, tampoco en Difícil.
 
 De aquí salen casi gratis las pruebas sin ventana, el guardado, las repeticiones y el multijugador futuro.
 
@@ -28,7 +28,7 @@ guardado/    archivo de partida: firma, versión y migraciones
 vista/       camara/  unidades/  mapa/  efectos/
 interfaz/    HUD, menús, tutorial
 audio/       reproduce sonidos a partir de eventos
-datos/       Resources: unidades, armas, edificios, facciones, mapas
+datos/       Resources: unidades, armas, edificios, facciones, mapas, dificultades
 arte/        modelos .glb listos para el juego y texturas (unidades/, edificios/, entorno/, texturas/)
 herramientas/blender/   scripts que generan y exportan modelos
 herramientas/mapas/     scripts que trazan las ciudades
@@ -279,6 +279,21 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 - **Ciudades grandes:** `Mapa(fondo, semilla, lado)` de `herramientas/mapas/dibujo.py`. Se dibuja una mitad y la otra sale girada. `salitre.py` avisa de rincones encerrados y despeja los puntos para que quepa un blindado.
 - **Departamentos:** una casa de 16 m o más de largo y menos de 10 de ancho se dibuja con cuatro pisos (`VistaCasas._pisos_de`). Para la simulación es una casa más.
 
+## 4zd. Menús, teclas y dificultad
+
+- `MenuPausa` es el último nodo de `Interfaz`: recibe las teclas primero y, abierto, no deja pasar ninguna. `PanelPartidas` y `PanelOpciones` se usan también en el inicio.
+- **Teclas:** `Acciones.TECLAS` trae las originales y `Acciones.tecla()`, la actual. Ningún texto debe escribir una tecla a mano: se usa `{accion}` con `Acciones.con_teclas()`, o el grupo `con_teclas` y su función `poner_teclas()`. Una acción nueva va también en `NOMBRES`, o no pasa las pruebas.
+- `Estilo.boton_seguro` es para todo lo que borra o abandona algo: el primer clic pregunta.
+- **Bando:** el jugador siempre es el bando 0. Elegir al Interior voltea `Principal.facciones`; nada más cambia.
+- **Dificultad:** `DatosDificultad` cambia cómo decide el comandante. Se midió, porque la intuición falla: un primer "Fácil" que esperaba más y llevaba menos tropa le ganó 20 de 24 al Normal. Lo que decide es cuántos puntos captura.
+
+| Contra un comandante Normal, en Paso de Varn | Gana |
+|---|---|
+| Fácil | 5 de 32 |
+| Normal | 27 de 48 |
+| Difícil, dirigiendo al Interior | 26 de 32 |
+| Difícil, dirigiendo a la Guardia | 26 de 32 |
+
 ## 4zc. Panel de mando
 
 - `EstadoTropa` traduce una `Unidad` a dos palabras y un color. Un estado nuevo se agrega ahí, en el orden de lo que más urge.
@@ -359,9 +374,11 @@ Se prepara: tick fijo, órdenes serializables, azar con semilla, IDs estables y 
 - `EstadoPartida` (`sim/`) convierte la simulación en datos simples y la reconstruye. Copia las variables de cada objeto por nombre, así que una nueva se guarda sola. De los Resources solo anota la ruta: un cambio de equilibrio también vale para las partidas viejas.
 - `Guardado` escribe el archivo: firma, versión, huella SHA-256 y contenido. Primero en un archivo aparte y al final lo reemplaza, para no perder el anterior si algo falla. Uno dañado, ajeno o de una versión más nueva se rechaza con una explicación.
 - También van el comandante, la selección, los grupos, la cámara y lo explorado. No se guardan los efectos ni los cuerpos.
-- Hay una sola ranura, `user://partida_rapida.guardado` (F5 y F9). Elegir entre varias partidas será parte de los menús (8c).
+- El guardado rápido (F5 y F9) va en `user://partida_rapida.guardado` y los del menú, uno por archivo, en `user://partidas/`. Desde la versión 3 el contenido empieza con una ficha (nombre, ciudad, bando, dificultad y minuto): `Guardado.lista()` lee solo eso. Con cuatro partidas de 512 m tarda 4 ms.
+- `Ajustes` guarda en `user://ajustes.cfg` lo que vale para todas las partidas. `pruebas/correr.gd` usa otra carpeta: nunca toca las partidas ni los ajustes de quien juega.
 - **Al cambiar el formato** (renombrar o quitar una variable, o cambiar lo que significa): subir `Guardado.VERSION`, agregar el paso a `MIGRACIONES` y guardar en `pruebas/partidas/` un archivo de la versión que se deja. Ahí ya está el de la versión 1, y una prueba lo abre.
 - **Versión 2 (10h):** los datos del bando rival pasan a los del Mando Interior y su vida se recorta a la que ahora les toca.
+- **Versión 3 (8c-1):** guarda las dos facciones y la dificultad. A las anteriores se les ponen la Guardia contra el Interior y Normal.
 
 ## 8. Rendimiento medido
 
@@ -450,6 +467,12 @@ Los modelos cuestan cerca de un tercio de los FPS de media y bastante menos en e
 | Explosiones seguidas | 187 | 178 | |
 
 La simulación no cambió. El costo es de la tarjeta gráfica: texturas, árboles con hojas y mugre calculada en cada píxel.
+
+### Entrega 8c-1 (menús y dificultad)
+
+El mismo combate, tres corridas alternadas: 185 FPS de media y 85 en el peor 1 %, contra 184 y 85 de la anterior.
+
+Godot a veces se cierra al terminar la primera importación de una copia recién hecha, también con versiones anteriores. Volver a abrir basta: lo importado queda.
 
 ### Entrega 13a (panel de mando)
 

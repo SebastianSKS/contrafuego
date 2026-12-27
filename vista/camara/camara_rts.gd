@@ -14,6 +14,10 @@ const VELOCIDAD := 1.1
 ## Rapidez con la que el movimiento alcanza su objetivo. Más alto, más seco.
 const SUAVIZADO := 14.0
 
+## Lo que el jugador elige en las opciones.
+static var con_bordes := true
+static var rapidez := 1.0
+
 ## Se apaga en las mediciones, para que el ratón real no mueva la cámara.
 var bordes_activos := true
 
@@ -103,11 +107,11 @@ static func direccion_borde(raton: Vector2, pantalla: Vector2) -> Vector2:
 func _process(delta: float) -> void:
 	var direccion := Input.get_vector(
 		&"camara_izquierda", &"camara_derecha", &"camara_arriba", &"camara_abajo")
-	if bordes_activos and _raton_dentro and not _arrastrando and get_window().has_focus():
+	if bordes_activos and con_bordes and _raton_dentro and not _arrastrando and get_window().has_focus():
 		direccion += direccion_borde(
 			get_viewport().get_mouse_position(), get_viewport().get_visible_rect().size)
 	if direccion != Vector2.ZERO:
-		var paso := direccion.limit_length() * VELOCIDAD * size * delta
+		var paso := direccion.limit_length() * VELOCIDAD * rapidez * size * delta
 		_foco_meta = _acotar(_foco_meta + paso.rotated(-_giro))
 	var avance := 1.0 - exp(-SUAVIZADO * delta)
 	_foco = _foco.lerp(_foco_meta, avance)

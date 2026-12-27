@@ -175,6 +175,11 @@ static func restaurar_mapa(guardado: Variant) -> DatosMapa:
 	return datos if MapaSim.problemas_de(datos).is_empty() else null
 
 
+## Un dato del juego por su ruta, o null si no existe o está fuera de su carpeta.
+static func recurso(ruta: Variant) -> Resource:
+	return load(ruta) if ruta is String and ruta.begins_with(CARPETA_DATOS) and ResourceLoader.exists(ruta) else null
+
+
 ## Las variables de un objeto, por nombre.
 static func campos(objeto: Object) -> Dictionary:
 	var copia := {}

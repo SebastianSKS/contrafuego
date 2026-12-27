@@ -42,11 +42,127 @@ const TECLAS: Dictionary[StringName, Key] = {
 }
 
 
+## Cómo se llama cada una en las opciones, por grupos. "cancelar" no está: Esc siempre
+## cierra o cancela, para que nadie se quede atrapado en un menú.
+const NOMBRES: Dictionary[String, Dictionary] = {
+	"Órdenes": {
+		&"orden_avanzar": "Avanzar atacando", &"orden_alto": "Alto", &"orden_mantener": "Mantener posición",
+		&"orden_patrullar": "Patrullar una zona", &"orden_dron": "Mandar un dron",
+		&"orden_bombardear": "Bombardear", &"orden_bajar": "Bajar del transporte",
+	},
+	"Construir": {
+		&"construir_1": "Cuartel", &"construir_2": "Taller", &"construir_3": "Hospital",
+		&"construir_4": "Base avanzada", &"girar_defensa": "Girar una defensa",
+	},
+	"Reclutar y fortificar": {
+		&"reclutar_1": "Opción 1", &"reclutar_2": "Opción 2", &"reclutar_3": "Opción 3",
+		&"reclutar_4": "Opción 4", &"reclutar_5": "Opción 5", &"reclutar_6": "Opción 6",
+		&"reclutar_7": "Opción 7", &"reclutar_8": "Opción 8",
+	},
+	"Cámara": {
+		&"camara_arriba": "Arriba", &"camara_abajo": "Abajo", &"camara_izquierda": "Izquierda",
+		&"camara_derecha": "Derecha", &"camara_girar_izquierda": "Girar a la izquierda",
+		&"camara_girar_derecha": "Girar a la derecha", &"camara_inicio": "Ir a tu base",
+		&"camara_base_enemiga": "Ir a la base enemiga",
+	},
+	"Partida": {
+		&"pausa": "Pausa", &"guardar": "Guardado rápido", &"cargar": "Cargar el guardado rápido",
+		&"volumen": "Cambiar el volumen", &"pantalla_completa": "Pantalla completa",
+		&"ver_panel": "Lista de controles", &"ver_decisiones": "Por qué se mueve cada soldado",
+	},
+}
+## Las que tienen un uso fijo: Esc, los números de los grupos y las que modifican un clic.
+const RESERVADAS: Array[Key] = [KEY_NONE, KEY_ESCAPE, KEY_0, KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6,
+	KEY_7, KEY_8, KEY_9, KEY_SHIFT, KEY_CTRL, KEY_ALT, KEY_META]
+const EN_ESPANOL: Dictionary[Key, String] = {
+	KEY_SPACE: "Espacio", KEY_HOME: "Inicio", KEY_END: "Fin", KEY_LEFT: "Izquierda", KEY_RIGHT: "Derecha",
+	KEY_UP: "Arriba", KEY_DOWN: "Abajo", KEY_PAGEUP: "Re Pág", KEY_PAGEDOWN: "Av Pág", KEY_INSERT: "Insertar",
+	KEY_DELETE: "Suprimir", KEY_BACKSPACE: "Retroceso", KEY_ENTER: "Entrar", KEY_KP_ENTER: "Entrar (num.)",
+	KEY_CAPSLOCK: "Bloq Mayús", KEY_ESCAPE: "Esc",
+}
+## Quien muestra teclas entra a este grupo y las vuelve a escribir en poner_teclas().
+const GRUPO := &"con_teclas"
+const _SECCION := "teclas"
+
+## Solo las que el jugador cambió.
+static var _cambiadas: Dictionary[StringName, Key] = {}
+
+
 static func registrar() -> void:
+	if InputMap.has_action(&"cancelar"):
+		return
 	for accion in TECLAS:
-		if InputMap.has_action(accion):
-			continue
 		InputMap.add_action(accion)
-		var evento := InputEventKey.new()
-		evento.physical_keycode = TECLAS[accion]
-		InputMap.action_add_event(accion, evento)
+		var suya := Ajustes.leer(_SECCION, accion, int(TECLAS[accion])) as Key
+		if suya != TECLAS[accion] and accion != &"cancelar" and not suya in RESERVADAS:
+			_cambiadas[accion] = suya
+	# Un archivo editado a mano podría repetir una tecla: entonces no se usa ninguno de sus cambios.
+	var usadas: Dictionary[Key, bool] = {}
+	for accion in TECLAS:
+		usadas[tecla(accion)] = true
+	if usadas.size() < TECLAS.size():
+		_cambiadas.clear()
+	for accion in TECLAS:
+		_conectar(accion)
+
+
+static func tecla(accion: StringName) -> Key:
+	return _cambiadas.get(accion, TECLAS[accion])
+
+
+## Le da esa tecla. Si otra acción la tenía, se queda con la que esta deja.
+## Devuelve esa otra acción, o nada.
+static func cambiar(accion: StringName, nueva: Key) -> StringName:
+	assert(accion != &"cancelar" and not nueva in RESERVADAS)
+	var dejada := tecla(accion)
+	var otra := &""
+	for actual in TECLAS:
+		if actual != accion and tecla(actual) == nueva:
+			otra = actual
+			_poner(actual, dejada)
+	_poner(accion, nueva)
+	return otra
+
+
+static func restablecer() -> void:
+	_cambiadas.clear()
+	Ajustes.olvidar(_SECCION)
+	for accion in TECLAS:
+		_conectar(accion)
+
+
+## Cómo se lee en el teclado del jugador, sea cual sea su distribución.
+static func letrero(accion: StringName) -> String:
+	var cual := tecla(accion)
+	if EN_ESPANOL.has(cual):
+		return EN_ESPANOL[cual]
+	if DisplayServer.get_name() != "headless":
+		cual = DisplayServer.keyboard_get_label_from_physical(cual)
+	return OS.get_keycode_string(cual)
+
+
+static func nombre(accion: StringName) -> String:
+	for grupo in NOMBRES:
+		if NOMBRES[grupo].has(accion):
+			return NOMBRES[grupo][accion]
+	return ""
+
+
+## Cambia cada {accion} de un texto por la tecla que tiene ahora.
+static func con_teclas(texto: String) -> String:
+	for accion in TECLAS:
+		texto = texto.replace("{%s}" % accion, letrero(accion))
+	return texto
+
+
+static func _poner(accion: StringName, nueva: Key) -> void:
+	_cambiadas[accion] = nueva
+	Ajustes.poner(_SECCION, accion, int(nueva))
+	_conectar(accion)
+
+
+static func _conectar(accion: StringName) -> void:
+	InputMap.action_erase_events(accion)
+	var evento := InputEventKey.new()
+	evento.physical_keycode = tecla(accion)
+	InputMap.action_add_event(accion, evento)

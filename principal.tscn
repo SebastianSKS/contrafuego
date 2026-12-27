@@ -28,6 +28,8 @@
 [ext_resource type="Script" path="res://vista/unidades/vista_drones.gd" id="vista_drones"]
 [ext_resource type="Script" path="res://vista/defensas/vista_defensas.gd" id="vista_defensas"]
 
+[ext_resource type="Script" path="res://interfaz/menu_pausa.gd" id="menu"]
+
 [sub_resource type="Environment" id="1"]
 background_mode = 1
 background_color = Color(0.09, 0.11, 0.11, 1)
@@ -233,3 +235,10 @@ text = "Otra ciudad"
 custom_minimum_size = Vector2(120, 46)
 theme_override_font_sizes/font_size = 18
 text = "Salir"
+
+[node name="Menu" type="Control" parent="Interfaz"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("menu")

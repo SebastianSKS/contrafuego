@@ -6,15 +6,16 @@ const COLOR_ALARMA := Color(1.0, 0.45, 0.35)
 const DURACION_OBJETIVO := 14.0
 const DURACION_ALARMA := 5.0
 const DURACION_AVISO := 4.0
-const OBJETIVO := "Destruye el Puesto de Mando enemigo y defiende el tuyo.\nPara verlos: Fin, el suyo. Inicio, el tuyo.\nLos fusileros capturan las banderas, que dan suministros.\nClic en tu Puesto o en un Cuartel para reclutar."
-const ALARMA := "¡Atacan tu Puesto de Mando!   (Inicio: ir a verlo)"
+const OBJETIVO := "Destruye el Puesto de Mando enemigo y defiende el tuyo.\nPara verlos: {camara_base_enemiga}, el suyo. {camara_inicio}, el tuyo.\nLos fusileros capturan las banderas, que dan suministros.\nClic en tu Puesto o en un Cuartel para reclutar."
+const ALARMA := "¡Atacan tu Puesto de Mando!   ({camara_inicio}: ir a verlo)"
 
 var _restante := 0.0
+var _es_alarma := false
 
 
 ## Al empezar: qué hay que hacer y contra quién.
 func presentar(rival: DatosFaccion) -> void:
-	_mostrar("%s\n\nEnfrente, el %s\n%s" % [OBJETIVO, rival.nombre, rival.descripcion], COLOR_AVISO, DURACION_OBJETIVO)
+	_mostrar("%s\n\nEnfrente: %s\n%s" % [OBJETIVO, rival.nombre, rival.descripcion], COLOR_AVISO, DURACION_OBJETIVO)
 
 
 func actualizar(simulacion: Simulacion, delta: float) -> void:
@@ -27,11 +28,12 @@ func actualizar(simulacion: Simulacion, delta: float) -> void:
 
 ## No tapa una alarma que siga en pantalla.
 func decir(que: String) -> void:
-	if text != ALARMA or _restante <= 0.0:
+	if not _es_alarma or _restante <= 0.0:
 		_mostrar(que, COLOR_AVISO, DURACION_AVISO)
 
 
 func _mostrar(que: String, color: Color, segundos: float) -> void:
-	text = que
+	text = Acciones.con_teclas(que)
+	_es_alarma = que == ALARMA
 	add_theme_color_override(&"font_color", color)
 	_restante = segundos

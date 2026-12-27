@@ -9,6 +9,7 @@ const ARCHIVO := "user://prueba.guardado"
 ## Guardada por la primera versión del formato. No se vuelve a generar: comprueba
 ## que las partidas viejas se siguen abriendo.
 const DE_LA_VERSION_1 := "res://pruebas/partidas/version_1.guardado"
+const DE_LA_VERSION_2 := "res://pruebas/partidas/version_2.guardado"
 
 var _antes: String
 
@@ -170,4 +171,19 @@ func prueba_se_abre_una_partida_de_la_version_1() -> void:
 			comandante.avanzar(sim)
 			sim.avanzar()
 		verificar(not sim.unidades.is_empty(), "y se puede seguir jugando")
+	_soltar_archivo()
+
+
+func prueba_se_abre_una_partida_de_la_version_2() -> void:
+	_usar_archivo_de_prueba()
+	DirAccess.copy_absolute(DE_LA_VERSION_2, ARCHIVO)
+	var leida: Dictionary = load("res://principal.gd").leer_guardada()
+	verificar(leida.has("datos"), "se lee: %s" % leida.get("problema", ""))
+	if leida.has("datos"):
+		verificar_igual(leida.datos.facciones.map(EstadoPartida.recurso), [FACCION, load("res://datos/facciones/mando_interior.tres")], "con los bandos de entonces")
+		var comandante := Comandante.new(1, MapaSim.desde_datos(MAPA), 0)
+		comandante.restaurar(leida.datos.comandante)
+		verificar_igual(comandante.dificultad.nombre, "Normal", "y la dificultad de entonces")
+		var ficha: Dictionary = Guardado.lista().filter(func(p: Dictionary) -> bool: return p.ruta == ARCHIVO)[0]
+		verificar_igual(PanelPartidas.nombre_de(ficha), "Guardado rápido", "sin ficha también se lista")
 	_soltar_archivo()

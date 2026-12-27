@@ -9,7 +9,7 @@ signal sono(nombre: StringName)
 
 ## Los cortos van en .wav, que empieza sin costo; los continuos, en .ogg.
 const CARPETA := "res://arte/sonido/%s_%d.%s"
-const AJUSTES := "user://ajustes.cfg"
+const BUS_TODO := &"Master"
 const BUS_MUNDO := &"Mundo"
 const BUS_INTERFAZ := &"Interfaz"
 ## Niveles por los que pasa la tecla de volumen.
@@ -51,7 +51,7 @@ const CATALOGO: Dictionary[StringName, Array] = {
 }
 
 static var _grabaciones: Dictionary[StringName, Array] = {}
-static var _volumen := -1.0
+static var _volumenes: Dictionary[StringName, float] = {}
 
 var _voces: Array[AudioStreamPlayer3D] = []
 var _voces_interfaz: Array[AudioStreamPlayer] = []
@@ -93,10 +93,6 @@ func _ready() -> void:
 	_viento.volume_db = CATALOGO[&"viento"][0]
 	add_child(_viento)
 	_viento.play()
-	if _volumen < 0.0:
-		var ajustes := ConfigFile.new()
-		ajustes.load(AJUSTES)
-		_poner_volumen(clampf(float(ajustes.get_value("sonido", "volumen", 1.0)), 0.0, 1.0))
 
 
 ## Al salir se calla todo, para no dejar sonidos a medias.
@@ -140,25 +136,39 @@ static func es_continuo(nombre: StringName) -> bool:
 
 # --- Volumen ---
 
-static func volumen() -> float:
-	return _volumen
+## Entre 0 y 1: de todo, del mundo o de la interfaz.
+static func volumen(bus := BUS_TODO) -> float:
+	return _volumenes.get(bus, 1.0)
+
+
+## Al abrir el juego: los que el jugador dejó la última vez.
+static func leer_volumenes() -> void:
+	for bus: StringName in [BUS_TODO, BUS_MUNDO, BUS_INTERFAZ]:
+		_aplicar_volumen(bus, clampf(Ajustes.leer("sonido", _nombre_en_ajustes(bus), 1.0), 0.0, 1.0))
 
 
 ## Pasa al siguiente nivel y lo recuerda para la próxima vez. Devuelve el nuevo.
 static func cambiar_volumen() -> float:
-	var cual := VOLUMENES.find(_volumen)
-	_poner_volumen(VOLUMENES[(cual + 1) % VOLUMENES.size()])
-	var ajustes := ConfigFile.new()
-	ajustes.load(AJUSTES)
-	ajustes.set_value("sonido", "volumen", _volumen)
-	ajustes.save(AJUSTES)
-	return _volumen
+	# Desde uno intermedio, baja al siguiente. Desde el silencio, vuelve al máximo.
+	var menores := VOLUMENES.filter(func(nivel: float) -> bool: return nivel < volumen() - 0.01)
+	poner_volumen(menores[0] if menores else VOLUMENES[0])
+	return volumen()
 
 
-static func _poner_volumen(nuevo: float) -> void:
-	_volumen = nuevo
-	AudioServer.set_bus_volume_linear(0, nuevo)
-	AudioServer.set_bus_mute(0, nuevo == 0.0)
+static func poner_volumen(nuevo: float, bus := BUS_TODO) -> void:
+	_aplicar_volumen(bus, nuevo)
+	Ajustes.poner("sonido", _nombre_en_ajustes(bus), nuevo)
+
+
+static func _aplicar_volumen(bus: StringName, nuevo: float) -> void:
+	_volumenes[bus] = nuevo
+	var indice := AudioServer.get_bus_index(bus)
+	AudioServer.set_bus_volume_linear(indice, nuevo)
+	AudioServer.set_bus_mute(indice, nuevo == 0.0)
+
+
+static func _nombre_en_ajustes(bus: StringName) -> String:
+	return "volumen" if bus == BUS_TODO else "volumen_" + bus.to_lower()
 
 
 ## Calla el mundo sin perder dónde iba. La interfaz sigue sonando.

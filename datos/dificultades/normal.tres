@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="DatosDificultad" format=3]
+
+[ext_resource type="Script" path="res://datos/dificultades/datos_dificultad.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Normal"
+descripcion = "Se expande y ataca cuando junta tropa.
+Primer asalto: desde el minuto 2:30."

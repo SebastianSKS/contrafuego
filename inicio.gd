@@ -1,5 +1,5 @@
 extends Control
-## Lo primero que se ve: elegir en qué ciudad jugar, pedir un mapa nuevo o seguir la partida guardada.
+## Lo primero que se ve: elegir bando, dificultad y ciudad, pedir un mapa nuevo o seguir una partida guardada.
 
 const JUEGO := "res://principal.tscn"
 const Principal := preload("res://principal.gd")
@@ -8,10 +8,18 @@ const LADO_VISTA := 300
 @export var ciudades: Array[DatosMapa]
 ## Una por bando: sus colores marcan cada base en el plano.
 @export var facciones: Array[DatosFaccion]
+@export var dificultades: Array[DatosDificultad]
 
 ## El mapa generado que se enseña, o null mientras se traza.
 var generado: DatosMapa
 
+var _partidas := PanelPartidas.new()
+var _opciones := PanelOpciones.new()
+var _del_bando: Label
+var _de_la_dificultad: Label
+## Por ciudad: su recuadro y su plano sin marcas. Al cambiar de bando cambian los colores.
+var _planos: Dictionary[DatosMapa, TextureRect] = {}
+var _sin_marcas: Dictionary[DatosMapa, Image] = {}
 var _plano: TextureRect
 var _nombre: Label
 var _texto: Label
@@ -27,12 +35,34 @@ var _trazado: Array[DatosMapa] = [null]
 
 
 func _ready() -> void:
+	PanelOpciones.aplicar(get_window())
+	Principal.lado = clampi(Ajustes.leer("partida", "bando", 0), 0, 1)
+	var nivel: String = Ajustes.leer("partida", "dificultad", "Normal")
+	var cual := maxi(dificultades.find_custom(func(d: DatosDificultad) -> bool: return d.nombre == nivel), 0)
+	Principal.dificultad = dificultades[cual]
+	_poner_elecciones(cual)
 	for ciudad in ciudades:
 		_lista.add_child(_ficha(ciudad))
 	_lista.add_child(_ficha_generada())
 	trazar(randi_range(1, GeneradorMapas.NUMERO_MAXIMO))
-	_continuar.visible = Guardado.existe()
-	_continuar.pressed.connect(_seguir)
+	_continuar.pressed.connect(func() -> void: _seguir(Guardado.lista()[0].ruta))
+	var botones := $Centro/Columna/Botones
+	for boton: Button in [Estilo.boton("Partidas guardadas", func() -> void: _ver(_partidas, _partidas.para_cargar)),
+			Estilo.boton("Opciones", func() -> void: _ver(_opciones, _opciones.show))]:
+		boton.name = boton.text.get_slice(" ", 0)
+		boton.custom_minimum_size = Vector2(150, 46)
+		boton.add_theme_font_size_override(&"font_size", 18)
+		botones.add_child(boton)
+		botones.move_child(boton, botones.get_child_count() - 2)
+	var centro := CenterContainer.new()
+	centro.set_anchors_preset(Control.PRESET_FULL_RECT)
+	centro.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(centro)
+	for panel: Control in [_partidas, _opciones]:
+		centro.add_child(panel)
+		panel.cerrar.connect(_volver)
+	_partidas.abrir.connect(_seguir)
+	_volver()
 	$Centro/Columna/Botones/Salir.pressed.connect(func() -> void: get_tree().quit())
 
 
@@ -47,6 +77,75 @@ func _exit_tree() -> void:
 	if _trazando != -1:
 		WorkerThreadPool.wait_for_task_completion(_trazando)
 		_trazando = -1
+
+
+func _unhandled_input(evento: InputEvent) -> void:
+	if evento.is_action_pressed(&"cancelar"):
+		_volver()
+	elif evento.is_action_pressed(&"pantalla_completa"):
+		PanelOpciones.poner_pantalla_completa(get_window(), get_window().mode != Window.MODE_FULLSCREEN)
+
+
+func _ver(panel: Control, preparar: Callable) -> void:
+	$Centro.hide()
+	preparar.call()
+	panel.show()
+
+
+func _volver() -> void:
+	_partidas.hide()
+	_opciones.hide()
+	_continuar.visible = not Guardado.lista().is_empty()
+	$Centro.show()
+
+
+## A la izquierda, con quién juegas; a la derecha, qué tan difícil.
+func _poner_elecciones(nivel: int) -> void:
+	var fila := HBoxContainer.new()
+	fila.name = "Elecciones"
+	fila.alignment = BoxContainer.ALIGNMENT_CENTER
+	fila.add_theme_constant_override(&"separation", 64)
+	_lista.add_sibling(fila)
+	_lista.get_parent().move_child(fila, _lista.get_index())
+	_del_bando = _eleccion(fila, "Diriges a", facciones.map(func(f: DatosFaccion) -> String: return f.nombre),
+		Principal.lado, elegir_bando)
+	_de_la_dificultad = _eleccion(fila, "Dificultad", dificultades.map(func(d: DatosDificultad) -> String: return d.nombre),
+		nivel, elegir_dificultad)
+	_describir()
+
+
+func _eleccion(en: Control, titulo: String, textos: Array, elegida: int, al_elegir: Callable) -> Label:
+	var columna := VBoxContainer.new()
+	en.add_child(columna)
+	var fila := HBoxContainer.new()
+	fila.name = "Fila"
+	fila.add_theme_constant_override(&"separation", 8)
+	columna.add_child(fila)
+	Estilo.letrero(titulo, 18, fila)
+	Estilo.opciones(fila, textos, elegida, al_elegir)
+	var texto := Estilo.letrero("", 15, columna)
+	texto.custom_minimum_size.x = 520
+	texto.modulate.a = 0.75
+	return texto
+
+
+func elegir_bando(cual: int) -> void:
+	Principal.lado = cual
+	Ajustes.poner("partida", "bando", cual)
+	_describir()
+	for ciudad in _planos:
+		_planos[ciudad].texture = ImageTexture.create_from_image(plano_de(ciudad))
+
+
+func elegir_dificultad(cual: int) -> void:
+	Principal.dificultad = dificultades[cual]
+	Ajustes.poner("partida", "dificultad", dificultades[cual].nombre)
+	_describir()
+
+
+func _describir() -> void:
+	_del_bando.text = facciones[Principal.lado].descripcion
+	_de_la_dificultad.text = Principal.dificultad.descripcion
 
 
 ## Empieza a trazar el mapa de ese número. Mientras tanto no se puede jugar ni pedir otro.
@@ -67,6 +166,10 @@ func _mostrar_generado() -> void:
 	if generado == null:
 		_texto.text = "Con ese número no salió un mapa. Prueba otro."
 		return
+	var anterior: DatosMapa = _planos.find_key(_plano)
+	_planos.erase(anterior)
+	_sin_marcas.erase(anterior)
+	_planos[generado] = _plano
 	_plano.texture = ImageTexture.create_from_image(plano_de(generado))
 	_nombre.text = generado.nombre
 	_texto.text = generado.descripcion
@@ -88,9 +191,10 @@ func jugar(ciudad: DatosMapa) -> void:
 	get_tree().change_scene_to_file(JUEGO)
 
 
-func _seguir() -> void:
-	var leida := Principal.leer_guardada()
+func _seguir(cual: String) -> void:
+	var leida := Principal.leer_guardada(cual)
 	if leida.has("problema"):
+		_partidas.avisar(leida.problema)
 		_aviso.text = leida.problema
 		return
 	Principal.por_continuar = leida.datos
@@ -100,7 +204,8 @@ func _seguir() -> void:
 func _ficha(ciudad: DatosMapa) -> Control:
 	var marco := _marco(ciudad.resource_path.get_file().get_basename())
 	var columna := marco.get_child(0)
-	_poner_plano(columna).texture = ImageTexture.create_from_image(plano_de(ciudad))
+	_planos[ciudad] = _poner_plano(columna)
+	_planos[ciudad].texture = ImageTexture.create_from_image(plano_de(ciudad))
 	_poner_letrero(columna, 24).text = ciudad.nombre
 	_poner_descripcion(columna).text = ciudad.descripcion
 	_poner_jugar(columna, jugar.bind(ciudad))
@@ -177,7 +282,9 @@ func _poner_jugar(columna: Node, al_pulsar: Callable) -> Button:
 
 ## Un píxel por metro, con las bases y los puntos de suministro marcados.
 func plano_de(ciudad: DatosMapa) -> Image:
-	var imagen := PlanoMapa.imagen_de(ciudad)
+	if not _sin_marcas.has(ciudad):
+		_sin_marcas[ciudad] = PlanoMapa.imagen_de(ciudad)
+	var imagen: Image = _sin_marcas[ciudad].duplicate()
 	# En una ciudad grande, las marcas crecen para verse igual en la ficha.
 	var veces := maxi(imagen.get_width() / 128, 1)
 	for punto in ciudad.puntos_suministro:
@@ -185,5 +292,6 @@ func plano_de(ciudad: DatosMapa) -> Image:
 	for bando in 2:
 		var esquina := ciudad.puesto_jugador if bando == 0 else ciudad.puesto_enemigo
 		var centro := esquina + Vector2i(2, 2)
-		imagen.fill_rect(Rect2i(centro - Vector2i(3, 3) * veces, Vector2i(7, 7) * veces), facciones[bando].color.lightened(0.3))
+		imagen.fill_rect(Rect2i(centro - Vector2i(3, 3) * veces, Vector2i(7, 7) * veces),
+			facciones[(bando + Principal.lado) % 2].color.lightened(0.3))
 	return imagen

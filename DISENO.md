@@ -301,7 +301,20 @@ Los dos bandos tienen las mismas clases de tropa y los mismos edificios, con nú
 - Uno contra uno, el fusilero casi siempre le gana al miliciano. **Con el mismo dinero quedan parejos**, porque ellos son más. Conviene pelear desde cobertura y no dejarse rodear.
 - **Se ven distintos:** el Litoral lleva casco, chaleco y uniforme completo; el Interior, gorra, cartuchera cruzada y pantalón de civil. Al empezar, un aviso dice contra quién peleas.
 - El límite sigue siendo de 50 tropas para los dos.
-- **Queda fuera:** elegir bando (irá en los menús, 8c), modelos propios para sus vehículos y armas exclusivas de un bando.
+- Desde la 8c-1 se elige a cuál diriges.
+- **Queda fuera:** modelos propios para sus vehículos y armas exclusivas de un bando.
+
+### Dificultad (Entrega 8c-1)
+
+Cambia cómo decide el rival. **En ninguna cobra más ni ve de más.**
+
+| | Fácil | Normal | Difícil |
+|---|---|---|---|
+| Puntos que busca | 1 | Todos | Todos, y va antes por los lejanos |
+| Primer asalto, desde | 4:00 | 2:30 | 2:30 |
+| Tropas para el primer asalto | 8 | 8 | 11 |
+| Tropas que junta como máximo | 24 | 24 | 30 |
+| Revisa la batalla cada | 4 s | 2 s | 1 s |
 
 ### Ciudades (Entrega 10i)
 
@@ -381,6 +394,11 @@ Al terminar, además del resultado:
 - **Por tipo de tropa:** cuántos llegaron, cuántos se perdieron y a cuántos derribaron. Un botón enseña las del enemigo: la partida ya terminó y no hay nada que ocultar.
 - Derribar no es matar: a un derribado lo puede levantar un médico. "Quien ya había caído" son los derribos de una mina o un proyectil cuyo autor ya no estaba.
 
+### Opciones (Entrega 8c-1)
+
+- Todas las teclas se cambian, menos Esc, los números de los grupos y Mayús, Ctrl y Alt. Si la tecla ya se usaba, las dos se intercambian y se avisa.
+- Volumen general, del combate y de los avisos; pantalla completa; mover la cámara con los bordes y su rapidez.
+
 ### Panel de mando (Entrega 13a)
 
 - **Tarjetas:** una por elegido, con icono de su tipo, vida, rango y qué le pasa. Con más de 16 se juntan por tipo: cuántos son y cuántos están mal o bajo fuego.
@@ -435,7 +453,8 @@ Reglas que se comprueban con pruebas automáticas:
 | Construir Cuartel / Taller / Hospital / Base avanzada | C / T / M / K, o su botón, y clic |
 | Reclutar | Clic en el edificio y Z, X, V, B, N, G, F o J, o su botón |
 | Punto de reunión | Clic derecho con el edificio elegido |
-| Guardar / cargar | F5 / F9 |
+| Menú de pausa | Esc, o su botón. Con una orden a medias, primero la cancela |
+| Guardar / cargar rápido | F5 / F9 |
 | Volumen: 100, 60, 30 % y sin sonido | F10 |
 | Alto / mantener posición | S / H, o sus botones |
 | Crear y llamar grupo | Ctrl + 1–9, o el botón + / 1–9, o clic en su icono. Dos veces: ir con él. Mayús + clic: sumarlo |

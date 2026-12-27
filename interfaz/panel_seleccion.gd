@@ -63,11 +63,20 @@ func _ready() -> void:
 	_dron = _boton(ordenes, &"orden_dron", "Dron", "Vuela a donde hagas clic y vigila.\nPara estrellarlo: clic derecho en un enemigo")
 	_fuego = _boton(ordenes, &"orden_bombardear", "Bombardear", "Tiran una salva a donde hagas clic, aunque nadie vea qué hay ahí")
 	_bajar = _boton(ordenes, &"orden_bajar", "Bajar", "Bajan todos los que lleva")
+	add_to_group(Acciones.GRUPO)
 	hide()
+
+
+func poner_teclas() -> void:
+	for cual in _ordenes:
+		_ordenes[cual].text = "%s (%s)" % [_ordenes[cual].get_meta(&"nombre"), Estilo.tecla(cual)]
+	# Los de fortificar se vuelven a hacer.
+	_datos = null
 
 
 func _boton(en: Control, cual: StringName, texto: String, ayuda: String) -> Button:
 	var boton := Estilo.boton("%s (%s)" % [texto, Estilo.tecla(cual)], func() -> void: ordenar.emit(cual))
+	boton.set_meta(&"nombre", texto)
 	boton.icon = ICONOS[cual]
 	boton.add_theme_constant_override(&"icon_max_width", 20)
 	boton.add_theme_font_size_override(&"font_size", 15)
@@ -273,7 +282,7 @@ static func _especialidad(simulacion: Simulacion, unidad: Unidad) -> String:
 	var volando := simulacion.dron(unidad.dron)
 	if volando == null:
 		var espera := ceili(float(unidad.dron_listo_en - simulacion.tick) / Simulacion.TICKS_POR_SEGUNDO)
-		return "\nDron listo: D y clic, o clic derecho en un enemigo" if espera <= 0 \
+		return "\nDron listo: %s y clic, o clic derecho en un enemigo" % Acciones.letrero(&"orden_dron") if espera <= 0 \
 			else "\nDron listo en %d s" % espera
 	if volando.regresa:
 		return "\nDron de regreso"

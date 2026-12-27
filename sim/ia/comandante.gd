@@ -12,13 +12,8 @@ extends RefCounted
 
 enum Fase { ESPERA, REUNION, ASALTO }
 
-const TICKS_ENTRE_DECISIONES := 2 * Simulacion.TICKS_POR_SEGUNDO
-## Tiempo para que el jugador se acomode antes del primer asalto.
-const PRIMER_ASALTO := 150 * Simulacion.TICKS_POR_SEGUNDO
-## Soldados que quiere tener antes de atacar: más en cada asalto, hasta un tope.
-const TROPAS_PRIMER_ASALTO := 8
+## Soldados de más que quiere para cada asalto, hasta el tope de su dificultad.
 const TROPAS_MAS_POR_ASALTO := 3
-const TROPAS_PARA_ASALTAR := 24
 ## Si no logra juntarlos, ataca con lo que tenga tras esperar esto.
 const PACIENCIA := 120 * Simulacion.TICKS_POR_SEGUNDO
 ## Por debajo de esto recluta antes que ahorrar para un edificio.
@@ -34,7 +29,6 @@ const PUNTOS_PARA_OTRO_CUARTEL := 3
 const CAPTORES_MINIMOS := 4
 ## Con tantos soldados empieza a meter gente a las casas: esta parte de su tropa.
 const TROPAS_PARA_GUARNECER := 12
-const PARTE_EN_CASAS := 0.2
 const POR_CASA := 2
 ## Una casa sirve para cuidar un lugar si está a menos de esto de él.
 const CERCA_DE_LO_SUYO := 16.0
@@ -108,18 +102,13 @@ const CERCA_DEL_ACECHO := 12.0
 ## No paga por adelantado más de esto en cada edificio.
 const COLA := 2
 const PAREJA := 2
-const EQUIPOS_MAXIMOS := 2
 ## Si perdió a la pareja que mandó a un punto, no insiste antes de esto.
 const EVITAR_PUNTO := 45 * Simulacion.TICKS_POR_SEGUNDO
-## Con menos soldados no se mete por puntos en la mitad del rival.
-const TROPAS_PARA_PUNTOS_LEJANOS := 12
 const DISTANCIA_OBRA := 24
-const DESCANSO := 25 * Simulacion.TICKS_POR_SEGUNDO
 ## Si un asalto dura más que esto y en casa hay más gente que en él, empieza otro con todos.
 const ASALTO_LARGO := 240 * Simulacion.TICKS_POR_SEGUNDO
 ## Si alguien se retrasa, no se le espera más que esto.
 const ESPERA_MAXIMA := 40 * Simulacion.TICKS_POR_SEGUNDO
-const PARTE_DE_GUARDIA := 0.3
 const MAXIMO_RETIRADAS := 2
 ## Metros desde el Puesto propio donde un enemigo cuenta como invasor.
 const RADIO_DEFENSA := 45.0
@@ -137,12 +126,13 @@ const DISTANCIA_AL_PASO := 14.0
 const CAMBIO_DE_RUMBO := 8.0
 
 var bando: int
+var dificultad: DatosDificultad
 var fase := Fase.ESPERA
 var retiradas := 0
 var asaltos := 0
 
 var _azar := RandomNumberGenerator.new()
-var _proximo_asalto := PRIMER_ASALTO
+var _proximo_asalto: int
 var _fase_desde := 0
 var _grupo: PackedInt32Array = []
 var _tamano_inicial := 0
@@ -178,8 +168,11 @@ var _pasos: PackedVector2Array = []
 
 
 ## Sin facción decide como un ejército regular.
-func _init(que_bando: int, mapa: MapaSim, semilla: int, faccion := DatosFaccion.new()) -> void:
+func _init(que_bando: int, mapa: MapaSim, semilla: int, faccion := DatosFaccion.new(),
+		que_dificultad := DatosDificultad.new()) -> void:
 	bando = que_bando
+	dificultad = que_dificultad
+	_proximo_asalto = dificultad.segundos_primer_asalto * Simulacion.TICKS_POR_SEGUNDO
 	_tropas_por_camioneta = faccion.tropas_por_camioneta
 	_camionetas_maximas = faccion.camionetas_maximas
 	_azar.seed = semilla
@@ -189,7 +182,7 @@ func _init(que_bando: int, mapa: MapaSim, semilla: int, faccion := DatosFaccion.
 
 ## Se llama antes de cada tick de la simulación.
 func avanzar(sim: Simulacion) -> void:
-	if sim.tick % TICKS_ENTRE_DECISIONES != 0 or not sim.desenlace.is_empty():
+	if sim.tick % (dificultad.segundos_entre_decisiones * Simulacion.TICKS_POR_SEGUNDO) != 0 or not sim.desenlace.is_empty():
 		return
 	var casa := sim.nucleo(bando)
 	var meta := sim.nucleo(1 - bando)
@@ -224,7 +217,7 @@ func avanzar(sim: Simulacion) -> void:
 	match fase:
 		Fase.ESPERA:
 			var suficientes := mini(
-				TROPAS_PRIMER_ASALTO + TROPAS_MAS_POR_ASALTO * asaltos, TROPAS_PARA_ASALTAR)
+				dificultad.tropas_primer_asalto + TROPAS_MAS_POR_ASALTO * asaltos, dificultad.tropas_para_asaltar)
 			if sim.tick >= _proximo_asalto and (tropas.size() >= suficientes
 					or sim.tick >= _proximo_asalto + PACIENCIA):
 				_reunir(sim, casa, tropas)
@@ -244,6 +237,10 @@ func restaurar(guardado: Dictionary) -> void:
 	_azar.seed = resto._azar[0]
 	_azar.state = resto._azar[1]
 	resto.erase("_azar")
+	var suya := EstadoPartida.recurso(resto.get("dificultad")) as DatosDificultad
+	if suya:
+		dificultad = suya
+	resto.erase("dificultad")
 	EstadoPartida.poner_campos(self, resto)
 
 
@@ -261,6 +258,8 @@ func _administrar(sim: Simulacion, casa: Edificio, meta: Edificio, tropas: Array
 			else:
 				sim.ordenar(Orden.construir(bando, falta, esquina))
 				dinero -= datos.costo
+	if sim.tropas(bando) >= dificultad.tropas_maximas:
+		return
 	var captores := 0
 	var vehiculos := 0
 	var blindados := 0
@@ -593,10 +592,11 @@ func _capturar(sim: Simulacion, casa: Edificio, meta: Edificio, tropas: Array[Un
 			< puntos[b].lugar.distance_squared_to(casa.centro()))
 	for i: int in orden:
 		var lugar := puntos[i].lugar
-		if _equipos.size() >= EQUIPOS_MAXIMOS:
+		if _equipos.size() >= dificultad.equipos_de_captura \
+				or sim.economia.puntos_de(bando) + _equipos.size() >= dificultad.puntos_que_busca:
 			return
 		if puntos[i].bando == bando or _equipos.has(i) or sim.tick < _evitar_hasta.get(i, 0) \
-				or (tropas.size() < TROPAS_PARA_PUNTOS_LEJANOS
+				or (tropas.size() < dificultad.tropas_para_puntos_lejanos
 				and lugar.distance_to(casa.centro()) > lugar.distance_to(meta.centro())):
 			continue
 		var libres: Array[Unidad] = []
@@ -873,7 +873,7 @@ func _guarnecer(sim: Simulacion, casa: Edificio, meta: Edificio, tropas: Array[U
 			_ordenar_mover(sim, [unidad.id], suya.fachada(casa.centro()).move_toward(casa.centro(), 3.0))
 		elif suya or (unidad.tarea and unidad.tarea.tipo == Orden.Tipo.ENTRAR):
 			dentro += 1
-	if tropas.size() < TROPAS_PARA_GUARNECER or dentro >= floori(tropas.size() * PARTE_EN_CASAS):
+	if tropas.size() < TROPAS_PARA_GUARNECER or dentro >= floori(tropas.size() * dificultad.por_ciento_en_casas / 100.0):
 		return
 	var lugares: PackedVector2Array = []
 	for punto in sim.economia.puntos:
@@ -994,7 +994,7 @@ func _reunir(sim: Simulacion, casa: Edificio, tropas: Array[Unidad]) -> void:
 		return a.id < b.id if lejos_a == lejos_b else lejos_a < lejos_b)
 	# Los que cuidan desde las casas cuentan como guardia.
 	var en_casas := tropas.size() - _fuera_de_casas(tropas).size()
-	var guardia := 0 if a_todo else maxi(ceili((por_cercania.size() + en_casas) * PARTE_DE_GUARDIA) - en_casas, 0)
+	var guardia := 0 if a_todo else maxi(ceili((por_cercania.size() + en_casas) * dificultad.por_ciento_de_guardia / 100.0) - en_casas, 0)
 	_grupo = []
 	for unidad: Unidad in por_cercania.slice(guardia):
 		_grupo.append(unidad.id)
@@ -1215,7 +1215,7 @@ func _abrir_tiro(sim: Simulacion, meta: Edificio) -> void:
 
 func _descansar(sim: Simulacion) -> void:
 	_grupo = []
-	_proximo_asalto = sim.tick + DESCANSO
+	_proximo_asalto = sim.tick + dificultad.segundos_de_descanso * Simulacion.TICKS_POR_SEGUNDO
 	_cambiar_fase(sim, Fase.ESPERA)
 
 
