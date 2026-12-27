@@ -9,6 +9,7 @@ import random
 from comun import BANDO, Malla, color, exportar, girar, limpiar, mover, tono
 import gente
 import marcas
+import muebles
 import puerto
 import salitre
 from edificios import saco, tinaco, varillas
@@ -561,4 +562,5 @@ def crear():
     salitre.crear()
     marcas.crear()
     gente.crear()
+    muebles.crear()
     exportar("entorno/entorno.glb")

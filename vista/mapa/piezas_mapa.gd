@@ -34,6 +34,11 @@ func cuantas(pieza: String) -> int:
 	return _copias[pieza].size() if _copias.has(pieza) else 0
 
 
+## Los sitios de cada pieza, en el orden en que se pusieron: [sitio, tinte].
+func copias_de(pieza: String) -> Array:
+	return _copias[pieza]
+
+
 ## Las cuelga de ese nodo y empieza de cero. Cada cuadra se dibuja aparte, para que
 ## lo que queda fuera de la pantalla no cueste. Devuelve, de cada pieza y en el
 ## orden en que se pusieron, dónde quedó cada copia: [grupo, lugar en el grupo].

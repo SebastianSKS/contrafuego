@@ -67,7 +67,7 @@ func actualizar(simulacion: Simulacion, facciones: Array[DatosFaccion], elegidas
 			var hacia := simulacion.casa(unidad.dentro).hacia_afuera(unidad.posicion)
 			de_frente = camara != null and Vector3(hacia.x, 0.0, hacia.y).dot(camara.global_basis.z) > 0.0
 			modelo.position = pies_de(simulacion, unidad, fraccion)
-			if unidad.en_azotea:
+			if unidad.en_azotea or VistaCasas.esta_abierta(unidad.dentro):
 				de_frente = false
 			elif modelo.visible and tomadas < _puestos.instance_count:
 				_puestos.set_instance_transform(tomadas, VistaCasas.puesto_en(simulacion.casa(unidad.dentro), unidad.posicion))
@@ -227,6 +227,8 @@ static func lugar_visible(unidad: Unidad, fraccion: float) -> Vector2:
 static func pies_de(simulacion: Simulacion, unidad: Unidad, fraccion: float) -> Vector3:
 	if unidad.en_azotea:
 		return VistaCasas.en_azotea(simulacion.casa(unidad.dentro), unidad.posicion).origin
+	if unidad.dentro and VistaCasas.esta_abierta(unidad.dentro):
+		return VistaCasas.por_dentro(simulacion.casa(unidad.dentro), unidad.posicion)
 	if unidad.dentro:
 		return VistaCasas.puesto_en(simulacion.casa(unidad.dentro), unidad.posicion) * EN_LA_VENTANA
 	var lugar := lugar_visible(unidad, fraccion)

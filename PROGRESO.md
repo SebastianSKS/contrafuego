@@ -1,7 +1,7 @@
 # Progreso
 
-**Ahora:** la lista del video, seis entregas seguidas que el usuario pidió el 2026-12-26 sin parar a aprobar entre una y otra: 13c, 14a, 14b, 14c, 14d, 14e y 10j. Listas la 13c, la 14a y la 14b.
-**Sigue:** 14c, ver el interior de las casas. Falta aprobar la 8b, la 12c, la 10i-1 y la 10i-2. Después: 8c-2 (tutorial) y 12d (Puerto Acero).
+**Ahora:** la lista del video, seis entregas seguidas que el usuario pidió el 2026-12-26 sin parar a aprobar entre una y otra: 13c, 14a, 14b, 14c, 14d, 14e y 10j. Listas hasta la 14c.
+**Sigue:** 14d, el fortín. Falta aprobar la 8b, la 12c, la 10i-1 y la 10i-2. Después: 8c-2 (tutorial) y 12d (Puerto Acero).
 
 ## Entregas
 
@@ -75,7 +75,7 @@ El usuario pidió el 2026-12-25 sumarlas antes de agrandar las ciudades.
 | 13c | Mapa vivo: frente, avisos en su lugar, frases y por qué no disparan | El mapa se entiende sin leer paneles y no delata al rival | Por aprobar |
 | 14a | Modo conquista por puntos, con bono del punto central | Es justo y todas las partidas terminan | Por aprobar |
 | 14b | Fortificar casas y subir a las azoteas | Cambian una pelea y el rival también las usa | Por aprobar |
-| 14c | Ver el interior de las casas | Se ve quién está adentro sin bajar de 60 FPS | Pendiente |
+| 14c | Ver el interior de las casas | Se ve quién está adentro sin bajar de 60 FPS | Por aprobar |
 | 14d | Puesto avanzado con gente fija, unido por trinchera a la base avanzada | Aguanta más que la base sola y se puede tomar | Pendiente |
 | 14e | Nieve en un mapa | Se ve y se siente distinta, y sigue siendo justa | Pendiente |
 
@@ -98,6 +98,11 @@ El multijugador no está: el juego es de una persona contra la computadora.
 | Disco C: con 92 GB libres | Alcanza de sobra; el proyecto será pequeño |
 
 ## Bitácora
+
+### 2026-12-26: Entrega 14c
+- La casa donde están tus elegidos se abre a la altura del pecho: se ve a cada uno en su cuarto y los muebles.
+- También con el cursor sobre una casa donde se vea a alguien. No delata a un enemigo escondido.
+- 6 pruebas nuevas; 444 en total. Las 444 pasaron; una de tiempo, solo con la PC libre. El mismo combate, tres vueltas alternadas: 160 FPS de media y 76 en el peor 1 %, lo mismo que la 14b (160 y 76).
 
 ### 2026-12-26: Entrega 14b
 - **Fortificar una casa:** ingeniero, N y clic en ella. Protege más, aguanta más y ya no se asalta gratis por la puerta.

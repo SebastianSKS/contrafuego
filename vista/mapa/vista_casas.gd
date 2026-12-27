@@ -24,7 +24,20 @@ const PISOS_DEPARTAMENTOS := Casa.PISOS_DEPARTAMENTOS
 const COLORES_BODEGA: Array[Color] = [Color("7f8d92"), Color("a59c86"), Color("6f7f74"), Color("8a6a58")]
 const COLORES_TECHO_BODEGA: Array[Color] = [Color("8c8f8e"), Color("7c6a5c"), Color("6d7f86")]
 const HOLLIN := 0.24
-
+## Al abrir una casa se le quita todo desde el borde de las ventanas para arriba.
+const ALTO_ABIERTA := 1.08
+const GRUESO_MURO := 0.26
+const ALTO_PISO := 0.1
+## Metros de cada cuarto, y lo que mide el paso de uno a otro.
+const LARGO_CUARTO := 4.0
+const PASO := 1.1
+## De la ventana hacia adentro, donde se para quien se asoma.
+const ADENTRO := 0.62
+## Lo que hay en cada cuarto: [pieza, corrido hacia lo ancho]. Contra el muro que lo divide.
+const CUARTOS: Array[Array] = [
+	[["mueble_sillon", -0.9], ["mueble_altar", 1.0]], [["mueble_estufa", -0.9], ["mueble_refri", 0.75]],
+	[["mueble_cama", 0.0]], [["mueble_tele", -0.5], ["mueble_ropero", 1.1]]]
+const COLOR_CONCRETO := Color("7f7b72")
 ## Parte del largo de la casa que ya se vino abajo cuando está dañada.
 const PARTE_CAIDA := 0.4
 const DURACION_DERRUMBE := 1.3
@@ -36,6 +49,10 @@ var _estados: Array[Casa.Estado] = []
 var _lugares: Array[Dictionary] = []
 ## De cada pieza, dónde quedó cada copia: [grupo, lugar en el grupo].
 var _copias: Dictionary[String, Array] = {}
+## Las que ahora se ven por dentro, por su lugar en la lista: el nodo de su interior.
+var _abiertas: Dictionary[int, Node3D] = {}
+## Los id de esas casas. Lo consulta quien dibuja a los soldados.
+static var _ids_abiertas: Dictionary[int, bool] = {}
 ## Los costales de cada casa fortificada.
 var _refuerzos: Dictionary[int, Node3D] = {}
 ## El nodo propio de cada casa dañada o caída.
@@ -72,6 +89,7 @@ static func lado_de(mapa: MapaSim, zona: Rect2i) -> int:
 
 ## Con una familia de marcas, toda la ciudad lleva esas y no las de cada bando.
 func preparar(mapa: MapaSim, familia := "") -> void:
+	_ids_abiertas.clear()
 	_casas = mapa.casas
 	var piezas := PiezasMapa.new()
 	for zona in _casas:
@@ -99,6 +117,8 @@ func actualizar(casas: Array[Casa], animar := true) -> Array[Casa]:
 			_reforzar(i, casas[i])
 		if estado == _estados[i]:
 			continue
+		if _abiertas.has(i):
+			_cerrar(i, casas[i])
 		if _estados[i] == Casa.Estado.ENTERA:
 			_esconder_entera(i)
 		_estados[i] = estado
@@ -143,6 +163,130 @@ func refuerzo_de(indice: int) -> Node3D:
 
 func nodo_de(indice: int) -> Node3D:
 	return _nodos.get(indice)
+
+
+## Deja abiertas esas casas y cierra las demás.
+func abrir(casas: Array[Casa], cuales: Array[Casa]) -> void:
+	for i: int in _abiertas.keys():
+		if not cuales.has(casas[i]):
+			_cerrar(i, casas[i])
+	for casa in cuales:
+		var i := Casa.PRIMER_ID - casa.id
+		if _abiertas.has(i) or casa.vida <= 0.0 or casa.estado() != _estados[i] or _estados[i] == Casa.Estado.ESCOMBRO:
+			continue
+		if _estados[i] == Casa.Estado.ENTERA:
+			_esconder_entera(i)
+		else:
+			_nodos[i].hide()
+		var piezas := PiezasMapa.new()
+		_interior(piezas, casa, _estados[i] == Casa.Estado.DANADA)
+		var nodo := Node3D.new()
+		add_child(nodo)
+		piezas.volcar(nodo)
+		_abiertas[i] = nodo
+		_ids_abiertas[casa.id] = true
+
+
+static func esta_abierta(id: int) -> bool:
+	return _ids_abiertas.has(id)
+
+
+func _cerrar(indice: int, casa: Casa) -> void:
+	_abiertas[indice].queue_free()
+	_abiertas.erase(indice)
+	_ids_abiertas.erase(casa.id)
+	if _estados[indice] == Casa.Estado.ENTERA:
+		_mostrar_entera(indice)
+	else:
+		_nodos[indice].show()
+
+
+## Vuelve a poner sus piezas donde estaban: se calculan otra vez, siempre salen iguales.
+func _mostrar_entera(indice: int) -> void:
+	var piezas := PiezasMapa.new()
+	_levantar(piezas, _casas[indice], _marcas_de[indice], false)
+	for pieza: String in _lugares[indice]:
+		var lugar: Array = _lugares[indice][pieza]
+		var sitios := piezas.copias_de(pieza)
+		for i: int in lugar[1]:
+			var copia: Array = _copias[pieza][lugar[0] + i]
+			copia[0].set_instance_transform(copia[1], sitios[i][0])
+
+
+## La casa cortada bajo las ventanas: muros, piso, divisiones y muebles.
+func _interior(piezas: PiezasMapa, casa: Casa, danada: bool) -> void:
+	var zona := casa.zona
+	var variante := variante_de(zona.position)
+	var fachada := _color_de(zona).darkened(HOLLIN if danada else 0.0)
+	var bodega := es_bodega(zona)
+	for lado in 4:
+		var ancho := _ancho_de(zona, lado)
+		var entrada := ancho == maxi(zona.size.x, zona.size.y)
+		var puerta := Casa.corrido(ancho, ancho / 4)
+		# En las esquinas se enciman dos muros: los de los lados cortos van por dentro.
+		var tramos: Array[Vector2] = [Vector2(-ancho / 2.0, ancho / 2.0)]
+		if entrada:
+			tramos = [Vector2(-ancho / 2.0, puerta - 0.7), Vector2(puerta + 0.7, ancho / 2.0)]
+		for tramo in tramos:
+			piezas.poner("casa_muro", _muro_en(zona, lado, tramo, ALTO_ABIERTA), fachada)
+			piezas.poner("casa_muro", _muro_en(zona, lado, tramo, ALTO_ABIERTA + 0.05, -0.05), COLOR_LOSA)
+	var piso := Rect2(zona).grow(-0.1)
+	if bodega:
+		piezas.poner("casa_muro", _estirado(piso, 0.0, ALTO_PISO), COLOR_CONCRETO)
+		_muebles_de_bodega(piezas, zona, variante)
+	else:
+		var pieza := "piso_mosaico" if variante / 29 % 2 else "piso_mosaico_verde"
+		for y in zona.size.y:
+			for x in zona.size.x:
+				piezas.poner(pieza, Transform3D(Basis(), Vector3(zona.position.x + x + 0.5, 0.0, zona.position.y + y + 0.5)))
+		_cuartos(piezas, zona, variante)
+	if danada:
+		_montones(piezas, Rect2(_parte_caida(zona, variante)).grow(-0.7), ALTO_PISO, 0.7)
+
+
+## Un pedazo de muro exterior, de "tramo.x" a "tramo.y" metros del centro de esa cara.
+static func _muro_en(zona: Rect2i, lado: int, tramo: Vector2, alto: float, mas_delgado := 0.0) -> Transform3D:
+	var sitio := _en_pared(zona, lado, (tramo.x + tramo.y) / 2.0)
+	var grueso := GRUESO_MURO + mas_delgado * 2.0
+	return sitio.translated_local(Vector3(0.0, 0.0, -GRUESO_MURO / 2.0)).scaled_local(Vector3(tramo.y - tramo.x, alto, grueso))
+
+
+## Divisiones a lo ancho, con un paso en cada una, y los muebles contra ellas: junto a
+## las ventanas no se pone nada, porque ahí van los soldados.
+func _cuartos(piezas: PiezasMapa, zona: Rect2i, variante: int) -> void:
+	var a_lo_ancho := zona.size.x >= zona.size.y
+	var largo := float(maxi(zona.size.x, zona.size.y))
+	var corto := float(mini(zona.size.x, zona.size.y))
+	var centro := Rect2(zona).get_center()
+	var eje := Transform3D(Basis(Vector3.UP, PI / 2.0 if a_lo_ancho else 0.0), Vector3(centro.x, 0.0, centro.y))
+	var cuantos := maxi(roundi(largo / LARGO_CUARTO), 2)
+	for i in cuantos:
+		var fondo := -largo / 2.0 + largo * i / cuantos
+		var lado := 1.0 if (variante / 41 + i) % 2 else -1.0
+		var orilla := corto / 2.0 - GRUESO_MURO
+		if i > 0:
+			# El paso va pegado a una orilla.
+			var desde := -orilla if lado > 0.0 else -orilla + PASO
+			var hasta := orilla - PASO if lado > 0.0 else orilla
+			piezas.poner("casa_muro", (eje * Transform3D(Basis(), Vector3((desde + hasta) / 2.0, 0.0, fondo))) \
+				.scaled_local(Vector3(hasta - desde, ALTO_ABIERTA, 0.14)), COLOR_INTERIOR)
+		else:
+			# Contra el muro de afuera están las ventanas: ahí va la mesa, separada.
+			piezas.poner("mueble_mesa", eje * Transform3D(Basis(Vector3.UP, variante % 6), Vector3(0.0, ALTO_PISO, fondo + largo / cuantos * 0.55)))
+			continue
+		for mueble: Array in CUARTOS[(variante / 47 + i) % CUARTOS.size()]:
+			var corrido: float = clampf(mueble[1], 1.0 - orilla, orilla - 1.0) - lado * PASO / 3.0
+			piezas.poner(mueble[0], eje * Transform3D(Basis(), Vector3(corrido, ALTO_PISO, fondo + 0.08)))
+
+
+func _muebles_de_bodega(piezas: PiezasMapa, zona: Rect2i, variante: int) -> void:
+	for y in range(2, zona.size.y - 2, 3):
+		for x in range(2, zona.size.x - 3, 4):
+			var suerte := absi(hash([variante, x, y])) % 100
+			var pieza := "bodega_anaquel" if suerte < 35 else "bodega_tarima" if suerte < 70 else "bodega_tambos" if suerte < 82 else ""
+			if pieza:
+				piezas.poner(pieza, Transform3D(Basis(Vector3.UP, 0.0 if pieza == "bodega_anaquel" else suerte / 20.0),
+					Vector3(zona.position.x + x + 1.5, ALTO_PISO, zona.position.y + y + 1.0)))
 
 
 func _esconder_entera(indice: int) -> void:
@@ -423,6 +567,12 @@ static func puesto_en(casa: Casa, ventana: Vector2) -> Transform3D:
 	var arriba := casa.estado() == Casa.Estado.ENTERA and not es_bodega(casa.zona) and _pisos_de(casa.zona) > 1 \
 		and variante_de(Vector2i(ventana * 2.0)) % 2 == 0
 	return Transform3D(Basis(Vector3.UP, atan2(afuera.x, afuera.y)), Vector3(pared.x, ALTURA_PISO if arriba else 0.0, pared.y))
+
+
+## Con la casa abierta todos están en la planta baja, detrás de su ventana.
+static func por_dentro(casa: Casa, ventana: Vector2) -> Vector3:
+	var lugar := ventana - casa.hacia_afuera(ventana) * ADENTRO
+	return Vector3(lugar.x, ALTO_PISO, lugar.y)
 
 
 ## Dónde se para en la azotea quien está sobre esa ventana, detrás del pretil.

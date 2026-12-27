@@ -220,6 +220,7 @@ func _process(delta: float) -> void:
 	var fraccion := _acumulado / Simulacion.DURACION_TICK
 	var delta_vista := 0.0 if pausado else delta
 	_control.actualizar(fraccion)
+	_vista_mapa.casas.abrir(simulacion.casas, _control.casas_abiertas())
 	_vista_unidades.actualizar(simulacion, facciones, seleccion, fraccion, delta_vista)
 	_vista_drones.actualizar(simulacion, facciones, fraccion, delta_vista)
 	_vista_edificios.actualizar(simulacion, facciones)

@@ -48,6 +48,8 @@ const SIN_LUGAR_PARA_DEFENSA := "Ahí no cabe: busca suelo libre."
 const ALCANCES_MAXIMOS := 12
 ## Segundos entre una revisión y otra de por qué no le tiran al enemigo señalado.
 const INTERVALO_MOTIVO := 0.15
+## Casas que se ven por dentro a la vez, para no perder fluidez.
+const CASAS_ABIERTAS := 8
 const TAMANO_MOTIVO := 16
 const COLOR_CAJA := Color(0.55, 1.0, 0.75)
 
@@ -987,6 +989,26 @@ func _entrar_en(en_pantalla: Vector2, encadenar: bool) -> bool:
 	elif quieren < ids.size():
 		aviso.emit("Los vehículos y los morteros no caben: esperan junto a la casa.")
 	return true
+
+
+## Las casas que se ven por dentro: donde hay elegidos y la que está bajo el cursor si se
+## ve a alguien en ella. Con gente a la vista en la azotea no se abre: taparía a los de arriba.
+func casas_abiertas() -> Array[Casa]:
+	var suyas: Array[Casa] = []
+	var apuntada := casa_en(_raton) if not _es_caja else null
+	var con_gente: Dictionary[int, bool] = {}
+	var con_azotea: Dictionary[int, bool] = {}
+	for unidad in _simulacion.unidades:
+		if unidad.dentro == 0 or not VistaUnidades.la_ve_el_jugador(_simulacion, unidad):
+			continue
+		if unidad.en_azotea:
+			con_azotea[unidad.dentro] = true
+		elif _seleccion.contiene(unidad.id) or (apuntada and unidad.dentro == apuntada.id):
+			con_gente[unidad.dentro] = true
+	for id in con_gente:
+		if not con_azotea.has(id) and suyas.size() < CASAS_ABIERTAS:
+			suyas.append(_simulacion.casa(id))
+	return suyas
 
 
 ## Los propios que están dentro de la casa bajo el cursor.

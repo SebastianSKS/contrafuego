@@ -106,7 +106,7 @@ Los números son los de la Guardia del Litoral y viven en Resources. Los del Man
 - **Cómo sacarlos:** los cohetes que les pegan dañan también la casa. Si cae, quedan heridos en el suelo y un médico puede salvarlos. A menos de 2 m de la pared ya no hay protección: se les asalta por la puerta. El techo para la mitad de lo que hace un mortero.
 - **Obedecen igual:** cualquier orden de moverse los saca. *Atacar* los deja tirar desde dentro, y salen solo si no alcanzan. Solos, nunca salen.
 - **La computadora:** con 12 soldados o más mete hasta la quinta parte de su tropa en las casas junto a sus puntos y su Puesto, dos por casa. A quien le tira desde una, le tira la casa con cohetes o la asalta con tres por cada uno que ve.
-- **Queda fuera:** ver el interior, pelear cuarto por cuarto y entrar a los edificios de las bases.
+- **Queda fuera:** pelear cuarto por cuarto y entrar a los edificios de las bases.
 
 ### Muros, árboles y puentes que se rompen (Entrega 11c)
 
@@ -419,6 +419,15 @@ Al terminar, además del resultado:
 - **El rival usa las dos,** con las mismas reglas: granadas contra quien se cubre o está en una casa, y humo para tapar a quien está clavado o carga un herido. Cada cuánto, según la dificultad.
 - **Tus soldados no las lanzan solos:** se gastarían cuando no quieres.
 - **Queda fuera:** humo de los vehículos, granadas que se devuelven y munición contada.
+
+### Casas por dentro (Entrega 14c)
+
+- La casa se abre a la altura del pecho y se ve quién está en cada cuarto y qué ventana cuida, con muebles.
+- **Cuándo:** si algún elegido está dentro, o al pasar el cursor sobre una casa con alguien a la vista. Al soltarla vuelve a cerrarse.
+- **No delata:** si adentro hay un enemigo que nadie ve, la casa no se abre.
+- Con gente a la vista en la azotea no se abre: taparía a los de arriba.
+- Es solo dibujo: las balas y la protección no cambian. Se abren 8 casas a la vez como mucho.
+- **Queda fuera:** pelear cuarto por cuarto, otros pisos y el interior de los edificios de las bases.
 
 ### Casas fortificadas y azoteas (Entrega 14b)
 

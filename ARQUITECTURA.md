@@ -296,6 +296,12 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 | Difícil, cada 10 s (descartado) | 32 de 32 |
 | Difícil, cada 20 s | 26 de 32, igual que antes de las granadas |
 
+## 4zi. Casas por dentro
+
+- `ControlOrdenes.casas_abiertas()` decide cuáles y `VistaCasas.abrir()` las dibuja. Nada entra a la simulación.
+- Las casas van en `MultiMesh`: abrir una esconde sus piezas y crea una versión cortada con nodos propios; cerrarla devuelve cada pieza a su lugar.
+- Los muebles salen de `herramientas/blender/muebles.py` y van en `entorno.glb`. Ninguno tapa una ventana: una prueba lo revisa.
+
 ## 4zh. Casas fortificadas y azoteas
 
 - `Casa.obra` es el trabajo que lleva la obra y `Unidad.en_azotea`, si está arriba. Las dos se guardan; en una partida vieja valen cero y falso.
@@ -505,6 +511,10 @@ Los modelos cuestan cerca de un tercio de los FPS de media y bastante menos en e
 | Explosiones seguidas | 187 | 178 | |
 
 La simulación no cambió. El costo es de la tarjeta gráfica: texturas, árboles con hojas y mugre calculada en cada píxel.
+
+### Entrega 14c (casas por dentro)
+
+Las 444 pasaron; una de tiempo, solo con la PC libre. El mismo combate, tres vueltas alternadas: 160 FPS de media y 76 en el peor 1 %, lo mismo que la 14b (160 y 76).
 
 ### Entrega 14b (casas fortificadas y azoteas)
 
