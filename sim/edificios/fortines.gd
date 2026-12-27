@@ -1,6 +1,6 @@
 class_name Fortines
 extends RefCounted
-## Fortines (DISENO.md, "Fortín"): edificios con gente fija que dispara sola.
+## Fortines y búnkeres (DISENO.md, "Fortín"): edificios con gente fija que dispara sola.
 ##
 ## Los disparos los resuelve Combate; aquí van la gente, sus relevos, quién se queda
 ## con uno vacío, la trinchera que lo une a su apoyo y la cadena que forman desde la
@@ -9,14 +9,6 @@ extends RefCounted
 const VIDA_DE_CADA_UNO := 100.0
 ## Metros hasta su apoyo: la base avanzada u otro fortín ya unido y con gente.
 const RADIO := 20.0
-const MAXIMO := 6
-## Parte del daño que les llega a los de adentro: de una bala, de un cohete y de lo
-## que estalla encima o al lado.
-const DE_BALA := 0.25
-const DE_COHETE := 0.6
-const DE_EXPLOSION := 0.6
-## Y parte del daño de una bala que recibe la obra: se queda en los costales.
-const OBRA_A_BALAS := 0.25
 ## Un fortín vacío es de quien se quede junto a él este tiempo, sin rivales al lado.
 const CERCA := 2.5
 const TICKS_TOMA := 3 * Simulacion.TICKS_POR_SEGUNDO
@@ -49,13 +41,19 @@ static func es_apoyo(edificio: Edificio) -> bool:
 		and (edificio.datos.avanzada or (es_fortin(edificio) and edificio.eslabon > 0 and edificio.gente > 0.0))
 
 
+## A un búnker, además, lo sostiene el Puesto de Mando.
+static func sostiene(edificio: Edificio, datos: DatosEdificio) -> bool:
+	return es_apoyo(edificio) or (datos.junto_al_nucleo and edificio.datos.es_nucleo and edificio.vida > 0.0)
+
+
 ## El apoyo de ese bando para algo en ese lugar, o null: el más cercano a la base
 ## avanzada contando eslabones y, entre iguales, el más próximo.
-static func apoyo_de(sim: Simulacion, bando: int, lugar: Vector2, menos: Edificio = null) -> Edificio:
+static func apoyo_de(sim: Simulacion, bando: int, lugar: Vector2, datos: DatosEdificio, menos: Edificio = null) -> Edificio:
 	var elegido: Edificio = null
 	var cerca := INF
 	for edificio in sim.edificios:
-		if edificio.bando != bando or edificio == menos or not es_apoyo(edificio):
+		if edificio.bando != bando or edificio == menos \
+				or not sostiene(edificio, datos):
 			continue
 		var lejos := edificio.centro().distance_to(lugar)
 		var orden := edificio.eslabon * RADIO * 2.0 + lejos
@@ -65,9 +63,9 @@ static func apoyo_de(sim: Simulacion, bando: int, lugar: Vector2, menos: Edifici
 	return elegido
 
 
-static func cuantos(sim: Simulacion, bando: int) -> int:
+static func cuantos(sim: Simulacion, bando: int, datos: DatosEdificio) -> int:
 	return sim.edificios.reduce(func(suma: int, e: Edificio) -> int:
-		return suma + int(e.bando == bando and e.vida > 0.0 and es_fortin(e)), 0)
+		return suma + int(e.bando == bando and e.vida > 0.0 and e.datos == datos), 0)
 
 
 func avanzar(sim: Simulacion) -> void:
@@ -93,7 +91,8 @@ func avanzar(sim: Simulacion) -> void:
 			edificio.gente = minf(edificio.gente + VIDA_DE_CADA_UNO / tarda, edificio.datos.dotacion * VIDA_DE_CADA_UNO)
 
 
-## Numera la cadena desde cada base avanzada. Uno vacío llega a unirse, pero no une a otros.
+## Numera la cadena desde cada base avanzada y, para los búnkeres, desde el Puesto. Uno vacío
+## llega a unirse, pero no une a otros.
 func _enlazar(sim: Simulacion, listos: Array[Edificio]) -> void:
 	var antes: Dictionary[int, int] = {}
 	var desde: Array[Edificio] = []
@@ -101,12 +100,13 @@ func _enlazar(sim: Simulacion, listos: Array[Edificio]) -> void:
 		antes[edificio.id] = edificio.eslabon
 		edificio.eslabon = 0
 	for edificio in sim.edificios:
-		if edificio.datos.avanzada and es_apoyo(edificio):
+		if (edificio.datos.avanzada and es_apoyo(edificio)) or (edificio.datos.es_nucleo and edificio.vida > 0.0):
 			desde.append(edificio)
 	while not desde.is_empty():
 		var apoyo: Edificio = desde.pop_front()
 		for edificio in listos:
 			if edificio.eslabon == 0 and edificio.bando == apoyo.bando \
+					and (edificio.datos.junto_al_nucleo or not apoyo.datos.es_nucleo) \
 					and edificio.centro().distance_to(apoyo.centro()) <= RADIO:
 				edificio.eslabon = apoyo.eslabon + 1
 				if edificio.gente > 0.0:
@@ -162,7 +162,7 @@ func _disputar(sim: Simulacion, edificio: Edificio) -> void:
 
 ## En escuadra, por el lado donde haya más suelo libre. Donde hay algo queda un hueco.
 func _trazar_trinchera(sim: Simulacion, edificio: Edificio) -> void:
-	var apoyo := apoyo_de(sim, edificio.bando, edificio.centro(), edificio)
+	var apoyo := apoyo_de(sim, edificio.bando, edificio.centro(), edificio.datos, edificio)
 	if apoyo == null or edificio.datos.trinchera == null:
 		return
 	var desde := Vector2i(edificio.centro().floor())

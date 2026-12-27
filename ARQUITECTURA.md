@@ -388,6 +388,13 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 - Retratos de las piezas: `godot --path . -s herramientas/iconos/retratar.gd -- mejora_`.
 - **Trincheras:** `Defensa.huecos` son las celdas que ya no tiene, por un cruce, un muro o un derrumbe. `Ingenieria.cambios` sube cada vez que alguna cambia; la vista redibuja con eso.
 
+## 4zh. Humo de vehículos, zanja y búnker (25)
+
+- `Cortinas` (`sim/combate/cortinas.gd`) decide si un vehículo suelta su `DatosUnidad.cortina`. Todo lo que le quite vida debe llamar a `Cortinas.revisar()` después de restarla: lo hacen `Combate`, `Vuelo`, `Aviacion` e `Ingenieria`. La nube es la misma de `Granadas.soltar()`, y su espera va en `Unidad.lanza_en`.
+- **Zanja:** es un `.tres` sin lógica propia. Una defensa se une con las que toca si su pieza trae `_fondo`, `_lado` y `_esquina` en `entorno.glb`.
+- **Búnker:** es un fortín (`dotacion` > 0) con otros datos. Cuánto protege, cuántos caben por bando y si el Puesto lo sostiene están en `DatosEdificio` (`de_bala`, `de_cohete`, `de_explosion`, `de_granada`, `obra_a_balas`, `maximo`, `junto_al_nucleo`). Quien pregunte por un apoyo usa `Fortines.sostiene()`.
+- `ModeloBunker` no enseña gente: asoma una pieza `arma` por aspillera y las quita conforme caen.
+
 ## 4zf. Mapa vivo
 
 - Todo es vista: nada entra a la simulación ni al guardado.
@@ -590,6 +597,10 @@ Los modelos cuestan cerca de un tercio de los FPS de media y bastante menos en e
 | Explosiones seguidas | 187 | 178 | |
 
 La simulación no cambió. El costo es de la tarjeta gráfica: texturas, árboles con hojas y mugre calculada en cada píxel.
+
+### Entrega 25 (humo de vehículos, zanja y búnker)
+Las 563 pasaron. 50 contra 50 con blindados en Villa Salitre, vueltas alternadas: 155 y 153 FPS (el 1% peor, 71 y 71); la versión anterior, 155 y 152 (69 y 70). Difícil gana 3 de 3 y Fácil pierde 3 de 3. Por zonas, el jugador automático gana 3 de 3 en las tres dificultades, en 33 a 46 minutos.
+Godot a veces se cierra con un fallo de memoria al salir de una corrida sin ventana, ya con los resultados escritos. Pasa al menos desde la entrega 21, también con solo importar.
 
 ### Entrega 24 (bases, camiones, mejoras y ritmo)
 Las 553 pasaron. 50 contra 50 con blindados en Villa Salitre, vueltas alternadas: 153 y 155 FPS (el 1% peor, 71 y 70); la versión anterior, 161 y 162 (73 y 74). Difícil gana 3 de 3 y Fácil pierde 3 de 3. Por zonas, igual que antes: Fácil y Normal se terminan en 41 a 42 minutos.

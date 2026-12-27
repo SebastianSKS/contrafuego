@@ -129,7 +129,7 @@ func _lanzar(sim: Simulacion, unidad: Unidad, cual: int, punto: Vector2) -> void
 		proyectil = true, llega = llega, humo = datos.humo, radio_humo = datos.radio,
 		explosion = {radio = datos.radio, dano = datos.dano, contra_vehiculos = datos.contra_vehiculos,
 			contra_casas = datos.contra_casas, contra_edificios = datos.contra_edificios, de_arriba = true,
-			desde = unidad.posicion, dentro = casa.id if casa else 0}})
+			desde = unidad.posicion, dentro = casa.id if casa else 0, a_mano = true}})
 
 
 ## Cayó una de humo.

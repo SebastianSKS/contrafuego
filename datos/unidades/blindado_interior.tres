@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" path="res://vista/unidades/blindado_interior.tscn" id="2"]
 [ext_resource type="Resource" path="res://datos/armas/ametralladora_pesada_interior.tres" id="3"]
 [ext_resource type="Texture2D" path="res://arte/iconos/retratos/blindado_interior.png" id="icono"]
+[ext_resource type="Resource" path="res://datos/granadas/cortina.tres" id="cortina"]
 
 [resource]
 script = ExtResource("1")
@@ -21,3 +22,4 @@ duracion = 20.0
 modelo = ExtResource("2")
 motor = &"motor_pesado"
 icono = ExtResource("icono")
+cortina = ExtResource("cortina")

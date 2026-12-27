@@ -216,13 +216,13 @@ func barras_de_edificios() -> int:
 
 func _anotar_fortin(edificio: Edificio, facciones: Array[DatosFaccion], camara: Camera3D) -> void:
 	var centro := edificio.centro()
-	var texto := "Fortín: %d de %d" % [Fortines.gente(edificio), edificio.datos.dotacion]
+	var texto := "%s: %d de %d" % [edificio.datos.nombre, Fortines.gente(edificio), edificio.datos.dotacion]
 	var color := facciones[edificio.bando].color.lightened(0.4)
 	if edificio.bando == ControlOrdenes.BANDO and edificio.eslabon == 0:
 		texto += ", aislado"
 		color = COLOR_DISPUTA
 	if Fortines.esta_vacio(edificio):
-		texto = "Fortín vacío"
+		texto = "%s vacío" % edificio.datos.nombre
 		color = COLOR_DISPUTA
 		if edificio.toma > 0:
 			texto = "Ocupando" if edificio.lo_toma == 0 else "Lo ocupa el rival"

@@ -30,6 +30,8 @@ const TECLAS: Dictionary[StringName, Key] = {
 	&"construir_4": KEY_K,
 	&"construir_5": KEY_F2,
 	&"construir_6": KEY_F1,
+	# En un teclado en español es la Ñ, y la siguiente está a su derecha.
+	&"construir_7": KEY_SEMICOLON,
 	&"reclutar_1": KEY_Z,
 	&"reclutar_2": KEY_X,
 	&"reclutar_3": KEY_V,
@@ -38,6 +40,7 @@ const TECLAS: Dictionary[StringName, Key] = {
 	&"reclutar_6": KEY_G,
 	&"reclutar_7": KEY_F,
 	&"reclutar_8": KEY_J,
+	&"reclutar_9": KEY_APOSTROPHE,
 	&"girar_defensa": KEY_R,
 	&"cancelar": KEY_ESCAPE,
 	&"pausa": KEY_SPACE,
@@ -72,12 +75,12 @@ const NOMBRES: Dictionary[String, Dictionary] = {
 	},
 	"Construir": {
 		&"construir_1": "Cuartel", &"construir_2": "Taller", &"construir_3": "Hospital",
-		&"construir_4": "Base avanzada", &"construir_5": "Fortín", &"construir_6": "Torre", &"girar_defensa": "Girar una defensa",
+		&"construir_4": "Base avanzada", &"construir_5": "Fortín", &"construir_6": "Torre", &"construir_7": "Búnker", &"girar_defensa": "Girar una defensa",
 	},
 	"Reclutar y fortificar": {
 		&"reclutar_1": "Opción 1", &"reclutar_2": "Opción 2", &"reclutar_3": "Opción 3",
 		&"reclutar_4": "Opción 4", &"reclutar_5": "Opción 5 / fortificar casa", &"reclutar_6": "Opción 6",
-		&"reclutar_7": "Opción 7", &"reclutar_8": "Opción 8",
+		&"reclutar_7": "Opción 7", &"reclutar_8": "Opción 8", &"reclutar_9": "Opción 9",
 	},
 	"Cámara": {
 		&"camara_arriba": "Arriba", &"camara_abajo": "Abajo", &"camara_izquierda": "Izquierda",
@@ -162,8 +165,9 @@ static func letrero(accion: StringName) -> String:
 		return EN_ESPANOL[cual]
 	if DisplayServer.get_name() != "headless":
 		cual = DisplayServer.keyboard_get_label_from_physical(cual)
-		if cual == KEY_MINUS or cual == KEY_PLUS:
-			return String.chr(cual)
+		# Las que son un signo o una letra con tilde se leen mejor así que por su nombre en inglés.
+		if cual > KEY_SPACE and cual < KEY_SPECIAL:
+			return String.chr(cual).to_upper()
 	return OS.get_keycode_string(cual)
 
 

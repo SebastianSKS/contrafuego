@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="DatosDefensa" format=3]
+
+[ext_resource type="Script" path="res://datos/defensas/datos_defensa.gd" id="1"]
+[ext_resource type="Texture2D" path="res://arte/iconos/retratos/foso.png" id="icono"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Zanja antitanque"
+descripcion = "Ancha y honda. Los vehículos la rodean; si no hay por dónde, cruzan casi parados. A pie se pasa despacio y nadie se cubre en ella. No la rompen las explosiones: solo la rellena un ingeniero enemigo."
+largo = 6
+costo = 20
+duracion = 16.0
+freno = 0.45
+freno_vehiculos = 0.05
+adelanto = 13.0
+pieza = "foso"
+icono = ExtResource("icono")

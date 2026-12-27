@@ -6,7 +6,7 @@
 [resource]
 script = ExtResource("1")
 nombre = "Enfermería"
-descripcion = "Cura a los soldados a su lado. Un fortín solo lleva un puesto especial."
+descripcion = "Cura a los soldados a su lado. Solo cabe un puesto especial."
 icono = ExtResource("2")
 pieza = "botiquin"
 costo = 90

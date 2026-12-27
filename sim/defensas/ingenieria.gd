@@ -651,6 +651,7 @@ func _estallar(sim: Simulacion, defensa: Defensa, celda: Vector2i) -> void:
 		if autor:
 			Escalafon.premiar_dano(sim, autor, unidad, dano)
 		unidad.vida -= dano
+		Cortinas.revisar(sim, unidad, unidad.posicion, dano)
 		unidad.sin_remedio = unidad.vida <= 0.0
 		unidad.supresion = 1.0
 		unidad.bajo_fuego_en = sim.tick

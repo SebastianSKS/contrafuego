@@ -535,6 +535,55 @@ def defensas():
     m.caja((0.1, 0.55, 0.1), (0.44, 0.27, 0.44), tono(MADERA, 0.55))
     m.objeto("trinchera_esquina")
 
+    # Zanja antitanque: el doble de ancha, sin tablas, con lodo al fondo y la tierra echada a
+    # los lados. También se une por piezas.
+    suerte = random.Random(23)
+    lodo, barro = color("2b241b"), color("5e4a33")
+
+    def lado_foso(m, z):
+        # El fondo sigue fuera de su celda: el juego solo frena, no cava de verdad.
+        m.caja((1.0, 0.03, 0.42), (0, 0.021, 0.69 * z), lodo)
+        perfil = [(0.86 * z, 0.0), (0.92 * z, 0.34), (1.2 * z, 0.5), (1.55 * z, 0.34), (2.0 * z, 0.0)]
+        m.perfil(perfil, -0.5, 0.5, barro, 'x')
+        # El corte de la pala, más oscuro, y terrones.
+        m.caja((1.0, 0.3, 0.03), (0, 0.16, 0.87 * z), tono(barro, 0.62), 0, girar(x=0.18 * z))
+        for k in range(7):
+            t = suerte.uniform(0.1, 0.24)
+            d = suerte.uniform(1.0, 1.75)
+            m.caja((t, t * 0.7, t), (suerte.uniform(-0.45, 0.45), 0.5 - abs(d - 1.2) * 0.62, d * z),
+                   tono(barro, suerte.uniform(0.7, 1.25)), 0, girar(suerte.uniform(-1, 1), suerte.uniform(0, 3), 0))
+
+    def fondo_foso(m):
+        m.caja((1.0, 0.03, 1.0), (0, 0.02, 0), lodo)
+        # Charcos.
+        for k in range(2):
+            r = suerte.uniform(0.14, 0.3)
+            m.anillos([(0.036, r, r * 0.7), (0.042, r * 0.9, r * 0.6)], (suerte.uniform(-0.2, 0.2), 0, suerte.uniform(-0.25, 0.25)), color("4a5350"))
+
+    m = Malla()
+    fondo_foso(m)
+    lado_foso(m, -1)
+    lado_foso(m, 1)
+    m.objeto("foso")
+    m = Malla()
+    fondo_foso(m)
+    m.objeto("foso_fondo")
+    m = Malla()
+    lado_foso(m, 1)
+    m.objeto("foso_lado")
+    m = Malla()
+    corte = [(0.36, 0.0), (0.42, 0.34), (0.7, 0.5), (1.05, 0.34), (1.5, 0.0)]
+    vueltas = [[(0.5 + r * math.sin(a), y, 0.5 + r * math.cos(a)) for r, y in corte]
+               for a in (k * math.pi / 2 / pasos for k in range(pasos + 1))]
+    for una, otra in zip(vueltas, vueltas[1:]):
+        m.pieza(una + otra, [[k, k + 1, k + 6, k + 5] for k in range(4)] + [[4, 0, 5, 9], [4, 3, 2, 1, 0], [5, 6, 7, 8, 9]], barro)
+    m.pieza([(0.5, 0.0, 0.5)] + [(0.5 + 0.4 * math.sin(a), 0.036, 0.5 + 0.4 * math.cos(a)) for a in (k * math.pi / 2 / pasos for k in range(pasos + 1))]
+            + [(0.5, 0.036, 0.5)], [[7, k, k + 1] for k in range(1, 6)] + [[0, k + 1, k] for k in range(1, 6)] + [[0, 1, 7], [0, 7, 6]], lodo)
+    # Estaca con el color de quien la cavó.
+    m.tubo((1.05, 0.3, 1.05), (1.05, 1.0, 1.05), 0.025, 0.02, tono(MADERA, 0.6), 5)
+    m.caja((0.03, 0.18, 0.3), (1.05, 0.88, 1.2), BANDO)
+    m.objeto("foso_esquina")
+
     m = Malla()
     # Erizo: tres vigas soldadas por el centro.
     for eje, giro in enumerate((girar(x=0.96, y=0.3), girar(x=0.96, y=0.3 + math.tau / 3), girar(x=0.96, y=0.3 + 2 * math.tau / 3))):

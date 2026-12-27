@@ -41,7 +41,8 @@ extends Resource
 @export var radio := 2.2
 ## Metros delante de lo que protege donde la pone la computadora.
 @export var adelanto := 4.0
-## Pieza de arte/entorno/entorno.glb que se repite en cada metro.
+## Pieza de arte/entorno/entorno.glb que se repite en cada metro. Si además trae "_fondo",
+## "_lado" y "_esquina", los tramos que se tocan se unen.
 @export var pieza: String
 
 

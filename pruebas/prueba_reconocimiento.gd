@@ -154,14 +154,19 @@ func prueba_el_dron_se_estrella_y_su_operador_gana_experiencia() -> void:
 
 
 func prueba_dos_drones_acaban_con_un_blindado() -> void:
-	var sim := _campo()
-	var blindado := sim.crear_unidad(_blanco(BLINDADO, BLINDADO.vida), 1, Vector2(50.5, 20.5))
-	for y: float in [20.5, 24.5]:
-		var operador := sim.crear_unidad(OPERADOR, 0, Vector2(20.5, y))
-		_segundos(sim, 1.0)
-		sim.ordenar(Orden.dron(0, [operador.id], Vector2.ZERO, blindado.id))
-		_segundos(sim, 4.0)
-	verificar(sim.unidad(blindado.id) == null, "dos bastan")
+	# El primero lo hace soltar humo. Lo salva del segundo solo mientras dura.
+	for espera: float in [0.0, 13.0]:
+		var sim := _campo()
+		var blindado := sim.crear_unidad(_blanco(BLINDADO, BLINDADO.vida), 1, Vector2(50.5, 20.5))
+		for y: float in [20.5, 24.5]:
+			var operador := sim.crear_unidad(OPERADOR, 0, Vector2(20.5, y))
+			_segundos(sim, 1.0)
+			sim.ordenar(Orden.dron(0, [operador.id], Vector2.ZERO, blindado.id))
+			_segundos(sim, 4.0)
+			if y == 20.5:
+				verificar(blindado.vida <= BLINDADO.vida * 0.5 and sim.humos.size() == 1, "el primero le quita la mitad y suelta humo")
+				_segundos(sim, espera)
+		verificar_igual(sim.unidad(blindado.id) == null, espera > 0.0, "dos bastan, si el segundo espera a que se disipe")
 
 
 ## La respuesta: a un grupo es difícil llegarle y a uno solo, fácil.

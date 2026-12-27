@@ -20,10 +20,11 @@
 [ext_resource type="Resource" path="res://datos/escuadras/fusileros.tres" id="p_fusileros"]
 [ext_resource type="Resource" path="res://datos/escuadras/asalto.tres" id="p_asalto"]
 [ext_resource type="Resource" path="res://datos/edificios/torre.tres" id="torre"]
+[ext_resource type="Resource" path="res://datos/edificios/bunker.tres" id="bunker"]
 
 [resource]
 script = ExtResource("1")
-edificios = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("7"), ExtResource("fortin"), ExtResource("torre")])
+edificios = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("7"), ExtResource("fortin"), ExtResource("torre"), ExtResource("bunker")])
 nombre = "Guardia del Litoral"
 color = Color(0.1, 0.52, 0.56, 1)
 color_grafica = Color(0.1216, 0.6275, 0.6745, 1)

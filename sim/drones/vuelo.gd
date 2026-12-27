@@ -223,6 +223,7 @@ func _estallar(sim: Simulacion, dron: Dron, operador: Unidad) -> void:
 		dano *= unidad.refuerzo
 		Escalafon.premiar_dano(sim, operador, unidad, dano)
 		unidad.vida -= dano
+		Cortinas.revisar(sim, unidad, unidad.posicion, dano)
 		unidad.sin_remedio = unidad.vida <= 0.0
 		unidad.supresion = minf(unidad.supresion + SUPRESION, 1.0)
 		unidad.bajo_fuego_en = sim.tick

@@ -1,7 +1,7 @@
 # Progreso
 
-**Ahora:** entrega 24, trincheras que responden, ritmo, tres bases, camiones que llegan solos y mejoras de edificios. Lista; falta que el usuario la apruebe.
-**Sigue:** aprobar la 20, la 21, la 22, la 23, la 24, las 19, las 18, 15a a 15c, 16 y 17. También falta aprobar la 8b, la 12c, la 10i-1, la 10i-2 y las siete de la lista del video (13c, 14a a 14e y 10j). Después: 8c-2 (tutorial) y 12d (Puerto Acero).
+**Ahora:** entrega 25, humo automático de los vehículos, zanja antitanque y búnker. Lista; falta que el usuario la apruebe.
+**Sigue:** aprobar la 20, la 21, la 22, la 23, la 24, la 25, las 19, las 18, 15a a 15c, 16 y 17. También falta aprobar la 8b, la 12c, la 10i-1, la 10i-2 y las siete de la lista del video (13c, 14a a 14e y 10j). Después: 8c-2 (tutorial) y 12d (Puerto Acero).
 
 ## Entregas
 
@@ -97,6 +97,7 @@ El usuario pidió el 2026-12-25 sumarlas antes de agrandar las ciudades.
 | 22 | Interferencia contra drones junto a bases y camiones, y camiones que rinden más lejos (la pidió el usuario) | El dron se pierde o regresa y se sabe por qué; por minuto, lejos conviene | Por aprobar |
 | 23 | Fortines en cadena desde la base avanzada (la pidió el usuario) | Uno sostiene al siguiente; si cae uno, los de adelante quedan aislados y se ve | Por aprobar |
 | 24 | Trincheras que responden, ritmo ajustable, tres bases avanzadas, camiones que llegan solos, 18 mejoras de edificios, torre y desmontar (lo pidió el usuario) | Los soldados quedan dentro de la zanja; cada base recibe su camión; cada mejora cambia algo y se ve | Por aprobar |
+| 25 | Humo automático de tanque, blindado y transporte, zanja antitanque y búnker de concreto (lo pidió el usuario) | Un vehículo malherido se tapa solo sin desobedecer; ningún vehículo cruza la zanja sin frenarse; el búnker aguanta fusiles y cae con cohetes | Por aprobar |
 
 El multijugador no está: el juego es de una persona contra la computadora.
 
@@ -117,6 +118,14 @@ El multijugador no está: el juego es de una persona contra la computadora.
 | Disco C: con 92 GB libres | Alcanza de sobra; el proyecto será pequeño |
 
 ## Bitácora
+
+### 2026-12-27: Entrega 25, humo de vehículos, zanja y búnker
+- **Humo:** tanque, blindado y transporte sueltan solos una nube al quedar con media vida, o antes si se retiran. No cambia ninguna orden y no sale con la orden de atacar a alguien.
+- **Cambio que trae:** dos drones seguidos ya no destruyen un blindado; el segundo espera a que se disipe el humo.
+- **Zanja antitanque:** la octava defensa del ingeniero. Los vehículos la rodean o cruzan a 5 %. No la rompen las explosiones.
+- **Búnker:** cinco soldados con ametralladora pesada, junto al Puesto o en la cadena de fortines. Aguanta 8 fusileros sin problema; 6 antiblindaje lo vacían en 67 s.
+- **Medido, computadora contra computadora:** en Paso de Varn, 8 a 8 por lado, y el Litoral gana 10 de 16. En Villa Salitre el Interior gana 14 de 16; antes, 13. Sigue pendiente emparejar los bandos en mapas grandes. Las zanjas las usa casi siempre en Paso de Varn y en 6 de 16 partidas de Villa Salitre.
+- **Pruebas:** las 563 pasan. 153 a 155 FPS, igual que la versión anterior.
 
 ### 2026-12-27: Entrega 24, bases, camiones, mejoras, trincheras y ritmo
 Lo pidió el usuario tras probar la 23. Antes se investigó más Defilade: REFERENCIA.md, "Bases, suministros y edificios a fondo".

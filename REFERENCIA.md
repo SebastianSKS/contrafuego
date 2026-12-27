@@ -236,7 +236,7 @@ Lo pidió el usuario tras probar la entrega 23. Son datos de guías de aficionad
 - **Trincheras:** ocho formas de trazarlas y varios tipos: de tiro, de comunicación, de aproche, pozo y refugio. Los obuses pesados las derrumban. No cruzan caminos pavimentados.
 - **Ritmo:** no encontramos medida de su velocidad. Un pelotón de nueve tarda 40 a 58 s en salir y una partida en video duró 22 minutos.
 
-**Qué tomamos (entrega 24):** tres bases que encarecen, camiones que llegan solos, el puesto especial del fortín, la torre, las mejoras (propias), edificios repetidos más rápidos, desmontar y trincheras que se derrumban por partes. **Qué queda:** investigación que desbloquea unidades, helipuerto, búnker de concreto, zanja contra tanques, tipos de trinchera y humo automático de los vehículos.
+**Qué tomamos (entrega 24):** tres bases que encarecen, camiones que llegan solos, el puesto especial del fortín, la torre, las mejoras (propias), edificios repetidos más rápidos, desmontar y trincheras que se derrumban por partes. **Qué queda:** investigación que desbloquea unidades, helipuerto y tipos de trinchera. En la entrega 25 entraron el búnker de concreto, la zanja contra tanques y el humo automático de los vehículos.
 
 ## Propuesta del 2026-12-25 para nuestro juego
 

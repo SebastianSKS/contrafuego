@@ -415,8 +415,101 @@ def fortin():
     guardar("fortin", b, a)
 
 
+def bunker():
+    """Cinco por cinco metros de concreto colado en cimbra, medio enterrado, con una aspillera
+    por lado. La gente no se ve: el juego asoma un arma por cada una."""
+    limpiar()
+    b, a = Malla(), Malla()
+    TIERRA = color("6f5b3f")
+    CONCRETO = color("827f74")
+
+    def ochavo(r, corte):
+        return [(-r + corte, -r), (r - corte, -r), (r, -r + corte), (r, r - corte),
+                (r - corte, r), (-r + corte, r), (-r, r - corte), (-r, -r + corte)]
+
+    def losa(m, y0, r0, y1, r1, corte, tinte, bisel=0.0):
+        abajo = [(x, y0, z) for x, z in ochavo(r0, corte)]
+        arriba = [(x, y1, z) for x, z in ochavo(r1, corte)]
+        m._unir([arriba, abajo], tinte, bisel)
+
+    losa(b, 0.0, 2.48, 0.12, 2.42, 0.7, tono(TIERRA, 0.9))
+    losa(b, 0.1, 2.3, 0.78, 2.2, 0.65, tono(CONCRETO, 0.92), 0.03)
+    losa(b, 0.78, 1.75, 1.3, 1.75, 0.5, HUECO)
+    losa(b, 1.26, 2.2, 1.6, 2.12, 0.65, CONCRETO, 0.03)
+
+    def lado(_ancho, cual):
+        # Pilares a los lados de la aspillera: lo demás es hueco.
+        for x in (-1.18, 1.18):
+            b.caja((0.86, 0.56, 0.5), (x, 1.03, -0.28), tono(CONCRETO, 0.96), 0.02)
+        b.caja((1.5, 0.05, 0.36), (0, 0.8, -0.2), METAL, 0.01)
+        b.caja((1.56, 0.07, 0.09), (0, 1.27, 0.0), tono(METAL, 1.4), 0.01)
+        # Costuras de la cimbra y desconchones.
+        for y in (0.32, 0.55):
+            b.caja((2.9, 0.018, 0.02), (0, y, 0.055 - y * 0.12), CONCRETO_OSCURO)
+        impactos(b, 40 + cual, (-1.3, 1.3), (0.2, 0.65), 6)
+        # Tierra apisonada contra el muro.
+        for i in range(5):
+            x = -1.2 + i * 0.6
+            b.perfil([(0.0, 0.0), (0.0, 0.3 + 0.07 * (i % 2)), (0.32, 0.12), (0.46, 0.0)], x - 0.32, x + 0.32,
+                     tono(TIERRA, 0.85 + 0.07 * (i % 3)), 'x')
+
+    # La cara de cada lado queda a 2.2 del centro.
+    por_lado(b, (4.4, 4.4), lado)
+    for x, z in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+        b.caja((0.9, 0.56, 0.5), (x * 1.72, 1.03, z * 1.72), tono(CONCRETO, 0.96), 0.02, girar(y=math.pi / 4 * x * z))
+    # La puerta de acero, atrás.
+    b.caja((0.85, 0.72, 0.08), (-1.3, 0.46, 2.24), tono(METAL, 0.9), 0.015)
+    b.caja((0.7, 0.06, 0.03), (-1.3, 0.6, 2.29), tono(METAL, 1.6))
+    b.marco = mover(0.75, 0.47, 2.25) @ girar(x=-0.13)
+    b.caja((1.75, 0.34, 0.03), (0, 0, 0), CREMA)
+    b.texto("NO ESTACIONARSE", 0.13, (0, 0, 0.02), color("a5322b"))
+    b.marco = mover(0, 0, 0)
+
+    losa(a, 1.58, 2.36, 1.92, 2.3, 0.7, tono(CONCRETO, 1.05), 0.05)
+    losa(a, 1.9, 1.75, 2.06, 1.6, 0.55, tono(CONCRETO, 0.94), 0.03)
+    # Una franja en cada canto, para saber de quién es desde lejos.
+    def franja(_ancho, _lado):
+        a.caja((1.6, 0.16, 0.04), (0, 1.75, -0.02), BANDO, 0.005)
+    por_lado(a, (4.68, 4.68), franja)
+    # La torreta, por donde asoma la quinta arma.
+    a.tubo((0, 2.02, 0), (0, 2.12, 0), 0.52, 0.52, METAL, 16)
+    for k in range(-2, 3):
+        a.marco = girar(y=math.pi + k * 0.5)
+        a.caja((0.3, 0.3, 0.05), (0, 2.24, -0.48), tono(METAL, 1.25), 0.01)
+    a.marco = mover(0, 0, 0)
+    # Costales, tierra y ramas encima, ventilas y varilla que sobró.
+    azar = random.Random(9)
+    for i in range(16):
+        g = i * math.tau / 16
+        if i % 4 != 3:
+            saco(a, (1.75 * math.cos(g), 1.92, 1.75 * math.sin(g)), -g, 0.5)
+    for i in range(16):
+        g, r = azar.uniform(0, math.tau), azar.uniform(0.75, 1.45)
+        a.caja((azar.uniform(0.25, 0.5), 0.03, azar.uniform(0.18, 0.36)), (r * math.cos(g), 2.08 + azar.uniform(0, 0.03), r * math.sin(g)),
+               tono(RED, azar.uniform(0.75, 1.15)), 0, girar(y=azar.uniform(0, 3), x=azar.uniform(-0.15, 0.15)))
+    for x, z in ((1.2, -0.95), (-1.15, 0.95)):
+        a.tubo((x, 2.0, z), (x, 2.42, z), 0.09, 0.09, METAL, 8)
+        a.tubo((x, 2.42, z), (x, 2.5, z), 0.17, 0.05, tono(METAL, 1.3), 8)
+    varillas(a, -1.95, 1.9, -1.2, 0.35)
+    bandera(a, 1.6, 1.92, 1.55, 1.7)
+    b.sombra = (0.0, 1.4, 0.72)
+    b.objeto("base")
+    a.objeto("alto")
+    # Una ametralladora pesada que gira sobre su origen, hacia -Z.
+    m = Malla()
+    m.caja((0.13, 0.17, 0.5), (0, 0.02, -0.08), METAL, 0.015)
+    m.caja((0.17, 0.14, 0.2), (0.15, 0, -0.06), color("4d5a40"), 0.01)
+    m.tubo((0, 0.03, -0.3), (0, 0.03, -0.62), 0.05, 0.05, tono(METAL, 1.3), 10)
+    m.tubo((0, 0.03, -0.6), (0, 0.03, -0.9), 0.028, 0.026, METAL, 8)
+    m.tubo((0, 0.03, -0.88), (0, 0.03, -0.97), 0.045, 0.045, tono(METAL, 0.8), 8)
+    m.caja((0.62, 0.3, 0.035), (0, 0.03, -0.32), tono(METAL, 1.15), 0.01)
+    m.objeto("arma")
+    exportar("edificios/bunker.glb")
+
+
 def crear():
     fortin()
+    bunker()
     puesto_de_mando()
     cuartel()
     taller()

@@ -293,6 +293,7 @@ func _danar_en(sim: Simulacion, fuego: Dictionary, dano: float, ya: Dictionary[i
 		elif sim.mapa.es_zanja(Vector2i(unidad.posicion.floor())):
 			suyo *= sim.ingenieria.en_zanja(Vector2i(unidad.posicion.floor()), EN_ZANJA)
 		unidad.vida -= suyo * unidad.refuerzo
+		Cortinas.revisar(sim, unidad, unidad.posicion, suyo * unidad.refuerzo)
 		unidad.supresion = minf(unidad.supresion + SUSTO, 1.0) if not unidad.datos.es_vehiculo else unidad.supresion
 		unidad.bajo_fuego_en = sim.tick
 		_apartar(sim, unidad, fuego)
@@ -303,7 +304,7 @@ func _danar_en(sim: Simulacion, fuego: Dictionary, dano: float, ya: Dictionary[i
 		ya[pared.id] = true
 		sim.combate.danar_desde_el_aire(sim, pared, dano * A_CONSTRUCCION)
 		if pared is Edificio:
-			sim.fortines.herir(sim, pared, dano * Fortines.DE_EXPLOSION)
+			sim.fortines.herir(sim, pared, dano * pared.datos.de_explosion)
 
 
 ## Quien no tiene nada que hacer se quita del fuego y se queda afuera.

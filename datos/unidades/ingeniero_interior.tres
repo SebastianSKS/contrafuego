@@ -13,6 +13,7 @@
 [ext_resource type="Resource" path="res://datos/defensas/erizos.tres" id="d_erizos"]
 [ext_resource type="Resource" path="res://datos/defensas/red.tres" id="d_red"]
 [ext_resource type="Resource" path="res://datos/defensas/refugio.tres" id="d_refugio"]
+[ext_resource type="Resource" path="res://datos/defensas/foso.tres" id="foso"]
 
 [resource]
 script = ExtResource("1")
@@ -22,7 +23,7 @@ velocidad = 3.7
 modelo = ExtResource("2")
 vida = 90.0
 arma = ExtResource("3")
-defensas = Array[ExtResource("4")]([ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8"), ExtResource("d_erizos"), ExtResource("d_red"), ExtResource("d_refugio")])
+defensas = Array[ExtResource("4")]([ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8"), ExtResource("d_erizos"), ExtResource("d_red"), ExtResource("d_refugio"), ExtResource("foso")])
 costo = 65
 duracion = 10.0
 granada = ExtResource("granada")

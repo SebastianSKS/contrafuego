@@ -244,9 +244,11 @@ static func _elegidos(simulacion: Simulacion, seleccion: Seleccion) -> String:
 		if Acarreo.es_camion(unidad.datos):
 			return "%s\n%s" % [unidad.datos.nombre, _labor(simulacion, unidad)]
 		if Transporte.lleva_tropa(unidad.datos):
-			return "%s\n%s" % [unidad.datos.nombre, _pasaje(simulacion, unidad)]
+			return "%s%s\n%s" % [unidad.datos.nombre, _humo(simulacion, unidad), _pasaje(simulacion, unidad)]
 		if unidad.datos.arma.indirecta:
 			return "%s\n%s" % [unidad.datos.nombre, _tiro(simulacion, unidad)]
+		if unidad.datos.cortina:
+			return unidad.datos.nombre + _humo(simulacion, unidad)
 	var cuantos: Dictionary[DatosUnidad, int] = {}
 	for id in seleccion.ids():
 		var datos := simulacion.unidad(id).datos
@@ -279,6 +281,14 @@ static func _faltan(simulacion: Simulacion, unidad: Unidad) -> String:
 	var cuantos := simulacion.pelotones.faltan(simulacion, unidad.escuadra).size()
 	return "" if cuantos == 0 else "\nAl pelotón le falta%s %d: llega%s solo%s junto a un hospital" % \
 		["n" if cuantos > 1 else "", cuantos, "n" if cuantos > 1 else "", "s" if cuantos > 1 else ""]
+
+
+## Si tiene lista la cortina que suelta solo, o cuánto le falta.
+static func _humo(simulacion: Simulacion, unidad: Unidad) -> String:
+	if unidad.datos.cortina == null:
+		return ""
+	var falta := Cortinas.espera(simulacion, unidad)
+	return "   Humo automático: %s" % ("%d s" % falta if falta else "listo")
 
 
 ## A quiénes lleva un transporte.

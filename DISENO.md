@@ -81,6 +81,7 @@ Los números son los de la Guardia del Litoral y viven en Resources. Los del Man
 | Hospital | Cura a los soldados cercanos que lleven 6 s sin recibir fuego y completa su pelotón | 200 |
 | Base avanzada (11b) | Junto a un punto propio, lejos de la base. Recluta fusileros, médicos e ingenieros, y le llega su propio camión. Hasta tres (24) | 200, 240 y 280 |
 | Torre (24) | Ve a 50 m a la redonda. Junto a la base o cerca de un punto propio | 60 |
+| Búnker (25) | Cinco soldados fijos con ametralladora pesada tras concreto armado. Hasta dos | 420 |
 
 ## 6. Combate
 
@@ -287,6 +288,7 @@ Pedido del usuario el 2026-12-26: dejarlos patrullando y que registren edificio 
 | Erizos (19b) | 4 m | 25 | 8 s | Cualquier vehículo, también un tanque, pasa a 8 % de su velocidad o los rodea. A pie se cruza igual. Caen con 260 de daño de explosivos |
 | Red (19b) | 4 m, y cubre 1 m a cada lado | 20 | 7 s | Atrapa al primer dron que se lance contra quien esté debajo, a pie o en vehículo, y se rompe. Cabe sobre una trinchera |
 | Refugio (19b) | 3 m | 40 | 12 s | Solo sobre una trinchera propia terminada. A los de abajo les llega 15 % de lo que cae de arriba, en vez de 50 % |
+| Zanja antitanque (25) | 6 m | 20 | 16 s | Cualquier vehículo la rodea o cruza a 5 % de su velocidad. A pie, a 45 %. No cubre a nadie. Las explosiones no la rompen: la rellena un ingeniero enemigo |
 
 - **Ninguna cierra el paso:** nadie puede quedar encerrado. Los soldados rodean costales y alambre si el rodeo es corto.
 - Se paga al empezar a trabajar, no al ordenar. Varios ingenieros juntos tardan menos. Una obra a medias no sirve, pero cualquier ingeniero propio la termina.
@@ -299,6 +301,15 @@ Pedido del usuario el 2026-12-26: dejarlos patrullando y que registren edificio 
 - **Atrincherarse** (Entrega 19a): coma o su botón. Cualquier soldado a pie cava un pozo donde está, gratis y en 12 s, y queda cubierto como en una trinchera. Si lo atacan tira mientras cava, más lento. Hay hasta 40 pozos por bando, aparte de las 30 defensas: al pasarse se tapa el más viejo que esté vacío. Los del enemigo que cuidan una bandera también cavan.
 - El enemigo lleva 1 o 2 ingenieros y fortifica sus puntos y su Puesto de Mando del lado por donde llegarías.
 - **Queda fuera:** limpiar escombro, puentes y minas contra vehículos aparte.
+
+### Humo automático de los vehículos (Entrega 25)
+
+- **Quién:** tanque, blindado y transporte, de los dos bandos. La camioneta y los camiones no.
+- **Cuándo:** al recibir un golpe con la mitad de su vida o menos. Si ya se aleja de quien le tira, desde 85 %.
+- **Qué hace:** una nube de 5.5 m entre él y quien le tira, durante 12 s. Tapa la vista de los dos lados, también a drones y aviones. Tarda un minuto en tener otra; su tarjeta dice si está listo.
+- **No cambia tus órdenes:** no lo mueve ni lo detiene. Con la orden de atacar a alguien no la suelta, porque dejaría de verlo.
+- **Contra drones:** dos siguen destruyendo a un blindado, pero el segundo tiene que esperar a que se disipe el humo que hizo soltar el primero.
+- No la gasta con golpes de menos de 1 % de su vida ni si le tiran a menos de 11 m, donde no taparía.
 
 ### Tanque, mortero y obús (Entrega 10g)
 
@@ -559,6 +570,14 @@ Quienes probaron el juego pidieron que la tropa no saliera de uno en uno. El Pue
 - **Puesto especial** (Entrega 24): uno por fortín, a escoger entre observador, mortero, enfermería y arma pesada.
 - **Queda fuera:** meter soldados propios.
 
+### Búnker (Entrega 25)
+
+- **Construirlo:** Ñ y clic, a 20 m o menos de tu Puesto de Mando o de cualquier apoyo de la cadena de fortines. Cuesta 420 y tarda 45 s. Hasta dos por bando, aparte de los seis fortines.
+- **Es un fortín más duro:** cinco soldados con ametralladora pesada, trinchera propia, relevos y puesto especial (observador, mortero o enfermería). También sostiene a otros fortines, y vacío es de quien llegue.
+- **El concreto deja pasar** 8 % de una bala, 30 % de un cohete y 20 % de lo que estalla encima. Una granada de mano entra completa por la aspillera.
+- **Medido:** 8 fusileros no lo callan en tres minutos, ni 3 antiblindaje, ni un tanque solo. Lo tumban o vacían 6 antiblindaje en 67 s, 2 tanques en 98 s y 2 obuses en 68 s.
+- **La computadora** levanta uno frente a su Puesto desde el minuto 9, si tiene 18 soldados y nada más urgente que pagar. Medido entre dos computadoras: en Villa Salitre lo hizo alguna en las 16 partidas; en Paso de Varn, en 3 de 16.
+
 ### Casas por dentro (Entrega 14c)
 
 - La casa se abre a la altura del pecho y se ve quién está en cada cuarto y qué ventana cuida, con muebles.
@@ -642,11 +661,11 @@ Reglas que se comprueban con pruebas automáticas:
 | Lanzar una granada / humo | L / I, o su botón, y clic; con Mayús, varias |
 | Alto el fuego / fuego libre | Y, o su botón |
 | Cuidar un lado | O, o su botón, y clic hacia allá, o arrastrar |
-| Poner una defensa | Con un ingeniero elegido, Z, X, V, B, G, F o J, o su botón, y clic. Arrastrando se traza una línea. R la gira; Mayús + clic pone varias |
+| Poner una defensa | Con un ingeniero elegido, Z, X, V, B, G, F, J o {, o su botón, y clic. Arrastrando se traza una línea. R la gira; Mayús + clic pone varias |
 | Quitar una defensa enemiga o terminar una propia | Clic derecho sobre ella con un ingeniero |
 | Quitar una defensa propia | Ctrl + clic derecho con un ingeniero |
 | Dar su ruta a un camión | Clic derecho en un punto tuyo |
-| Construir Cuartel / Taller / Hospital / Base avanzada / Fortín / Torre | C / T / M / K / F2 / F1, o su botón, y clic |
+| Construir Cuartel / Taller / Hospital / Base avanzada / Fortín / Torre / Búnker | C / T / M / K / F2 / F1 / Ñ, o su botón, y clic |
 | Mejorar un edificio | Clic en él y en la mejora; otro clic mientras se prepara, cancelarla |
 | Desmontar un edificio | Clic en él y dos veces en Desmontar |
 | Más despacio / más rápido | − / +, o sus botones arriba a la derecha |

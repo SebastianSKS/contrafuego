@@ -36,7 +36,9 @@ enum Evento { DISPARO, IMPACTO, BAJA, DERRUMBE, CAPTURA, OBRA, OBRA_TERMINADA, D
 	## Unos fortines con gente quedaron aislados de su base avanzada.
 	CADENA_CORTADA,
 	## Un edificio terminó una mejora.
-	MEJORA_LISTA }
+	MEJORA_LISTA,
+	## Un vehículo dañado se tapó con humo.
+	CORTINA }
 ## Por qué no se puede construir en un lugar o reclutar en un edificio.
 enum Impedimento { NINGUNO, SIN_SUMINISTROS, OCUPADO, LEJOS, HAY_SOLDADOS, EN_PUNTO,
 	SIN_TERMINAR, COLA_LLENA, MUCHAS_TROPAS, CIERRA_PASO, SIN_SALIDA,
@@ -46,7 +48,8 @@ enum Impedimento { NINGUNO, SIN_SUMINISTROS, OCUPADO, LEJOS, HAY_SOLDADOS, EN_PU
 	ZONA_CERRADA,
 	SIN_ZANJA, JUNTO_AL_RIVAL,
 	SOLO_EN_PELOTON,
-	MUCHAS_AVANZADAS, BAJO_FUEGO, OCUPADO_CON_OTRA, UNA_SOLA }
+	MUCHAS_AVANZADAS, BAJO_FUEGO, OCUPADO_CON_OTRA, UNA_SOLA,
+	SIN_APOYO }
 ## Tareas que no terminan al dejar de caminar: cada una tiene quien la dé por cumplida.
 const CON_ENCARGADO: Array[Orden.Tipo] = [Orden.Tipo.ATACAR, Orden.Tipo.ATENDER, Orden.Tipo.FORTIFICAR,
 	Orden.Tipo.RETIRAR, Orden.Tipo.BOMBARDEAR, Orden.Tipo.ENTRAR, Orden.Tipo.REPARAR,
@@ -220,10 +223,10 @@ func impedimento(datos: DatosEdificio, bando: int, esquina: Vector2i) -> Impedim
 				return p.bando == bando and p.lugar.distance_to(centro) <= RADIO_AVANZADA):
 			return Impedimento.SIN_PUNTO
 	elif datos.dotacion > 0:
-		if Fortines.cuantos(self, bando) >= Fortines.MAXIMO:
+		if Fortines.cuantos(self, bando, datos) >= datos.maximo:
 			return Impedimento.MUCHOS_FORTINES
-		if Fortines.apoyo_de(self, bando, centro) == null:
-			return Impedimento.SIN_AVANZADA
+		if Fortines.apoyo_de(self, bando, centro, datos) == null:
+			return Impedimento.SIN_AVANZADA if not datos.junto_al_nucleo else Impedimento.SIN_APOYO
 	elif not edificios.any(func(e: Edificio) -> bool: return e.bando == bando and e.vida > 0.0 and e.datos.deja_construir() \
 			and e.terminado() and e.fachada(centro).distance_to(centro) <= RADIO_OBRA) \
 			and not (datos.junto_a_punto and economia.puntos.any(func(p: PuntoSuministro) -> bool:

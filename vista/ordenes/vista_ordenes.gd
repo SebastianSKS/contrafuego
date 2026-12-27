@@ -62,6 +62,8 @@ var _marcas: Array[Dictionary] = []
 ## Granadas en el aire: {lugar, radio, sale, llega, color, ancho}. Los dos tiempos, en ticks.
 ## Dónde se está por poner un fortín, o INF.
 var fortin_previo := Vector2.INF
+## Y de cuál se trata.
+var datos_previo: DatosEdificio
 var _caidas: Array[Dictionary] = []
 var _franjas: MultiMesh
 var _aros: MultiMesh
@@ -226,7 +228,7 @@ func actualizar(simulacion: Simulacion, elegidas: Seleccion, fraccion: float, de
 			_senalar_cadena(simulacion)
 	if fortin_previo != Vector2.INF:
 		_senalar_cadena(simulacion)
-		var apoyo := Fortines.apoyo_de(simulacion, 0, fortin_previo)
+		var apoyo := Fortines.apoyo_de(simulacion, 0, fortin_previo, datos_previo)
 		if apoyo:
 			_franja(apoyo.fachada(fortin_previo), fortin_previo, COLOR_CADENA)
 	for marca in _marcas:
@@ -245,7 +247,7 @@ func _senalar_cadena(simulacion: Simulacion) -> void:
 	for fortin in simulacion.edificios:
 		if fortin.bando != 0 or not Fortines.es_fortin(fortin) or fortin.vida <= 0.0 or not fortin.terminado():
 			continue
-		var apoyo := Fortines.apoyo_de(simulacion, 0, fortin.centro(), fortin) if fortin.eslabon else null
+		var apoyo := Fortines.apoyo_de(simulacion, 0, fortin.centro(), fortin.datos, fortin) if fortin.eslabon else null
 		if apoyo:
 			_franja(apoyo.fachada(fortin.centro()), fortin.fachada(apoyo.centro()), COLOR_CADENA, 0.3)
 		_marco(Rect2(fortin.zona).grow(0.8), COLOR_CADENA if apoyo else COLOR_CADENA_ROTA)

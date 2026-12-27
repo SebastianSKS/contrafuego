@@ -241,7 +241,7 @@ func prueba_la_computadora_lo_construye_y_ocupa_los_vacios() -> void:
 	sim.crear_edificio(FACCION.puesto, 0, Vector2i(2, 26))
 	sim.crear_edificio(FACCION.puesto, 1, Vector2i(70, 26))
 	sim.crear_edificio(AVANZADA, 1, Vector2i(44, 26))
-	for i in FACCION.edificios.size() - 2:
+	for i in FACCION.edificios.find(FORTIN):
 		sim.crear_edificio(FACCION.edificios[i], 1, Vector2i(56 + i % 2 * 7, 6 + i / 2 * 8))
 	for i in 14:
 		sim.crear_unidad(FUSILERO, 1, Vector2(50 + i % 5, 40 + i / 5))
@@ -271,7 +271,7 @@ func prueba_la_computadora_alarga_su_cadena() -> void:
 	sim.crear_edificio(FACCION.puesto, 0, Vector2i(2, 26))
 	sim.crear_edificio(FACCION.puesto, 1, Vector2i(160, 26))
 	sim.crear_edificio(AVANZADA, 1, Vector2i(110, 26))
-	for i in FACCION.edificios.size() - 2:
+	for i in FACCION.edificios.find(FORTIN):
 		sim.crear_edificio(FACCION.edificios[i], 1, Vector2i(146 + i % 2 * 7, 6 + i / 2 * 8))
 	for i in 30:
 		sim.crear_unidad(FUSILERO, 1, Vector2(125 + i % 6, 40 + i / 6))

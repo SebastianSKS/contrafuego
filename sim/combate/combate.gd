@@ -563,11 +563,12 @@ func _disparar_a_pared(unidad: Unidad) -> void:
 	var acierta := _azar.randf() < probabilidad(unidad, distancia) or pared is not Edificio
 	hasta += Vector2.from_angle(_azar.randf() * TAU) * _azar.randf_range(0.0, DESVIO)
 	var dano_casa := arma.dano * arma.contra_casas
+	var fortin := (pared as Edificio).datos if Fortines.es_fortin(pared as Edificio) else null
 	# Dé donde dé, lo que salta es pared y no sangre: se dibuja como cobertura.
 	_lanzar(unidad, {objetivo = pared.id,
-		dano = dano_casa if pared is not Edificio else arma.dano * arma.contra_edificios * (Fortines.OBRA_A_BALAS \
-			if arma.velocidad_proyectil == 0.0 and Fortines.es_fortin(pared as Edificio) else 1.0),
-		gente = arma.dano * (Fortines.DE_COHETE if arma.velocidad_proyectil > 0.0 else Fortines.DE_BALA),
+		dano = dano_casa if pared is not Edificio else arma.dano * arma.contra_edificios * (fortin.obra_a_balas \
+			if arma.velocidad_proyectil == 0.0 and fortin else 1.0),
+		gente = 0.0 if fortin == null else arma.dano * (fortin.de_cohete if arma.velocidad_proyectil > 0.0 else fortin.de_bala),
 		dano_casa = dano_casa, explosion = _explosion(unidad.datos.arma, unidad.posicion), acierta = acierta, hasta = hasta, en_cobertura = true,
 		autor = unidad.id, bando = unidad.bando, supresion = arma.supresion,
 		proyectil = arma.velocidad_proyectil > 0.0}, distancia)
@@ -734,6 +735,8 @@ func _impactar(impacto: Dictionary) -> void:
 				Escalafon.premiar_dano(_sim, autor, blanco, impacto.dano * blanco.refuerzo)
 			blanco.vida -= impacto.dano * blanco.refuerzo
 			blanco.sin_remedio = impacto.proyectil and blanco.vida <= 0.0
+			Cortinas.revisar(_sim, blanco, autor.posicion if autor else impacto.get("desde", blanco.posicion),
+				impacto.dano * blanco.refuerzo)
 		if autor:
 			Escalafon.premiar_asedio(_sim, autor, _sim.edificio(impacto.objetivo), impacto.dano)
 		_danar(_sim.construccion(impacto.objetivo), impacto.dano)
@@ -781,6 +784,7 @@ func _estallar(impacto: Dictionary, explosion: Dictionary) -> void:
 			Escalafon.premiar_dano(_sim, autor, unidad, dano)
 		unidad.vida -= dano
 		unidad.sin_remedio = unidad.vida <= 0.0
+		Cortinas.revisar(_sim, unidad, autor.posicion if autor else explosion.desde, dano)
 	if not explosion.de_arriba:
 		return
 	for casa in _sim.casas:
@@ -792,7 +796,8 @@ func _estallar(impacto: Dictionary, explosion: Dictionary) -> void:
 			var dano := _danar_cerca(edificio, hasta, explosion, explosion.contra_edificios)
 			var lejos := edificio.fachada(hasta).distance_to(hasta)
 			if lejos <= explosion.radio:
-				_sim.fortines.herir(_sim, edificio, explosion.dano * _merma(lejos, explosion) * Fortines.DE_EXPLOSION)
+				_sim.fortines.herir(_sim, edificio, explosion.dano * _merma(lejos, explosion)
+					* (edificio.datos.de_granada if explosion.get("a_mano", false) else edificio.datos.de_explosion))
 			if autor and dano > 0.0:
 				Escalafon.premiar_asedio(_sim, autor, edificio, dano)
 
@@ -830,7 +835,7 @@ func _atender_fortin(fortin: Edificio) -> void:
 		blanco = blanco.id, velocidad = 0.0})
 	_impactar({objetivo = blanco.id, dano = arma.dano * _efecto(arma.contra_vehiculos, blanco) * (blindaje(blanco, desde) if blanco.datos.es_vehiculo else 1.0),
 		acierta = acierta, hasta = hasta, en_cobertura = tirada < atina and (not acierta or blanco.datos.es_vehiculo),
-		autor = 0, bando = fortin.bando, supresion = arma.supresion, proyectil = false})
+		autor = 0, desde = desde, bando = fortin.bando, supresion = arma.supresion, proyectil = false})
 
 
 ## Lo que un edificio ve por su cuenta, y el mortero de un fortín.

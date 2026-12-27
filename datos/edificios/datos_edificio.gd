@@ -40,11 +40,23 @@ extends Resource
 ## a la base enemiga de una en una.
 func deja_construir() -> bool:
 	return dotacion == 0 and not junto_a_punto
-## Gente fija que dispara sola. Con más de 0 es un fortín: ver Fortines.
+## Gente fija que dispara sola. Con más de 0 es un fortín o un búnker: ver Fortines.
 @export var dotacion := 0
 ## Con qué disparan y la trinchera que cavan hasta la base avanzada.
 @export var arma: DatosArma
 @export var trinchera: DatosDefensa
+## Cuántos como él puede tener un bando.
+@export var maximo := 6
+## Además de en la cadena, se puede levantar cerca del Puesto de Mando propio.
+@export var junto_al_nucleo := false
+## Parte del daño que les llega a los de adentro: de una bala, de un cohete, de lo que estalla
+## encima o al lado y de una granada de mano, que puede entrar por la aspillera.
+@export_range(0.0, 1.0) var de_bala := 0.25
+@export_range(0.0, 1.0) var de_cohete := 0.6
+@export_range(0.0, 1.0) var de_explosion := 0.6
+@export_range(0.0, 1.0) var de_granada := 0.6
+## Y parte del daño de una bala que recibe la obra.
+@export_range(0.0, 1.0) var obra_a_balas := 0.25
 ## Si cae, su bando pierde la partida.
 @export var es_nucleo := false
 ## Escena que lo representa. Su raíz hereda de ModeloEdificio. La simulación no la usa.

@@ -86,7 +86,7 @@ func mostrar_silueta(simulacion: Simulacion, datos: DatosEdificio, esquina: Vect
 	var centros: PackedVector2Array = []
 	if datos.dotacion > 0:
 		for edificio in simulacion.edificios:
-			if edificio.bando == ControlOrdenes.BANDO and Fortines.es_apoyo(edificio):
+			if edificio.bando == ControlOrdenes.BANDO and Fortines.sostiene(edificio, datos):
 				centros.append(edificio.centro())
 	elif datos.avanzada:
 		for punto in simulacion.economia.puntos:

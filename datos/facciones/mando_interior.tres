@@ -55,6 +55,11 @@
 [ext_resource type="Resource" path="res://datos/edificios/torre.tres" id="torre"]
 [ext_resource type="Texture2D" path="res://arte/iconos/retratos/torre.png" id="r_torre"]
 [ext_resource type="Texture2D" path="res://arte/iconos/retratos/torre_interior.png" id="r_torre_interior"]
+[ext_resource type="Resource" path="res://datos/edificios/bunker.tres" id="bunker"]
+[ext_resource type="Texture2D" path="res://arte/iconos/retratos/bunker.png" id="r_bunker"]
+[ext_resource type="Texture2D" path="res://arte/iconos/retratos/bunker_interior.png" id="r_bunker_interior"]
+[ext_resource type="Texture2D" path="res://arte/iconos/retratos/foso.png" id="r_foso"]
+[ext_resource type="Texture2D" path="res://arte/iconos/retratos/foso_interior.png" id="r_foso_interior"]
 
 [resource]
 script = ExtResource("1")
@@ -74,12 +79,14 @@ ExtResource("r_avion"): ExtResource("r_avion_interior"),
 ExtResource("r_helicoptero"): ExtResource("r_helicoptero_interior"),
 ExtResource("r_fortin"): ExtResource("r_fortin_interior"),
 ExtResource("r_torre"): ExtResource("r_torre_interior"),
+ExtResource("r_bunker"): ExtResource("r_bunker_interior"),
+ExtResource("r_foso"): ExtResource("r_foso_interior"),
 ExtResource("r_alambre"): ExtResource("r_alambre_interior"),
 ExtResource("r_costales"): ExtResource("r_costales_interior"),
 ExtResource("r_minas"): ExtResource("r_minas_interior"),
 ExtResource("r_trinchera"): ExtResource("r_trinchera_interior")
 })
-edificios = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("7"), ExtResource("fortin"), ExtResource("torre")])
+edificios = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("7"), ExtResource("fortin"), ExtResource("torre"), ExtResource("bunker")])
 paracaidistas = Array[ExtResource("unidad")]([ExtResource("z_fusilero"), ExtResource("z_fusilero"), ExtResource("z_ametrallador"), ExtResource("z_antiblindaje"), ExtResource("p_medico")])
 nombre = "Mando Interior"
 color = Color(0.78, 0.42, 0.1, 1)

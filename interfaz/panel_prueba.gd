@@ -31,11 +31,12 @@ Derribar una casa o un puente: Ctrl + clic derecho
 Reparar un puente: clic derecho en él con un ingeniero
 # Base y suministros
 Capturar: mover fusileros a una bandera
-Construir: {construir_1}, {construir_2}, {construir_3}, {construir_4}, {construir_5} o {construir_6} y clic
+Construir: {construir_1}, {construir_2}, {construir_3}, {construir_4}, {construir_5}, {construir_6} o {construir_7} y clic
 Base avanzada: junto a un punto tuyo. Hasta tres
 Fortín: junto a una base avanzada o a otro fortín unido
+Búnker: en esa cadena o junto a tu Puesto. Hasta dos
 Mejorar un edificio: clic en él y en la mejora
-Fortín vacío: acerca un soldado y es tuyo
+Fortín o búnker vacío: acerca un soldado y es tuyo
 Reclutar: clic en el edificio y {reclutar_1}, {reclutar_2}, {reclutar_3}, {reclutar_4}...
 Curar y completar un pelotón: junto a un hospital
 Elegir a uno solo de su pelotón: Alt + clic
@@ -55,6 +56,8 @@ Bandera blanca: se rindió. Acércale un soldado a pie
 # Vehículos y aire
 Subir a un transporte: clic derecho en él. Bajar: {orden_bajar}
 Tanque: atraviesa muros, costales y árboles. Lleva 4 encima
+Tanque, blindado y transporte: dañados sueltan humo solos
+Zanja antitanque: la rodean. Con un ingeniero, {reclutar_9}
 Dron que vigila: {orden_dron} y clic. Volarlo tú: {volar_dron}
 Estrellar el dron: clic derecho en un enemigo
 Línea morada: ahí bases y camiones cortan su señal

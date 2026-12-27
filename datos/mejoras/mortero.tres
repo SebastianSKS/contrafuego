@@ -7,7 +7,7 @@
 [resource]
 script = ExtResource("1")
 nombre = "Mortero"
-descripcion = "Además dispara mortero a quien vean los tuyos. Un fortín solo lleva un puesto especial."
+descripcion = "Además dispara mortero a quien vean los tuyos. Solo cabe un puesto especial."
 icono = ExtResource("2")
 pieza = "mortero"
 costo = 130

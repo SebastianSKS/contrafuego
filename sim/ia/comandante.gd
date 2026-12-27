@@ -134,6 +134,10 @@ const LEJOS_DEL_FORTIN := 35.0
 ## tercero, y a cuánto del Puesto rival deja de avanzarla.
 const DELANTE_DE_OTRO_FORTIN := 14.0
 const TROPAS_PARA_ENCADENAR := [18, 26]
+## Tropas con las que levanta un búnker, desde cuándo y a cuántos metros por delante de su Puesto.
+const TROPAS_PARA_BUNKER := 18
+const HORA_DEL_BUNKER := 9 * 60 * Simulacion.TICKS_POR_SEGUNDO
+const DELANTE_DEL_PUESTO := 13.0
 const CADENA_LEJOS_DEL_RIVAL := 45.0
 ## Un camión por cada punto que domine, hasta este número.
 const CAMIONES_MAXIMOS := 2
@@ -520,6 +524,9 @@ func _edificio_que_falta(sim: Simulacion, cuantas_tropas: int) -> int:
 			quiere = int(cuantas_tropas >= TROPAS_PARA_TALLER)
 		elif datos.cura:
 			quiere = int(cuantas_tropas >= TROPAS_PARA_HOSPITAL)
+		elif datos.junto_al_nucleo:
+			# Uno para cuidar su Puesto, ya entrada la partida.
+			quiere = int(cuantas_tropas >= TROPAS_PARA_BUNKER and sim.tick >= HORA_DEL_BUNKER)
 		elif datos.dotacion > 0:
 			quiere = int(cuantas_tropas >= TROPAS_PARA_AVANZADAS[0] and _avanzada(sim) != null and sim.tick <= DEJA_DE_FORTIFICAR)
 			if quiere:
@@ -614,7 +621,9 @@ func _punto_para_fortin(sim: Simulacion) -> Vector2:
 ## El sitio permitido más cercano a ese punto; a igual distancia, el que da a su Puesto.
 func _lugar_para_avanzada(sim: Simulacion, datos: DatosEdificio, casa: Edificio) -> Vector2i:
 	var punto := _punto_para_avanzada(sim)
-	if datos.dotacion > 0:
+	if datos.junto_al_nucleo:
+		punto = casa.centro() + casa.centro().direction_to(sim.nucleo(1 - bando).centro()) * DELANTE_DEL_PUESTO
+	elif datos.dotacion > 0:
 		punto = _punto_para_fortin(sim)
 	if punto == Vector2.INF:
 		return SIN_LUGAR

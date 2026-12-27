@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="DatosEdificio" format=3]
+
+[ext_resource type="Script" path="res://datos/edificios/datos_edificio.gd" id="1"]
+[ext_resource type="PackedScene" path="res://vista/edificios/bunker.tscn" id="2"]
+[ext_resource type="Resource" path="res://datos/armas/ametralladora_pesada.tres" id="3"]
+[ext_resource type="Resource" path="res://datos/defensas/trinchera.tres" id="4"]
+[ext_resource type="Texture2D" path="res://arte/iconos/retratos/bunker.png" id="icono"]
+[ext_resource type="Script" path="res://datos/mejoras/datos_mejora.gd" id="mej"]
+[ext_resource type="Resource" path="res://datos/mejoras/observador.tres" id="m_observador"]
+[ext_resource type="Resource" path="res://datos/mejoras/mortero.tres" id="m_mortero"]
+[ext_resource type="Resource" path="res://datos/mejoras/enfermeria.tres" id="m_enfermeria"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Búnker"
+descripcion = "Concreto armado: cinco soldados con ametralladora pesada, casi a salvo de balas y artillería. Va junto a tu Puesto o en la cadena de fortines. Cae con cohetes, cañones o una granada por la aspillera."
+vida = 2200.0
+tamano = Vector2i(5, 5)
+altura = 2.4
+costo = 420
+duracion = 45.0
+dotacion = 5
+maximo = 2
+junto_al_nucleo = true
+de_bala = 0.08
+de_cohete = 0.3
+de_explosion = 0.2
+de_granada = 1.0
+obra_a_balas = 0.05
+arma = ExtResource("3")
+trinchera = ExtResource("4")
+modelo = ExtResource("2")
+icono = ExtResource("icono")
+mejoras = Array[ExtResource("mej")]([ExtResource("m_observador"), ExtResource("m_mortero"), ExtResource("m_enfermeria")])

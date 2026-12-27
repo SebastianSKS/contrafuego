@@ -909,7 +909,7 @@ func prueba_el_blindado_se_elige_se_dibuja_y_estalla() -> void:
 	_avanzar(0.1)
 	verificar_igual(_elegidas(), [tanque.id], "se elige con un clic en el casco")
 	var panel: Control = _juego.get_node("Interfaz/PanelSeleccion")
-	verificar("1 Blindado" in panel._texto.text, "se nombra")
+	verificar("Blindado   Humo automático: listo" in panel._texto.text, "se nombra y dice si tiene humo")
 	var enemigo := _enemigo(Vector2(30.5, 98.5))
 	_avanzar(1.0)
 	verificar_igual(tanque.objetivo, enemigo.id, "apunta")
@@ -1674,7 +1674,7 @@ func prueba_cada_unidad_y_orden_tiene_su_icono() -> void:
 					vistos[icono.resource_path] = true
 	# Lo que comparten los dos lleva el color de cada uno.
 	var interior: DatosFaccion = load("res://datos/facciones/mando_interior.tres")
-	for ruta: String in ["edificios/fortin", "defensas/costales", "defensas/alambre", "defensas/minas", "defensas/trinchera", "defensas/erizos", "defensas/red", "defensas/refugio", "aire/avion", "aire/helicoptero"]:
+	for ruta: String in ["edificios/fortin", "edificios/torre", "edificios/bunker", "defensas/foso", "defensas/costales", "defensas/alambre", "defensas/minas", "defensas/trinchera", "defensas/erizos", "defensas/red", "defensas/refugio", "aire/avion", "aire/helicoptero"]:
 		var comun: Texture2D = load("res://datos/%s.tres" % ruta).icono
 		verificar(interior.retrato_de(comun) != comun, "%s: el Interior tiene el suyo" % ruta)
 

@@ -6,7 +6,7 @@
 [resource]
 script = ExtResource("1")
 nombre = "Observador"
-descripcion = "Ve a 50 m a la redonda. Un fortín solo lleva un puesto especial."
+descripcion = "Ve a 50 m a la redonda. Solo cabe un puesto especial."
 icono = ExtResource("2")
 pieza = "telescopio"
 costo = 60

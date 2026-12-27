@@ -23,10 +23,10 @@ const ANCHO_HERIDO := 1.1
 const DOBLE_PULSACION := 350
 ## Tecla de cada edificio, en el orden del catálogo de la facción.
 const TECLAS_CONSTRUIR: Array[StringName] = [&"construir_1", &"construir_2", &"construir_3",
-	&"construir_4", &"construir_5", &"construir_6"]
+	&"construir_4", &"construir_5", &"construir_6", &"construir_7"]
 ## Tecla de cada soldado, en el orden de DatosEdificio.recluta.
 const TECLAS_RECLUTAR: Array[StringName] = [&"reclutar_1", &"reclutar_2", &"reclutar_3", &"reclutar_4",
-	&"reclutar_5", &"reclutar_6", &"reclutar_7", &"reclutar_8"]
+	&"reclutar_5", &"reclutar_6", &"reclutar_7", &"reclutar_8", &"reclutar_9"]
 ## Con un ingeniero elegido, esta fortifica una casa. Va entre las de sus defensas.
 const TECLA_CASA := &"reclutar_5"
 const MOTIVOS: Dictionary[Simulacion.Impedimento, String] = {
@@ -49,7 +49,8 @@ const MOTIVOS: Dictionary[Simulacion.Impedimento, String] = {
 	Simulacion.Impedimento.OCUPADO_CON_OTRA: "Ya prepara otra mejora: espera a que termine.",
 	Simulacion.Impedimento.UNA_SOLA: "Un fortín solo lleva un puesto especial.",
 	Simulacion.Impedimento.SIN_AVANZADA: "Va a 20 m de tu base avanzada o de un fortín unido a ella y con gente.",
-	Simulacion.Impedimento.MUCHOS_FORTINES: "Ya tienes el máximo de fortines: seis.",
+	Simulacion.Impedimento.MUCHOS_FORTINES: "Ya tienes el máximo: seis fortines y dos búnkeres.",
+	Simulacion.Impedimento.SIN_APOYO: "Va a 20 m de tu Puesto, de tu base avanzada o de un fortín unido a ella y con gente.",
 	Simulacion.Impedimento.SIN_TALLER: "Primero termina un taller: desde ahí se pide el apoyo aéreo.",
 	Simulacion.Impedimento.JUNTO_AL_RIVAL: "Muy cerca del Puesto enemigo: nadie salta ahí.",
 	Simulacion.Impedimento.SIN_ZANJA: "Va encima de una trinchera tuya ya terminada.",
@@ -182,6 +183,7 @@ func actualizar(fraccion: float) -> void:
 		var esquina := _esquina_en(_raton)
 		if datos.dotacion > 0:
 			_vista_ordenes.fortin_previo = Vector2(esquina) + Vector2(datos.tamano) / 2.0
+			_vista_ordenes.datos_previo = datos
 		_vista_edificios.mostrar_silueta(_simulacion, datos, esquina,
 			_simulacion.impedimento(datos, BANDO, esquina) == Simulacion.Impedimento.NINGUNO)
 	if _fortificando != -1:

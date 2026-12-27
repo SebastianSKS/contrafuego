@@ -1,6 +1,6 @@
 class_name VistaDefensas
 extends Node3D
-## Dibuja costales, alambre, minas y trincheras, y la silueta de lo que se va a
+## Dibuja costales, alambre, minas, trincheras y zanjas, y la silueta de lo que se va a
 ## poner. Lo del rival solo aparece cuando el jugador ya lo descubrió.
 
 const PLANEADA := Color(0.55, 0.8, 1.0, 0.3)
@@ -9,7 +9,7 @@ const ALTO_SILUETA := 0.7
 
 ## Por id: {nodo, como}. "como" cambia cuando hay que volver a armarla.
 var _hechas: Dictionary[int, Dictionary] = {}
-## Qué celdas de trinchera tiene cada bando, para que las que se tocan se unan.
+## De qué pieza es cada celda cavada de cada bando, para que las que se tocan se unan.
 var _zanjas: Array[Dictionary] = [{}, {}]
 var _de_quien: Ingenieria
 var _cambios := -1
@@ -29,12 +29,12 @@ func actualizar(simulacion: Simulacion, facciones: Array[DatosFaccion]) -> void:
 		_cambios = simulacion.ingenieria.cambios
 		_zanjas = [{}, {}]
 		for defensa in simulacion.defensas:
-			if defensa.datos.zanja:
+			if _se_une(defensa.datos):
 				for celda in defensa.celdas():
-					_zanjas[defensa.bando][celda] = true
+					_zanjas[defensa.bando][celda] = defensa.datos.pieza
 	for defensa in simulacion.defensas:
 		# Las minas que van estallando se quitan una por una, y una trinchera se abre hacia la de junto.
-		var como := _lados(simulacion, defensa) if defensa.datos.zanja else defensa.cargas.size()
+		var como := _lados(simulacion, defensa) if _se_une(defensa.datos) else defensa.cargas.size()
 		if _hechas.has(defensa.id) and _hechas[defensa.id].como != como:
 			_hechas[defensa.id].nodo.queue_free()
 			_hechas.erase(defensa.id)
@@ -108,7 +108,7 @@ func _crear(simulacion: Simulacion, defensa: Defensa, color: Color) -> Node3D:
 	var datos := defensa.datos
 	var vertical := defensa.zona.size.y > defensa.zona.size.x
 	var giro := PI / 2.0 if vertical else 0.0
-	if datos.zanja:
+	if _se_une(datos):
 		_cavar(nodo, defensa, _propias(simulacion, defensa), color)
 		add_child(nodo)
 		return nodo
@@ -120,6 +120,16 @@ func _crear(simulacion: Simulacion, defensa: Defensa, color: Color) -> Node3D:
 		_repetir(nodo, datos.pieza + "_punta", [celdas[-1]], giro + (PI if vertical else 0.0), color)
 	add_child(nodo)
 	return nodo
+
+
+## Si es de las que se cavan y se unen con las que tocan.
+static func _se_une(datos: DatosDefensa) -> bool:
+	return Figuras.tiene(PiezasMapa.FIGURAS, datos.pieza + "_fondo")
+
+
+## Si en esa celda sigue la misma excavación.
+func _sigue(defensa: Defensa, celda: Vector2i) -> bool:
+	return _zanjas[defensa.bando].get(celda, "") == defensa.datos.pieza
 
 
 ## Donde se cruzan dos trincheras solo la dibuja una.
@@ -134,7 +144,7 @@ func _lados(simulacion: Simulacion, defensa: Defensa) -> int:
 		suma = suma * 2 + int(simulacion.ingenieria.en_celda(celda) == defensa)
 	for celda in _propias(simulacion, defensa):
 		for lado in 4:
-			suma = suma * 2 + int(_zanjas[defensa.bando].has(celda + MapaSim.LADOS[lado]))
+			suma = suma * 2 + int(_sigue(defensa, celda + MapaSim.LADOS[lado]))
 	return suma
 
 
@@ -149,10 +159,10 @@ func _cavar(nodo: Node3D, defensa: Defensa, celdas: Array[Vector2i], color: Colo
 		var cerradas: Array[Vector2i] = []
 		var esquinas: Array[Vector2i] = []
 		for celda in celdas:
-			if _zanjas[defensa.bando].has(celda + MapaSim.LADOS[lado]):
+			if _sigue(defensa, celda + MapaSim.LADOS[lado]):
 				continue
 			cerradas.append(celda)
-			if not _zanjas[defensa.bando].has(celda + MapaSim.LADOS[(lado + 3) % 4]):
+			if not _sigue(defensa, celda + MapaSim.LADOS[(lado + 3) % 4]):
 				esquinas.append(celda)
 		if cerradas:
 			_repetir(nodo, defensa.datos.pieza + "_lado", cerradas, GIROS[lado], color)

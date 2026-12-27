@@ -436,8 +436,8 @@ func _atender_eventos() -> void:
 			Simulacion.Evento.FORTIN_VACIO:
 				var vacio := simulacion.edificio(evento.id)
 				if vacio and VistaEdificios.lo_conoce_el_jugador(vacio):
-					_avisos.decir("Tu fortín quedó vacío. Mete a un soldado antes que ellos." if evento.bando == ControlOrdenes.BANDO
-						else "Fortín enemigo vacío. Acerca un soldado a pie y es tuyo.")
+					_avisos.decir("Tu %s quedó vacío. Mete a un soldado antes que ellos." % vacio.datos.nombre.to_lower() if evento.bando == ControlOrdenes.BANDO
+						else "%s enemigo vacío. Acerca un soldado a pie y es tuyo." % vacio.datos.nombre)
 			Simulacion.Evento.CADENA_CORTADA:
 				if evento.bando == ControlOrdenes.BANDO:
 					_avisos.decir("Te cortaron la cadena: %s. Sus relevos tardarán más." % ("un fortín quedó aislado"
@@ -446,7 +446,10 @@ func _atender_eventos() -> void:
 					_avisos.decir("Les cortaste la cadena: su fortín quedó aislado.")
 			Simulacion.Evento.FORTIN_TOMADO:
 				seleccion.olvidar(evento.id)
-				_avisos.decir("Tomaste un fortín." if evento.bando == ControlOrdenes.BANDO else "El enemigo tomó un fortín.")
+				_avisos.decir(("Tomaste un %s." if evento.bando == ControlOrdenes.BANDO else "El enemigo tomó un %s.") % simulacion.edificio(evento.id).datos.nombre.to_lower())
+			Simulacion.Evento.CORTINA:
+				if evento.bando == ControlOrdenes.BANDO and simulacion.unidad(evento.id):
+					_avisos.decir("%s: le pegaron y se tapó con humo." % simulacion.unidad(evento.id).datos.nombre)
 			Simulacion.Evento.AIRE_VIENE:
 				_avisar_aire(evento)
 			Simulacion.Evento.AIRE_CAE:
