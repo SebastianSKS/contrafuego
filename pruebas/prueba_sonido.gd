@@ -83,7 +83,7 @@ func prueba_cada_accion_importante_se_oye() -> void:
 	var dron := Dron.new()
 	_avanzar(0.05)
 	var puesto := sim.nucleo(0)
-	var comun := {id = mio.id, lugar = foco, bando = 0, vehiculo = false, desde = foco, hasta = foco,
+	var comun := {id = mio.id, lugar = foco, bando = 0, vehiculo = false, desde = foco, hasta = foco, humo = false,
 		blanco = 0, velocidad = 0.0, proyectil = true, radio = 3.0, en_cobertura = false, acierta = false,
 		era = MapaSim.Celda.ARBOL, celda = Vector2i(foco), a_la_vista = true, punto = 0}
 	for tipo: Simulacion.Evento in Simulacion.Evento.values():

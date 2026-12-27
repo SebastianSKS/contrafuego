@@ -50,6 +50,8 @@ var _explico_minas := false
 var _explico_artilleria := false
 var _explico_tanques := false
 var _explico_casas := false
+var _explico_granadas := false
+var _explico_humo := false
 ## Casas de las que ya se avisó que están por caer.
 var _por_caer: Dictionary[int, bool] = {}
 
@@ -211,6 +213,7 @@ func _process(delta: float) -> void:
 	_panel_economia.actualizar(simulacion)
 	_vista_ordenes.actualizar(simulacion, seleccion, fraccion, delta)
 	_vista_combate.humear(simulacion.edificios, delta_vista)
+	_vista_combate.nublar(simulacion.humos, simulacion.tick, delta_vista)
 	_vista_combate.actualizar(delta_vista)
 	_sonido.actualizar(simulacion, _camara, delta_vista)
 	_niebla.actualizar(simulacion, delta)
@@ -315,6 +318,9 @@ func _atender_eventos() -> void:
 				if evento.has("llega"):
 					_avisar_caida(evento)
 				_vista_combate.mostrar(evento, simulacion, _vista_unidades)
+			Simulacion.Evento.LANZA:
+				_avisar_granada(evento)
+				_vista_combate.mostrar(evento, simulacion, _vista_unidades)
 			Simulacion.Evento.ENTREGA:
 				if evento.bando == ControlOrdenes.BANDO:
 					_panel_economia.sumar(evento.cantidad)
@@ -410,6 +416,19 @@ func _avisar_caida(disparo: Dictionary) -> void:
 	if enemiga and not _explico_artilleria:
 		_explico_artilleria = true
 		_avisos.decir("¡Te bombardean! Sal del anillo rojo. Quien dispara queda a la vista: mándale un dron.")
+
+
+## Las que estallan, con su anillo, igual que un mortero.
+func _avisar_granada(evento: Dictionary) -> void:
+	var enemiga: bool = evento.bando != ControlOrdenes.BANDO
+	if not evento.humo:
+		_vista_ordenes.avisar_caida(evento, simulacion.tick, enemiga)
+		if enemiga and not _explico_granadas:
+			_explico_granadas = true
+			_avisos.decir("¡Granada! Sal del anillo rojo. Tú también tienes: {orden_granada} y clic.")
+	elif enemiga and not _explico_humo and VistaUnidades.la_ve_el_jugador(simulacion, simulacion.unidad(evento.id)):
+		_explico_humo = true
+		_avisos.decir("El enemigo lanzó humo: ahí nadie ve ni tira. Rodéalo o usa morteros.")
 
 
 func _avisar_mina(de_quien: int) -> void:

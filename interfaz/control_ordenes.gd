@@ -11,6 +11,8 @@ const BANDO := 0
 const RIVAL := 1
 ## Menos movimiento que esto es un clic, aunque la mano tiemble un poco.
 const ARRASTRE_MINIMO := 6.0
+## Metros que hay que arrastrar para que cuente como un trazo.
+const TRAZO_MINIMO := 1.5
 const RADIO_CLIC_MINIMO := 12.0
 const ANCHO_SOLDADO := 0.4
 ## Metros alrededor de un herido donde cuenta el clic.
@@ -66,6 +68,12 @@ var _eligiendo_dron := false
 var _eligiendo_fuego := false
 ## Se pulsó P: se marca la zona arrastrando desde su centro.
 var _eligiendo_zona := false
+## Se pulsó L o I: cuál de Granadas se lanza con el siguiente clic. -1 si ninguna.
+var _lanzando := -1
+## Se pulsó O: el siguiente clic, o el trazo si se arrastra, dice hacia dónde quedan viendo.
+var _orientando := false
+## Dónde empezó ese trazo, o INF.
+var _inicio_frente := Vector2.INF
 ## Dónde se empezó a marcar, o INF.
 var _centro_zona := Vector2.INF
 ## Edificio que se está colocando, según el catálogo. -1 si ninguno.
@@ -93,7 +101,7 @@ func preparar(simulacion: Simulacion, seleccion: Seleccion, camara: CamaraRts,
 func actualizar(fraccion: float) -> void:
 	_fraccion = fraccion
 	if _seleccion.esta_vacia():
-		_eligiendo_avance = false
+		_dejar_de_elegir()
 	if _eligiendo_dron and _operadores().is_empty():
 		_eligiendo_dron = false
 	if _eligiendo_fuego and _artilleros().is_empty():
@@ -107,16 +115,18 @@ func actualizar(fraccion: float) -> void:
 			centro = bajo_cursor if _centro_zona == Vector2.INF else _centro_zona}
 	_vista_ordenes.alcances = _operadores() if _eligiendo_dron \
 		else _artilleros() if _eligiendo_fuego else PackedInt32Array()
+	_apuntar_granada()
+	_vista_ordenes.frente_previo = {}
+	if _orientando:
+		_vista_ordenes.frente_previo = {desde = _centro_de_llegada(), hacia = _hacia_donde(_camara.punto_en_suelo(_raton))}
 	var sobre_enemigo := not _seleccion.esta_vacia() \
 		and (unidad_en(_raton, RIVAL) != 0 or edificio_en(_raton, RIVAL) != null
 		or (Input.is_key_pressed(KEY_CTRL) and _por_derribar(_raton) != null))
-	var libre := not sobre_enemigo and not _es_caja and not _eligiendo_avance \
-		and not _eligiendo_dron and not _eligiendo_fuego and not _eligiendo_zona and _colocando == -1 and _fortificando == -1
+	var libre := not sobre_enemigo and not _es_caja and not modo() and _colocando == -1 and _fortificando == -1
 	transporte_senalado = _transporte_para_subir(_raton) if libre else 0
 	casa_senalada = _casa_para_entrar(_raton) if libre and transporte_senalado == 0 else 0
 	Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND if casa_senalada or transporte_senalado else
-		Input.CURSOR_CROSS if _eligiendo_avance or _eligiendo_dron or _eligiendo_fuego \
-			or _eligiendo_zona or sobre_enemigo else Input.CURSOR_ARROW)
+		Input.CURSOR_CROSS if modo() or sobre_enemigo else Input.CURSOR_ARROW)
 	# Con soldados elegidos, el cursor enseña dónde quedarían a cubierto.
 	_vista_ordenes.senalar_cobertura(_simulacion.mapa,
 		BuscadorRutas.NINGUNA if _seleccion.esta_vacia() or _es_caja
@@ -193,6 +203,10 @@ func pedir(cual: StringName) -> void:
 		&"orden_dron": pedir_dron()
 		&"orden_bombardear": bombardear()
 		&"orden_bajar": bajar()
+		&"orden_granada": pedir_granada(Granadas.FRAGMENTACION)
+		&"orden_humo": pedir_granada(Granadas.HUMO)
+		&"orden_alto_el_fuego": alternar_fuego()
+		&"orden_orientar": pedir_orientar()
 
 
 ## La orden que espera un clic en el mapa, con el nombre de su tecla en Acciones, o nada.
@@ -203,6 +217,10 @@ func modo() -> StringName:
 		return &"orden_dron"
 	if _eligiendo_fuego:
 		return &"orden_bombardear"
+	if _lanzando != -1:
+		return &"orden_humo" if _lanzando == Granadas.HUMO else &"orden_granada"
+	if _orientando:
+		return &"orden_orientar"
 	return &"orden_patrullar" if _eligiendo_zona else &""
 
 
@@ -230,7 +248,119 @@ func _dejar_de_elegir() -> void:
 	_eligiendo_dron = false
 	_eligiendo_fuego = false
 	_eligiendo_zona = false
+	_lanzando = -1
+	_orientando = false
+	_inicio_frente = Vector2.INF
 	_centro_zona = Vector2.INF
+
+
+## Pide a dónde lanzar una granada, o dice por qué no se puede.
+func pedir_granada(cual: int) -> void:
+	if _seleccion.esta_vacia():
+		return
+	var espera := INF
+	for unidad in _elegidos():
+		if Granadas.de(unidad.datos, cual):
+			espera = minf(espera, maxf(unidad.lanza_en[cual] - _simulacion.tick, 0.0))
+	if espera == INF:
+		aviso.emit("El humo lo llevan fusileros y médicos." if cual == Granadas.HUMO else "Las granadas las llevan fusileros e ingenieros.")
+	elif espera > 0.0:
+		aviso.emit("Todavía no: la siguiente está lista en %d s." % ceili(espera / Simulacion.TICKS_POR_SEGUNDO))
+	else:
+		_cancelar_caja()
+		dejar_de_colocar()
+		_dejar_de_elegir()
+		_lanzando = cual
+
+
+func _elegidos() -> Array[Unidad]:
+	var suyos: Array[Unidad] = []
+	for id in _seleccion.ids():
+		var unidad := _simulacion.unidad(id)
+		if unidad:
+			suyos.append(unidad)
+	return suyos
+
+
+## A dónde va con el cursor ahí: a los pies de un enemigo, a una casa o al suelo.
+func _blanco_de_granada(en_pantalla: Vector2) -> Vector2:
+	var rival := _simulacion.unidad(unidad_en(en_pantalla, RIVAL))
+	if rival:
+		return _simulacion.casa(rival.dentro).centro() if rival.dentro else rival.posicion
+	var casa := casa_en(en_pantalla)
+	return casa.centro() if casa else _camara.punto_en_suelo(en_pantalla)
+
+
+## Enseña quién la va a lanzar, hasta dónde llega y lo que abarca.
+func _apuntar_granada() -> void:
+	_vista_ordenes.lanza = _lanzando
+	_vista_ordenes.caida_previa = {}
+	if _lanzando == -1:
+		return
+	var punto := _blanco_de_granada(_raton)
+	var quien := Granadas.quien(_simulacion, _elegidos(), _lanzando, punto)
+	if quien:
+		_vista_ordenes.alcances = [quien.id]
+		_vista_ordenes.caida_previa = {centro = punto, radio = Granadas.de(quien.datos, _lanzando).radio}
+
+
+## Con Mayús sigue lista para lanzar otra.
+func _lanzar_a(punto: Vector2, seguir: bool) -> void:
+	var cual := _lanzando
+	var quien := Granadas.quien(_simulacion, _elegidos(), cual, punto)
+	if quien == null:
+		_dejar_de_elegir()
+		pedir_granada(cual)
+		return
+	if not seguir:
+		_dejar_de_elegir()
+	_mandar(Orden.lanzar(BANDO, _seleccion.ids(), cual, punto))
+	_vista_ordenes.marcar(punto, VistaOrdenes.COLOR_ORDEN if cual == Granadas.HUMO else VistaOrdenes.COLOR_ATAQUE)
+	if not Granadas.alcanza(_simulacion, quien, cual, punto):
+		aviso.emit("Desde ahí no llega: uno se acerca, la lanza y sigue con lo suyo.")
+
+
+## Callados si alguno dispara; si ya lo estaban todos, fuego libre.
+func alternar_fuego() -> void:
+	if _seleccion.esta_vacia():
+		return
+	var callar := _elegidos().any(func(u: Unidad) -> bool: return not u.sin_fuego and not Acarreo.es_camion(u.datos))
+	_mandar(Orden.alto_el_fuego(BANDO, _seleccion.ids(), callar))
+	aviso.emit("Alto el fuego: no disparan hasta que les mandes pelear." if callar else "Fuego libre.")
+
+
+## Pide hacia qué lado quedan viendo.
+func pedir_orientar() -> void:
+	if _seleccion.esta_vacia():
+		return
+	_cancelar_caja()
+	dejar_de_colocar()
+	_dejar_de_elegir()
+	_orientando = true
+
+
+## La mitad de los elegidos, o de los lugares a donde van.
+func _centro_de_llegada() -> Vector2:
+	var suma := Vector2.ZERO
+	var suyos := _elegidos()
+	for unidad in suyos:
+		suma += unidad.destino_final() if unidad.tarea else unidad.posicion
+	return suma / maxi(suyos.size(), 1)
+
+
+## Con un clic, de los elegidos a ese punto. Arrastrando, lo que diga el trazo.
+func _hacia_donde(punto: Vector2) -> Vector2:
+	var es_trazo := _inicio_frente != Vector2.INF and _inicio_frente.distance_to(punto) > TRAZO_MINIMO
+	return (_inicio_frente if es_trazo else _centro_de_llegada()).direction_to(punto)
+
+
+func _orientar_a(punto: Vector2) -> void:
+	var hacia := _hacia_donde(punto)
+	_dejar_de_elegir()
+	if hacia == Vector2.ZERO:
+		return
+	_mandar(Orden.orientar(BANDO, _seleccion.ids(), hacia))
+	_vista_ordenes.marcar(punto, VistaOrdenes.COLOR_ORDEN)
 
 
 ## Pide el lugar que van a bombardear los morteros y obuses elegidos.
@@ -479,6 +609,8 @@ func _unhandled_input(evento: InputEvent) -> void:
 		if boton.button_index == MOUSE_BUTTON_LEFT:
 			if boton.pressed:
 				_empezar(boton)
+			elif _inicio_frente != Vector2.INF:
+				_orientar_a(_camara.punto_en_suelo(boton.position))
 			elif _centro_zona != Vector2.INF:
 				_raton = boton.position
 				_patrullar_en(_centro_zona, _radio_zona(_camara.punto_en_suelo(_raton)), boton.shift_pressed)
@@ -487,7 +619,7 @@ func _unhandled_input(evento: InputEvent) -> void:
 		elif boton.button_index == MOUSE_BUTTON_RIGHT and boton.pressed:
 			if _colocando != -1 or _fortificando != -1:
 				dejar_de_colocar()
-			elif _eligiendo_avance or _eligiendo_dron or _eligiendo_fuego or _eligiendo_zona:
+			elif modo():
 				_dejar_de_elegir()
 			elif boton.ctrl_pressed:
 				_derribar_en(boton.position, boton.shift_pressed)
@@ -511,6 +643,14 @@ func _unhandled_input(evento: InputEvent) -> void:
 		bombardear()
 	elif evento.is_action_pressed(&"orden_patrullar"):
 		patrullar()
+	elif evento.is_action_pressed(&"orden_granada"):
+		pedir_granada(Granadas.FRAGMENTACION)
+	elif evento.is_action_pressed(&"orden_humo"):
+		pedir_granada(Granadas.HUMO)
+	elif evento.is_action_pressed(&"orden_alto_el_fuego"):
+		alternar_fuego()
+	elif evento.is_action_pressed(&"orden_orientar"):
+		pedir_orientar()
 	elif evento.is_action_pressed(&"orden_bajar"):
 		bajar(tecla != null and tecla.shift_pressed)
 	elif evento.is_action_pressed(&"cancelar"):
@@ -567,6 +707,12 @@ func _empezar(boton: InputEventMouseButton) -> void:
 		_eligiendo_fuego = boton.shift_pressed
 		_bombardear_en(_camara.punto_en_suelo(boton.position), boton.shift_pressed)
 		return
+	if _lanzando != -1:
+		_lanzar_a(_blanco_de_granada(boton.position), boton.shift_pressed)
+		return
+	if _orientando:
+		_inicio_frente = _camara.punto_en_suelo(boton.position)
+		return
 	if boton.double_click:
 		_elegir_tipo(boton.position, boton.shift_pressed)
 		return
@@ -603,6 +749,7 @@ func _terminar(boton: InputEventMouseButton) -> void:
 func soltar_raton() -> void:
 	_cancelar_caja()
 	_centro_zona = Vector2.INF
+	_inicio_frente = Vector2.INF
 
 
 func _cancelar_caja() -> void:
@@ -922,7 +1069,7 @@ func pulsar_minimapa(punto: Vector2, derecho: bool, encadenar: bool) -> bool:
 	if derecho:
 		if _colocando != -1 or _fortificando != -1:
 			dejar_de_colocar()
-		elif _eligiendo_avance or _eligiendo_dron or _eligiendo_fuego or _eligiendo_zona:
+		elif modo():
 			_dejar_de_elegir()
 		else:
 			_reunir_a(punto)
@@ -940,6 +1087,10 @@ func pulsar_minimapa(punto: Vector2, derecho: bool, encadenar: bool) -> bool:
 	elif _eligiendo_fuego:
 		_eligiendo_fuego = encadenar
 		_bombardear_en(punto, encadenar)
+	elif _lanzando != -1:
+		_lanzar_a(punto, encadenar)
+	elif _orientando:
+		_orientar_a(punto)
 	else:
 		return false
 	return true

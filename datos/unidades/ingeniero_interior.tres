@@ -9,6 +9,7 @@
 [ext_resource type="Resource" path="res://datos/defensas/minas.tres" id="7"]
 [ext_resource type="Resource" path="res://datos/defensas/trinchera.tres" id="8"]
 [ext_resource type="Texture2D" path="res://arte/iconos/unidad_ingeniero.svg" id="icono"]
+[ext_resource type="Resource" path="res://datos/granadas/fragmentacion.tres" id="granada"]
 
 [resource]
 script = ExtResource("1")
@@ -21,4 +22,5 @@ arma = ExtResource("3")
 defensas = Array[ExtResource("4")]([ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8")])
 costo = 65
 duracion = 10.0
+granada = ExtResource("granada")
 icono = ExtResource("icono")

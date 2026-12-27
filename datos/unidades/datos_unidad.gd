@@ -46,6 +46,9 @@ extends Resource
 @export var defensas: Array[DatosDefensa] = []
 ## El dron que maneja, o nada.
 @export var dron: DatosDron
+## Lo que sabe lanzar, o nada.
+@export var granada: DatosGranada
+@export var humo: DatosGranada
 ## Cómo suena su motor: un nombre de Sonido.CATALOGO. Vacío en quien va a pie. La
 ## simulación no lo usa.
 @export var motor: StringName

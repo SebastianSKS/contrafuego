@@ -113,7 +113,7 @@ func _replegarse(sim: Simulacion, unidad: Unidad) -> void:
 
 
 func _buscar_pelea(sim: Simulacion, unidad: Unidad) -> void:
-	if unidad.esta_suprimida() or unidad.vida <= unidad.datos.vida * MALHERIDO:
+	if unidad.sin_fuego or unidad.esta_suprimida() or unidad.vida <= unidad.datos.vida * MALHERIDO:
 		return
 	var enemigo: Unidad = null
 	var flanquea := unidad.objetivo != 0

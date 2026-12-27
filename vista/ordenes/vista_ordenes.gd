@@ -37,6 +37,13 @@ const COLOR_CAIDA_PROPIA := Color(0.9, 0.6, 0.12)
 ## que se enseña desde dónde y hasta dónde tiran.
 var alcances: PackedInt32Array = []
 
+## Con cuál de Granadas se apunta, o -1. Entonces los alcances son de esa granada.
+var lanza := -1
+## Lo que va a abarcar la granada que se está apuntando: {centro, radio}. Vacía si ninguna.
+var caida_previa := {}
+## Hacia dónde quedarían los elegidos: {desde, hacia}. Vacía si no se está orientando.
+var frente_previo := {}
+
 ## La zona que el jugador está marcando: {centro, radio}. Vacía si ninguna.
 var zona_previa := {}
 
@@ -122,6 +129,10 @@ func actualizar(simulacion: Simulacion, elegidas: Seleccion, fraccion: float, de
 		_circulo(zona_previa.centro, zona_previa.radio)
 		for casa in Patrullas.casas_de(simulacion, zona_previa.centro, zona_previa.radio):
 			_marco(Rect2(casa.zona).grow(0.3), COLOR_PENDIENTE)
+	if caida_previa:
+		_circulo(caida_previa.centro, caida_previa.radio, ANCHO_MARCO * 1.5, COLOR_ATAQUE if lanza == Granadas.FRAGMENTACION else Color.WHITE, 1)
+	if frente_previo:
+		_flecha(frente_previo.desde, frente_previo.hacia, 6.0, 0.3)
 	var senaladas := {}
 	for id in elegidas.ids():
 		var unidad := simulacion.unidad(id)
@@ -130,6 +141,11 @@ func actualizar(simulacion: Simulacion, elegidas: Seleccion, fraccion: float, de
 		if unidad.patrulla and not senaladas.has(unidad.patrulla):
 			senaladas[unidad.patrulla] = true
 			_senalar_patrulla(simulacion, simulacion.patrulla(unidad.patrulla))
+		var frente := unidad.pendientes[-1].frente if not unidad.pendientes.is_empty() \
+			else unidad.tarea.frente if unidad.tarea else unidad.frente
+		if frente != Vector2.ZERO:
+			var donde := unidad.destino_final() if unidad.tarea else VistaUnidades.lugar_visible(unidad, fraccion)
+			_flecha(donde + frente * (unidad.datos.radio + 0.4), frente, 1.4, 0.14)
 		if unidad.tarea == null:
 			if Acarreo.es_camion(unidad.datos):
 				_senalar_ruta(simulacion, unidad, fraccion)
@@ -152,6 +168,9 @@ func actualizar(simulacion: Simulacion, elegidas: Seleccion, fraccion: float, de
 		var unidad := simulacion.unidad(id)
 		if unidad:
 			var lugar := VistaUnidades.lugar_visible(unidad, fraccion)
+			if lanza != -1:
+				_circulo(lugar, Granadas.de(unidad.datos, lanza).alcance)
+				continue
 			_circulo(lugar, unidad.datos.dron.alcance if unidad.datos.dron else unidad.datos.arma.alcance)
 			if unidad.datos.arma.alcance_minimo > 0.0:
 				_circulo(lugar, unidad.datos.arma.alcance_minimo, ANCHO_MARCO * 2.0, COLOR_ATAQUE)
@@ -193,6 +212,13 @@ func _circulo(centro: Vector2, radio: float, ancho := ANCHO_MARCO * 2.0, color :
 			centro + Vector2.from_angle(TAU * (i + 1) / LADOS_ALCANCE) * radio, Color(color, 0.8), ancho)
 
 
+func _flecha(desde: Vector2, hacia: Vector2, largo: float, ancho: float) -> void:
+	var punta := desde + hacia * largo
+	_franja(desde, punta, COLOR_ORDEN, ancho)
+	for lado: float in [-1.0, 1.0]:
+		_franja(punta - hacia.rotated(lado * 0.6) * largo * 0.3, punta, COLOR_ORDEN, ancho)
+
+
 func _senalar_patrulla(simulacion: Simulacion, patrulla: Patrulla) -> void:
 	if patrulla == null:
 		return
@@ -223,7 +249,7 @@ func _senalar_edificio(edificio: Edificio) -> void:
 func _color_de(tarea: Tarea) -> Color:
 	return COLOR_CAMINO if tarea.tipo in [Orden.Tipo.MOVER, Orden.Tipo.ENTRAR, Orden.Tipo.ATENDER,
 		Orden.Tipo.FORTIFICAR, Orden.Tipo.RETIRAR, Orden.Tipo.REPARAR,
-		Orden.Tipo.SUBIR, Orden.Tipo.BAJAR, Orden.Tipo.ARRASTRAR] else COLOR_CAMINO_ATAQUE
+		Orden.Tipo.SUBIR, Orden.Tipo.BAJAR, Orden.Tipo.ARRASTRAR, Orden.Tipo.LANZAR] else COLOR_CAMINO_ATAQUE
 
 
 func _franja(desde: Vector2, hasta: Vector2, color: Color, ancho := ANCHO_FRANJA) -> void:

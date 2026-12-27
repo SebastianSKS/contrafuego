@@ -1,7 +1,7 @@
 # Progreso
 
-**Ahora:** Entrega 8c-1, menú de pausa y opciones, terminada; espera tu aprobación. También falta aprobar la 8b, la 12c, la 10i-1 y la 10i-2.
-**Sigue:** lo que elija el usuario entre la 8c-2 (tutorial jugable) y la 12d (Puerto Acero).
+**Ahora:** Entrega 13b, granadas, humo, alto el fuego y orientar, terminada; espera tu aprobación. También falta aprobar la 8b, la 12c, la 10i-1 y la 10i-2.
+**Sigue:** lo que elija el usuario entre la 8c-2 (tutorial jugable), la lectura del mapa y la 12d (Puerto Acero).
 
 ## Entregas
 
@@ -22,7 +22,7 @@ Las grandes van partidas. Cada parte se termina, se prueba y lleva su commit.
 | 7 | Vehículo | No se atora y los cohetes lo frenan | Aprobada |
 | 8a | Modelos y animaciones | Se distingue cada tipo desde lejos, 60 FPS | Aprobada |
 | 8b | Sonido y efectos, con daño visible en los edificios de las bases | Cada acción importante se oye | Por aprobar |
-| 8c-1 | Menú de pausa, opciones, varias partidas, bando y dificultad | Todo se recuerda y ninguna partida vieja se pierde | Por aprobar |
+| 8c-1 | Menú de pausa, opciones, varias partidas, bando y dificultad | Todo se recuerda y ninguna partida vieja se pierde | Aprobada |
 | 8c-2 | Tutorial jugable | Alguien que no conoce el juego lo termina sin ayuda | Pendiente |
 | 8d | Casas que se derrumban (la pidió el usuario) | Una casa cae, abre paso y tiros, y la partida guardada la recuerda | Aprobada |
 | 9 | Ejecutable para Windows | Abre y se juega fuera del editor | Pendiente |
@@ -71,6 +71,7 @@ El usuario pidió el 2026-12-25 sumarlas antes de agrandar las ciudades.
 | 12c | Marcas graciosas y huellas de la gente que vivía ahí | Se ven sin estorbar las órdenes ni bajar de 60 FPS | Por aprobar |
 | 12d | Puerto Acero (basado en Azovstal), de 512 m | Lo mismo que la 12b | Pendiente |
 | 13a | Panel de mando: tarjetas, grupos y botones de órdenes (la pidió el usuario el 2026-12-26) | Se ve a quién tienes, cómo está y qué puede hacer, sin bajar de 60 FPS | Aprobada |
+| 13b | Órdenes de combate: humo, granada, alto el fuego y orientar (la pidió el usuario el 2026-12-26) | Cambian una pelea, el rival también las usa y siempre se obedecen | Por aprobar |
 
 El multijugador no está: el juego es de una persona contra la computadora.
 
@@ -91,6 +92,15 @@ El multijugador no está: el juego es de una persona contra la computadora.
 | Disco C: con 92 GB libres | Alcanza de sobra; el proyecto será pequeño |
 
 ## Bitácora
+
+### 2026-12-26: Entrega 13b
+- **Granada (L)** y **humo (I)**: botón, clic, y se ve quién la lanza, hasta dónde llega y lo que abarca. Una granada en una casa alcanza a todos los de adentro.
+- **Alto el fuego (Y)** para emboscar y **orientar (O)** para cuidar un lado, también con vehículos y dentro de casas.
+- **El rival también las usa**, menos en Fácil. Se midió para que no aplaste a quien no las usa.
+- Los botones quedaron en dos renglones: arriba moverse, abajo pelear.
+- Dos sonidos y cuatro iconos propios.
+- 18 pruebas nuevas; en total, 410, sin fallos. También 6 partidas completas en Villa Salitre, en Fácil y Difícil: todas terminan.
+- **Límites:** tus soldados no lanzan por su cuenta, el soldado no tiene animación de lanzar y los vehículos no llevan humo.
 
 ### 2026-12-26: Entrega 8c-1
 - **Menú de pausa** (Esc o su botón): continuar, guardar, cargar, opciones, empezar de nuevo, ir al inicio y salir. Lo que pierde algo se pregunta.

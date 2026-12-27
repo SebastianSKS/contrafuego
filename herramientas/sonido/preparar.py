@@ -301,9 +301,27 @@ def continuos():
     escribir("viento_1", vuelta(filtro(leer(C2 % "loop_ambient_04"), 60, 2500), 1.0), 0.6)
 
 
+# --- Granadas de mano: todo calculado ---
+
+def granadas():
+    suerte = np.random.default_rng(13)
+    lanza, humo = [], []
+    for i in range(2):
+        # El seguro que salta y el brazo que corta el aire.
+        clic = pitido(0.03, 3400 + 500 * i, 0.6) * np.exp(-np.linspace(0, 6, n(0.03)))
+        aire = filtro(suerte.standard_normal(n(0.35)), 500, 2600) * np.sin(np.linspace(0, np.pi, n(0.35))) ** 2
+        lanza.append(apagar(mezcla((clic, 0.8, 0), (clic[::-1], 0.4, 0.05), (aire, 0.6, 0.1))))
+        # Un golpe sordo y el gas que sale a presión.
+        gas = filtro(suerte.standard_normal(n(2.6)), 1500, 7500) * np.exp(-np.linspace(0, 3.2, n(2.6)))
+        humo.append(apagar(mezcla((retumbo(0.25, 190, 70), 0.9, 0), (gas, 0.55, 0.04)), 0.8))
+    variantes("lanza", lanza)
+    variantes("humo", humo)
+
+
 if __name__ == "__main__":
     os.makedirs(SALIDA, exist_ok=True)
     armas()
     destrozos()
     vida()
     continuos()
+    granadas()

@@ -20,6 +20,7 @@ static func guardar(sim: Simulacion) -> Dictionary:
 		desenlace = sim.desenlace,
 		azar = [sim.combate._azar.seed, sim.combate._azar.state],
 		en_vuelo = sim.combate._en_vuelo,
+		humos = sim.humos,
 		suministros = sim.economia.suministros,
 		puntos = sim.economia.puntos.map(campos),
 		edificios = sim.edificios.map(campos),
@@ -124,6 +125,8 @@ static func restaurar(datos: Dictionary, mapa: MapaSim) -> Simulacion:
 			return null
 		sim.defensas.append(defensa)
 	sim.tick = datos.tick
+	sim.humos.assign(datos.get("humos", []))
+	Granadas.tapar(sim)
 	sim.ingenieria.restaurar(sim)
 	for guardada: Dictionary in datos.get("patrullas", []):
 		var patrulla := Patrulla.new()

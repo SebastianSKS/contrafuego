@@ -121,13 +121,13 @@ func _perder(sim: Simulacion, _dron: Dron, operador: Unidad, espera: float) -> v
 		operador.dron_listo_en = sim.tick + roundi(espera * Simulacion.TICKS_POR_SEGUNDO)
 
 
-## Desde arriba no hay muro ni escondite que valga.
+## Desde arriba no hay muro ni escondite que valga. El humo sí tapa.
 func _mirar(sim: Simulacion, dron: Dron) -> void:
 	for unidad in sim.unidades:
 		if unidad.bando == dron.bando:
 			continue
 		var lejos := unidad.posicion.distance_to(dron.posicion)
-		if lejos <= dron.datos.vision:
+		if lejos <= dron.datos.vision and not (sim.mapa.humos and sim.mapa.hay_humo(unidad.posicion, dron.posicion)):
 			unidad.visto_hasta = maxi(unidad.visto_hasta, sim.tick + Combate.TICKS_RECUERDO)
 		if lejos <= SE_NOTA:
 			dron.visto_hasta = sim.tick + Combate.TICKS_RECUERDO

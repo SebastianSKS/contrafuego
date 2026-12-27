@@ -70,6 +70,7 @@ func actualizar(simulacion: Simulacion, facciones: Array[DatosFaccion], elegidas
 			cobertura = MapaSim.Cobertura.NINGUNA if unidad.camina() or unidad.datos.es_vehiculo
 				else simulacion.mapa.mejor_cobertura(Vector2i(unidad.posicion.floor())),
 			mantiene = unidad.mantener and unidad.bando == 0,
+			callado = unidad.sin_fuego and unidad.bando == 0,
 			flanqueada = unidad.flanqueada_hasta >= simulacion.tick,
 		})
 	_de_heridos.clear()
@@ -214,6 +215,12 @@ func _draw() -> void:
 			_galones(esquina + Vector2(ancho / 2.0, -5.0), barra.rango, 2.2 if barra.ascenso else 1.5)
 		if barra.mantiene:
 			draw_rect(Rect2(esquina + Vector2(ancho + 4.0, -1.0), Vector2(7.0, 7.0)), Color.WHITE)
+		if barra.callado:
+			# Un círculo tachado: no dispara.
+			var centro := esquina + Vector2(ancho + (20.0 if barra.mantiene else 9.0), ALTO / 2.0)
+			draw_circle(centro, 6.5, COLOR_FONDO)
+			draw_arc(centro, 5.0, 0.0, TAU, 20, COLOR_GRAVE, 1.8, true)
+			draw_line(centro - Vector2(3.5, 3.5), centro + Vector2(3.5, 3.5), COLOR_GRAVE, 1.8, true)
 		if barra.cobertura:
 			_escudo(esquina + Vector2(-9.0, ALTO / 2.0), barra.cobertura, barra.flanqueada)
 	for herido in _de_heridos:

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="DatosGranada" format=3]
+
+[ext_resource type="Script" path="res://datos/granadas/datos_granada.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Humo"
+alcance = 22.0
+radio = 5.0
+recarga = 45.0
+mecha = 0.5
+humo = 18.0
+dano = 0.0
+supresion = 0.0

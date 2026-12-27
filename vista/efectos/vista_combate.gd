@@ -19,6 +19,12 @@ const PAUSA_HUMO := 0.3
 ## Metros por segundo a los que sube el humo negro.
 const SUBIDA := 1.5
 const ALTURA_BLANCO := 1.1
+const COLOR_HUMAREDA := Color(0.56, 0.57, 0.56, 0.9)
+## Segundos entre una tanda y otra de una granada de humo, cuántas bocanadas trae y
+## cuánto dura cada una. Deja de echar poco antes de acabarse, para irse abriendo.
+const PAUSA_HUMAREDA := 0.3
+const BOCANADAS := 7
+const DURA_BOCANADA := 3.6
 const COLOR_GRANADA := Color(0.75, 0.42, 0.16, 0.9)
 ## Metros que sube una granada por cada metro que recorre.
 const CURVA := 0.35
@@ -32,6 +38,9 @@ var _grupo_bolas: MultiMesh
 var _crateres := Crateres.new()
 var _cuenta := 0
 var _desde_el_humo := 0.0
+var _desde_la_humareda := 0.0
+## Nubes que ya se empezaron a dibujar, por el tick en que salieron y su lugar.
+var _nubes: Dictionary[Array, bool] = {}
 
 
 func _ready() -> void:
@@ -51,6 +60,8 @@ func mostrar(evento: Dictionary, simulacion: Simulacion, unidades: VistaUnidades
 	match evento.tipo:
 		Simulacion.Evento.DISPARO:
 			_disparo(evento, simulacion, unidades)
+		Simulacion.Evento.LANZA:
+			_lanzamiento(evento, simulacion, unidades)
 		Simulacion.Evento.IMPACTO:
 			var lugar := Vector3(evento.lugar.x, 0.1, evento.lugar.y)
 			if evento.proyectil:
@@ -151,6 +162,29 @@ func humear(edificios: Array[Edificio], delta: float) -> void:
 				_bola(foco + Vector3(sin(_cuenta * 1.7), 0.0, cos(_cuenta * 2.3)) * 0.35, 0.55, COLOR_EXPLOSION, 0.55, 0.2, 1.2)
 
 
+## Las granadas de humo. Al cargar una partida, la nube aparece ya formada aunque esté en pausa.
+func nublar(humos: Array[Dictionary], tick: int, delta: float) -> void:
+	_desde_la_humareda += delta
+	var toca := delta > 0.0 and _desde_la_humareda >= PAUSA_HUMAREDA
+	if toca:
+		_desde_la_humareda = 0.0
+	if humos.is_empty():
+		_nubes.clear()
+		return
+	for humo in humos:
+		var cual := [humo.desde, humo.lugar]
+		if _nubes.has(cual) and (not toca or humo.hasta - tick < DURA_BOCANADA * 0.6 * Simulacion.TICKS_POR_SEGUNDO):
+			continue
+		var cuantas := BOCANADAS if _nubes.has(cual) else BOCANADAS * 5
+		_nubes[cual] = true
+		for i in cuantas:
+			# Repartidas parejo por todo el círculo que tapa.
+			var orilla: float = sqrt(fposmod(_cuenta * 0.7549, 1.0)) * (humo.radio - 0.6)
+			var lugar: Vector2 = humo.lugar + Vector2.from_angle(_cuenta * 2.4) * orilla
+			_bola(Vector3(lugar.x, 0.8 + fposmod(_cuenta * 0.37, 1.0) * 1.2, lugar.y),
+				DURA_BOCANADA * (0.7 + 0.3 * fposmod(_cuenta * 0.71, 1.0)), COLOR_HUMAREDA, 1.0, 2.4, 0.15)
+
+
 ## De cuántos lugares sale el humo.
 static func focos_de(dano: float) -> int:
 	return 0 if dano < VistaEdificios.DANO_HUMO else 1 + int(dano >= 0.45) + int(dano >= VistaEdificios.DANO_FUEGO)
@@ -239,6 +273,20 @@ func _disparo(evento: Dictionary, simulacion: Simulacion, unidades: VistaUnidade
 	if tirador.datos.arma.radio_explosion > 0.0:
 		_fogonazo(boca, tirador.datos.arma.radio_explosion)
 	_bola(boca, 0.07, COLOR_FOGONAZO, 0.22 if es_cohete else 0.13, 0.05)
+
+
+## Una granada de mano sale de donde está el soldado, sin fogonazo.
+func _lanzamiento(evento: Dictionary, simulacion: Simulacion, unidades: VistaUnidades) -> void:
+	var modelo := unidades.modelo_de(evento.id)
+	if modelo == null or not modelo.visible:
+		return
+	var desde := modelo.global_position + Vector3.UP * 1.7
+	var hasta := Vector3(evento.hasta.x, 0.15, evento.hasta.y)
+	if desde.distance_to(hasta) < 0.5:
+		return
+	_balas.append({desde = desde, hasta = hasta, edad = 0.0, dura = float(evento.llega - simulacion.tick) / Simulacion.TICKS_POR_SEGUNDO,
+		color = COLOR_HUMAREDA if evento.humo else COLOR_GRANADA, largo = 0.35, grosor = 0.2,
+		sube = maxf(desde.distance_to(hasta) * CURVA, 2.0)})
 
 
 ## La granada sube, se ve pequeña en lo alto y cae donde dice su anillo.

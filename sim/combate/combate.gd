@@ -87,7 +87,9 @@ func avanzar(simulacion: Simulacion) -> void:
 		if unidad.supresion > 0.0 and _sim.tick > unidad.bajo_fuego_en + TICKS_CLAVADA:
 			unidad.supresion = maxf(
 				unidad.supresion - REPOSICION * Escalafon.temple(unidad) * Simulacion.DURACION_TICK, 0.0)
-		if unidad.datos.es_vehiculo and not unidad.camina():
+		if not unidad.camina() and unidad.frente != Vector2.ZERO:
+			_mirar_al_frente(unidad)
+		elif unidad.datos.es_vehiculo and not unidad.camina():
 			_encarar(unidad)
 		if unidad.datos.arma.preparacion > 0.0 and unidad.camina():
 			unidad.listo_en = maxi(unidad.listo_en,
@@ -190,7 +192,9 @@ func _mirar(unidad: Unidad) -> void:
 			var fachada := edificio.fachada(lugar)
 			edificio.descubierto = lugar.distance_to(fachada) <= vision \
 				and _sim.mapa.vista_libre(lugar, fachada)
-	if unidad.datos.arma.indirecta:
+	if unidad.sin_fuego:
+		unidad.objetivo = 0
+	elif unidad.datos.arma.indirecta:
 		unidad.objetivo = _elegir_blanco_lejano(unidad, enemigos)
 	else:
 		unidad.objetivo = _elegir_blanco(unidad, enemigos, candidatos)
@@ -325,6 +329,14 @@ func _encarar(vehiculo: Unidad) -> void:
 	var punto := _sim.mira_de(vehiculo)
 	if punto != Vector2.INF:
 		Movimiento.girar(vehiculo, vehiculo.posicion.direction_to(punto))
+
+
+## Un vehículo al que le ordenaron cuidar un lado no da la vuelta aunque le tiren por otro.
+func _mirar_al_frente(unidad: Unidad) -> void:
+	if unidad.datos.es_vehiculo:
+		Movimiento.girar(unidad, unidad.frente)
+	elif unidad.objetivo == 0:
+		unidad.mirando = unidad.frente
 
 
 ## Si un tiro desde ahí le da en la espalda.
@@ -594,6 +606,16 @@ func _gastar_disparo(unidad: Unidad) -> void:
 	unidad.listo_en = _sim.tick + maxi(roundi(espera * Simulacion.TICKS_POR_SEGUNDO), 1)
 
 
+## Una granada de mano: ya trae cuándo llega.
+func lanzar_a_mano(impacto: Dictionary) -> void:
+	_en_vuelo.append(impacto)
+
+
+## Las granadas de mano, también las de humo, que siguen en el aire.
+func en_vuelo_a_mano() -> Array[Dictionary]:
+	return _en_vuelo.filter(func(i: Dictionary) -> bool: return i.has("radio_humo"))
+
+
 ## La bala llega al instante; el proyectil, cuando recorra la distancia.
 func _lanzar(unidad: Unidad, impacto: Dictionary, distancia: float) -> void:
 	var arma := unidad.datos.arma
@@ -638,6 +660,9 @@ func _resolver_vuelos() -> void:
 
 
 func _impactar(impacto: Dictionary) -> void:
+	if impacto.get("humo", 0.0) > 0.0:
+		_sim.granadas.soltar(_sim, impacto.hasta, impacto.radio_humo, impacto.humo)
+		return
 	# Vacía si solo daña a quien le pega. Las partidas viejas no la traen.
 	var explosion: Dictionary = impacto.get("explosion", {})
 	var radio: float = explosion.get("radio", 0.0)
@@ -685,8 +710,14 @@ func _impactar(impacto: Dictionary) -> void:
 func _estallar(impacto: Dictionary, explosion: Dictionary) -> void:
 	var hasta: Vector2 = impacto.hasta
 	var autor := _sim.unidad(impacto.autor)
+	# Una granada que entró por la ventana: alcanza a todos los de adentro y a nadie de afuera.
+	var casa_tomada := _sim.casa(explosion.get("dentro", 0))
+	if casa_tomada and casa_tomada.vida <= 0.0:
+		casa_tomada = null
 	for unidad: Unidad in _enemigos[impacto.bando]:
 		var lejos := unidad.posicion.distance_to(hasta)
+		if casa_tomada:
+			lejos = minf(lejos, explosion.radio / 2.0) if unidad.dentro == casa_tomada.id else INF
 		if unidad.datos.es_vehiculo:
 			lejos = maxf(lejos - unidad.datos.radio, 0.0)
 		if unidad.vida <= 0.0 or lejos > explosion.radio \
@@ -698,7 +729,7 @@ func _estallar(impacto: Dictionary, explosion: Dictionary) -> void:
 				# Vuela raso: los costales paran las esquirlas aunque caiga justo encima de ellos.
 				dano *= 1.0 - maxf(cubierta_contra(unidad, hasta), cubierta_contra(unidad, explosion.desde))
 			elif unidad.dentro:
-				dano *= Guarnicion.BAJO_TECHO
+				dano *= 1.0 if casa_tomada else Guarnicion.BAJO_TECHO
 			elif _sim.mapa.es_zanja(Vector2i(unidad.posicion.floor())):
 				dano *= Ingenieria.EN_ZANJA
 		if autor:

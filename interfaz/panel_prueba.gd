@@ -26,6 +26,11 @@ Tirador: quieto y callado no lo ven
 Galones amarillos: rango. Clic para ver su ficha
 Escudo: a cubierto. Rojo: lo flanquean
 Barra amarilla: suprimido
+Granada: {orden_granada} y clic. Humo: {orden_humo} y clic. Con Mayús, varias
+El humo tapa la vista y los tiros de los dos bandos
+Granada a una casa: clic en ella. Alcanza a todos los de adentro
+Dejar de disparar, o volver a hacerlo: {orden_alto_el_fuego}
+Cuidar un lado: {orden_orientar} y clic, o arrastrar, hacia allá
 Bombardear un lugar: elige mortero u obús, {orden_bombardear} y clic
 Anillo rojo en el suelo: ahí va a caer. Muévete
 Blindado y tanque: cohetes por un lado o por detrás

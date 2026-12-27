@@ -53,6 +53,10 @@ ORDENES = {
     "dron": '<g fill="none" stroke="#fff" stroke-width="2.2"><circle cx="6" cy="6" r="3.6"/><circle cx="18" cy="6" r="3.6"/><circle cx="6" cy="18" r="3.6"/><circle cx="18" cy="18" r="3.6"/><path d="M8 8l8 8M16 8l-8 8"/></g>',
     "bombardear": '<path d="M12 1l2 6 5-3-2 6 6 2-6 2 2 6-5-3-2 6-2-6-5 3 2-6-6-2 6-2-2-6 5 3z"/>',
     "bajar": '<path d="M9 2h6v10h5l-8 8-8-8h5zM4 20h16v3H4z"/>',
+    "granada": '<path d="M9 2h6v3h2l3 4-2 1.50-2-2.500h-1v1.300a7 7 0 1 1-6 0z"/>',
+    "humo": '<path d="M7 19a5 5 0 0 1-.6-9.960A6 6 0 0 1 17.80 8.60 5.30 5.30 0 0 1 17 19z"/><path d="M5 21h14v1.500H5z"/>',
+    "alto_el_fuego": '<path fill="none" stroke="#fff" stroke-width="2.4" d="M12 3a9 9 0 1 0 .01 0zM5.80 5.800l12.40 12.40"/><path d="M10.80 6h2.400v4.500l-2.40-2.400zM10.80 13.200l2.40 2.400V18h-2.400z"/>',
+    "orientar": '<path d="M12 1l5 7h-3.500v5h-3V8H7z"/><path fill="none" stroke="#fff" stroke-width="2.40" d="M4 13a8 8 0 0 0 16 0"/>',
 }
 
 

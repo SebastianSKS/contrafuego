@@ -14,6 +14,10 @@ const ICONOS: Dictionary[StringName, Texture2D] = {
 	&"orden_dron": preload("res://arte/iconos/orden_dron.svg"),
 	&"orden_bombardear": preload("res://arte/iconos/orden_bombardear.svg"),
 	&"orden_bajar": preload("res://arte/iconos/orden_bajar.svg"),
+	&"orden_granada": preload("res://arte/iconos/orden_granada.svg"),
+	&"orden_humo": preload("res://arte/iconos/orden_humo.svg"),
+	&"orden_alto_el_fuego": preload("res://arte/iconos/orden_alto_el_fuego.svg"),
+	&"orden_orientar": preload("res://arte/iconos/orden_orientar.svg"),
 }
 ## Con más tipos que estos, el renglón solo dice cuántos son: el resto está en las tarjetas.
 const TIPOS_EN_TEXTO := 3
@@ -31,6 +35,10 @@ var _dron: Button
 var _fuego: Button
 var _bajar: Button
 var _patrullar: Button
+var _callar: Button
+var _orientar: Button
+## En el orden de Granadas: la que estalla y la de humo.
+var _lanzar: Array[Button] = []
 var _ordenes: Dictionary[StringName, Button] = {}
 ## De quién son los botones que se ven.
 var _datos: DatosUnidad
@@ -51,20 +59,39 @@ func _ready() -> void:
 	_quienes.add_child(tarjetas)
 	tarjetas.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	columna.add_child(_quienes)
-	var ordenes := HBoxContainer.new()
-	ordenes.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ordenes.add_theme_constant_override(&"separation", 6)
-	columna.add_child(ordenes)
+	# Arriba, a dónde y cómo se mueven. Abajo, cómo pelean.
+	var ordenes := _renglon(columna)
+	var de_combate := _renglon(columna)
 	columna.add_child(_fila)
 	_avanzar = _boton(ordenes, &"orden_avanzar", "Avanzar", "Van hacia donde hagas clic y se detienen a pelear con quien encuentren")
 	_boton(ordenes, &"orden_alto", "Alto", "Se detienen donde están. Si hace falta, se cubren solos")
 	_boton(ordenes, &"orden_mantener", "Mantener", "Se detienen y no hacen nada por su cuenta, ni cubrirse")
 	_patrullar = _boton(ordenes, &"orden_patrullar", "Patrullar", "Registran la zona casa por casa: unos cubren y otros entran.\nClic en el centro; arrastrando se escoge el tamaño")
-	_dron = _boton(ordenes, &"orden_dron", "Dron", "Vuela a donde hagas clic y vigila.\nPara estrellarlo: clic derecho en un enemigo")
-	_fuego = _boton(ordenes, &"orden_bombardear", "Bombardear", "Tiran una salva a donde hagas clic, aunque nadie vea qué hay ahí")
-	_bajar = _boton(ordenes, &"orden_bajar", "Bajar", "Bajan todos los que lleva")
+	_orientar = _boton(ordenes, &"orden_orientar", "Orientar", "Cuidan el lado hacia donde hagas clic o arrastres: se cubren de él, y un vehículo le da el frente.\nSi van en camino, lo hacen al llegar")
+	_lanzar.append(_boton(de_combate, &"orden_granada", "Granada", "Uno la lanza a donde hagas clic, por encima de los muros. En una casa alcanza a todos los de adentro.\nCon Mayús sigues lanzando. El número dice cuántas hay listas"))
+	_lanzar.append(_boton(de_combate, &"orden_humo", "Humo", "Tapa la vista y los tiros de los dos bandos. Sirve para cruzar o para sacar a alguien.\nLos morteros tiran igual. El número dice cuántas hay listas"))
+	_callar = _boton(de_combate, &"orden_alto_el_fuego", "Alto el fuego", "No disparan hasta que les mandes pelear o vuelvas a pulsarlo. Para emboscar")
+	_dron = _boton(de_combate, &"orden_dron", "Dron", "Vuela a donde hagas clic y vigila.\nPara estrellarlo: clic derecho en un enemigo")
+	_fuego = _boton(de_combate, &"orden_bombardear", "Bombardear", "Tiran una salva a donde hagas clic, aunque nadie vea qué hay ahí")
+	_bajar = _boton(de_combate, &"orden_bajar", "Bajar", "Bajan todos los que lleva")
 	add_to_group(Acciones.GRUPO)
 	hide()
+
+
+func _renglon(en: Control) -> HBoxContainer:
+	var renglon := HBoxContainer.new()
+	renglon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	renglon.add_theme_constant_override(&"separation", 6)
+	en.add_child(renglon)
+	return renglon
+
+
+## Cambia lo que dice un botón, sin su tecla. Leer la tecla cuesta: solo si cambió.
+func _nombrar(cual: StringName, texto: String) -> void:
+	var boton := _ordenes[cual]
+	if boton.get_meta(&"nombre") != texto:
+		boton.set_meta(&"nombre", texto)
+		boton.text = "%s (%s)" % [texto, Estilo.tecla(cual)]
 
 
 func poner_teclas() -> void:
@@ -101,6 +128,7 @@ func actualizar(simulacion: Simulacion, seleccion: Seleccion, espera: StringName
 			_ordenes[cual].self_modulate = COLOR_ESPERA if cual == espera else Color.WHITE
 		_avanzar.visible = Array(seleccion.ids()).any(func(id: int) -> bool:
 			return not Acarreo.es_camion(simulacion.unidad(id).datos))
+		_poner_de_combate(simulacion, seleccion)
 		_dron.visible = Array(seleccion.ids()).any(func(id: int) -> bool:
 			return simulacion.unidad(id).datos.dron != null)
 		_poner_botones(simulacion, seleccion)
@@ -110,6 +138,29 @@ func actualizar(simulacion: Simulacion, seleccion: Seleccion, espera: StringName
 			return Patrullas.puede(simulacion.unidad(id).datos))
 		_bajar.visible = Array(seleccion.ids()).any(func(id: int) -> bool:
 			return not Transporte.pasajeros(simulacion, simulacion.unidad(id)).is_empty())
+
+
+## Cuántas granadas hay listas y si los elegidos están callados.
+func _poner_de_combate(simulacion: Simulacion, seleccion: Seleccion) -> void:
+	_callar.visible = _avanzar.visible
+	_orientar.visible = _avanzar.visible
+	var callados := true
+	var llevan := [0, 0]
+	var listas := [0, 0]
+	for id in seleccion.ids():
+		var unidad := simulacion.unidad(id)
+		callados = callados and (unidad.sin_fuego or Acarreo.es_camion(unidad.datos))
+		for cual in 2:
+			llevan[cual] += int(Granadas.de(unidad.datos, cual) != null)
+			listas[cual] += int(Granadas.lista(simulacion, unidad, cual))
+	for cual in 2:
+		_lanzar[cual].visible = llevan[cual] > 0
+		_nombrar([&"orden_granada", &"orden_humo"][cual], "%s: %d" % [["Granada", "Humo"][cual], listas[cual]])
+		if listas[cual] == 0:
+			_lanzar[cual].self_modulate = Estilo.COLOR_IMPEDIDO
+	_nombrar(&"orden_alto_el_fuego", "Fuego libre" if callados else "Alto el fuego")
+	if callados:
+		_callar.self_modulate = COLOR_ESPERA
 
 
 func _poner_botones(simulacion: Simulacion, seleccion: Seleccion) -> void:

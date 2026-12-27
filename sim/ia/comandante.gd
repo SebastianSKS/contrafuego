@@ -124,6 +124,10 @@ const ASALTANTES := 3
 const DISTANCIA_AL_PASO := 14.0
 ## Un invasor debe moverse esto para que la defensa cambie de rumbo.
 const CAMBIO_DE_RUMBO := 8.0
+## Metros por delante del que está clavado por el fuego donde cae el humo, y desde
+## qué distancia le tienen que tirar para que valga la pena.
+const HUMO_POR_DELANTE := 6.5
+const TIRO_LEJANO := 14.0
 
 var bando: int
 var dificultad: DatosDificultad
@@ -132,6 +136,8 @@ var retiradas := 0
 var asaltos := 0
 
 var _azar := RandomNumberGenerator.new()
+## Tick desde el que puede mandar lanzar otra granada.
+var _otra_granada := 0
 var _proximo_asalto: int
 var _fase_desde := 0
 var _grupo: PackedInt32Array = []
@@ -202,6 +208,8 @@ func avanzar(sim: Simulacion) -> void:
 	_administrar(sim, casa, meta, tropas)
 	_volar_drones(sim, meta, tropas)
 	_transportar(sim, casa, tropas)
+	if dificultad.segundos_entre_granadas > 0 and sim.tick >= _otra_granada and not _lanzar_granada(sim, tropas):
+		_tapar_con_humo(sim, tropas)
 	if tropas.is_empty() or _defender(sim, casa, tropas):
 		return
 	_capturar(sim, casa, meta, tropas)
@@ -561,6 +569,70 @@ func _volar_drones(sim: Simulacion, meta: Edificio, tropas: Array[Unidad]) -> vo
 		if volando == null and fase == Fase.ASALTO and _grupo.has(operador.id):
 			sim.ordenar(Orden.dron(bando, [operador.id],
 				operador.posicion.move_toward(meta.centro(), ADELANTO_DEL_DRON)))
+
+
+## A quien se cubre o está en una casa, y solo si alguien ya lo alcanza. Devuelve si la lanzó.
+func _lanzar_granada(sim: Simulacion, tropas: Array[Unidad]) -> bool:
+	var tienen := tropas.filter(func(u: Unidad) -> bool: return Granadas.lista(sim, u, Granadas.FRAGMENTACION))
+	if tienen.is_empty():
+		return false
+	var mejor := 1
+	var donde := Vector2.INF
+	for rival in sim.unidades:
+		if not _le_sirve_granada(sim, rival) or _ya_lanzo_ahi(sim, rival.posicion):
+			continue
+		var vale := 1 + int(rival.dentro != 0 or sim.mapa.mejor_cobertura(Vector2i(rival.posicion.floor())) != MapaSim.Cobertura.NINGUNA)
+		for otro in sim.unidades:
+			if otro != rival and _le_sirve_granada(sim, otro) and (otro.dentro == rival.dentro if rival.dentro
+					else otro.dentro == 0 and otro.posicion.distance_to(rival.posicion) < 2.5):
+				vale += 1
+		if vale <= mejor:
+			continue
+		var punto := sim.casa(rival.dentro).centro() if rival.dentro else rival.posicion
+		if tienen.any(func(u: Unidad) -> bool: return Granadas.alcanza(sim, u, Granadas.FRAGMENTACION, punto)):
+			mejor = vale
+			donde = punto
+	if donde != Vector2.INF:
+		_mandar_lanzar(sim, tienen, Granadas.FRAGMENTACION, donde)
+	return donde != Vector2.INF
+
+
+func _le_sirve_granada(sim: Simulacion, rival: Unidad) -> bool:
+	return rival.bando != bando and not rival.datos.es_vehiculo and not rival.camina() and sim.es_visible(rival)
+
+
+## Entre quien está clavado por el fuego, o con un herido, y quien le tira de lejos.
+func _tapar_con_humo(sim: Simulacion, tropas: Array[Unidad]) -> void:
+	var tienen := tropas.filter(func(u: Unidad) -> bool: return Granadas.lista(sim, u, Granadas.HUMO))
+	if tienen.is_empty():
+		return
+	for unidad in tropas:
+		if unidad.datos.es_vehiculo or unidad.dentro or not (unidad.esta_suprimida() or unidad.atiende or unidad.sujeta):
+			continue
+		for rival in sim.unidades:
+			if rival.bando == bando or rival.objetivo != unidad.id or not sim.es_visible(rival) \
+					or rival.posicion.distance_to(unidad.posicion) < TIRO_LEJANO \
+					or sim.mapa.hay_humo(unidad.posicion, rival.posicion):
+				continue
+			var punto := unidad.posicion.move_toward(rival.posicion, HUMO_POR_DELANTE)
+			if not _ya_lanzo_ahi(sim, punto) and tienen.any(func(u: Unidad) -> bool:
+					return Granadas.alcanza(sim, u, Granadas.HUMO, punto)):
+				_mandar_lanzar(sim, tienen, Granadas.HUMO, punto)
+				return
+
+
+func _mandar_lanzar(sim: Simulacion, tienen: Array[Unidad], cual: int, punto: Vector2) -> void:
+	var ids: PackedInt32Array = []
+	for unidad in tienen:
+		ids.append(unidad.id)
+	sim.ordenar(Orden.lanzar(bando, ids, cual, punto))
+	_otra_granada = sim.tick + dificultad.segundos_entre_granadas * Simulacion.TICKS_POR_SEGUNDO
+
+
+## Si ya va una suya por el aire hacia ese lugar.
+func _ya_lanzo_ahi(sim: Simulacion, punto: Vector2) -> bool:
+	return sim.combate.en_vuelo_a_mano().any(func(g: Dictionary) -> bool:
+		return g.bando == bando and g.hasta.distance_to(punto) < g.explosion.radio + 1.0)
 
 
 ## Manda parejas a los puntos que no domina, del más cercano a casa al más lejano.

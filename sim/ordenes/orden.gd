@@ -52,6 +52,13 @@ enum Tipo {
 	## Registrar casa por casa la zona con centro en "destino" y "objetivo" metros de
 	## radio, una y otra vez, hasta recibir otra orden.
 	PATRULLAR,
+	## Uno de ellos lanza en "destino" una granada ("objetivo" 0) o una de humo (1).
+	LANZAR,
+	## Con "objetivo" 1 dejan de disparar; con 0 vuelven a hacerlo. No interrumpe nada.
+	## Avanzar, atacar, patrullar y bombardear también lo levantan.
+	ALTO_EL_FUEGO,
+	## Quedar viendo hacia "destino", que es una dirección, al llegar o desde ahora.
+	ORIENTAR,
 }
 
 var tipo: Tipo
@@ -118,6 +125,18 @@ static func subir(de_bando: int, ids: PackedInt32Array, vehiculo: int, encadenad
 
 static func bajar(de_bando: int, ids: PackedInt32Array, encadenada := false) -> Orden:
 	return _crear(Tipo.BAJAR, de_bando, ids, Vector2.ZERO, 0, encadenada)
+
+
+static func lanzar(de_bando: int, ids: PackedInt32Array, cual: int, a: Vector2, encadenada := false) -> Orden:
+	return _crear(Tipo.LANZAR, de_bando, ids, a, cual, encadenada)
+
+
+static func alto_el_fuego(de_bando: int, ids: PackedInt32Array, si: bool) -> Orden:
+	return _crear(Tipo.ALTO_EL_FUEGO, de_bando, ids, Vector2.ZERO, int(si), false)
+
+
+static func orientar(de_bando: int, ids: PackedInt32Array, hacia: Vector2) -> Orden:
+	return _crear(Tipo.ORIENTAR, de_bando, ids, hacia.normalized(), 0, false)
 
 
 static func alto(de_bando: int, ids: PackedInt32Array) -> Orden:

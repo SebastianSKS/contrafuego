@@ -66,6 +66,13 @@ var visto_hasta := -1
 ## Último tick en que disparó.
 var disparo_en := -1000
 
+## Orden de no disparar.
+var sin_fuego := false
+## Hacia dónde le ordenaron quedar. Vector2.ZERO si a ningún lado.
+var frente := Vector2.ZERO
+## Tick desde el que puede lanzar otra granada y otra de humo.
+var lanza_en: PackedInt32Array = [0, 0]
+
 ## La mató un explosivo: no queda herido a quien salvar.
 var sin_remedio := false
 
@@ -166,6 +173,6 @@ func camina() -> bool:
 func destino_final() -> Vector2:
 	for i in range(pendientes.size() - 1, -1, -1):
 		if pendientes[i].tipo not in [Orden.Tipo.ATACAR, Orden.Tipo.BOMBARDEAR,
-				Orden.Tipo.SUBIR, Orden.Tipo.BAJAR]:
+				Orden.Tipo.SUBIR, Orden.Tipo.BAJAR, Orden.Tipo.LANZAR]:
 			return pendientes[i].destino
 	return ruta[-1] if se_mueve() else puesto

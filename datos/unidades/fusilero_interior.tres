@@ -4,6 +4,8 @@
 [ext_resource type="PackedScene" path="res://vista/unidades/fusilero_interior.tscn" id="2"]
 [ext_resource type="Resource" path="res://datos/armas/fusil_interior.tres" id="3"]
 [ext_resource type="Texture2D" path="res://arte/iconos/unidad_fusilero.svg" id="icono"]
+[ext_resource type="Resource" path="res://datos/granadas/fragmentacion.tres" id="granada"]
+[ext_resource type="Resource" path="res://datos/granadas/humo.tres" id="humo"]
 
 [resource]
 script = ExtResource("1")
@@ -16,4 +18,6 @@ arma = ExtResource("3")
 captura = true
 costo = 40
 duracion = 6.5
+granada = ExtResource("granada")
+humo = ExtResource("humo")
 icono = ExtResource("icono")

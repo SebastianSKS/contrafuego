@@ -275,7 +275,7 @@ Pedido del usuario el 2026-12-26: dejarlos patrullando y que registren edificio 
 
 **El enemigo** lleva hasta 3 morteros, 2 obuses y 2 tanques. Los dos caros los pide cuando ya tiene un blindado o domina 3 puntos. Si un obús tuyo se delata, manda a cuatro soldados y a sus camionetas por él.
 
-**Queda fuera:** munición, humo, bengalas y tripulaciones.
+**Queda fuera:** munición, bengalas y tripulaciones.
 
 ### Bandos distintos (Entrega 10h)
 
@@ -315,6 +315,7 @@ Cambia cómo decide el rival. **En ninguna cobra más ni ve de más.**
 | Tropas para el primer asalto | 8 | 8 | 11 |
 | Tropas que junta como máximo | 24 | 24 | 30 |
 | Revisa la batalla cada | 4 s | 2 s | 1 s |
+| Lanza granada o humo, como mucho, cada | No usa | 30 s | 20 s |
 
 ### Ciudades (Entrega 10i)
 
@@ -407,6 +408,18 @@ Al terminar, además del resultado:
 - **Botones de órdenes:** solo salen las que los elegidos pueden cumplir. El que espera un clic en el mapa se enciende.
 - **Iconos, textos y acomodo propios.** Ninguno viene de otro juego.
 
+### Órdenes de combate (Entrega 13b)
+
+- **Granada** (fusileros e ingenieros): una por clic, la lanza quien ya alcance (20 m) o quien esté más cerca. Pasa por encima de muros, árboles y costales, no de una casa. Tarda 0.9 s en estallar tras caer y un anillo dice dónde: quien se mueve se salva. No hiere a los propios. Cada soldado tiene otra a los 35 s.
+- **A una casa** entra por la ventana: alcanza a todos los de adentro y a nadie de afuera. Hacen falta dos para limpiarla. A la casa casi no le hace nada.
+- **Humo** (fusileros y médicos): 5 m a la redonda durante 18 s. Nadie ve ni tira a través de él, de ningún bando; a menos de 3 m sí se distinguen. También tapa a los drones. Los morteros tiran igual a un lugar. Cada soldado tiene otro a los 45 s.
+- **Si no alcanza,** se acerca, la lanza y sigue con lo que hacía.
+- **Alto el fuego:** no disparan hasta que se les mande pelear (avanzar, atacar, patrullar o bombardear) o se les dé fuego libre. Moverlos no lo cambia. Dentro de una casa sirve para emboscar: callados, solo los ven a 14 m. Quien asalta una casa con enemigos sí dispara.
+- **Orientar:** cuidan un lado. El soldado busca el muro que tape de ahí; el que está en una casa cambia de ventana; el vehículo le da su blindaje y no voltea aunque le tiren por otro lado. Si van en camino, lo hacen al llegar. Alto o cualquier otro movimiento lo olvida.
+- **El rival usa las dos,** con las mismas reglas: granadas contra quien se cubre o está en una casa, y humo para tapar a quien está clavado o carga un herido. Cada cuánto, según la dificultad.
+- **Tus soldados no las lanzan solos:** se gastarían cuando no quieres.
+- **Queda fuera:** humo de los vehículos, granadas que se devuelven y munición contada.
+
 ## 7. Contrato de obediencia
 
 Es la regla más importante. La prioridad va de mayor a menor:
@@ -446,6 +459,9 @@ Reglas que se comprueban con pruebas automáticas:
 | Mandar el dron a vigilar | D, o su botón, y clic |
 | Estrellar el dron | Clic derecho en un enemigo con un operador elegido |
 | Bombardear un lugar | Con un mortero o un obús elegido, W, o su botón, y clic |
+| Lanzar una granada / humo | L / I, o su botón, y clic; con Mayús, varias |
+| Alto el fuego / fuego libre | Y, o su botón |
+| Cuidar un lado | O, o su botón, y clic hacia allá, o arrastrar |
 | Poner una defensa | Con un ingeniero elegido, Z, X, V o B, o su botón, y clic. R la gira; Mayús + clic pone varias |
 | Quitar una defensa enemiga o terminar una propia | Clic derecho sobre ella con un ingeniero |
 | Quitar una defensa propia | Ctrl + clic derecho con un ingeniero |

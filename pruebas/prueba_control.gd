@@ -1502,6 +1502,78 @@ func prueba_botones_de_ordenes() -> void:
 	_juego.free()
 
 
+func prueba_granada_y_humo_con_tecla_boton_y_minimapa() -> void:
+	_abrir()
+	var sim: Simulacion = _juego.simulacion
+	var panel: Control = _juego.get_node("Interfaz/PanelSeleccion")
+	var ordenes: Node = _juego.get_node("VistaOrdenes")
+	var avisos: Label = _juego.get_node("Interfaz/Avisos")
+	var combate: Node = _juego.get_node("VistaCombate")
+	var destino := sim.unidad(1).posicion + Vector2(9, -9)
+	_juego.seleccion.elegir([1, 2, 5])
+	_juego._process(0.0)
+	verificar("Granada: 2" in panel._lanzar[0].text and "(L)" in panel._lanzar[0].text, "cuántas hay: %s" % panel._lanzar[0].text)
+	_tecla(KEY_L)
+	_juego._control._raton = _suelo(destino)
+	_juego._process(0.0)
+	verificar_igual(_juego._control.modo(), &"orden_granada", "espera el lugar")
+	verificar(not ordenes.caida_previa.is_empty() and ordenes.alcances.size() == 1, "enseña lo que abarca y quién la lanza")
+	_clic(_suelo(destino), MOUSE_BUTTON_LEFT, true)
+	_avanzar(0.1)
+	verificar_igual(ordenes.caidas_a_la_vista(), 1, "se ve dónde va a caer")
+	verificar(combate.balas_visibles() >= 1, "y la granada en el aire")
+	verificar_igual(_juego._control.modo(), &"orden_granada", "con Mayús sigue lista")
+	_clic(_suelo(destino))
+	_avanzar(0.1)
+	verificar_igual(_juego._control.modo(), &"", "sin Mayús, ya no")
+	verificar("Granada: 0" in panel._lanzar[0].text, "se acabaron: %s" % panel._lanzar[0].text)
+	_tecla(KEY_L)
+	verificar("Todavía no" in avisos.text and _juego._control.modo() == &"", "dice cuánto falta: %s" % avisos.text)
+	panel._lanzar[1].pressed.emit()
+	verificar(_juego._control.pulsar_minimapa(destino, false, false), "desde el minimapa")
+	_avanzar(3.0)
+	verificar_igual(sim.humos.size(), 1, "hay humo")
+	verificar(combate._bolas.size() > 40, "y se ve espeso: %d" % combate._bolas.size())
+	_juego.seleccion.elegir([5])
+	_juego._process(0.0)
+	verificar(not panel._lanzar[0].visible and not panel._lanzar[1].visible, "un ametrallador no lleva")
+	_tecla(KEY_I)
+	verificar("fusileros y médicos" in avisos.text, "y se dice quién sí: %s" % avisos.text)
+	_tecla(KEY_O)
+	_clic(_suelo(destino), MOUSE_BUTTON_RIGHT)
+	verificar_igual(_juego._control.modo(), &"", "clic derecho cancela")
+	_juego.free()
+
+
+func prueba_alto_el_fuego_y_orientar_con_teclas() -> void:
+	_abrir()
+	var sim: Simulacion = _juego.simulacion
+	var panel: Control = _juego.get_node("Interfaz/PanelSeleccion")
+	_juego.seleccion.elegir([1, 2])
+	sim.unidad(1).sin_fuego = true
+	_tecla(KEY_Y)
+	_avanzar(0.2)
+	verificar(sim.unidad(1).sin_fuego and sim.unidad(2).sin_fuego, "a medias, los calla a todos")
+	verificar("Fuego libre" in panel._callar.text, "el botón ofrece lo contrario")
+	verificar(panel.tarjetas.fichas.all(func(f: Dictionary) -> bool: return f.texto == "No dispara"), "sus tarjetas lo dicen")
+	_tecla(KEY_Y)
+	_avanzar(0.2)
+	verificar(not sim.unidad(1).sin_fuego and not sim.unidad(2).sin_fuego, "otra vez y vuelven a tirar")
+	var centro := (sim.unidad(1).posicion + sim.unidad(2).posicion) / 2.0
+	_tecla(KEY_O)
+	_juego._process(0.0)
+	verificar(not _juego.get_node("VistaOrdenes").frente_previo.is_empty(), "enseña la flecha")
+	_clic(_suelo(centro + Vector2(0, -8)))
+	_avanzar(0.1)
+	for id: int in [1, 2]:
+		verificar(sim.unidad(id).frente.dot(Vector2(0, -1)) > 0.99, "el %d cuida ese lado: %s" % [id, sim.unidad(id).frente])
+	_tecla(KEY_O)
+	_arrastrar(_suelo(centro + Vector2(0, -8)), _suelo(centro + Vector2(6, -8)))
+	_avanzar(0.1)
+	verificar(sim.unidad(1).frente.dot(Vector2(1, 0)) > 0.99, "arrastrando cuenta el trazo: %s" % sim.unidad(1).frente)
+	_juego.free()
+
+
 func prueba_cada_unidad_y_orden_tiene_su_icono() -> void:
 	var vistos: Dictionary[String, bool] = {}
 	for archivo in ResourceLoader.list_directory("res://datos/unidades"):

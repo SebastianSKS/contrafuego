@@ -131,11 +131,11 @@ Comparado con nuestro código y con capturas de la partida el 2026-12-26.
 | Tutorial | 22 pasos | Una lista de más de 40 renglones (F3) que tapa un cuarto de la pantalla | **Alta** |
 | Partidas guardadas | Varias, con copia de respaldo | Una sola | Media |
 | Dificultad y bando | Rival y suministro a elegir; tres bandos | Fijos: siempre la Guardia contra el Interior | Media |
-| Humo, granadas y alto el fuego | Sí | No hay | Media |
+| Humo, granadas y alto el fuego | Sí | Hecho en la 13b | Media |
 | Avisos de "no puedo disparar" | Junto al cursor | Al dar la orden y arriba al centro; nada si la unidad se queda sin tirar después | Media |
 | Ver alcance y visión | Con Ctrl | No hay | Media |
 | Terreno de cada bando | Pintado al alejarse | Solo banderas en el minimapa | Media |
-| Orientar tropas y tanques | Arrastrando | No hay | Media |
+| Orientar tropas y tanques | Arrastrando | Hecho en la 13b | Media |
 | Voces | Sí | No hay voces ni música | Baja |
 | Munición, posturas y maniobras | Manuales o automáticas | Se agachan y flanquean solos; sin munición | Baja: más botones, menos claridad |
 | Helicópteros, modos, túneles | Sí | Entregas 10j, 10k y 10l | Ya en la lista |
@@ -143,7 +143,7 @@ Comparado con nuestro código y con capturas de la partida el 2026-12-26.
 
 **En qué ya vamos bien:** todo en español, minimapa a color desde el inicio (el suyo pide Investigación en el tutorial), avisos claros al dar una orden imposible y órdenes que siempre ganan sobre la IA. Iguales a él: registrar casas, pausa con órdenes, grupos que se guardan e informe final.
 
-**Propuesta** (el paso 1 se hizo en la 13a y el 2, en la 8c-1; los demás esperan aprobación)
+**Propuesta** (el paso 1 se hizo en la 13a; el 2, en la 8c-1, y el 4, en la 13b; los demás esperan aprobación)
 1. **Panel de mando:** tarjeta por soldado con vida y estado, barra de grupos con iconos propios, botones de órdenes y ayuda al señalar.
 2. **Menú de pausa y opciones:** teclas, volumen, varias partidas guardadas, bando y dificultad (primera mitad de la 8c).
 3. **Tutorial jugable** (segunda mitad de la 8c); la lista F3 deja de abrirse sola.

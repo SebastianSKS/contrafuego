@@ -37,6 +37,8 @@ const LADOS: Array[Vector2i] = [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Ve
 const ANGULO_CUBIERTO := 0.5
 ## Desde más cerca que esto se dispara por encima del parapeto.
 const DISTANCIA_SIN_COBERTURA := 2.0
+## Metros a los que se distingue a alguien dentro del humo.
+const VISION_EN_HUMO := 3.0
 
 var ancho: int
 var alto: int
@@ -61,6 +63,8 @@ var _frenos: PackedFloat32Array
 ## 1 donde hay costales y 1 donde hay trinchera.
 var _parapetos: PackedByteArray
 var _zanjas: PackedByteArray
+## Nubes de humo: x, y y radio. Las pone Granadas.
+var humos: PackedVector3Array = []
 
 
 ## Devuelve los problemas del mapa. Una lista vacía significa que es válido.
@@ -278,9 +282,22 @@ func es_transitable(celda: Vector2i) -> bool:
 	return contiene(celda) and tipo(celda) in TRANSITABLES
 
 
+## Si hay una nube de humo entre dos puntos. De muy cerca se ve a pesar de él.
+func hay_humo(desde: Vector2, hasta: Vector2) -> bool:
+	if desde.distance_squared_to(hasta) <= VISION_EN_HUMO * VISION_EN_HUMO:
+		return false
+	for nube in humos:
+		var centro := Vector2(nube.x, nube.y)
+		if Geometry2D.get_closest_point_to_segment(centro, desde, hasta).distance_squared_to(centro) < nube.z * nube.z:
+			return true
+	return false
+
+
 ## Si nada tapa la recta entre dos puntos. Revisa todas las celdas que toca,
 ## así que ni la vista ni una bala pasan por la esquina de un muro.
 func vista_libre(desde: Vector2, hasta: Vector2) -> bool:
+	if humos and hay_humo(desde, hasta):
+		return false
 	var x := floori(desde.x)
 	var y := floori(desde.y)
 	var fin_x := floori(hasta.x)

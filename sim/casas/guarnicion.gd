@@ -114,7 +114,8 @@ func _acercarse(sim: Simulacion, unidad: Unidad) -> void:
 			sim.movimiento.detener(unidad)
 		var hay := ocupantes(sim, casa)
 		if not hay.is_empty() and hay[0].bando != unidad.bando:
-			# Los oye adentro: antes de pasar hay que sacarlos.
+			# Los oye adentro: antes de pasar hay que sacarlos, aunque trajera orden de no tirar.
+			unidad.sin_fuego = false
 			for rival in hay:
 				rival.visto_hasta = maxi(rival.visto_hasta, sim.tick + Combate.TICKS_RECUERDO)
 			return
@@ -216,6 +217,23 @@ func asomarse(sim: Simulacion, unidad: Unidad, blanco: int) -> void:
 	var espera := ACOMODARSE + unidad.posicion.distance_to(ventana) / unidad.datos.velocidad
 	unidad.listo_en = maxi(unidad.listo_en, sim.tick + roundi(espera * Simulacion.TICKS_POR_SEGUNDO))
 	_poner(unidad, sim.casa(unidad.dentro), ventana)
+
+
+## Pasa a la ventana libre que mejor da a ese lado.
+func mirar_a(sim: Simulacion, unidad: Unidad, hacia: Vector2) -> void:
+	var casa := sim.casa(unidad.dentro)
+	var tomadas: PackedVector2Array = []
+	for otra in ocupantes(sim, casa):
+		tomadas.append(otra.posicion)
+	var mejor := casa.hacia_afuera(unidad.posicion).dot(hacia) + 0.01
+	var elegida := unidad.posicion
+	for ventana in casa.ventanas():
+		var da := casa.hacia_afuera(ventana).dot(hacia)
+		if da > mejor and not tomadas.has(ventana):
+			mejor = da
+			elegida = ventana
+	if elegida != unidad.posicion:
+		_poner(unidad, casa, elegida)
 
 
 ## La casa se vino abajo: los que estaban dentro quedan heridos entre los escombros.

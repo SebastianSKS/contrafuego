@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" path="res://vista/unidades/medico_interior.tscn" id="2"]
 [ext_resource type="Resource" path="res://datos/armas/pistola.tres" id="3"]
 [ext_resource type="Texture2D" path="res://arte/iconos/unidad_medico.svg" id="icono"]
+[ext_resource type="Resource" path="res://datos/granadas/humo.tres" id="humo"]
 
 [resource]
 script = ExtResource("1")
@@ -16,4 +17,5 @@ arma = ExtResource("3")
 sana = true
 costo = 65
 duracion = 10.0
+humo = ExtResource("humo")
 icono = ExtResource("icono")

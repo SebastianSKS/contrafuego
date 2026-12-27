@@ -24,6 +24,8 @@ extends Resource
 @export var puntos_que_busca := 99
 ## Con menos soldados no se mete por puntos en la mitad del jugador.
 @export var tropas_para_puntos_lejanos := 12
+## Lo que deja pasar entre una granada, o un humo, y otra. Con 0 no usa.
+@export var segundos_entre_granadas := 30
 ## De cien soldados, cuántos deja metidos en casas.
 @export var por_ciento_en_casas := 20
 ## Y cuántos cuidan la base mientras los demás asaltan.

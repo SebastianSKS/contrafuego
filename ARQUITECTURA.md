@@ -279,6 +279,23 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 - **Ciudades grandes:** `Mapa(fondo, semilla, lado)` de `herramientas/mapas/dibujo.py`. Se dibuja una mitad y la otra sale girada. `salitre.py` avisa de rincones encerrados y despeja los puntos para que quepa un blindado.
 - **Departamentos:** una casa de 16 m o más de largo y menos de 10 de ancho se dibuja con cuatro pisos (`VistaCasas._pisos_de`). Para la simulación es una casa más.
 
+## 4ze. Granadas, humo, alto el fuego y orientar
+
+- `DatosGranada` (`datos/granadas/`) describe lo que se lanza; `DatosUnidad.granada` y `.humo` dicen quién lo lleva. `Granadas` (`sim/combate/`) elige quién, lo acerca y lo lanza. El vuelo y la explosión son los de `Combate`, con la marca `dentro` si entró a una casa.
+- **Humo:** `Simulacion.humos` guarda las nubes y `Granadas.tapar()` las copia a `MapaSim.humos`. `MapaSim.vista_libre()` las revisa: por eso valen para disparos, visión, cobertura e IA sin tocarlas. Sin nubes solo cuesta mirar si la lista está vacía.
+- **Alto el fuego:** `Unidad.sin_fuego`. Las órdenes de `DE_COMBATE` lo quitan.
+- **Orientar:** `Unidad.frente` es el lado que cuida ahora y `Tarea.frente`, el que cuidará al llegar. `IASoldado` lo usa al buscar muro.
+- `AL_PASO` son las órdenes que no interrumpen lo que se hacía ni sacan de una patrulla.
+- **Equilibrio:** el primer rival con granadas lanzaba cuando podía y le ganó 12 de 12 al que no usa. Por eso cada dificultad tiene su ritmo (`segundos_entre_granadas`).
+
+| Contra un comandante Normal (30 s), en Paso de Varn | Gana |
+|---|---|
+| Normal que no lanza nada | 16 de 32 |
+| Normal | 19 de 32 |
+| Fácil | 1 de 32 |
+| Difícil, cada 10 s (descartado) | 32 de 32 |
+| Difícil, cada 20 s | 26 de 32, igual que antes de las granadas |
+
 ## 4zd. Menús, teclas y dificultad
 
 - `MenuPausa` es el último nodo de `Interfaz`: recibe las teclas primero y, abierto, no deja pasar ninguna. `PanelPartidas` y `PanelOpciones` se usan también en el inicio.
@@ -467,6 +484,12 @@ Los modelos cuestan cerca de un tercio de los FPS de media y bastante menos en e
 | Explosiones seguidas | 187 | 178 | |
 
 La simulación no cambió. El costo es de la tarjeta gráfica: texturas, árboles con hojas y mugre calculada en cada píxel.
+
+### Entrega 13b (granadas y humo)
+
+El mismo combate, tres corridas alternadas: 169 FPS de media y 80 en el peor 1 %, contra 171 y 82 de la anterior. Con seis nubes de humo en pantalla y poca tropa: 216 contra 239 sin humo.
+
+Ojo al medir: con otro juego abierto, esta misma prueba daba 7 FPS, también con el código anterior.
 
 ### Entrega 8c-1 (menús y dificultad)
 
