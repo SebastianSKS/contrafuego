@@ -152,6 +152,48 @@ Comparado con nuestro código y con capturas de la partida el 2026-12-26.
 
 La disposición, los iconos y los textos serán propios.
 
+## Una partida completa en video (2026-12-26)
+
+[Tutorial en español de Saboking Games](https://www.youtube.com/watch?v=_WZBKSH_IO8), 31 min, versión 0.1.249. Se leyó la transcripción automática completa y se vieron unos 40 cuadros repartidos por el video; no se oyó el audio. Lo marcado [V] se ve o se dice ahí.
+
+| Qué tiene | Cómo funciona [V] | Nosotros |
+|---|---|---|
+| Conquista por puntos | Cada bando empieza con 150. Quien tiene menos banderas los pierde. La partida acabó a los 22 min, con 110 a 0 | Solo se gana destruyendo el Puesto de Mando |
+| Bono del pueblo | Quien domina la aldea cobra 30 % más | No hay |
+| Tropas como segundo recurso | Unas 3 por minuto por bandera. Quien pierde banderas deja de poder reponer gente | Un solo recurso y tope de 50 tropas |
+| Puesto avanzado | Se enlaza con una trinchera a la base avanzada. Trae artilleros, observador, mortero y piloto de dron. Gasta munición y, si cae su base, nadie lo abastece | Hay base avanzada y trincheras, sin puestos con gente fija |
+| Ver dentro de las casas | Una tecla quita techo y pisos; se ven cuartos, muebles y soldados | No se ve el interior |
+| Azoteas | Se sube gente al techo y se elige dónde queda cada quien | No hay |
+| Fortificar una casa | Cuesta 20 y se ofrece al señalarla | No hay |
+| Ataques aéreos | Napalm, avión, bomba guiada y minas. Se marca un rectángulo y luego de dónde llega el avión | Entrega 10j |
+| Volar el dron | Cámara a bordo con interferencia y datos en pantalla | El dron se manda, no se vuela |
+| Frente pintado | Línea y tinte de cada bando sobre el terreno y en el minimapa | Paso 5 de la interfaz |
+| Lo que pasa, dicho donde pasa | "+120" al llegar un camión, "bajo fuego" sobre el puesto, icono sobre cada escuadra | Avisos arriba y aro en el minimapa |
+| Soldados que hablan | Globos cortos de texto y un renglón de radio con su apellido | No hay |
+| Nieve | Nevada, árboles blancos, huellas y cráteres que resaltan | Solo clima seco |
+| Ver jugar a la computadora | Opción del menú | No hay |
+| Suministro del rival | Porcentaje a elegir; el autor del video usa 50 % para novatos y 200 % para reto | Tres dificultades que no hacen trampa |
+
+**Lo que le molestó, y conviene evitar** [V]
+- Clics que no hacen nada y un ataque aéreo que no salió sin decir por qué.
+- Artillería parada: tardó en notar que recargaba o que no tenía munición.
+- Compró antiaéreos creyendo que eran otra cosa, y no supo cuál era el ingeniero: nombres y dibujos parecidos.
+- No quedaba claro si un soldado junto a la bandera la estaba capturando.
+- Con suministro igual, el rival casi no ataca. Pide más escalones de dificultad.
+- Una casa que no cayó con napalm.
+- El círculo que ocupa cada base es enorme y estorba.
+- Media hora no bastó para enseñarlo bien: apoya la idea de aprender jugando.
+
+**Propuesta (sin aprobar)**, de lo que más da por lo que cuesta:
+1. **Mapa vivo:** el paso 5 de la interfaz más ganancias, "bajo fuego" y capturas escritas sobre el lugar, y frases cortas propias de los soldados.
+2. **Conquista:** segundo modo por puntos, con bono del punto central. Adelanta parte de la 10k.
+3. **Casas por dentro:** primero fortificar y azoteas; después, ver el interior.
+4. **Puesto avanzado:** gente fija enlazada por trinchera a la base avanzada.
+5. **Nieve** como clima de un mapa.
+6. **Aire** (10j) y volar el dron.
+
+**Mejor no copiar:** tropas como segundo recurso ni munición contada (más cuentas y menos claridad), y dar suministro de más al rival, porque el nuestro no hace trampa.
+
 ## Propuesta del 2026-12-25 para nuestro juego
 
 El usuario pidió usarlo todo el 2026-12-25. El orden definitivo está en [PROGRESO.md](PROGRESO.md), entregas 10a a 10l.
@@ -179,4 +221,5 @@ El usuario pidió usarlo todo el 2026-12-25. El orden definitivo está en [PROGR
 - [Reseña de Game8](https://game8.co/reviews/defilade/defilade-review-early-access), [avance de GamesCheck](https://gamefo.cz/en/2026/12/06/defilade-rts-preview/) y [datos de Steam](https://defiladeguide.wiki/defilade-review/)
 - Interfaz: notas del autor [de lanzamiento](https://store.steampowered.com/news/app/5246700/view/686398872497424707), [0.1.249](https://store.steampowered.com/news/app/5246700/view/268690734545109372), [0.1.250](https://store.steampowered.com/news/app/5246700/view/268690734545109560), [0.1.256](https://store.steampowered.com/news/app/5246700/view/268690734545109778), [0.1.261](https://store.steampowered.com/news/app/5246700/view/268690734545110348), [Navidad](https://store.steampowered.com/news/app/5246700/view/268690734545111640) y [0.1.277](https://store.steampowered.com/news/app/5246700/view/268690734545111850)
 - Interfaz, guías: [tutorial](https://allthings.how/defilade-tutorial/), [primeros pasos](https://allthings.how/defilade-beginner-tips/), [teclas](https://defilade-rts.wiki/mechanics/controls-hotkeys/), [cámara y selección](https://thegameswiki.com/defilade/wiki/camera-and-selection-controls) y [escuadras](https://thegameswiki.com/defilade/wiki/squads-and-orders)
+- Partida en video: [Saboking Games, 18 de diciembre](https://www.youtube.com/watch?v=_WZBKSH_IO8)
 - [Reseñas de Steam](https://steamcommunity.com/app/5246700/reviews/?browsefilter=toprated)
