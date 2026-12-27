@@ -40,6 +40,8 @@ extends Resource
 ## Suministros que trae por cada metro entre el punto y el Puesto. Con más de 0 es
 ## un camión: ver Acarreo.
 @export var carga_por_metro := 0.0
+## Metros a la redonda en que corta la señal de los drones enemigos: ver Vuelo.
+@export var interferencia := 0.0
 ## Soldados que puede llevar a bordo.
 @export var plazas := 0
 ## Van encima, a la vista: si le tiran, saltan solos. La computadora no lo usa de transporte.

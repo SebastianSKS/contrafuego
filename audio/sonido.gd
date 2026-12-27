@@ -343,6 +343,9 @@ func atender(evento: Dictionary, simulacion: Simulacion, unidades: VistaUnidades
 				tocar(&"chatarra", evento.lugar, VistaDrones.ALTURA)
 			if mio:
 				tocar_interfaz(&"perdido")
+		Simulacion.Evento.DRON_SIN_SENAL:
+			if mio:
+				tocar_interfaz(&"perdido")
 		Simulacion.Evento.AIRE_VIENE:
 			tocar_interfaz(&"orden" if mio else &"alarma")
 		Simulacion.Evento.AIRE_CAE:

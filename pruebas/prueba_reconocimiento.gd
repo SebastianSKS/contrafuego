@@ -229,6 +229,46 @@ func prueba_un_grupo_que_avanza_no_se_detiene_por_un_dron() -> void:
 	verificar(caminante.posicion.x > 44.0, "y sigue su camino: %s" % caminante.posicion)
 
 
+func prueba_la_interferencia_devuelve_al_que_vigila() -> void:
+	var sim := _campo()
+	var base := sim.crear_edificio(PUESTO, 1, Vector2i(60, 22))
+	var operador := sim.crear_unidad(OPERADOR, 0, Vector2(20.5, 24.5))
+	sim.ordenar(Orden.dron(0, [operador.id], base.centro()))
+	var eventos := _segundos(sim, 3.5)
+	verificar_igual(_cuantos(eventos, Evento.DRON_SIN_SENAL), 1, "pierde la señal")
+	verificar(base.descubierto, "pero alcanzó a ver la base")
+	eventos = _segundos(sim, 8.0)
+	verificar_igual([_cuantos(eventos, Evento.DRON_CAE), operador.dron], [0, 0], "y vuelve entero")
+	# La propia no estorba.
+	var otro := sim.crear_unidad(OPERADOR, 1, Vector2(50.5, 24.5))
+	sim.ordenar(Orden.dron(1, [otro.id], base.centro()))
+	verificar_igual(_cuantos(_segundos(sim, 5.0), Evento.DRON_SIN_SENAL), 0, "la de su propio bando no le hace nada")
+	# En obra o derribada, tampoco.
+	base.vida = 0.0
+	verificar(Vuelo.emisores(sim, 0).is_empty(), "caída no corta nada")
+
+
+func prueba_la_interferencia_protege_lo_de_adentro() -> void:
+	const CAMION := preload("res://datos/unidades/camion.tres")
+	for lejos: float in [4.0, 10.0]:
+		var sim := _campo()
+		var camion := sim.crear_unidad(CAMION, 1, Vector2(60.5, 24.5))
+		Acarreo.detener(camion)
+		var blanco := sim.crear_unidad(_blanco(), 1, Vector2(60.5 - lejos, 24.5))
+		var operador := sim.crear_unidad(OPERADOR, 0, Vector2(20.5, 24.5))
+		operador.sin_fuego = true
+		blanco.visto_hasta = 100000
+		var pasa := Vuelo.llega(Vuelo.emisores(sim, 0), operador.posicion, blanco.posicion)
+		sim.ordenar(Orden.dron(0, [operador.id], Vector2.ZERO, blanco.id))
+		var eventos := _segundos(sim, 5.0)
+		var estallo := _cuantos(eventos, Evento.DRON_ESTALLA) == 1
+		verificar_igual(estallo, lejos > 8.0, "a %d m del camión" % lejos)
+		verificar_igual(pasa, estallo, "y se sabía antes de mandarlo")
+		if not estallo:
+			verificar(eventos.any(func(e: Dictionary) -> bool: return e.tipo == Evento.DRON_CAE and e.has("interferencia")),
+				"cae y se dice por qué")
+
+
 func prueba_nadie_manda_drones_ajenos() -> void:
 	var sim := _campo()
 	var operador := sim.crear_unidad(OPERADOR, 0, Vector2(20.5, 20.5))

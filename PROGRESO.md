@@ -1,7 +1,7 @@
 # Progreso
 
-**Ahora:** entregas 20 (solo pelotones, y el hospital los repone) y 21 (en el modo por zonas, una oleada a la vez y un arranque que se puede ganar). Listas; falta que el usuario las apruebe.
-**Sigue:** aprobar la 20, la 21, las 19, las 18, 15a a 15c, 16 y 17. También falta aprobar la 8b, la 12c, la 10i-1, la 10i-2 y las siete de la lista del video (13c, 14a a 14e y 10j). Después: 8c-2 (tutorial) y 12d (Puerto Acero).
+**Ahora:** entrega 22, interferencia contra drones y camiones que pagan más lejos. Lista; falta que el usuario la apruebe.
+**Sigue:** aprobar la 20, la 21, la 22, las 19, las 18, 15a a 15c, 16 y 17. También falta aprobar la 8b, la 12c, la 10i-1, la 10i-2 y las siete de la lista del video (13c, 14a a 14e y 10j). Después: 8c-2 (tutorial) y 12d (Puerto Acero).
 
 ## Entregas
 
@@ -94,6 +94,7 @@ El usuario pidió el 2026-12-25 sumarlas antes de agrandar las ciudades.
 | 19d | Paracaidistas | Caen juntos, nunca donde no se puede andar, y se les puede derribar | Por aprobar |
 | 20 | Reclutar solo por pelotones; el hospital los cura y los repone (la pidió el usuario) | Nadie se pide suelto, y un pelotón incompleto vuelve a estar completo sin tocar nada | Por aprobar |
 | 21 | Oleadas que no se enciman y primera zona a la medida de lo que tienes (la pidió el usuario) | Ninguna oleada llega con la anterior en pie, y la primera zona se toma con lo del arranque | Por aprobar |
+| 22 | Interferencia contra drones junto a bases y camiones, y camiones que rinden más lejos (la pidió el usuario) | El dron se pierde o regresa y se sabe por qué; por minuto, lejos conviene | Por aprobar |
 
 El multijugador no está: el juego es de una persona contra la computadora.
 
@@ -114,6 +115,13 @@ El multijugador no está: el juego es de una persona contra la computadora.
 | Disco C: con 92 GB libres | Alcanza de sobra; el proyecto será pequeño |
 
 ## Bitácora
+
+### 2026-12-27: Entrega 22, interferencia y camiones
+- **Interferencia:** Puesto de Mando, base avanzada y camión cortan la señal de los drones enemigos. El que vigila regresa; el que ataca cae a los 6 m. Línea morada para verla, y aviso con el motivo.
+- **Camiones:** ya pagaban por distancia desde la 10e; REFERENCIA.md decía que no. Medido: a 40 m rinde 46 por minuto y a 160 m, 91. Con uno elegido se lee cuánto trae cada punto.
+- La computadora no gasta drones contra lo protegido y manda sus camiones a lo que más paga, lejos de enemigos a la vista.
+- 522 pruebas, todas pasan. Las 42 partidas entre dos IA terminan; la más larga, 35.2 min: el Interior gana 26.
+- 50 contra 50 con blindados en Villa Salitre: 165 FPS; la versión anterior, 168.
 
 ### 2026-12-27: Entrega 21, una oleada a la vez
 - **Causa:** las oleadas salían a los 15, 55 y 95 s del contador, que seguía corriendo aunque los de la anterior pelearan fuera del círculo. Ahora se detiene mientras quede uno, y entre una y otra hay unos 40 s. A los 20 s, los que tiran de lejos cargan al punto.

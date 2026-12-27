@@ -223,17 +223,23 @@ Pedido del usuario el 2026-12-26: dejarlos patrullando y que registren edificio 
 - **Cómo responder:** fusileros, ametralladores y blindados le tiran solos si no tienen a otro enemigo enfrente. A un grupo es difícil llegarle; a un soldado solo, fácil. Si cae el operador, cae el dron.
 - No daña edificios ni casas.
 - El enemigo usa los dos con las mismas reglas: un tirador por cada 8 soldados, hasta 3, y un operador por cada 8, hasta 2. Si ve a un tirador, pide un operador antes que nada.
-- **Queda fuera:** interferencia, redes contra drones y drones terrestres.
+- **Interferencia** (Entrega 22): el Puesto de Mando (20 m desde sus muros), la base avanzada (16 m) y el camión de suministros (14 m) cortan la señal de los drones enemigos.
+  - El que vigila regresa solo y entero; alcanza a ver lo que hay delante.
+  - El que ataca cae tras entrar unos 6 m. Lo que quede más adentro está a salvo; la orilla, no. Si se sabe que va a caer, se avisa al mandarlo, pero la orden se cumple.
+  - Con un operador elegido, una línea morada enseña la interferencia enemiga ya descubierta; con una base o un camión tuyo, la suya. No estorba a los drones propios.
+  - La computadora no estrella drones contra lo que sabe protegido.
+- **Queda fuera:** drones terrestres.
 
 ### Camión de suministros y camioneta (Entrega 10e)
 
-- Los puntos siguen pagando igual que siempre. El camión trae **aparte** medio suministro por cada metro entre el punto y el Puesto de Mando: cerca trae poco y seguido, lejos trae más y se arriesga más.
+- Los puntos siguen pagando igual que siempre. El camión trae **aparte** medio suministro por cada metro entre el punto y el Puesto de Mando: cerca trae poco y seguido, lejos trae más y se arriesga más. Desde 60 m, cada metro de más paga por uno y medio (Entrega 22): por minuto, un punto a 160 m rinde el doble que uno a 40.
+- Con un camión elegido, sobre cada punto se lee lo que trae por viaje, también en los que aún no capturas.
 - **Trabaja solo:** va al punto propio más cercano que no atienda otro camión, carga 8 segundos, regresa y descarga 4. Un punto admite un camión.
 - **Obedece como todos.** Clic derecho en un punto tuyo: esa es su ruta. En cualquier otro lugar, o con *alto*, se queda ahí. Clic derecho junto a tu Puesto: vuelve a trabajar solo.
 - **Emboscada:** no va armado ni blindado. Quien lo destruye cargado se queda con la mitad de lo que llevaba; lo demás se pierde.
 - La **camioneta** corre 7.5 m/s y dispara en marcha a 36 m, pero cuatro fusileros la destruyen en menos de 12 segundos. Sus balas casi no dañan a un blindado.
-- **Sin blindaje** quiere decir que las balas hacen su daño completo, también las del tirador. Un solo dron destruye cualquiera de los dos.
-- El enemigo usa los dos con las mismas reglas. Tiene un camión por punto, hasta 2, y si le destruyen uno espera 75 segundos para pedir otro. Sus camionetas, hasta 2, no van al asalto: acechan en tu punto más cercano a ellos y vuelven al taller si están dañadas.
+- **Sin blindaje** quiere decir que las balas hacen su daño completo, también las del tirador. Un solo dron destruye a la camioneta; al camión lo protege su interferencia.
+- El enemigo usa los dos con las mismas reglas. Tiene un camión por punto, hasta 2, y los manda al que más paga si no ve enemigos cerca, y si le destruyen uno espera 75 segundos para pedir otro. Sus camionetas, hasta 2, no van al asalto: acechan en tu punto más cercano a ellos y vuelven al taller si están dañadas.
 - Los dos cuentan entre las 50 tropas y se reparan en el Taller.
 - **Queda fuera:** munición, escoltas automáticas y puentes o caminos que se corten.
 

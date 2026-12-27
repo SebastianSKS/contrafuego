@@ -22,6 +22,7 @@ const COLOR_MIRA := Color(0.7, 1.0, 0.8, 0.95)
 const COLOR_BLANCO := Color(1.0, 0.35, 0.25)
 const TAMANO := 17
 const AYUDA := "W y S: adelante y atrás     A y D: girar     Clic: estrellarlo en el enemigo marcado     {volar_dron} o Esc: soltarlo"
+const INTERFERENCIA := "Interferencia enemiga: el dron perdió la señal y regresa solo."
 ## Teclas que siguen sirviendo mientras se vuela.
 const LIBRES: Array[StringName] = [&"pausa", &"volumen", &"pantalla_completa", &"guardar"]
 
@@ -106,7 +107,7 @@ func actualizar(fraccion: float, delta: float) -> void:
 	if _mandado:
 		_mandado = false
 	if actual.regresa:
-		aviso.emit("El dron regresa: sin batería o muy lejos de su operador.")
+		aviso.emit(INTERFERENCIA if actual.cortado else "El dron regresa: sin batería o muy lejos de su operador.")
 		salir()
 		return
 	_colocar(actual.posicion_anterior.lerp(actual.posicion, fraccion), 1.0 - exp(-10.0 * delta))

@@ -131,6 +131,8 @@ const CAMIONES_MAXIMOS := 2
 ## Con menos de esta parte de su vida, una camioneta vuelve al taller; con la otra, sale.
 const CAMIONETA_DANADA := 0.45
 const CAMIONETA_LISTA := 0.9
+## No manda un camión a un punto con un enemigo a la vista a menos de esto.
+const PELIGRO_PARA_CAMION := 35.0
 ## Si le destruyen un camión, no manda otro por la misma ruta antes de esto.
 const DUELO_POR_CAMION := 75 * Simulacion.TICKS_POR_SEGUNDO
 const CERCA_DEL_ACECHO := 12.0
@@ -246,6 +248,7 @@ func avanzar(sim: Simulacion) -> void:
 			vivos.append(id)
 	_grupo = vivos
 	_contar_camiones(sim)
+	_repartir_camiones(sim)
 	_administrar(sim, casa, meta, tropas)
 	_volar_drones(sim, meta, tropas)
 	if dificultad.pide_aire:
@@ -370,6 +373,46 @@ func _administrar(sim: Simulacion, casa: Edificio, meta: Edificio, tropas: Array
 				faltan_medicos -= int(quien.sana)
 			if not edificio.datos.recluta[cual].sana and edificio.datos.recluta.size() > 1 and not edificio.datos.avanzada:
 				_deseo = -1
+
+
+## Manda sus camiones a los puntos que más pagan y donde no ve enemigos. Si acaba de perder
+## uno, los deja elegir solos: van al más cercano.
+func _repartir_camiones(sim: Simulacion) -> void:
+	if sim.tick < _camion_desde:
+		return
+	var suyos := sim.unidades.filter(func(u: Unidad) -> bool:
+		return u.bando == bando and Acarreo.es_camion(u.datos) and u.acarrea)
+	if suyos.is_empty():
+		return
+	var pagan: Array[int] = []
+	for i in sim.economia.puntos.size():
+		var lugar := sim.economia.puntos[i].lugar
+		if sim.economia.puntos[i].bando == bando and Acarreo.llega(sim, suyos[0], lugar) and not sim.unidades.any(
+				func(u: Unidad) -> bool:
+					return u.bando != bando and u.posicion.distance_to(lugar) < PELIGRO_PARA_CAMION and sim.es_visible(u)):
+			pagan.append(i)
+	pagan.sort_custom(func(a: int, b: int) -> bool:
+		var de_a := Acarreo.carga_de(sim, suyos[0].datos, bando, a)
+		var de_b := Acarreo.carga_de(sim, suyos[0].datos, bando, b)
+		return a < b if de_a == de_b else de_a > de_b)
+	var seguros := pagan.duplicate()
+	pagan.resize(mini(pagan.size(), suyos.size()))
+	for camion: Unidad in suyos:
+		pagan.erase(camion.punto)
+	for camion: Unidad in suyos:
+		if pagan.is_empty():
+			return
+		# Al que ya carga o viene de regreso se le deja terminar. Al que va hacia un enemigo, se le desvía.
+		var peligra := camion.punto != -1 and not seguros.has(camion.punto)
+		if camion.carga == 0 and camion.faena == 0 \
+				and (peligra or (camion.tarea == null and not _buen_punto(sim, camion, pagan[0]))):
+			sim.ordenar(Orden.mover(bando, [camion.id], sim.economia.puntos[pagan.pop_front()].lugar))
+
+
+## Si donde va ya paga lo mismo o más.
+func _buen_punto(sim: Simulacion, camion: Unidad, otro: int) -> bool:
+	return camion.punto != -1 and Acarreo.carga_de(sim, camion.datos, bando, camion.punto) \
+		>= Acarreo.carga_de(sim, camion.datos, bando, otro)
 
 
 func _contar_camiones(sim: Simulacion) -> void:
@@ -665,6 +708,8 @@ func _cuantos_tiene(sim: Simulacion, datos: DatosUnidad) -> int:
 ## Cada dron va contra lo más valioso que tenga a su alcance. Si no hay nada y el
 ## grupo está asaltando, se adelanta a mirar.
 func _volar_drones(sim: Simulacion, meta: Edificio, tropas: Array[Unidad]) -> void:
+	# Solo la interferencia que ya conoce: contra la demás se estrella como cualquiera.
+	var cortan := Vuelo.emisores(sim, bando, true)
 	for operador in tropas:
 		if not Vuelo.disponible(sim, operador):
 			continue
@@ -680,7 +725,7 @@ func _volar_drones(sim: Simulacion, meta: Edificio, tropas: Array[Unidad]) -> vo
 						return u.dron != 0 and sim.dron(u.dron) and sim.dron(u.dron).objetivo == unidad.id):
 				continue
 			var vale := unidad.datos.costo * (1.0 - 0.004 * unidad.posicion.distance_to(operador.posicion))
-			if vale > mejor:
+			if vale > mejor and Vuelo.llega(cortan, volando.posicion if volando else operador.posicion, unidad.posicion):
 				mejor = vale
 				blanco = unidad.id
 		if blanco:
@@ -688,8 +733,9 @@ func _volar_drones(sim: Simulacion, meta: Edificio, tropas: Array[Unidad]) -> vo
 			# Uno por decisión: así dos no van contra el mismo.
 			return
 		if volando == null and fase == Fase.ASALTO and _grupo.has(operador.id):
-			sim.ordenar(Orden.dron(bando, [operador.id],
-				operador.posicion.move_toward(meta.centro(), ADELANTO_DEL_DRON)))
+			var delante := operador.posicion.move_toward(meta.centro(), ADELANTO_DEL_DRON)
+			if Vuelo.llega(cortan, operador.posicion, delante):
+				sim.ordenar(Orden.dron(bando, [operador.id], delante))
 
 
 ## Un avión para quemar a muchos juntos que esté viendo, y un helicóptero para apoyar el

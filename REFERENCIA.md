@@ -210,8 +210,8 @@ De Java Genbu: [la guía general](https://youtu.be/MItlr0z1AMY), 86 min, y [cóm
 | Paracaidistas | Fuerzas especiales que caen donde se ve | No había. Ahora sí (19d) |
 | Trinchera para tanque, muros de concreto y contra explosiones | Tapan tres lados o detienen la onda | No hay |
 | Puestos avanzados en cadena | Hasta 120 m entre uno y otro, con quien les lleve munición | Un fortín fijo |
-| Bases avanzadas | Hasta 6. Un camión que llega más lejos paga más. Caben dentro de una casa | Una, y la distancia no paga |
-| Interferencia | El dron pierde señal junto a bases y camiones | Solo por distancia |
+| Bases avanzadas | Hasta 6. Un camión que llega más lejos paga más. Caben dentro de una casa | Una. La distancia ya pagaba desde la 10e (aquí decía que no, por error); en la 22 paga más |
+| Interferencia | El dron pierde señal junto a bases y camiones | Ahora también (22) |
 | Ambulancia | Va sola por el herido y se tapa con humo | El médico va a pie |
 | Granada | Se ve el arco y desde dónde la va a lanzar | Se ve el alcance y dónde cae |
 
@@ -221,7 +221,7 @@ De Java Genbu: [la guía general](https://youtu.be/MItlr0z1AMY), 86 min, y [cóm
 - Los reclutas se atoran al salir junto a ruinas, y salen del último cuartel usado si no se elige uno.
 - Muchas cosas no se explican en ningún lado.
 
-**Lo que más da de lo que falta:** interferencia contra drones, camiones que cobran por distancia, y puestos en cadena.
+**Lo que más da de lo que falta:** puestos en cadena.
 
 **Mejor no copiar:** munición por soldado y hombres como segundo recurso, por lo mismo de antes.
 

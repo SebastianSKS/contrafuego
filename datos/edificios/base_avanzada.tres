@@ -15,7 +15,8 @@
 [resource]
 script = ExtResource("1")
 nombre = "Base avanzada"
-descripcion = "Va junto a un punto tuyo. Recluta cerca del frente y permite construir a su lado. Solo una."
+descripcion = "Va junto a un punto tuyo. Recluta cerca del frente y permite construir a su lado. Solo una. Corta la señal de los drones enemigos."
+interferencia = 16.0
 vida = 700.0
 tamano = Vector2i(5, 5)
 altura = 2.8

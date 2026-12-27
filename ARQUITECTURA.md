@@ -168,6 +168,9 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 
 ## 4m. Camiones y camionetas
 
+- **Interferencia (22):** `interferencia` (metros) en `DatosEdificio` y `DatosUnidad`; con más de 0, cualquiera la emite. `Vuelo.emisores()` los junta, `_se_corta()` decide y `Vuelo.llega()` responde antes de lanzar, para el aviso y para el comandante. `Dron.cortado` se guarda.
+- `Acarreo.LEJOS` y `EXTRA_LEJOS` dan el pago extra. `Comandante._repartir_camiones()` elige punto con una orden común.
+
 - `Acarreo` (`sim/economia/acarreo.gd`) mueve los camiones. Un camión es un `DatosUnidad` con `carga_por_metro` mayor que 0. Solo actúa si la unidad no tiene `tarea`: así la orden del jugador siempre gana.
 - `Simulacion._aplicar` avisa a `Acarreo.ordenar` y `Acarreo.detener`, que deciden si después de la orden sigue trabajando (`Unidad.acarrea`) y en qué punto.
 - El botín se reparte en `dar_por_muerta`, y el evento `BAJA` dice cuánto. `ENTREGA` avisa de cada descarga.

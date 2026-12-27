@@ -53,6 +53,7 @@ Subir a un transporte: clic derecho en él. Bajar: {orden_bajar}
 Tanque: atraviesa muros, costales y árboles. Lleva 4 encima
 Dron que vigila: {orden_dron} y clic. Volarlo tú: {volar_dron}
 Estrellar el dron: clic derecho en un enemigo
+Línea morada: ahí bases y camiones cortan su señal
 Ataque aéreo: {apoyo_avion} y arrastrar por dónde cruza
 Helicóptero: {apoyo_helicoptero} y clic
 Paracaidistas: {apoyo_paracaidistas} y clic. Los tres piden un taller

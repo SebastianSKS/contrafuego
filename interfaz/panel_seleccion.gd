@@ -382,6 +382,6 @@ static func _especialidad(simulacion: Simulacion, unidad: Unidad) -> String:
 		return "\nDron listo: %s y clic, o clic derecho en un enemigo" % Acciones.letrero(&"orden_dron") if espera <= 0 \
 			else "\nDron listo en %d s" % espera
 	if volando.regresa:
-		return "\nDron de regreso"
+		return "\nDron de regreso: hay interferencia" if volando.cortado else "\nDron de regreso"
 	return "\nDron %s   Batería: %d s" % ["al ataque" if volando.objetivo else "en vuelo",
 		ceili(float(maxi(volando.bateria, 0)) / Simulacion.TICKS_POR_SEGUNDO)]

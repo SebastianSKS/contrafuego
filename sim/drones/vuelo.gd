@@ -10,6 +10,12 @@ const LLEGO := 0.5
 ## Metros de más que puede alejarse el operador antes de que el dron regrese.
 const HOLGURA := 6.0
 const SUPRESION := 0.5
+## Lo que aguanta un dron al ataque dentro de la interferencia antes de caer, y los metros
+## que alcanza a entrar en ese tiempo. Lo que quede más adentro está a salvo.
+const TICKS_SIN_SENAL := 7
+const ENTRA := 6.0
+## Metros entre un vistazo y otro al revisar un trayecto.
+const PASO := 1.0
 
 
 ## Si puede mandar un dron ahora: lo tiene listo o ya vuela y no va de regreso.
@@ -48,6 +54,44 @@ func mandar(sim: Simulacion, operadores: Array[Unidad], destino: Vector2, contra
 	dron.destino = elegido.posicion.move_toward(destino, elegido.datos.dron.alcance)
 
 
+## Los edificios y vehículos que cortan la señal de los drones de ese bando.
+static func emisores(sim: Simulacion, bando: int, solo_conocidos := false) -> Array:
+	var salen := []
+	for edificio in sim.edificios:
+		if edificio.bando != bando and edificio.datos.interferencia > 0.0 and edificio.vida > 0.0 and edificio.terminado() \
+				and (edificio.descubierto or not solo_conocidos):
+			salen.append(edificio)
+	for unidad in sim.unidades:
+		if unidad.bando != bando and unidad.datos.interferencia > 0.0 and unidad.vida > 0.0 \
+				and (not solo_conocidos or sim.es_visible(unidad)):
+			salen.append(unidad)
+	return salen
+
+
+static func sin_senal(cortan: Array, lugar: Vector2) -> bool:
+	for emisor: Variant in cortan:
+		var desde: Vector2 = emisor.fachada(lugar) if emisor is Edificio else emisor.posicion
+		if desde.distance_to(lugar) <= emisor.datos.interferencia:
+			return true
+	return false
+
+
+## Si un dron lanzado en línea recta llega antes de que se le corte la señal.
+static func llega(cortan: Array, desde: Vector2, hasta: Vector2) -> bool:
+	var dentro := 0.0
+	var antes := false
+	var lugar := desde
+	while lugar != hasta:
+		var sigue := lugar.move_toward(hasta, PASO)
+		var tapado := sin_senal(cortan, sigue)
+		dentro = dentro + lugar.distance_to(sigue) if tapado and antes else 0.0
+		antes = tapado
+		if dentro >= ENTRA:
+			return false
+		lugar = sigue
+	return true
+
+
 func avanzar(sim: Simulacion) -> void:
 	if sim.drones.is_empty():
 		return
@@ -59,6 +103,10 @@ func avanzar(sim: Simulacion) -> void:
 			operador = null
 		if dron.vida <= 0.0 or operador == null:
 			sim.anotar({tipo = Simulacion.Evento.DRON_CAE, id = dron.id, lugar = dron.posicion, bando = dron.bando})
+			_perder(sim, dron, operador, dron.datos.reposicion)
+		elif _se_corta(sim, dron):
+			sim.anotar({tipo = Simulacion.Evento.DRON_CAE, id = dron.id, lugar = dron.posicion, bando = dron.bando,
+				interferencia = true})
 			_perder(sim, dron, operador, dron.datos.reposicion)
 		elif _volar(sim, dron, operador):
 			siguen.append(dron)
@@ -81,6 +129,21 @@ func _despegar(sim: Simulacion, operador: Unidad) -> Dron:
 	operador.objetivo = 0
 	sim.drones.append(dron)
 	return dron
+
+
+## Dentro de la interferencia, el que vigila regresa solo y el que ataca cae. Devuelve si cayó.
+func _se_corta(sim: Simulacion, dron: Dron) -> bool:
+	if dron.regresa:
+		return false
+	if not sin_senal(emisores(sim, dron.bando), dron.posicion):
+		dron.cortado = 0
+		return false
+	dron.cortado += 1
+	if dron.objetivo:
+		return dron.cortado >= TICKS_SIN_SENAL
+	dron.regresa = true
+	sim.anotar({tipo = Simulacion.Evento.DRON_SIN_SENAL, id = dron.id, lugar = dron.posicion, bando = dron.bando})
+	return false
 
 
 ## Devuelve si sigue en el aire.

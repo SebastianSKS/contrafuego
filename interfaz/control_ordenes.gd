@@ -59,6 +59,7 @@ const ALCANCES_MAXIMOS := 12
 const INTERVALO_MOTIVO := 0.15
 ## Casas que se ven por dentro a la vez, para no perder fluidez.
 const CASAS_ABIERTAS := 8
+const TAMANO_PAGO := 18
 const TAMANO_MOTIVO := 16
 const COLOR_CAJA := Color(0.55, 1.0, 0.75)
 
@@ -81,6 +82,8 @@ var _momento_grupo := 0
 ## Se pulsó A: el siguiente clic izquierdo ordena avanzar atacando.
 var _eligiendo_avance := false
 ## Se pulsó D: el siguiente clic izquierdo manda el dron.
+## Lo que se lee sobre cada punto: {lugar, propio, texto}.
+var pagos: Array[Dictionary] = []
 var _eligiendo_dron := false
 ## Se pulsó W: el siguiente clic izquierdo es donde caerán las granadas.
 var _eligiendo_fuego := false
@@ -159,6 +162,7 @@ func actualizar(fraccion: float) -> void:
 		and (unidad_en(_raton, RIVAL) != 0 or edificio_en(_raton, RIVAL) != null
 		or (Input.is_key_pressed(KEY_CTRL) and _por_derribar(_raton) != null))
 	_explicar_fuego()
+	_decir_cuanto_trae()
 	var libre := not sobre_enemigo and not _es_caja and not modo() and not _coloca_algo()
 	transporte_senalado = _transporte_para_subir(_raton) if libre else 0
 	casa_senalada = _casa_para_entrar(_raton) if libre and transporte_senalado == 0 else 0
@@ -304,6 +308,23 @@ func _explicar_fuego() -> void:
 	var blanco: Unidad = null if _seleccion.esta_vacia() or modo() or _es_caja else _simulacion.unidad(unidad_en(_raton, RIVAL))
 	motivo_fuego = MotivoFuego.resumen(_simulacion, _elegidos(), blanco) if blanco else ""
 	if motivo_fuego or antes:
+		queue_redraw()
+
+
+## Con un camión elegido, lo que trae por viaje de cada punto.
+func _decir_cuanto_trae() -> void:
+	var antes := pagos.size()
+	pagos.clear()
+	var camiones := _elegidos().filter(func(u: Unidad) -> bool: return Acarreo.es_camion(u.datos))
+	if camiones and _simulacion.nucleo(BANDO) and not modo():
+		for i in _simulacion.economia.puntos.size():
+			var punto := _simulacion.economia.puntos[i]
+			if _simulacion.mapa.esta_cerrada(Vector2i(punto.lugar.floor())):
+				continue
+			var trae := "+%d por viaje" % Acarreo.carga_de(_simulacion, camiones[0].datos, BANDO, i)
+			pagos.append({lugar = punto.lugar, propio = punto.bando == BANDO,
+				texto = trae if punto.bando == BANDO else trae + " si lo capturas"})
+	if pagos or antes:
 		queue_redraw()
 
 
@@ -1329,6 +1350,10 @@ func _estrellar_dron(ids: PackedInt32Array, enemigo: int) -> PackedInt32Array:
 		aviso.emit(motivo)
 	else:
 		_mandar(Orden.dron(BANDO, operadores, blanco, enemigo))
+		var cortan := Vuelo.emisores(_simulacion, BANDO, true)
+		if not Array(operadores).any(func(id: int) -> bool:
+				return Vuelo.llega(cortan, _simulacion.unidad(id).posicion, blanco)):
+			aviso.emit("Ahí hay interferencia: el dron va a caer antes de llegar.")
 		_vista_ordenes.marcar(blanco, VistaOrdenes.COLOR_ATAQUE)
 	return otros
 
@@ -1604,6 +1629,11 @@ func _draw() -> void:
 	if _es_caja:
 		draw_rect(_caja(), Color(COLOR_CAJA, 0.12))
 		draw_rect(_caja(), Color(COLOR_CAJA, 0.9), false, 1.5)
+	for pago in pagos:
+		var fuente := get_theme_default_font()
+		var sitio := _camara.unproject_position(Vector3(pago.lugar.x, 0.0, pago.lugar.y)) + Vector2(-110.0, 26.0)
+		draw_string_outline(fuente, sitio, pago.texto, HORIZONTAL_ALIGNMENT_CENTER, 220.0, TAMANO_PAGO, 7, Color(0, 0, 0, 0.85))
+		draw_string(fuente, sitio, pago.texto, HORIZONTAL_ALIGNMENT_CENTER, 220.0, TAMANO_PAGO, Estilo.AMARILLO if pago.propio else Estilo.HUESO)
 	if motivo_fuego:
 		var letra := get_theme_default_font()
 		var ancho := letra.get_string_size(motivo_fuego, HORIZONTAL_ALIGNMENT_LEFT, -1, TAMANO_MOTIVO).x

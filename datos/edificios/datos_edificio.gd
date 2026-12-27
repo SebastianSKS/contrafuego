@@ -26,6 +26,8 @@ extends Resource
 ## Se levanta junto a un punto de suministro propio, aunque el resto de la base esté
 ## lejos. Solo se puede tener una a la vez.
 @export var avanzada := false
+## Metros desde sus muros en que corta la señal de los drones enemigos: ver Vuelo.
+@export var interferencia := 0.0
 ## Gente fija que dispara sola. Con más de 0 es un fortín: ver Fortines.
 @export var dotacion := 0
 ## Con qué disparan y la trinchera que cavan hasta la base avanzada.

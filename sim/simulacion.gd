@@ -30,7 +30,9 @@ enum Evento { DISPARO, IMPACTO, BAJA, DERRUMBE, CAPTURA, OBRA, OBRA_TERMINADA, D
 	## Un hospital completó un pelotón.
 	REFUERZO,
 	## Cayó el último de una oleada.
-	OLEADA_CAE }
+	OLEADA_CAE,
+	## La interferencia enemiga hizo volver a un dron.
+	DRON_SIN_SENAL }
 ## Por qué no se puede construir en un lugar o reclutar en un edificio.
 enum Impedimento { NINGUNO, SIN_SUMINISTROS, OCUPADO, LEJOS, HAY_SOLDADOS, EN_PUNTO,
 	SIN_TERMINAR, COLA_LLENA, MUCHAS_TROPAS, CIERRA_PASO, SIN_SALIDA,
@@ -720,7 +722,7 @@ func huella() -> int:
 		estado.append_array([actual.vida, actual.caido])
 	for actual in drones:
 		estado.append_array([actual.id, actual.posicion, actual.destino, actual.objetivo, actual.vida,
-			actual.bateria, actual.regresa, actual.visto_hasta])
+			actual.bateria, actual.regresa, actual.cortado, actual.visto_hasta])
 	for actual in defensas:
 		estado.append_array([actual.id, actual.bando, actual.zona, actual.vida, actual.trabajo, actual.retiro,
 			actual.descubierta, actual.autor, actual.cargas])

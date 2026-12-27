@@ -18,6 +18,7 @@ costo = 85
 duracion = 10.0
 vision = 30.0
 carga_por_metro = 0.5
+interferencia = 14.0
 es_vehiculo = true
 dano_por_detras = 1.0
 arma = ExtResource("3")

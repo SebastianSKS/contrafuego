@@ -443,7 +443,11 @@ func _atender_eventos() -> void:
 				if _vista_drones.derribar(evento.id):
 					_vista_combate.averia(evento.lugar)
 				if evento.bando == ControlOrdenes.BANDO:
-					_avisos.decir("Perdiste un dron.")
+					_avisos.decir("Perdiste un dron: la interferencia enemiga le cortó la señal." if evento.has("interferencia")
+						else "Perdiste un dron.")
+			Simulacion.Evento.DRON_SIN_SENAL:
+				if evento.bando == ControlOrdenes.BANDO:
+					_avisos.decir(PilotoDron.INTERFERENCIA)
 			Simulacion.Evento.DRON_ESTALLA:
 				_vista_drones.quitar(evento.id)
 				_vista_combate.estallar(evento.lugar, simulacion.mapa)

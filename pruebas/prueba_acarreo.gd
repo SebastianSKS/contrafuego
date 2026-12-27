@@ -76,6 +76,58 @@ func prueba_un_camion_por_punto_y_mas_lejos_trae_mas() -> void:
 	verificar(not camiones.any(func(u: Unidad) -> bool: return u.punto == 1), "si se pierde el punto, lo deja")
 
 
+func prueba_ir_lejos_conviene() -> void:
+	var datos := DatosMapa.new()
+	for y in 40:
+		datos.filas.append(".".repeat(200))
+	var sim := Simulacion.new(MapaSim.desde_datos(datos))
+	var casa := sim.crear_edificio(PUESTO, 0, Vector2i(3, 18)).centro()
+	for metros: float in [40.0, 60.0, 160.0]:
+		var punto := PuntoSuministro.new()
+		punto.lugar = casa + Vector2(metros, 0)
+		punto.bando = 0
+		punto.dominio = 1.0
+		sim.economia.puntos.append(punto)
+	verificar_igual(range(3).map(func(i: int) -> int: return Acarreo.carga_de(sim, CAMION, 0, i)), [20, 30, 105],
+		"medio por metro y, desde 60 m, tres cuartos")
+	var rinden: Array[float] = []
+	for i: int in [0, 2]:
+		var camion := sim.crear_unidad(CAMION, 0, casa + Vector2(9, 0))
+		sim.ordenar(Orden.mover(0, [camion.id], sim.economia.puntos[i].lugar))
+		_hasta(sim, 120.0, func() -> bool: return camion.carga > 0)
+		_hasta(sim, 120.0, func() -> bool: return camion.carga == 0)
+		var tardo := _hasta(sim, 200.0, func() -> bool: return camion.carga > 0) + _hasta(sim, 120.0, func() -> bool: return camion.carga == 0)
+		rinden.append(Acarreo.carga_de(sim, CAMION, 0, i) * 60.0 / tardo)
+		camion.vida = 0.0
+		sim.avanzar()
+	print("         por minuto: a 40 m, %.0f; a 160 m, %.0f" % [rinden[0], rinden[1]])
+	verificar(rinden[1] > rinden[0] * 1.5, "por minuto, lejos rinde la mitad más")
+
+
+func prueba_la_computadora_manda_su_camion_a_lo_que_mas_paga() -> void:
+	var sim := _campo([24.5, 60.5])
+	sim.crear_edificio(PUESTO, 1, Vector2i(72, 18))
+	for punto in sim.economia.puntos:
+		punto.bando = 1
+		punto.dominio = -1.0
+	var camion := sim.crear_unidad(CAMION, 1, Vector2(66, 20))
+	var comandante := Comandante.new(1, sim.mapa, 3)
+	var avanza := func(segundos: int) -> void:
+		for i in segundos * Simulacion.TICKS_POR_SEGUNDO:
+			comandante.avanzar(sim)
+			sim.avanzar()
+	avanza.call(12)
+	verificar_igual(camion.punto, 0, "va al de lejos, que paga más")
+	camion.posicion = Vector2(66, 20)
+	Acarreo.ordenar(sim, camion, sim.nucleo(1).fachada(camion.posicion))
+	sim.crear_unidad(FUSILERO, 1, Vector2(34, 14))
+	var duro: DatosUnidad = FUSILERO.duplicate()
+	duro.vida = 1000000.0
+	sim.crear_unidad(duro, 0, Vector2(24, 14)).sin_fuego = true
+	avanza.call(12)
+	verificar_igual(camion.punto, 1, "con un enemigo ahí, al seguro")
+
+
 func prueba_la_orden_del_jugador_gana() -> void:
 	var sim := _campo([30.5, 60.5])
 	var camion := sim.crear_unidad(CAMION, 0, Vector2(12, 20))

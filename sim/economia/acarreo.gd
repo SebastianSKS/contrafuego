@@ -5,6 +5,10 @@ extends RefCounted
 ## Trabajan solos mientras nadie les ordene otra cosa. Un punto admite un camión.
 ## El punto sigue pagando igual: lo que trae el camión es aparte.
 
+## Desde estos metros al Puesto, cada metro de más paga por uno y medio: el viaje largo cuesta
+## más tiempo y lo pueden emboscar.
+const LEJOS := 60.0
+const EXTRA_LEJOS := 0.5
 const TICKS_AL_CARGAR := 8 * Simulacion.TICKS_POR_SEGUNDO
 const TICKS_AL_DESCARGAR := 4 * Simulacion.TICKS_POR_SEGUNDO
 ## Metros desde el centro del punto y desde el muro del Puesto donde ya trabaja.
@@ -29,8 +33,8 @@ static func es_camion(datos: DatosUnidad) -> bool:
 
 ## Lo que trae de ese punto: más cuanto más lejos quede.
 static func carga_de(sim: Simulacion, camion: DatosUnidad, bando: int, punto: int) -> int:
-	return roundi(sim.economia.puntos[punto].lugar.distance_to(sim.nucleo(bando).centro()) \
-		* camion.carga_por_metro)
+	var metros := sim.economia.puntos[punto].lugar.distance_to(sim.nucleo(bando).centro())
+	return roundi((metros + maxf(metros - LEJOS, 0.0) * EXTRA_LEJOS) * camion.carga_por_metro)
 
 
 ## Le mandaron ir ahí. Si es un punto propio, esa será su ruta; si es junto al
@@ -73,7 +77,7 @@ func _trabajar(sim: Simulacion, camion: Unidad) -> void:
 			camion.carga = 0
 		return
 	if camion.punto == -1 or sim.economia.puntos[camion.punto].bando != camion.bando \
-			or not _llega(sim, camion, sim.economia.puntos[camion.punto].lugar):
+			or not llega(sim, camion, sim.economia.puntos[camion.punto].lugar):
 		var nuevo := _elegir_punto(sim, camion, casa)
 		if nuevo != camion.punto:
 			sim.movimiento.detener(camion)
@@ -108,7 +112,7 @@ func _elegir_punto(sim: Simulacion, camion: Unidad, casa: Edificio) -> int:
 	for i in sim.economia.puntos.size():
 		var punto := sim.economia.puntos[i]
 		var lejos := punto.lugar.distance_to(casa.centro())
-		if punto.bando == camion.bando and lejos < cerca and _llega(sim, camion, punto.lugar) and not sim.unidades.any(
+		if punto.bando == camion.bando and lejos < cerca and llega(sim, camion, punto.lugar) and not sim.unidades.any(
 				func(u: Unidad) -> bool: return u != camion and u.bando == camion.bando and u.punto == i):
 			mejor = i
 			cerca = lejos
@@ -116,7 +120,7 @@ func _elegir_punto(sim: Simulacion, camion: Unidad, casa: Edificio) -> int:
 
 
 ## Si hay por dónde: con un puente caído, quizá no.
-func _llega(sim: Simulacion, camion: Unidad, lugar: Vector2) -> bool:
+static func llega(sim: Simulacion, camion: Unidad, lugar: Vector2) -> bool:
 	var zona := sim.rutas_vehiculo.zona(Vector2i(camion.posicion.floor()))
 	if zona == 0 or sim.rutas_vehiculo.zona(Vector2i(lugar.floor())) == zona:
 		return true

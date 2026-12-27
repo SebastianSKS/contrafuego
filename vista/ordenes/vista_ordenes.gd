@@ -30,6 +30,8 @@ const COLOR_PENDIENTE := Color(1.0, 0.72, 0.25, 0.75)
 const COLOR_EN_ELLO := Color(1.0, 1.0, 1.0, 0.95)
 const COLOR_REGISTRADA := Color(0.45, 1.0, 0.6, 0.75)
 
+## Hasta dónde se corta la señal de los drones.
+const COLOR_INTERFERENCIA := Color(0.62, 0.12, 1.0, 0.95)
 const COLOR_CAIDA := Color(0.95, 0.08, 0.04)
 const COLOR_CAIDA_PROPIA := Color(0.9, 0.6, 0.12)
 
@@ -154,10 +156,14 @@ func actualizar(simulacion: Simulacion, elegidas: Seleccion, fraccion: float, de
 	if frente_previo:
 		_flecha(frente_previo.desde, frente_previo.hacia, 6.0, 0.3)
 	var senaladas := {}
+	var vuela := false
 	for id in elegidas.ids():
 		var unidad := simulacion.unidad(id)
 		if unidad == null:
 			continue
+		vuela = vuela or unidad.datos.dron != null
+		if unidad.datos.interferencia > 0.0:
+			_circulo(VistaUnidades.lugar_visible(unidad, fraccion), unidad.datos.interferencia, ANCHO_MARCO, COLOR_INTERFERENCIA)
 		if unidad.patrulla and not senaladas.has(unidad.patrulla):
 			senaladas[unidad.patrulla] = true
 			_senalar_patrulla(simulacion, simulacion.patrulla(unidad.patrulla))
@@ -184,6 +190,12 @@ func actualizar(simulacion: Simulacion, elegidas: Seleccion, fraccion: float, de
 			anterior = tarea.destino
 		if unidad.tarea.tipo == Orden.Tipo.BOMBARDEAR:
 			_circulo(unidad.tarea.destino, unidad.datos.arma.radio_explosion, ANCHO_MARCO, COLOR_ATAQUE)
+	if vuela:
+		for emisor: Variant in Vuelo.emisores(simulacion, 0, true):
+			if emisor is Edificio:
+				_contorno(emisor, emisor.datos.interferencia, COLOR_INTERFERENCIA)
+			else:
+				_circulo(VistaUnidades.lugar_visible(emisor, fraccion), emisor.datos.interferencia, ANCHO_MARCO, COLOR_INTERFERENCIA)
 	for id in alcances:
 		var unidad := simulacion.unidad(id)
 		if unidad:
@@ -285,21 +297,23 @@ func _marco(marco: Rect2, color: Color) -> void:
 func _senalar_edificio(edificio: Edificio) -> void:
 	_marco(Rect2(edificio.zona).grow(0.5), Color(COLOR_ORDEN, 0.9))
 	if edificio.datos.cura and edificio.terminado():
-		_alcance_de_hospital(edificio)
+		_contorno(edificio, Economia.RADIO_HOSPITAL, COLOR_CAMINO)
+	if edificio.datos.interferencia > 0.0 and edificio.terminado():
+		_contorno(edificio, edificio.datos.interferencia, COLOR_INTERFERENCIA)
 	if edificio.reunion != Vector2.INF:
 		_franja(edificio.fachada(edificio.reunion), edificio.reunion, COLOR_CAMINO)
 		_aro(edificio.reunion, RADIO_REUNION, COLOR_ORDEN)
 
 
-## Hasta dónde cura y completa pelotones: la misma distancia a toda su fachada.
-func _alcance_de_hospital(edificio: Edificio) -> void:
+## Una línea a la misma distancia de toda su fachada.
+func _contorno(edificio: Edificio, radio: float, color: Color) -> void:
 	const PARTES := 48
 	var puntos: PackedVector2Array = []
 	for i in PARTES:
 		var hacia := Vector2.from_angle(TAU * (i + 0.5) / PARTES)
-		puntos.append(edificio.centro() + Vector2(edificio.zona.size) / 2.0 * hacia.sign() + hacia * Economia.RADIO_HOSPITAL)
+		puntos.append(edificio.centro() + Vector2(edificio.zona.size) / 2.0 * hacia.sign() + hacia * radio)
 	for i in PARTES:
-		_franja(puntos[i], puntos[(i + 1) % PARTES], COLOR_CAMINO, ANCHO_MARCO)
+		_franja(puntos[i], puntos[(i + 1) % PARTES], color, ANCHO_MARCO)
 
 
 func _color_de(tarea: Tarea) -> Color:
