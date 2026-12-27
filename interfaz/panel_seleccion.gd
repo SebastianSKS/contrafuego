@@ -19,6 +19,8 @@ const ICONOS: Dictionary[StringName, Texture2D] = {
 	&"orden_humo": preload("res://arte/iconos/orden_humo.svg"),
 	&"orden_alto_el_fuego": preload("res://arte/iconos/orden_alto_el_fuego.svg"),
 	&"orden_orientar": preload("res://arte/iconos/orden_orientar.svg"),
+	&"orden_atrincherar": preload("res://arte/iconos/orden_atrincherar.svg"),
+	&"orden_escuadra": preload("res://arte/iconos/orden_escuadra.svg"),
 }
 ## Con más tipos que estos, el renglón solo dice cuántos son: el resto está en las tarjetas.
 const TIPOS_EN_TEXTO := 3
@@ -39,6 +41,8 @@ var _bajar: Casilla
 var _patrullar: Casilla
 var _callar: Casilla
 var _orientar: Casilla
+var _cavar: Casilla
+var _juntar: Casilla
 ## En el orden de Granadas: la que estalla y la de humo.
 var _lanzar: Array[Casilla] = []
 var _ordenes: Dictionary[StringName, Casilla] = {}
@@ -79,6 +83,8 @@ func _ready() -> void:
 	_boton(ordenes, &"orden_mantener", "Mantener", "Se detienen y no hacen nada por su cuenta, ni cubrirse")
 	_patrullar = _boton(ordenes, &"orden_patrullar", "Patrullar", "Registran la zona casa por casa: unos cubren y otros entran.\nClic en el centro; arrastrando se escoge el tamaño")
 	_orientar = _boton(ordenes, &"orden_orientar", "Orientar", "Cuidan el lado hacia donde hagas clic o arrastres: se cubren de él, y un vehículo le da el frente.\nSi van en camino, lo hacen al llegar")
+	_cavar = _boton(ordenes, &"orden_atrincherar", "Atrincherar", "Cada soldado cava un pozo donde está y se queda en él: gratis, cubre por todos lados.\nSi los atacan, tiran mientras cavan. Con Mayús, al llegar a donde van")
+	_juntar = _boton(ordenes, &"orden_escuadra", "Escuadra", "Los elegidos quedan como una sola escuadra. Sirve para partir una o juntar varias.\nPara elegir solo a algunos: Alt y clic en cada uno, o sus tarjetas")
 	_lanzar.append(_boton(de_combate, &"orden_granada", "Granada", "Uno la lanza a donde hagas clic, por encima de los muros. En una casa alcanza a todos los de adentro.\nCon Mayús sigues lanzando. El número dice cuántas hay listas"))
 	_lanzar.append(_boton(de_combate, &"orden_humo", "Humo", "Tapa la vista y los tiros de los dos bandos. Sirve para cruzar o para sacar a alguien.\nLos morteros tiran igual. El número dice cuántas hay listas"))
 	_callar = _boton(de_combate, &"orden_alto_el_fuego", "Alto el fuego", "No disparan hasta que les mandes pelear o vuelvas a pulsarlo. Para emboscar")
@@ -129,6 +135,8 @@ func actualizar(simulacion: Simulacion, seleccion: Seleccion, espera: StringName
 			_ordenes[cual].activa = cual == espera
 		_avanzar.visible = Array(seleccion.ids()).any(func(id: int) -> bool:
 			return not Acarreo.es_camion(simulacion.unidad(id).datos))
+		_cavar.visible = Array(seleccion.ids()).any(func(id: int) -> bool: return not simulacion.unidad(id).datos.es_vehiculo)
+		_juntar.visible = _son_varias(simulacion, seleccion)
 		_poner_de_combate(simulacion, seleccion)
 		_dron.visible = Array(seleccion.ids()).any(func(id: int) -> bool:
 			return simulacion.unidad(id).datos.dron != null)
@@ -140,6 +148,16 @@ func actualizar(simulacion: Simulacion, seleccion: Seleccion, espera: StringName
 			return Patrullas.puede(simulacion.unidad(id).datos))
 		_bajar.visible = Array(seleccion.ids()).any(func(id: int) -> bool:
 			return not Transporte.pasajeros(simulacion, simulacion.unidad(id)).is_empty())
+
+
+## Si con los elegidos se puede hacer una escuadra distinta de las que ya hay.
+static func _son_varias(simulacion: Simulacion, seleccion: Seleccion) -> bool:
+	var primera := simulacion.unidad(seleccion.ids()[0]).escuadra
+	for id in seleccion.ids():
+		if simulacion.unidad(id).escuadra != primera:
+			return true
+	var suyos := simulacion.unidades.filter(func(u: Unidad) -> bool: return u.bando == ControlOrdenes.BANDO and u.escuadra == primera).size()
+	return seleccion.ids().size() > 1 if primera == 0 else suyos != seleccion.ids().size()
 
 
 ## Cuántas granadas hay listas y si los elegidos están callados.
@@ -181,7 +199,7 @@ func _poner_botones(simulacion: Simulacion, seleccion: Seleccion) -> void:
 		for i in datos.defensas.size():
 			var defensa := datos.defensas[i]
 			var boton := Casilla.de(_faccion.retrato_de(defensa.icono), defensa.nombre, defensa.costo, defensa.descripcion, fortificar.emit.bind(i))
-			boton.tecla = Estilo.tecla(ControlOrdenes.TECLAS_RECLUTAR[i])
+			boton.tecla = Estilo.tecla(ControlOrdenes.tecla_de_defensa(i))
 			_fila.add_child(boton)
 			_botones.append(boton)
 		_casa = Casilla.de_orden(preload("res://arte/iconos/casa.svg"), "Casa",
@@ -260,6 +278,8 @@ static func _elegidos(simulacion: Simulacion, seleccion: Seleccion) -> String:
 static func _pasaje(simulacion: Simulacion, vehiculo: Unidad) -> String:
 	var dentro := Transporte.pasajeros(simulacion, vehiculo)
 	if dentro.is_empty():
+		if vehiculo.datos.encima:
+			return "Encima caben %d: elige soldados y haz clic derecho en él. Si le tiran, saltan solos" % vehiculo.datos.plazas
 		return "Vacío: caben %d. Elige soldados y haz clic derecho en él" % vehiculo.datos.plazas
 	var cuantos: Dictionary[DatosUnidad, int] = {}
 	for unidad in dentro:
@@ -267,7 +287,8 @@ static func _pasaje(simulacion: Simulacion, vehiculo: Unidad) -> String:
 	var partes: PackedStringArray = []
 	for datos in cuantos:
 		partes.append("%d %s" % [cuantos[datos], (datos.nombre if cuantos[datos] == 1 else datos.nombre_plural).to_lower()])
-	return "Lleva %d de %d: %s\nSi lo destruyen, se pierden todos" % [dentro.size(), vehiculo.datos.plazas, ", ".join(partes)]
+	return "Lleva %d de %d: %s\n%s" % [dentro.size(), vehiculo.datos.plazas, ", ".join(partes),
+		"Van encima: si le tiran, saltan solos" if vehiculo.datos.encima else "Si lo destruyen, se pierden todos"]
 
 
 ## Quién es, qué ha hecho y cuánto le falta para ascender.
@@ -331,6 +352,9 @@ static func _obra(simulacion: Simulacion, unidad: Unidad) -> String:
 
 ## Lo que hay que saber del tirador, del ingeniero y del operador de dron en este momento.
 static func _especialidad(simulacion: Simulacion, unidad: Unidad) -> String:
+	if unidad.tarea and unidad.tarea.tipo == Orden.Tipo.ATRINCHERARSE:
+		var pozo := simulacion.ingenieria.en_celda(Vector2i(unidad.tarea.destino.floor()))
+		return "\nCavando su pozo: %d %%" % (100 * pozo.avance()) if pozo else "\nVa a cavar su pozo"
 	if unidad.en_azotea and unidad.datos.dron == null:
 		return "\nEn la azotea: ve y tira más lejos, pero todos lo ven"
 	if unidad.dentro and unidad.datos.dron == null and not Ingenieria.es_ingeniero(unidad.datos):

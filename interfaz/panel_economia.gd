@@ -22,7 +22,7 @@ var _catalogo: Array[DatosEdificio] = []
 ## Una por apoyo aéreo, en el orden de Aviacion.CATALOGO.
 var _apoyos: Array[Casilla] = []
 var _ayuda: Button
-const TECLAS_APOYO: Array[StringName] = [&"apoyo_avion", &"apoyo_helicoptero"]
+const TECLAS_APOYO: Array[StringName] = [&"apoyo_avion", &"apoyo_helicoptero", &"apoyo_paracaidistas"]
 
 
 func _ready() -> void:

@@ -17,10 +17,18 @@ const SALIDAS: Array[float] = [PI, PI * 0.75, -PI * 0.75, PI * 0.5, -PI * 0.5, P
 ## Quien va a subir vuelve a mirar dónde está el vehículo cada tantos ticks.
 const TICKS_ENTRE_MIRADAS := 10
 const SE_MOVIO := 2.0
+## Quien va encima salta si le tiraron al vehículo hace menos de estos ticks, uno tras otro.
+const TICKS_DE_SUSTO := 20
+const TICKS_ENTRE_SALTOS := 3
 
 
 static func lleva_tropa(datos: DatosUnidad) -> bool:
 	return datos.plazas > 0
+
+
+## Si lo suyo es llevar gente. Un tanque solo la trae encima.
+static func es_transporte(datos: DatosUnidad) -> bool:
+	return datos.plazas > 0 and not datos.encima
 
 
 static func puede_subir(datos: DatosUnidad) -> bool:
@@ -71,6 +79,13 @@ func avanzar(sim: Simulacion) -> void:
 	var suben := false
 	var bajan: Array[Unidad] = []
 	for unidad in sim.unidades:
+		if unidad.datos.encima and not sim.a_bordo.is_empty() and unidad.vida > 0.0 \
+				and sim.tick - unidad.bajo_fuego_en < TICKS_DE_SUSTO and sim.tick % TICKS_ENTRE_SALTOS == 0:
+			# Le están tirando: saltan sin que nadie lo ordene y el vehículo sigue en lo suyo.
+			var salta := _siguiente(sim, unidad)
+			if salta:
+				bajan.append(salta)
+				continue
 		if unidad.tarea == null:
 			continue
 		if unidad.tarea.tipo == Orden.Tipo.SUBIR:
@@ -140,13 +155,21 @@ func _descargar(sim: Simulacion, vehiculo: Unidad) -> Unidad:
 	if tarea.objetivo > 0:
 		tarea.objetivo -= 1
 		return null
-	var dentro := pasajeros(sim, vehiculo)
-	var salida := _salida(sim, vehiculo) if not dentro.is_empty() else Vector2.INF
-	if salida == Vector2.INF:
+	var unidad := _siguiente(sim, vehiculo)
+	if unidad == null:
 		tarea.destino = vehiculo.posicion
 		sim.terminar_tarea(vehiculo)
 		return null
 	tarea.objetivo = TICKS_ENTRE_BAJADAS
+	return unidad
+
+
+## Pone junto al casco al primero que subió. Null si va vacío o no hay por dónde bajar.
+func _siguiente(sim: Simulacion, vehiculo: Unidad) -> Unidad:
+	var dentro := pasajeros(sim, vehiculo)
+	var salida := _salida(sim, vehiculo) if not dentro.is_empty() else Vector2.INF
+	if salida == Vector2.INF:
+		return null
 	var unidad := dentro[0]
 	unidad.transporte = 0
 	unidad.posicion = salida

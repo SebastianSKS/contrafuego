@@ -66,6 +66,8 @@ var _rompibles: PackedByteArray
 ## --- Defensas de los ingenieros ---
 ## Parte de su velocidad a la que se cruza cada celda.
 var _frenos: PackedFloat32Array
+## Lo mismo para los vehículos. Vacía mientras nadie ponga con qué frenarlos.
+var _frenos_de_vehiculo: Dictionary[Vector2i, float] = {}
 ## 1 donde hay costales y 1 donde hay trinchera.
 var _parapetos: PackedByteArray
 var _zanjas: PackedByteArray
@@ -277,6 +279,18 @@ func freno(celda: Vector2i) -> float:
 ## Lo mismo, contando la nieve. No se usa para trazar rutas: es casi igual en todo el campo.
 func freno_al_andar(celda: Vector2i) -> float:
 	return freno(celda) * (FRENO_NIEVE if nieve and tipo(celda) == Celda.SUELO else 1.0)
+
+
+## Con 1 deja de frenarlos.
+func frenar_vehiculos(celda: Vector2i, cuanto: float) -> void:
+	if cuanto < 1.0:
+		_frenos_de_vehiculo[celda] = cuanto
+	else:
+		_frenos_de_vehiculo.erase(celda)
+
+
+func freno_de_vehiculos(celda: Vector2i) -> float:
+	return _frenos_de_vehiculo.get(celda, 1.0)
 
 
 func es_zanja(celda: Vector2i) -> bool:

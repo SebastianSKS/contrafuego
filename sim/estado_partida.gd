@@ -40,6 +40,7 @@ static func guardar(sim: Simulacion) -> Dictionary:
 		drones = sim.drones.map(campos),
 		naves = sim.aviacion.naves.map(campos),
 		fuegos = sim.aviacion.fuegos,
+		saltos = sim.aviacion.saltos,
 		aire_listo_en = sim.aviacion.listo_en,
 		defensas = sim.defensas.map(campos),
 		# En pausa se pueden dar órdenes que aún no se aplican.
@@ -134,7 +135,12 @@ static func restaurar(datos: Dictionary, mapa: MapaSim) -> Simulacion:
 			return null
 		sim.aviacion.naves.append(nave)
 	sim.aviacion.fuegos.assign(datos.get("fuegos", []))
-	sim.aviacion.listo_en.assign(datos.get("aire_listo_en", [[0, 0], [0, 0]]))
+	sim.aviacion.saltos.assign(datos.get("saltos", []))
+	sim.aviacion.listo_en.assign(datos.get("aire_listo_en", [[], []]))
+	for listos in sim.aviacion.listo_en:
+		# Las partidas viejas no traen lo que se agregó después.
+		while listos.size() < Aviacion.CATALOGO.size():
+			listos.append(0)
 	for guardada: Dictionary in datos.get("defensas", []):
 		var defensa := Defensa.new()
 		if not poner_campos(defensa, guardada) or not defensa.datos is DatosDefensa:

@@ -103,7 +103,9 @@ func prueba_solo_se_pierde_con_el_puesto() -> void:
 
 func prueba_el_comandante_solo_reacciona_a_lo_que_ve() -> void:
 	var sim := _campo()
-	# Sin dinero no hay más órdenes que las de defensa.
+	# Sin dinero solo queda defender, además de los pozos que cavan los guardias libres.
+	var defensas := func() -> Array[Orden]:
+		return sim._ordenes.filter(func(o: Orden) -> bool: return o.tipo != Orden.Tipo.ATRINCHERARSE)
 	sim.economia.suministros = [0, 0]
 	for i in 4:
 		sim.crear_unidad(FUSILERO, 1, Vector2(65.5, 25.5 + i * 2))
@@ -111,13 +113,13 @@ func prueba_el_comandante_solo_reacciona_a_lo_que_ve() -> void:
 	var comandante := Comandante.new(1, sim.mapa, 1)
 	intruso.visto_hasta = -1
 	comandante.avanzar(sim)
-	verificar_igual(sim._ordenes.size(), 0, "no sabe de un intruso que nadie ve")
+	verificar_igual(defensas.call().size(), 0, "no sabe de un intruso que nadie ve")
 	intruso.visto_hasta = 1000
 	comandante.avanzar(sim)
-	verificar_igual(sim._ordenes.size(), 1, "si lo ven, manda a defender")
-	verificar_igual(sim._ordenes[0].destino, intruso.posicion, "hacia donde está")
+	verificar_igual(defensas.call().size(), 1, "si lo ven, manda a defender")
+	verificar_igual(defensas.call()[0].destino, intruso.posicion, "hacia donde está")
 	comandante.avanzar(sim)
-	verificar_igual(sim._ordenes.size(), 1, "sin repetir la orden si no ha cambiado nada")
+	verificar_igual(defensas.call().size(), 1, "sin repetir la orden si no ha cambiado nada")
 
 
 ## Una partida entera en el mapa real, con los mismos soldados que el juego.

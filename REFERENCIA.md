@@ -194,6 +194,37 @@ La disposición, los iconos y los textos serán propios.
 
 **Mejor no copiar:** tropas como segundo recurso ni munición contada (más cuentas y menos claridad), y dar suministro de más al rival, porque el nuestro no hace trampa.
 
+## Dos guías en video (2026-12-27)
+
+De Java Genbu: [la guía general](https://youtu.be/MItlr0z1AMY), 86 min, y [cómo hacer trincheras y búnkeres](https://youtu.be/GcR5v1c0ZDI), 30 min. Se leyeron completas las dos transcripciones; no se vieron cuadros ni se oyó el audio. Lo marcado [V] se dice ahí.
+
+| Qué tiene | Cómo funciona [V] | Nosotros |
+|---|---|---|
+| Trincheras dibujadas | Se arrastra y salen rectas, en zigzag, en anillo o a mano libre. Son gratis | Se ponían de una en una. Ahora se arrastran (19a) |
+| Pozo individual | Cada soldado cava el suyo; es lo más rápido | No había. Ahora sí (19a) |
+| Partir una escuadra | Se eligen soldados y un botón escondido los separa | No había. Ahora sí, con botón y tecla a la vista (19a) |
+| Obstáculos contra tanques | Solo frenan vehículos | No había. Ahora hay erizos (19b) |
+| Red sobre la trinchera | Detiene un dron y se rompe | No había. Ahora sí, también en campo abierto (19b) |
+| Refugio y búnker | De troncos, contra morteros; de concreto, con entradas a cuatro trincheras | Ahora hay refugio de troncos (19b); búnker, no |
+| Tropa encima del tanque | Van cuatro | No había. Ahora sí, y saltan solos (19c) |
+| Paracaidistas | Fuerzas especiales que caen donde se ve | No había. Ahora sí (19d) |
+| Trinchera para tanque, muros de concreto y contra explosiones | Tapan tres lados o detienen la onda | No hay |
+| Puestos avanzados en cadena | Hasta 120 m entre uno y otro, con quien les lleve munición | Un fortín fijo |
+| Bases avanzadas | Hasta 6. Un camión que llega más lejos paga más. Caben dentro de una casa | Una, y la distancia no paga |
+| Interferencia | El dron pierde señal junto a bases y camiones | Solo por distancia |
+| Ambulancia | Va sola por el herido y se tapa con humo | El médico va a pie |
+| Granada | Se ve el arco y desde dónde la va a lanzar | Se ve el alcance y dónde cae |
+
+**Lo que le molestó, y conviene evitar** [V]
+- La trinchera tiene frente, el botón para girarla está escondido y es fácil dejarla al revés. **La nuestra cubre por los cuatro lados.**
+- La red a veces no se deja poner y no dice por qué. Aquí el tramo que no cabe sale en rojo y el aviso dice el motivo.
+- Los reclutas se atoran al salir junto a ruinas, y salen del último cuartel usado si no se elige uno.
+- Muchas cosas no se explican en ningún lado.
+
+**Lo que más da de lo que falta:** interferencia contra drones, camiones que cobran por distancia, y puestos en cadena.
+
+**Mejor no copiar:** munición por soldado y hombres como segundo recurso, por lo mismo de antes.
+
 ## Propuesta del 2026-12-25 para nuestro juego
 
 El usuario pidió usarlo todo el 2026-12-25. El orden definitivo está en [PROGRESO.md](PROGRESO.md), entregas 10a a 10l.
@@ -222,4 +253,5 @@ El usuario pidió usarlo todo el 2026-12-25. El orden definitivo está en [PROGR
 - Interfaz: notas del autor [de lanzamiento](https://store.steampowered.com/news/app/5246700/view/686398872497424707), [0.1.249](https://store.steampowered.com/news/app/5246700/view/268690734545109372), [0.1.250](https://store.steampowered.com/news/app/5246700/view/268690734545109560), [0.1.256](https://store.steampowered.com/news/app/5246700/view/268690734545109778), [0.1.261](https://store.steampowered.com/news/app/5246700/view/268690734545110348), [Navidad](https://store.steampowered.com/news/app/5246700/view/268690734545111640) y [0.1.277](https://store.steampowered.com/news/app/5246700/view/268690734545111850)
 - Interfaz, guías: [tutorial](https://allthings.how/defilade-tutorial/), [primeros pasos](https://allthings.how/defilade-beginner-tips/), [teclas](https://defilade-rts.wiki/mechanics/controls-hotkeys/), [cámara y selección](https://thegameswiki.com/defilade/wiki/camera-and-selection-controls) y [escuadras](https://thegameswiki.com/defilade/wiki/squads-and-orders)
 - Partida en video: [Saboking Games, 18 de diciembre](https://www.youtube.com/watch?v=_WZBKSH_IO8)
+- Guías en video de Java Genbu: [guía general](https://youtu.be/MItlr0z1AMY) y [trincheras y búnkeres](https://youtu.be/GcR5v1c0ZDI)
 - [Reseñas de Steam](https://steamcommunity.com/app/5246700/reviews/?browsefilter=toprated)

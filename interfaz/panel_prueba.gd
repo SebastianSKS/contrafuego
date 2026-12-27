@@ -37,21 +37,25 @@ Fortín vacío: acerca un soldado y es tuyo
 Reclutar: clic en el edificio y {reclutar_1}, {reclutar_2}, {reclutar_3}, {reclutar_4}...
 Reclutar la escuadra completa: Mayús + su tecla
 Elegir a uno solo de su escuadra: Alt + clic
+Partir o juntar escuadras: elígelos y {orden_escuadra}
 Camión: trabaja solo. Clic derecho en un punto: su ruta
 Camión enemigo cargado: destrúyelo y te quedas la mitad
 # Ingeniero y heridos
-Fortificar: {reclutar_1}, {reclutar_2}, {reclutar_3} o {reclutar_4} y clic. Girar: {girar_defensa}
+Fortificar: su botón y clic. Arrastrando se traza una línea
+Girar una defensa: {girar_defensa}
+Atrincherarse donde están: {orden_atrincherar}
 Fortificar una casa: {reclutar_5} y clic
 Quitar defensas: clic derecho. Las tuyas: + Ctrl
 Herido: clic derecho con un médico, o con otro para llevarlo
 Bandera blanca: se rindió. Acércale un soldado a pie
 # Vehículos y aire
 Subir a un transporte: clic derecho en él. Bajar: {orden_bajar}
-Tanque: atraviesa muros, costales y árboles
+Tanque: atraviesa muros, costales y árboles. Lleva 4 encima
 Dron que vigila: {orden_dron} y clic. Volarlo tú: {volar_dron}
 Estrellar el dron: clic derecho en un enemigo
 Ataque aéreo: {apoyo_avion} y arrastrar por dónde cruza
-Helicóptero: {apoyo_helicoptero} y clic. Los dos piden un taller
+Helicóptero: {apoyo_helicoptero} y clic
+Paracaidistas: {apoyo_paracaidistas} y clic. Los tres piden un taller
 # Lo que se ve
 Galones amarillos: rango. Escudo: a cubierto
 Rojo: lo flanquean. Barra amarilla: suprimido

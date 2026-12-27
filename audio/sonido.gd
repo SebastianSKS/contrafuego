@@ -468,7 +468,7 @@ func _por_oir(simulacion: Simulacion) -> Array[Array]:
 			_ofrecer(lista, dron.id, &"dron", dron.posicion, VistaDrones.ALTURA, 1.15 if dron.objetivo else 1.0, 1.0)
 	for nave in simulacion.aviacion.naves:
 		# Se oye venir aunque no se vea.
-		_ofrecer(lista, nave.id, &"avion" if nave.datos.bombas > 0 else &"helicoptero", nave.posicion, nave.datos.altura, 1.0, 1.0)
+		_ofrecer(lista, nave.id, &"avion" if not nave.datos.es_helicoptero() else &"helicoptero", nave.posicion, nave.datos.altura, 1.0, 1.0)
 	for i in range(0, simulacion.aviacion.fuegos.size(), 3):
 		var fuego := simulacion.aviacion.fuegos[i]
 		_ofrecer(lista, ID_DE_FUEGO - hash(fuego.lugar) % 9973, &"fuego", fuego.lugar, 0.5, 0.9, 1.6)

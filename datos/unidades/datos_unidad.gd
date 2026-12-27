@@ -42,6 +42,8 @@ extends Resource
 @export var carga_por_metro := 0.0
 ## Soldados que puede llevar a bordo.
 @export var plazas := 0
+## Van encima, a la vista: si le tiran, saltan solos. La computadora no lo usa de transporte.
+@export var encima := false
 ## Ingeniero: las defensas que sabe levantar. Vacío en los demás.
 @export var defensas: Array[DatosDefensa] = []
 ## El dron que maneja, o nada.

@@ -36,15 +36,34 @@
 [ext_resource type="Resource" path="res://datos/unidades/camioneta_interior.tres" id="z_camioneta"]
 [ext_resource type="Resource" path="res://datos/unidades/blindado_interior.tres" id="z_blindado"]
 [ext_resource type="Resource" path="res://datos/unidades/tanque_interior.tres" id="z_tanque"]
+[ext_resource type="Texture2D" path="res://arte/iconos/retratos/erizos.png" id="r_erizos"]
+[ext_resource type="Texture2D" path="res://arte/iconos/retratos/erizos_interior.png" id="r_erizos_interior"]
+[ext_resource type="Texture2D" path="res://arte/iconos/retratos/red.png" id="r_red"]
+[ext_resource type="Texture2D" path="res://arte/iconos/retratos/red_interior.png" id="r_red_interior"]
+[ext_resource type="Texture2D" path="res://arte/iconos/retratos/refugio.png" id="r_refugio"]
+[ext_resource type="Texture2D" path="res://arte/iconos/retratos/refugio_interior.png" id="r_refugio_interior"]
+[ext_resource type="Texture2D" path="res://arte/iconos/retratos/pozo.png" id="r_pozo"]
+[ext_resource type="Texture2D" path="res://arte/iconos/retratos/pozo_interior.png" id="r_pozo_interior"]
+[ext_resource type="Resource" path="res://datos/unidades/medico_interior.tres" id="p_medico"]
+[ext_resource type="PackedScene" path="res://arte/unidades/carguero_aereo.glb" id="carguero"]
+[ext_resource type="PackedScene" path="res://arte/unidades/carguero_aereo_interior.glb" id="carguero_interior"]
+[ext_resource type="Texture2D" path="res://arte/iconos/retratos/paracaidistas.png" id="r_paracaidistas"]
+[ext_resource type="Texture2D" path="res://arte/iconos/retratos/paracaidistas_interior.png" id="r_paracaidistas_interior"]
 
 [resource]
 script = ExtResource("1")
 modelos_propios = Dictionary[PackedScene, PackedScene]({
 ExtResource("avion"): ExtResource("avion_interior"),
+ExtResource("carguero"): ExtResource("carguero_interior"),
 ExtResource("helicoptero"): ExtResource("helicoptero_interior"),
 ExtResource("dron"): ExtResource("dron_interior")
 })
 retratos_propios = Dictionary[Texture2D, Texture2D]({
+ExtResource("r_erizos"): ExtResource("r_erizos_interior"),
+ExtResource("r_red"): ExtResource("r_red_interior"),
+ExtResource("r_refugio"): ExtResource("r_refugio_interior"),
+ExtResource("r_pozo"): ExtResource("r_pozo_interior"),
+ExtResource("r_paracaidistas"): ExtResource("r_paracaidistas_interior"),
 ExtResource("r_avion"): ExtResource("r_avion_interior"),
 ExtResource("r_helicoptero"): ExtResource("r_helicoptero_interior"),
 ExtResource("r_fortin"): ExtResource("r_fortin_interior"),
@@ -54,6 +73,7 @@ ExtResource("r_minas"): ExtResource("r_minas_interior"),
 ExtResource("r_trinchera"): ExtResource("r_trinchera_interior")
 })
 edificios = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("7"), ExtResource("fortin")])
+paracaidistas = Array[ExtResource("unidad")]([ExtResource("z_fusilero"), ExtResource("z_fusilero"), ExtResource("z_ametrallador"), ExtResource("z_antiblindaje"), ExtResource("p_medico")])
 nombre = "Mando Interior"
 color = Color(0.78, 0.42, 0.1, 1)
 color_grafica = Color(0.8157, 0.4549, 0.1412, 1)

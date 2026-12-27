@@ -41,7 +41,7 @@ const MALHERIDO := 0.4
 ## A quién se le puede mandar patrullar: a quien pelea de frente o cura.
 static func puede(datos: DatosUnidad) -> bool:
 	return datos.arma.alcance > 0.0 and not datos.arma.indirecta and not Acarreo.es_camion(datos) \
-		and not Transporte.lleva_tropa(datos)
+		and not Transporte.es_transporte(datos)
 
 
 static func miembros(sim: Simulacion, patrulla: Patrulla) -> Array[Unidad]:

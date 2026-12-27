@@ -91,6 +91,8 @@ func pesar(zona: Rect2i) -> void:
 			var freno := _mapa.freno(celda)
 			if _aplasta:
 				freno = 1.0 / PESO_AL_APLASTAR if _hay_que_romper(celda) else 1.0
+			if _base:
+				freno *= _mapa.freno_de_vehiculos(celda)
 			_rejilla.set_point_weight_scale(celda, 1.0 / freno)
 			if freno < 1.0:
 				_pesadas[celda] = true
@@ -360,6 +362,10 @@ func paso_libre(desde: Vector2, hasta: Vector2) -> bool:
 
 func freno_en(punto: Vector2) -> float:
 	return 1.0 if _pesadas.is_empty() and not _mapa.nieve else _mapa.freno_al_andar(Vector2i(punto.floor()))
+
+
+func freno_de_vehiculos_en(punto: Vector2) -> float:
+	return _mapa.freno_de_vehiculos(Vector2i(punto.floor()))
 
 
 ## Si la unidad puede estar parada ahí sin tocar obstáculos.

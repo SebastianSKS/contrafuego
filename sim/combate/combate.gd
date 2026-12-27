@@ -101,7 +101,7 @@ func avanzar(simulacion: Simulacion) -> void:
 			if _sim.tick >= unidad.listo_en:
 				_bombardear(unidad)
 		elif unidad.objetivo and _sim.tick >= unidad.listo_en and unidad.atiende == 0 and unidad.dron == 0 and not unidad.sujeta \
-				and (unidad.labora == 0 or unidad.camina()):
+				and (unidad.labora == 0 or unidad.camina() or unidad.tarea and unidad.tarea.tipo == Orden.Tipo.ATRINCHERARSE):
 			_disparar(unidad)
 	for edificio in _sim.edificios:
 		if edificio.gente > 0.0 and edificio.vida > 0.0:
@@ -774,7 +774,7 @@ func _estallar(impacto: Dictionary, explosion: Dictionary) -> void:
 			elif unidad.dentro and not unidad.en_azotea:
 				dano *= 1.0 if casa_tomada else Guarnicion.BAJO_TECHO
 			elif _sim.mapa.es_zanja(Vector2i(unidad.posicion.floor())):
-				dano *= Ingenieria.EN_ZANJA
+				dano *= _sim.ingenieria.en_zanja(Vector2i(unidad.posicion.floor()))
 		if autor:
 			Escalafon.premiar_dano(_sim, autor, unidad, dano)
 		unidad.vida -= dano
@@ -882,7 +882,7 @@ func _atender_helicoptero(nave: Aeronave) -> void:
 			atina *= 1.0 - cubierta_contra(blanco, nave.posicion)
 		elif _sim.mapa.es_zanja(Vector2i(blanco.posicion.floor())):
 			# Desde arriba solo la zanja cubre algo.
-			atina *= Ingenieria.EN_ZANJA
+			atina *= _sim.ingenieria.en_zanja(Vector2i(blanco.posicion.floor()))
 		acierta = tirada < atina
 	else:
 		dano *= arma.contra_edificios

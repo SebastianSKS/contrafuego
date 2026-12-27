@@ -8,6 +8,17 @@ extends RefCounted
 
 ## Defensas por bando. Mantiene el juego fluido.
 const MAXIMO := 30
+## Pozos de tirador por bando. Al pasarse, se tapa el más viejo que esté vacío.
+const POZOS := 40
+const POZO: DatosDefensa = preload("res://datos/defensas/pozo.tres")
+## Cavar con el enemigo a la vista va más lento: también le tira.
+const CAVAR_PELEANDO := 0.4
+## Metros a los que se busca suelo libre para un pozo.
+const CERCA_DEL_POZO := 3
+## Tramos que caben en un solo trazo.
+const TRAZO := 12
+## Metros a los lados de una red que también cubre.
+const VUELO_DE_RED := 1.0
 ## Metros hasta la obra a los que ya se trabaja.
 const ALCANCE := 1.3
 ## Metros a los que un ingeniero sin órdenes va a trabajar.
@@ -28,8 +39,9 @@ const EN_ZANJA := 0.5
 ## Vida por segundo que recupera un puente. Repararlo solo cuesta tiempo.
 const REPARACION_PUENTE := 40.0
 
-## Qué defensa hay en cada celda.
+## Qué defensa hay en cada celda, y cuál por encima.
 var _de_celda: Dictionary[Vector2i, Defensa] = {}
+var _techos: Dictionary[Vector2i, Defensa] = {}
 
 
 static func es_ingeniero(datos: DatosUnidad) -> bool:
@@ -42,8 +54,66 @@ static func zona_de(datos: DatosDefensa, vertical: bool, centro: Vector2) -> Rec
 	return Rect2i(Vector2i((centro - Vector2(tamano) / 2.0).round()), tamano)
 
 
+## Los tramos que siguen la línea entre dos puntos, uno tras otro y sin dejar huecos.
+## Como van a lo largo de X o de Y, una línea en diagonal sale escalonada.
+static func trazo(datos: DatosDefensa, desde: Vector2, hasta: Vector2) -> Array[Rect2i]:
+	var tramos: Array[Rect2i] = []
+	var celda := Vector2i(desde.floor())
+	var meta := Vector2i(hasta.floor())
+	var fin := celda
+	while tramos.size() < TRAZO:
+		var mejor := Vector2i.ZERO
+		var lejos := INF
+		var falta := meta - fin
+		for paso: Vector2i in [Vector2i(signi(falta.x), 0), Vector2i(0, signi(falta.y))]:
+			var queda := absi((falta * paso).x + (falta * paso).y)
+			if paso == Vector2i.ZERO or queda * 2 <= datos.largo:
+				continue
+			var punta := Vector2(fin + paso * datos.largo) + Vector2(0.5, 0.5)
+			# Que no se separe de la línea y, a la par, por el lado al que más le falta.
+			var separa := Geometry2D.get_closest_point_to_segment(punta, desde, hasta).distance_to(punta) - queda * 0.001
+			if separa < lejos:
+				lejos = separa
+				mejor = paso
+		if mejor == Vector2i.ZERO:
+			break
+		var primera := fin + mejor if not tramos.is_empty() else celda
+		fin = primera + mejor * (datos.largo - 1)
+		tramos.append(Rect2i(primera, Vector2i.ONE).merge(Rect2i(fin, Vector2i.ONE)))
+	return tramos
+
+
 func en_celda(celda: Vector2i) -> Defensa:
 	return _de_celda.get(celda)
+
+
+func techo_en(celda: Vector2i) -> Defensa:
+	return _techos.get(celda)
+
+
+## La que ocuparía el mismo lugar que una de ese tipo.
+func _rival_de_lugar(datos: DatosDefensa, celda: Vector2i) -> Defensa:
+	return techo_en(celda) if datos.techo else en_celda(celda)
+
+
+static func cuantas(sim: Simulacion, bando: int) -> int:
+	return sim.defensas.reduce(func(suma: int, d: Defensa) -> int:
+		return suma + int(d.bando == bando and d.datos != POZO), 0)
+
+
+## Parte de lo que cae de arriba que le llega a quien está en esa trinchera.
+func en_zanja(celda: Vector2i, sin_techo := EN_ZANJA) -> float:
+	var techo := techo_en(celda)
+	return minf(techo.datos.deja_pasar, sin_techo) if techo and techo.datos.sobre_zanja and techo.terminada() else sin_techo
+
+
+## Si una red de ese bando para lo que se lanza ahí. Se rompe al hacerlo.
+func atrapar(sim: Simulacion, bando: int, lugar: Vector2) -> bool:
+	for defensa in sim.defensas:
+		if defensa.datos.para_drones and defensa.bando == bando and defensa.terminada() and defensa.distancia(lugar) <= VUELO_DE_RED:
+			_deshacer(sim, defensa)
+			return true
+	return false
 
 
 ## Lo que impide a ese bando poner esa defensa ahí ahora, o NINGUNO.
@@ -52,11 +122,14 @@ func impedimento(sim: Simulacion, datos: DatosDefensa, bando: int, zona: Rect2i)
 		return Simulacion.Impedimento.OCUPADO
 	for y in range(zona.position.y, zona.end.y):
 		for x in range(zona.position.x, zona.end.x):
-			var otra := en_celda(Vector2i(x, y))
+			var piso := en_celda(Vector2i(x, y))
+			if datos.sobre_zanja and (piso == null or piso.bando != bando or not piso.datos.zanja or not piso.terminada()):
+				return Simulacion.Impedimento.SIN_ZANJA
+			var otra := _rival_de_lugar(datos, Vector2i(x, y))
 			# De unas minas que no ha visto no se le dice nada.
 			if otra and otra.la_conoce(bando):
 				return Simulacion.Impedimento.OCUPADO
-	if sim.defensas.reduce(func(suma: int, d: Defensa) -> int: return suma + int(d.bando == bando), 0) >= MAXIMO:
+	if datos != POZO and cuantas(sim, bando) >= MAXIMO:
 		return Simulacion.Impedimento.MUCHAS_DEFENSAS
 	if sim.economia.suministros[bando] < datos.costo:
 		return Simulacion.Impedimento.SIN_SUMINISTROS
@@ -65,7 +138,10 @@ func impedimento(sim: Simulacion, datos: DatosDefensa, bando: int, zona: Rect2i)
 
 func avanzar(sim: Simulacion) -> void:
 	for unidad in sim.unidades:
-		if es_ingeniero(unidad.datos) and unidad.vida > 0.0:
+		if unidad.tarea and unidad.tarea.tipo == Orden.Tipo.ATRINCHERARSE:
+			if unidad.vida > 0.0:
+				_cavar(sim, unidad)
+		elif es_ingeniero(unidad.datos) and unidad.vida > 0.0:
 			_atender(sim, unidad)
 	if sim.defensas.is_empty():
 		return
@@ -78,8 +154,15 @@ func avanzar(sim: Simulacion) -> void:
 
 ## Pone una defensa en obra. Quien llame ya comprobó que cabe.
 func empezar(sim: Simulacion, datos: DatosDefensa, bando: int, zona: Rect2i, autor := 0) -> Defensa:
-	# Solo puede haber minas del rival que nadie había visto.
-	quitar_en(sim, zona)
+	if not datos.techo:
+		# Solo puede haber minas del rival que nadie había visto.
+		for celda_y in range(zona.position.y, zona.end.y):
+			for celda_x in range(zona.position.x, zona.end.x):
+				var oculta := en_celda(Vector2i(celda_x, celda_y))
+				if oculta:
+					quitar(sim, oculta)
+	if datos == POZO:
+		_tapar_pozo_viejo(sim, bando)
 	var nueva := Defensa.new()
 	nueva.id = sim.nuevo_id()
 	nueva.bando = bando
@@ -98,7 +181,7 @@ func empezar(sim: Simulacion, datos: DatosDefensa, bando: int, zona: Rect2i, aut
 
 func terminar(sim: Simulacion, defensa: Defensa) -> void:
 	defensa.trabajo = defensa.datos.duracion * Simulacion.TICKS_POR_SEGUNDO
-	_asentar(sim, defensa.zona, defensa.datos)
+	_asentar(sim, defensa, true)
 	sim.anotar({tipo = Simulacion.Evento.DEFENSA_LISTA, id = defensa.id, bando = defensa.bando})
 
 
@@ -106,7 +189,12 @@ func quitar(sim: Simulacion, defensa: Defensa) -> void:
 	sim.defensas.erase(defensa)
 	_marcar(defensa, null)
 	if defensa.terminada():
-		_asentar(sim, defensa.zona, null)
+		_asentar(sim, defensa, false)
+	if defensa.datos.zanja:
+		for celda in defensa.celdas():
+			var encima := techo_en(celda)
+			if encima and encima.datos.sobre_zanja:
+				quitar(sim, encima)
 
 
 func quitar_en(sim: Simulacion, zona: Rect2i) -> void:
@@ -128,7 +216,65 @@ func restaurar(sim: Simulacion) -> void:
 	for defensa in sim.defensas:
 		_marcar(defensa, defensa)
 		if defensa.terminada():
-			_asentar(sim, defensa.zona, defensa.datos)
+			_asentar(sim, defensa, true)
+
+
+## Dónde cavaría su pozo quien esté en ese punto: ahí mismo o en el suelo libre más
+## próximo. En una trinchera propia no hace falta otro: es la misma celda. INF si no hay.
+func lugar_de_pozo(sim: Simulacion, bando: int, punto: Vector2, tomados: Dictionary[Vector2i, bool]) -> Vector2:
+	var origen := Vector2i(punto.floor())
+	var mejor := Vector2.INF
+	for y in range(-CERCA_DEL_POZO, CERCA_DEL_POZO + 1):
+		for x in range(-CERCA_DEL_POZO, CERCA_DEL_POZO + 1):
+			var celda := origen + Vector2i(x, y)
+			var centro := Vector2(celda) + Vector2(0.5, 0.5)
+			if tomados.has(celda) or (mejor != Vector2.INF and centro.distance_to(punto) >= mejor.distance_to(punto)):
+				continue
+			var ya := en_celda(celda)
+			if (ya and ya.bando == bando and ya.datos.zanja) \
+					or impedimento(sim, POZO, bando, Rect2i(celda, Vector2i.ONE)) == Simulacion.Impedimento.NINGUNO:
+				mejor = centro
+	return mejor
+
+
+## Va a su lugar y cava hasta quedar dentro. Los demás no le ayudan.
+func _cavar(sim: Simulacion, unidad: Unidad) -> void:
+	var lugar := unidad.tarea.destino
+	var celda := Vector2i(lugar.floor())
+	var pozo := en_celda(celda)
+	if unidad.posicion.distance_to(lugar) > 0.3:
+		if not unidad.se_mueve():
+			_renunciar(sim, unidad, Simulacion.Impedimento.SIN_CAMINO)
+		return
+	if unidad.se_mueve():
+		sim.movimiento.detener(unidad)
+	if pozo and pozo.bando == unidad.bando and pozo.datos.zanja and pozo.terminada():
+		_cumplida(sim, unidad)
+		return
+	if pozo == null or pozo.bando != unidad.bando or not pozo.datos.zanja:
+		var zona := Rect2i(celda, Vector2i.ONE)
+		var motivo := impedimento(sim, POZO, unidad.bando, zona)
+		if motivo != Simulacion.Impedimento.NINGUNO:
+			_renunciar(sim, unidad, motivo)
+			return
+		pozo = empezar(sim, POZO, unidad.bando, zona, unidad.id)
+	var pelea := unidad.objetivo != 0 or unidad.esta_suprimida()
+	unidad.labora = 0 if pelea else pozo.id
+	pozo.trabajo += Escalafon.rapidez_al_atender(unidad) * (CAVAR_PELEANDO if pelea else 1.0)
+	if pozo.terminada():
+		terminar(sim, pozo)
+		_cumplida(sim, unidad)
+
+
+## Con demasiados, se pierde el más viejo en el que no haya nadie.
+func _tapar_pozo_viejo(sim: Simulacion, bando: int) -> void:
+	var suyos := sim.defensas.filter(func(d: Defensa) -> bool: return d.bando == bando and d.datos == POZO)
+	if suyos.size() < POZOS:
+		return
+	for pozo: Defensa in suyos:
+		if not sim.unidades.any(func(u: Unidad) -> bool: return Vector2i(u.posicion.floor()) == pozo.zona.position):
+			quitar(sim, pozo)
+			return
 
 
 ## Lo que hace un ingeniero en este tick.
@@ -167,7 +313,7 @@ func _fortificar(sim: Simulacion, unidad: Unidad) -> void:
 	var tarea := unidad.tarea
 	var datos := unidad.datos.defensas[tarea.objetivo / 2]
 	var zona := zona_de(datos, tarea.objetivo % 2 == 1, tarea.destino)
-	var defensa := en_celda(zona.position)
+	var defensa := _rival_de_lugar(datos, zona.position)
 	if defensa and (defensa.bando != unidad.bando or defensa.zona != zona or defensa.datos != datos):
 		defensa = null
 	if defensa and defensa.terminada():
@@ -404,16 +550,36 @@ func _deshacer(sim: Simulacion, defensa: Defensa) -> void:
 
 
 func _marcar(defensa: Defensa, valor: Defensa) -> void:
+	var donde := _techos if defensa.datos.techo else _de_celda
 	for celda in defensa.celdas():
 		if valor:
-			_de_celda[celda] = valor
+			donde[celda] = valor
 		else:
-			_de_celda.erase(celda)
+			donde.erase(celda)
 
 
-## Cambia el terreno. Con null lo deja como estaba.
-func _asentar(sim: Simulacion, zona: Rect2i, datos: DatosDefensa) -> void:
-	sim.mapa.fortificar(zona, datos)
-	sim.rutas.pesar(zona)
+## Cambia el terreno, o lo deja como estaba. Lo que va por encima no lo toca.
+func _asentar(sim: Simulacion, defensa: Defensa, puesta: bool) -> void:
+	if defensa.datos.techo:
+		return
+	sim.mapa.fortificar(defensa.zona, defensa.datos if puesta else null)
+	sim.rutas.pesar(defensa.zona)
+	if defensa.datos.freno_vehiculos < 1.0:
+		_frenar_vehiculos(sim, defensa.zona.grow(1).intersection(Rect2i(0, 0, sim.mapa.ancho, sim.mapa.alto)))
 	sim.ia_soldado.olvidar_sitios()
 	sim.iniciativa.olvidar_sitios()
+
+
+## Un vehículo es más ancho que una celda: también cuentan las de al lado.
+func _frenar_vehiculos(sim: Simulacion, zona: Rect2i) -> void:
+	for y in range(zona.position.y, zona.end.y):
+		for x in range(zona.position.x, zona.end.x):
+			var cuanto := 1.0
+			for dy in range(-1, 2):
+				for dx in range(-1, 2):
+					var cerca := en_celda(Vector2i(x + dx, y + dy))
+					if cerca and cerca.terminada():
+						cuanto = minf(cuanto, cerca.datos.freno_vehiculos)
+			sim.mapa.frenar_vehiculos(Vector2i(x, y), cuanto)
+	sim.rutas_vehiculo.pesar(zona)
+	sim.rutas_tanque.pesar(zona)

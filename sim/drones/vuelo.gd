@@ -106,7 +106,11 @@ func _volar(sim: Simulacion, dron: Dron, operador: Unidad) -> bool:
 	if blanco:
 		if not sim.es_visible(blanco):
 			return true
-		_estallar(sim, dron, operador)
+		if blanco.dentro == 0 and sim.ingenieria.atrapar(sim, blanco.bando, dron.posicion):
+			# Se enredó en la red: ni estalla ni regresa.
+			sim.anotar({tipo = Simulacion.Evento.DRON_CAE, id = dron.id, lugar = dron.posicion, bando = dron.bando})
+		else:
+			_estallar(sim, dron, operador)
 		_perder(sim, dron, operador, dron.datos.reposicion)
 		return false
 	if dron.regresa:
@@ -152,7 +156,7 @@ func _estallar(sim: Simulacion, dron: Dron, operador: Unidad) -> void:
 		if unidad.dentro:
 			dano *= Guarnicion.BAJO_TECHO
 		elif not unidad.datos.es_vehiculo and sim.mapa.es_zanja(Vector2i(unidad.posicion.floor())):
-			dano *= Ingenieria.EN_ZANJA
+			dano *= sim.ingenieria.en_zanja(Vector2i(unidad.posicion.floor()))
 		Escalafon.premiar_dano(sim, operador, unidad, dano)
 		unidad.vida -= dano
 		unidad.sin_remedio = unidad.vida <= 0.0

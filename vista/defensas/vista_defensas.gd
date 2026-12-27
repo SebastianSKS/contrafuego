@@ -7,15 +7,16 @@ const PLANEADA := Color(0.55, 0.8, 1.0, 0.3)
 const ALTURA_INICIAL := 0.15
 const ALTO_SILUETA := 0.7
 
-## Por id: {nodo, cargas}.
+## Por id: {nodo, como}. "como" cambia cuando hay que volver a armarla.
 var _hechas: Dictionary[int, Dictionary] = {}
+## Qué celdas de trinchera tiene cada bando, para que las que se tocan se unan.
+var _zanjas: Array[Dictionary] = [{}, {}]
+var _cuantas := -1
+var _ultima := 0
 ## Una caja translúcida por cada defensa planeada y otra para la que se coloca.
 var _planeadas: Array[MeshInstance3D] = []
-var _silueta := _crear_caja(VistaEdificios.COLOR_PERMITIDO)
-
-
-func _ready() -> void:
-	add_child(_silueta)
+## Una por cada tramo que se está trazando.
+var _siluetas: Array[MeshInstance3D] = []
 
 
 func actualizar(simulacion: Simulacion, facciones: Array[DatosFaccion]) -> void:
@@ -23,13 +24,23 @@ func actualizar(simulacion: Simulacion, facciones: Array[DatosFaccion]) -> void:
 		if simulacion.defensa(id) == null:
 			_hechas[id].nodo.queue_free()
 			_hechas.erase(id)
+	var ultima := simulacion.defensas[-1].id if not simulacion.defensas.is_empty() else 0
+	if simulacion.defensas.size() != _cuantas or ultima != _ultima:
+		_cuantas = simulacion.defensas.size()
+		_ultima = ultima
+		_zanjas = [{}, {}]
+		for defensa in simulacion.defensas:
+			if defensa.datos.zanja:
+				for celda in defensa.celdas():
+					_zanjas[defensa.bando][celda] = true
 	for defensa in simulacion.defensas:
-		# Las minas que van estallando se quitan una por una.
-		if _hechas.has(defensa.id) and _hechas[defensa.id].cargas != defensa.cargas.size():
+		# Las minas que van estallando se quitan una por una, y una trinchera se abre hacia la de junto.
+		var como := _lados(defensa) if defensa.datos.zanja else defensa.cargas.size()
+		if _hechas.has(defensa.id) and _hechas[defensa.id].como != como:
 			_hechas[defensa.id].nodo.queue_free()
 			_hechas.erase(defensa.id)
 		if not _hechas.has(defensa.id):
-			_hechas[defensa.id] = {nodo = _crear(defensa, facciones[defensa.bando].color), cargas = defensa.cargas.size()}
+			_hechas[defensa.id] = {nodo = _crear(defensa, facciones[defensa.bando].color), como = como}
 		var nodo: Node3D = _hechas[defensa.id].nodo
 		nodo.visible = defensa.la_conoce(ControlOrdenes.BANDO)
 		nodo.scale.y = lerpf(ALTURA_INICIAL, 1.0, defensa.avance())
@@ -44,18 +55,30 @@ func planeadas_visibles() -> int:
 	return _planeadas.filter(func(caja: MeshInstance3D) -> bool: return caja.visible).size()
 
 
-func mostrar_silueta(zona: Rect2i, permitido: bool) -> void:
-	_ajustar(_silueta, zona)
-	(_silueta.mesh as BoxMesh).material.albedo_color = \
-		VistaEdificios.COLOR_PERMITIDO if permitido else VistaEdificios.COLOR_IMPEDIDO
+## Los tramos que se van a poner y si cada uno se puede.
+func mostrar_siluetas(zonas: Array[Rect2i], permitidas: Array[bool]) -> void:
+	while _siluetas.size() < zonas.size():
+		_siluetas.append(_crear_caja(VistaEdificios.COLOR_PERMITIDO))
+		add_child(_siluetas[-1])
+	for i in _siluetas.size():
+		if i >= zonas.size():
+			_siluetas[i].hide()
+			continue
+		_ajustar(_siluetas[i], zonas[i])
+		(_siluetas[i].mesh as BoxMesh).material.albedo_color = \
+			VistaEdificios.COLOR_PERMITIDO if permitidas[i] else VistaEdificios.COLOR_IMPEDIDO
 
 
 func ocultar_silueta() -> void:
-	_silueta.hide()
+	mostrar_siluetas([], [])
+
+
+func siluetas_visibles() -> int:
+	return _siluetas.filter(func(caja: MeshInstance3D) -> bool: return caja.visible).size()
 
 
 func silueta_visible() -> bool:
-	return _silueta.visible
+	return siluetas_visibles() > 0
 
 
 ## Lo que los ingenieros del jugador tienen pendiente y aún no empiezan.
@@ -66,8 +89,9 @@ func _mostrar_planeadas(simulacion: Simulacion) -> void:
 			continue
 		for tarea: Tarea in [unidad.tarea] + unidad.pendientes:
 			if tarea and tarea.tipo == Orden.Tipo.FORTIFICAR:
-				var zona := Ingenieria.zona_de(unidad.datos.defensas[tarea.objetivo / 2], tarea.objetivo % 2 == 1, tarea.destino)
-				var ya := simulacion.ingenieria.en_celda(zona.position)
+				var datos := unidad.datos.defensas[tarea.objetivo / 2]
+				var zona := Ingenieria.zona_de(datos, tarea.objetivo % 2 == 1, tarea.destino)
+				var ya := simulacion.ingenieria.techo_en(zona.position) if datos.techo else simulacion.ingenieria.en_celda(zona.position)
 				if ya == null or ya.zona != zona:
 					zonas[zona] = true
 	while _planeadas.size() < zonas.size():
@@ -86,14 +110,47 @@ func _crear(defensa: Defensa, color: Color) -> Node3D:
 	var datos := defensa.datos
 	var vertical := defensa.zona.size.y > defensa.zona.size.x
 	var giro := PI / 2.0 if vertical else 0.0
-	_repetir(nodo, datos.pieza, defensa.cargas if datos.es_mina() else defensa.celdas(), giro, color)
 	if datos.zanja:
+		_cavar(nodo, defensa, color)
+		add_child(nodo)
+		return nodo
+	_repetir(nodo, datos.pieza, defensa.cargas if datos.es_mina() else defensa.celdas(), giro, color)
+	if Figuras.tiene(PiezasMapa.FIGURAS, datos.pieza + "_punta"):
 		# Vertical, el lado +X de la pieza queda hacia -Y del mapa.
 		var celdas := defensa.celdas()
 		_repetir(nodo, datos.pieza + "_punta", [celdas[0]], giro + (0.0 if vertical else PI), color)
 		_repetir(nodo, datos.pieza + "_punta", [celdas[-1]], giro + (PI if vertical else 0.0), color)
 	add_child(nodo)
 	return nodo
+
+
+## Por cada celda, un bit por lado hacia el que sigue la trinchera.
+func _lados(defensa: Defensa) -> int:
+	var suma := 0
+	for celda in defensa.celdas():
+		for lado in 4:
+			suma = suma * 2 + int(_zanjas[defensa.bando].has(celda + MapaSim.LADOS[lado]))
+	return suma
+
+
+## El fondo, los lados que no siguen y las esquinas de afuera.
+func _cavar(nodo: Node3D, defensa: Defensa, color: Color) -> void:
+	# LADOS va a la derecha, abajo, a la izquierda y arriba; la pieza trae su lado hacia +Z, que es abajo.
+	const GIROS: Array[float] = [PI / 2.0, 0.0, -PI / 2.0, PI]
+	_repetir(nodo, defensa.datos.pieza + "_fondo", defensa.celdas(), 0.0, color)
+	for lado in 4:
+		var cerradas: Array[Vector2i] = []
+		var esquinas: Array[Vector2i] = []
+		for celda in defensa.celdas():
+			if _zanjas[defensa.bando].has(celda + MapaSim.LADOS[lado]):
+				continue
+			cerradas.append(celda)
+			if not _zanjas[defensa.bando].has(celda + MapaSim.LADOS[(lado + 3) % 4]):
+				esquinas.append(celda)
+		if cerradas:
+			_repetir(nodo, defensa.datos.pieza + "_lado", cerradas, GIROS[lado], color)
+		if esquinas:
+			_repetir(nodo, defensa.datos.pieza + "_esquina", esquinas, GIROS[lado], color)
 
 
 func _repetir(padre: Node3D, pieza: String, celdas: Array[Vector2i], giro: float, color: Color) -> void:

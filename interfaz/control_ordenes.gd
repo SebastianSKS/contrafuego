@@ -27,7 +27,7 @@ const TECLAS_CONSTRUIR: Array[StringName] = [&"construir_1", &"construir_2", &"c
 ## Tecla de cada soldado, en el orden de DatosEdificio.recluta.
 const TECLAS_RECLUTAR: Array[StringName] = [&"reclutar_1", &"reclutar_2", &"reclutar_3", &"reclutar_4",
 	&"reclutar_5", &"reclutar_6", &"reclutar_7", &"reclutar_8"]
-## Con un ingeniero elegido, esta fortifica una casa. Va después de las de sus defensas.
+## Con un ingeniero elegido, esta fortifica una casa. Va entre las de sus defensas.
 const TECLA_CASA := &"reclutar_5"
 const MOTIVOS: Dictionary[Simulacion.Impedimento, String] = {
 	Simulacion.Impedimento.SIN_SUMINISTROS: "Faltan suministros.",
@@ -47,6 +47,8 @@ const MOTIVOS: Dictionary[Simulacion.Impedimento, String] = {
 	Simulacion.Impedimento.SIN_AVANZADA: "Va cerca de tu base avanzada ya terminada.",
 	Simulacion.Impedimento.MUCHOS_FORTINES: "Ya tienes el máximo de fortines.",
 	Simulacion.Impedimento.SIN_TALLER: "Primero termina un taller: desde ahí se pide el apoyo aéreo.",
+	Simulacion.Impedimento.JUNTO_AL_RIVAL: "Muy cerca del Puesto enemigo: nadie salta ahí.",
+	Simulacion.Impedimento.SIN_ZANJA: "Va encima de una trinchera tuya ya terminada.",
 	Simulacion.Impedimento.ZONA_CERRADA: "Esa zona sigue cerrada: desbloquéala primero.",
 }
 const SIN_LUGAR_PARA_DEFENSA := "Ahí no cabe: busca suelo libre."
@@ -97,6 +99,8 @@ var _centro_zona := Vector2.INF
 var _colocando := -1
 ## Defensa que se está colocando, según el catálogo del ingeniero. -1 si ninguna.
 var _fortificando := -1
+## Dónde se empezó a trazar una línea de defensas, o INF.
+var _inicio_trazo := Vector2.INF
 ## Apoyo aéreo que se está pidiendo, según Aviacion.CATALOGO. -1 si ninguno.
 var _pidiendo := -1
 ## Dónde se empezó a trazar por dónde cruza el avión, o INF.
@@ -172,9 +176,8 @@ func actualizar(fraccion: float) -> void:
 		if _ingenieros().is_empty():
 			dejar_de_colocar()
 		else:
-			var zona := _zona_en(_raton)
-			_vista_defensas.mostrar_silueta(zona, _simulacion.ingenieria.impedimento(
-				_simulacion, _por_fortificar(), BANDO, zona) == Simulacion.Impedimento.NINGUNO)
+			var tramos := _tramos_en(_raton)
+			_vista_defensas.mostrar_siluetas(tramos, _cuales_caben(tramos))
 	if _es_caja:
 		queue_redraw()
 
@@ -240,6 +243,8 @@ func pedir(cual: StringName) -> void:
 		&"orden_humo": pedir_granada(Granadas.HUMO)
 		&"orden_alto_el_fuego": alternar_fuego()
 		&"orden_orientar": pedir_orientar()
+		&"orden_atrincherar": atrincherar()
+		&"orden_escuadra": hacer_escuadra()
 		TECLA_CASA: pedir_casa()
 
 
@@ -616,21 +621,105 @@ func _por_fortificar() -> DatosDefensa:
 	return _simulacion.unidad(_ingenieros()[0]).datos.defensas[_fortificando]
 
 
-func _zona_en(en_pantalla: Vector2) -> Rect2i:
-	return Ingenieria.zona_de(_por_fortificar(), _vertical, _camara.punto_en_suelo(en_pantalla))
+## La tecla que pone esa defensa del catálogo del ingeniero.
+static func tecla_de_defensa(cual: int) -> StringName:
+	return TECLAS_RECLUTAR[cual if cual < TECLAS_RECLUTAR.find(TECLA_CASA) else cual + 1]
 
 
-## Con Mayús se encadenan varias sin volver a pulsar la tecla.
+## Lo que se pondría con el cursor ahí: una sola o, arrastrando, las que sigan el trazo.
+func _tramos_en(en_pantalla: Vector2) -> Array[Rect2i]:
+	var datos := _por_fortificar()
+	var punto := _camara.punto_en_suelo(en_pantalla)
+	if _inicio_trazo != Vector2.INF and _inicio_trazo.distance_to(punto) > TRAZO_MINIMO:
+		var tramos := Ingenieria.trazo(datos, _inicio_trazo, punto)
+		if not tramos.is_empty():
+			return tramos
+	var vertical := _vertical
+	var debajo := _simulacion.ingenieria.en_celda(Vector2i(punto.floor()))
+	if datos.sobre_zanja and debajo and debajo.datos.zanja and debajo.zona.size != Vector2i.ONE:
+		# Se acomoda sola a la trinchera que va a tapar.
+		vertical = debajo.zona.size.y > debajo.zona.size.x
+	return [Ingenieria.zona_de(datos, vertical, punto)]
+
+
+## Por cada tramo, si cabe ahí contando los anteriores: su lugar, su costo y el máximo.
+func _cuales_caben(tramos: Array[Rect2i]) -> Array[bool]:
+	var datos := _por_fortificar()
+	var caben: Array[bool] = []
+	var dinero := _simulacion.economia.suministros[BANDO]
+	var quedan := Ingenieria.MAXIMO - Ingenieria.cuantas(_simulacion, BANDO)
+	for zona in tramos:
+		var cabe := quedan > 0 and dinero >= datos.costo and _simulacion.ingenieria.impedimento(
+			_simulacion, datos, BANDO, zona) == Simulacion.Impedimento.NINGUNO
+		caben.append(cabe)
+		if cabe:
+			quedan -= 1
+			dinero -= datos.costo
+	return caben
+
+
+## Con Mayús se encadenan varias sin volver a pulsar la tecla. De un trazo con varios
+## ingenieros, cada uno empieza por un tramo distinto y al terminar ayuda a los demás.
 func _fortificar_en(en_pantalla: Vector2, seguir: bool) -> void:
-	var zona := _zona_en(en_pantalla)
-	var motivo := _simulacion.ingenieria.impedimento(_simulacion, _por_fortificar(), BANDO, zona)
-	if motivo != Simulacion.Impedimento.NINGUNO:
-		avisar_defensa(motivo)
+	var datos := _por_fortificar()
+	var tramos := _tramos_en(en_pantalla)
+	_inicio_trazo = Vector2.INF
+	var caben := _cuales_caben(tramos)
+	var buenos: Array[Rect2i] = []
+	for i in tramos.size():
+		if caben[i]:
+			buenos.append(tramos[i])
+	if buenos.is_empty():
+		avisar_defensa(_simulacion.ingenieria.impedimento(_simulacion, datos, BANDO, tramos[0]))
 		return
-	_mandar(Orden.fortificar(BANDO, _ingenieros(), _fortificando, _vertical, Rect2(zona).get_center(), seguir))
-	_vista_ordenes.marcar(Rect2(zona).get_center(), VistaOrdenes.COLOR_ORDEN)
+	var ingenieros := _ingenieros()
+	if buenos.size() == 1:
+		_mandar(Orden.fortificar(BANDO, ingenieros, _fortificando, _a_lo_alto(buenos[0]), Rect2(buenos[0]).get_center(), seguir))
+	else:
+		for i in ingenieros.size():
+			var primero := i * buenos.size() / ingenieros.size()
+			for k in buenos.size():
+				var zona := buenos[(primero + k) % buenos.size()]
+				_mandar(Orden.fortificar(BANDO, [ingenieros[i]], _fortificando, _a_lo_alto(zona),
+					Rect2(zona).get_center(), seguir or k > 0))
+	for zona in buenos:
+		_vista_ordenes.marcar(Rect2(zona).get_center(), VistaOrdenes.COLOR_ORDEN)
+	if tramos.size() > 1:
+		var sobran := tramos.size() - buenos.size()
+		aviso.emit("%s: %d tramos, %d m%s.%s" % [datos.nombre, buenos.size(), buenos.size() * datos.largo,
+			", %d suministros" % (datos.costo * buenos.size()) if datos.costo else ", gratis",
+			" %d no caben." % sobran if sobran else ""])
 	if not seguir:
 		dejar_de_colocar()
+
+
+static func _a_lo_alto(zona: Rect2i) -> bool:
+	return zona.size.y > zona.size.x
+
+
+## Cada soldado elegido cava su pozo donde está. Con Mayús, al llegar a donde va.
+func atrincherar(encadenar := false) -> void:
+	var a_pie: PackedInt32Array = []
+	for unidad in _elegidos():
+		if not unidad.datos.es_vehiculo:
+			a_pie.append(unidad.id)
+	if a_pie.is_empty():
+		if not _seleccion.esta_vacia():
+			aviso.emit("Solo los soldados pueden atrincherarse.")
+		return
+	_dejar_de_elegir()
+	_mandar(Orden.atrincherarse(BANDO, a_pie, encadenar))
+	aviso.emit("Cavan donde están: %d s cada quien. Cualquier orden los detiene." % Ingenieria.POZO.duracion)
+
+
+## Los elegidos quedan como una sola escuadra: así se parte una o se juntan varias.
+func hacer_escuadra() -> void:
+	var ids := _seleccion.ids()
+	if ids.is_empty():
+		return
+	_mandar(Orden.hacer_escuadra(BANDO, ids))
+	aviso.emit("Escuadra nueva: %d juntos. Con un clic en uno se eligen todos." % ids.size() if ids.size() > 1
+		else "Va por su cuenta: ya no se elige con su escuadra.")
 
 
 ## Por qué una defensa no se puede poner.
@@ -640,8 +729,13 @@ func avisar_defensa(motivo: Simulacion.Impedimento) -> void:
 
 ## La defensa que el jugador conoce bajo el cursor, o null.
 func defensa_en(en_pantalla: Vector2) -> Defensa:
-	var defensa := _simulacion.ingenieria.en_celda(Vector2i(_camara.punto_en_suelo(en_pantalla).floor()))
-	return defensa if defensa and defensa.la_conoce(BANDO) else null
+	var celda := Vector2i(_camara.punto_en_suelo(en_pantalla).floor())
+	var elegida: Defensa = null
+	# Primero lo que está encima, salvo que solo a la de abajo le falte algo.
+	for defensa: Defensa in [_simulacion.ingenieria.techo_en(celda), _simulacion.ingenieria.en_celda(celda)]:
+		if defensa and defensa.la_conoce(BANDO) and (elegida == null or (elegida.terminada() and not defensa.terminada())):
+			elegida = defensa
+	return elegida
 
 
 ## Los ingenieros van a esa defensa: terminan la propia a medias y quitan la del
@@ -649,6 +743,9 @@ func defensa_en(en_pantalla: Vector2) -> Defensa:
 func _mandar_ingenieros(ids: PackedInt32Array, defensa: Defensa, encadenar: bool) -> PackedInt32Array:
 	var ingenieros := _ingenieros()
 	if defensa.bando == BANDO and defensa.terminada():
+		return ids
+	if defensa.bando == BANDO and defensa.datos == Ingenieria.POZO:
+		# Cada quien cava el suyo: para terminar uno a medias basta con ir ahí.
 		return ids
 	if ingenieros.is_empty():
 		if defensa.bando != BANDO and defensa.datos.es_mina():
@@ -762,6 +859,7 @@ func dejar_de_colocar() -> void:
 	_fortificando = -1
 	_pidiendo = -1
 	_inicio_franja = Vector2.INF
+	_inicio_trazo = Vector2.INF
 	_vista_defensas.ocultar_silueta()
 	_vista_edificios.ocultar_silueta()
 
@@ -795,6 +893,10 @@ func _unhandled_input(evento: InputEvent) -> void:
 		if boton.button_index == MOUSE_BUTTON_LEFT:
 			if boton.pressed:
 				_empezar(boton)
+			elif _inicio_trazo != Vector2.INF:
+				_raton = boton.position
+				if _fortificando != -1 and not _ingenieros().is_empty():
+					_fortificar_en(boton.position, boton.shift_pressed)
 			elif _inicio_franja != Vector2.INF:
 				_pedir_aire_en(_inicio_franja, _camara.punto_en_suelo(boton.position))
 			elif _inicio_frente != Vector2.INF:
@@ -831,6 +933,8 @@ func _unhandled_input(evento: InputEvent) -> void:
 		pedir_aire(Aviacion.AVION)
 	elif evento.is_action_pressed(&"apoyo_helicoptero"):
 		pedir_aire(Aviacion.HELICOPTERO)
+	elif evento.is_action_pressed(&"apoyo_paracaidistas"):
+		pedir_aire(Aviacion.PARACAIDISTAS)
 	elif evento.is_action_pressed(&"volar_dron"):
 		pedir_pilotar()
 	elif evento.is_action_pressed(&"orden_bombardear"):
@@ -845,6 +949,10 @@ func _unhandled_input(evento: InputEvent) -> void:
 		alternar_fuego()
 	elif evento.is_action_pressed(&"orden_orientar"):
 		pedir_orientar()
+	elif evento.is_action_pressed(&"orden_atrincherar"):
+		atrincherar(tecla != null and tecla.shift_pressed)
+	elif evento.is_action_pressed(&"orden_escuadra"):
+		hacer_escuadra()
 	elif evento.is_action_pressed(&"orden_bajar"):
 		bajar(tecla != null and tecla.shift_pressed)
 	elif evento.is_action_pressed(&"cancelar"):
@@ -867,7 +975,7 @@ func _unhandled_input(evento: InputEvent) -> void:
 			if TECLAS_RECLUTAR[cual] == TECLA_CASA:
 				pedir_casa()
 			else:
-				fortificar(cual)
+				fortificar(cual if cual < TECLAS_RECLUTAR.find(TECLA_CASA) else cual - 1)
 	elif tecla and tecla.pressed and not tecla.echo:
 		var numero := tecla.physical_keycode - KEY_0
 		if numero >= 1 and numero <= 9:
@@ -888,7 +996,8 @@ func _empezar(boton: InputEventMouseButton) -> void:
 		_construir_en(boton.position, boton.shift_pressed)
 		return
 	if _fortificando != -1 and not _ingenieros().is_empty():
-		_fortificar_en(boton.position, boton.shift_pressed)
+		# Se pone al soltar: arrastrando se traza una línea.
+		_inicio_trazo = _camara.punto_en_suelo(boton.position)
 		return
 	if _pidiendo == Aviacion.AVION:
 		_inicio_franja = _camara.punto_en_suelo(boton.position)
@@ -974,6 +1083,7 @@ func soltar_raton() -> void:
 	_centro_zona = Vector2.INF
 	_inicio_frente = Vector2.INF
 	_inicio_franja = Vector2.INF
+	_inicio_trazo = Vector2.INF
 
 
 func _cancelar_caja() -> void:

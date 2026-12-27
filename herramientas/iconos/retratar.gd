@@ -118,6 +118,8 @@ func _aeronave(datos: DatosAereo, faccion: DatosFaccion, nombre: String) -> void
 	var escena := faccion.modelo_de(datos.modelo)
 	var nodo := Node3D.new()
 	for pieza: MeshInstance3D in _piezas(escena):
+		if pieza.name == "paracaidas":
+			continue
 		var malla := MeshInstance3D.new()
 		malla.mesh = Figuras.malla(escena, pieza.name, faccion.color)
 		malla.material_override = Figuras.material_de_asomado()
@@ -136,6 +138,21 @@ func _defensa(datos: DatosDefensa, color: Color, nombre: String) -> void:
 		malla.material_override = Figuras.material()
 		malla.position = Vector3(i - 1.0, 0.0, 0.0) if not datos.es_mina() else Vector3([-0.55, 0.5, 0.0][i], 0.0, [0.1, 0.2, -0.45][i])
 		nodo.add_child(malla)
+		if datos.sobre_zanja:
+			var abajo := MeshInstance3D.new()
+			abajo.mesh = Figuras.malla(ENTORNO, "trinchera", color)
+			abajo.material_override = Figuras.material()
+			abajo.position = malla.position * 1.6
+			abajo.scale.x = 1.6
+			nodo.add_child(abajo)
+	if Figuras.tiene(ENTORNO, datos.pieza + "_punta"):
+		for lado: float in [0.0, PI]:
+			var punta := MeshInstance3D.new()
+			punta.mesh = Figuras.malla(ENTORNO, datos.pieza + "_punta", color)
+			punta.material_override = Figuras.material()
+			punta.basis = Basis(Vector3.UP, lado)
+			punta.position = punta.basis * Vector3(1.0, 0.0, 0.0)
+			nodo.add_child(punta)
 	await _retratar(nodo, nombre, 32.0, 208.0)
 
 

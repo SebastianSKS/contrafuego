@@ -14,6 +14,9 @@ const ALTURA_COSTALES := 0.5
 const RAPIDEZ_SUBIDA := 9.0
 ## Dónde se para quien se asoma a una ventana, desde el puesto de costales.
 const EN_LA_VENTANA := Vector3(0.0, 0.28, 0.42)
+## Sobre la parte de atrás de un tanque, y hacia dónde mira cada quien desde ahí.
+const ASIENTOS: Array[Vector3] = [Vector3(-0.98, 1.4, 1.95), Vector3(0.98, 1.4, 1.95), Vector3(-0.34, 1.4, 2.08), Vector3(0.34, 1.4, 2.08)]
+const MIRAN: Array[float] = [PI * 0.55, -PI * 0.55, PI * 0.9, -PI * 0.9]
 const COLOR_ANILLO := Color(0.55, 1.0, 0.75, 0.9)
 
 var _modelos: Dictionary[int, ModeloUnidad] = {}
@@ -93,6 +96,7 @@ func actualizar(simulacion: Simulacion, facciones: Array[DatosFaccion], elegidas
 			* Simulacion.TICKS_POR_SEGUNDO, delta)
 		_anillos[unidad.id].visible = elegidas.contiene(unidad.id) and not de_frente
 	_puestos.visible_instance_count = tomadas
+	_sentar(simulacion, facciones, delta)
 	for herido in simulacion.heridos:
 		if not _modelos.has(herido.id):
 			_crear(herido, facciones[herido.bando].color)
@@ -131,6 +135,32 @@ func actualizar(simulacion: Simulacion, facciones: Array[DatosFaccion], elegidas
 		modelo.animar(rendido.posicion.distance_to(rendido.posicion_anterior)
 			* Simulacion.TICKS_POR_SEGUNDO, delta)
 		_anillos[rendido.id].visible = false
+
+
+## Los que van encima de un vehículo se mueven con él.
+func _sentar(simulacion: Simulacion, facciones: Array[DatosFaccion], delta: float) -> void:
+	var sentados: Dictionary[int, int] = {}
+	for unidad in simulacion.a_bordo:
+		var vehiculo := simulacion.unidad(unidad.transporte)
+		if vehiculo == null or not vehiculo.datos.encima or not _modelos.has(vehiculo.id):
+			continue
+		if not _modelos.has(unidad.id):
+			_crear(unidad, facciones[unidad.bando].color)
+		var cual: int = sentados.get(vehiculo.id, 0)
+		sentados[vehiculo.id] = cual + 1
+		var casco := _modelos[vehiculo.id]
+		var modelo := _modelos[unidad.id]
+		modelo.visible = casco.visible
+		modelo.position = casco.position + casco.basis * ASIENTOS[cual % ASIENTOS.size()]
+		modelo.rotation.y = casco.rotation.y + MIRAN[cual % MIRAN.size()]
+		modelo.asomar(false)
+		modelo.trabajar(false)
+		modelo.atender(false)
+		modelo.pilotar(false)
+		modelo.encarar(false)
+		modelo.agachar(true)
+		modelo.animar(0.0, delta)
+		_anillos[unidad.id].visible = false
 
 
 static func _altura_del_piso(simulacion: Simulacion, unidad: Unidad, celda: Vector2i) -> float:

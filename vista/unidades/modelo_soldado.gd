@@ -54,7 +54,7 @@ func _preparar() -> void:
 	# Avanza a mano desde animar(): así respeta la pausa y no gasta si no se ve.
 	_animador.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	for nombre in EN_CICLO:
-		# Atender, pilotar y trabajar solo los sabe quien los necesita.
+		# Atender y pilotar solo los sabe quien los necesita.
 		if _animador.has_animation(nombre):
 			_animador.get_animation(nombre).loop_mode = Animation.LOOP_LINEAR
 	_animador.play(&"quieto")

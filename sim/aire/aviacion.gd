@@ -5,7 +5,13 @@ extends RefCounted
 
 const AVION := 0
 const HELICOPTERO := 1
-const CATALOGO: Array[DatosAereo] = [preload("res://datos/aire/avion.tres"), preload("res://datos/aire/helicoptero.tres")]
+const PARACAIDISTAS := 2
+const CATALOGO: Array[DatosAereo] = [preload("res://datos/aire/avion.tres"), preload("res://datos/aire/helicoptero.tres"),
+	preload("res://datos/aire/paracaidistas.tres")]
+## Metros al Puesto del rival a los que nadie salta: ahí los esperan.
+const LEJOS_DEL_PUESTO := 45.0
+## Metros de su lugar a los que se busca suelo libre para caer.
+const DERIVA := 14
 const TICKS_ENTRE_MIRADAS := 5
 ## Metros a los que se nota uno enemigo, desde donde sea.
 const SE_NOTA := 65.0
@@ -27,7 +33,27 @@ var naves: Array[Aeronave] = []
 ## Lo que arde en el suelo: {lugar, radio, desde, hasta, bando, quema}. Desde y hasta, en ticks.
 var fuegos: Array[Dictionary] = []
 ## Por bando y tipo, desde qué tick se puede volver a pedir.
-var listo_en: Array[Array] = [[0, 0], [0, 0]]
+var listo_en: Array[Array] = [[0, 0, 0], [0, 0, 0]]
+## Los que vienen cayendo: {cual, bando, escuadra, lugar, desde, hasta}. "cual" es su lugar en gente().
+var saltos: Array[Dictionary] = []
+## Los paracaidistas de cada ejército. Vacío, los del catálogo.
+var propios: Array[Array] = [[], []]
+
+
+## Quiénes saltan de un avión de ese bando.
+func gente(bando: int) -> Array:
+	return propios[bando] if not propios[bando].is_empty() else CATALOGO[PARACAIDISTAS].soldados
+
+
+## Los que ese bando trae en el aire: también cuentan para el máximo.
+func por_caer(bando: int) -> int:
+	var suma := 0
+	for salto in saltos:
+		suma += int(salto.bando == bando)
+	for actual in naves:
+		if actual.bando == bando and actual.datos.lleva_gente():
+			suma += gente(bando).size() - actual.soltadas
+	return suma
 
 
 ## Por qué ese bando no puede pedir ese apoyo ahora.
@@ -41,6 +67,12 @@ func impedimento(sim: Simulacion, bando: int, cual: int, lugar: Vector2) -> Simu
 		return Simulacion.Impedimento.NINGUNO
 	if not sim.edificios.any(func(e: Edificio) -> bool: return e.bando == bando and e.vida > 0.0 and e.terminado() and e.datos.repara):
 		return Simulacion.Impedimento.SIN_TALLER
+	if cual == PARACAIDISTAS:
+		var suyo := sim.nucleo(1 - bando)
+		if suyo and suyo.fachada(lugar).distance_to(lugar) < LEJOS_DEL_PUESTO:
+			return Simulacion.Impedimento.JUNTO_AL_RIVAL
+		if sim.tropas(bando) + gente(bando).size() > Simulacion.TROPAS_MAXIMAS:
+			return Simulacion.Impedimento.MUCHAS_TROPAS
 	if sim.tick < listo_en[bando][cual]:
 		return Simulacion.Impedimento.EN_ESPERA
 	if sim.economia.suministros[bando] < CATALOGO[cual].costo:
@@ -88,7 +120,7 @@ func pedir(sim: Simulacion, bando: int, cual: int, lugar: Vector2, hacia: Vector
 		nueva.rumbo = nueva.posicion.direction_to(lugar)
 	nueva.posicion_anterior = nueva.posicion
 	naves.append(nueva)
-	sim.anotar({tipo = Simulacion.Evento.AIRE_VIENE, id = nueva.id, bando = bando, lugar = lugar, bombas = datos.bombas > 0})
+	sim.anotar({tipo = Simulacion.Evento.AIRE_VIENE, id = nueva.id, bando = bando, lugar = lugar, cual = cual})
 
 
 ## Metros que mide la franja que quema.
@@ -102,13 +134,19 @@ func avanzar(sim: Simulacion) -> void:
 		for actual in naves:
 			actual.posicion_anterior = actual.posicion
 			if actual.vida <= 0.0:
-				sim.anotar({tipo = Simulacion.Evento.AIRE_CAE, id = actual.id, lugar = actual.posicion, bando = actual.bando, bombas = actual.datos.bombas > 0})
+				var perdidos := gente(actual.bando).size() - actual.soltadas if actual.datos.lleva_gente() else 0
+				sim.bajas[actual.bando] += perdidos
+				sim.anotar({tipo = Simulacion.Evento.AIRE_CAE, id = actual.id, lugar = actual.posicion, bando = actual.bando,
+					cual = CATALOGO.find(actual.datos), perdidos = perdidos})
 				continue
-			if _bombardear(sim, actual) if actual.datos.bombas > 0 else _escoltar(sim, actual):
+			if _lanzar_gente(sim, actual) if actual.datos.lleva_gente() \
+					else _bombardear(sim, actual) if actual.datos.bombas > 0 else _escoltar(sim, actual):
 				siguen.append(actual)
 				if (sim.tick + actual.id) % TICKS_ENTRE_MIRADAS == 0:
 					_mirar(sim, actual)
 		naves = siguen
+	if not saltos.is_empty():
+		_aterrizar(sim)
 	if not fuegos.is_empty():
 		fuegos = fuegos.filter(func(f: Dictionary) -> bool: return f.hasta > sim.tick)
 		if sim.tick % TICKS_ENTRE_QUEMADAS == 0:
@@ -127,6 +165,47 @@ func _bombardear(sim: Simulacion, avion: Aeronave) -> bool:
 		if sim.mapa.contiene(Vector2i(lugar.floor())):
 			_soltar(sim, avion, lugar)
 	return avance < 0.0 or _sobre_el_mapa(sim, avion.posicion)
+
+
+## Pasa de largo y van saltando. Devuelve si sigue en el aire.
+func _lanzar_gente(sim: Simulacion, avion: Aeronave) -> bool:
+	var datos := avion.datos
+	var cuantos := gente(avion.bando).size()
+	avion.posicion += avion.rumbo * datos.velocidad * Simulacion.DURACION_TICK
+	var avance := (avion.posicion - avion.destino).dot(avion.rumbo)
+	var primero := -datos.entre_saltos * (cuantos - 1) / 2.0
+	while avion.soltadas < cuantos and avance >= primero + datos.entre_saltos * avion.soltadas:
+		# De un lado y del otro del avión, para que no caigan en fila.
+		var punto := avion.destino + avion.rumbo * (primero + datos.entre_saltos * avion.soltadas) \
+			+ avion.rumbo.orthogonal() * (1.5 if avion.soltadas % 2 else -1.5)
+		saltos.append({cual = avion.soltadas, bando = avion.bando, escuadra = avion.id, lugar = _donde_cae(sim, avion.bando, punto),
+			desde = sim.tick, hasta = sim.tick + roundi(datos.caida * Simulacion.TICKS_POR_SEGUNDO)})
+		avion.soltadas += 1
+	return avance < 0.0 or _sobre_el_mapa(sim, avion.posicion)
+
+
+## El suelo libre más próximo desde donde se pueda llegar a su Puesto: nadie se queda en un techo.
+func _donde_cae(sim: Simulacion, bando: int, punto: Vector2) -> Vector2:
+	var base := sim.rutas.zona(sim.mapa.inicio_jugador if bando == 0 else sim.mapa.inicio_enemigo)
+	var celda := Vector2i(punto.floor())
+	for radio in DERIVA:
+		for vecina in BuscadorRutas.contorno(Rect2i(celda, Vector2i.ONE).grow(radio - 1)) if radio else [celda]:
+			if sim.mapa.contiene(vecina) and sim.rutas.zona(vecina) == base and not sim.mapa.esta_cerrada(vecina):
+				return Vector2(vecina) + Vector2(0.5, 0.5)
+	return punto
+
+
+## Los que ya tocaron el suelo entran a la partida, juntos en una escuadra.
+func _aterrizar(sim: Simulacion) -> void:
+	var siguen: Array[Dictionary] = []
+	for salto in saltos:
+		if salto.hasta > sim.tick:
+			siguen.append(salto)
+			continue
+		var nuevo := sim.crear_unidad(gente(salto.bando)[salto.cual], salto.bando, salto.lugar)
+		if nuevo:
+			nuevo.escuadra = salto.escuadra
+	saltos = siguen
 
 
 func _soltar(sim: Simulacion, avion: Aeronave, lugar: Vector2) -> void:
@@ -211,7 +290,7 @@ func _danar_en(sim: Simulacion, fuego: Dictionary, dano: float, ya: Dictionary[i
 		elif unidad.dentro and not unidad.en_azotea:
 			suyo *= EN_CASA
 		elif sim.mapa.es_zanja(Vector2i(unidad.posicion.floor())):
-			suyo *= EN_ZANJA
+			suyo *= sim.ingenieria.en_zanja(Vector2i(unidad.posicion.floor()), EN_ZANJA)
 		unidad.vida -= suyo
 		unidad.supresion = minf(unidad.supresion + SUSTO, 1.0) if not unidad.datos.es_vehiculo else unidad.supresion
 		unidad.bajo_fuego_en = sim.tick
@@ -249,7 +328,7 @@ func _apartar(sim: Simulacion, unidad: Unidad, fuego: Dictionary) -> void:
 
 
 func estado() -> Array:
-	var datos: Array = [listo_en, fuegos]
+	var datos: Array = [listo_en, fuegos, saltos]
 	for actual in naves:
 		datos.append_array([actual.id, actual.bando, actual.posicion, actual.destino, actual.rumbo, actual.vida, actual.soltadas,
 			actual.hasta, actual.regresa, actual.objetivo, actual.listo_en, actual.disparos_restantes, actual.visto_hasta])

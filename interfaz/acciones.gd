@@ -22,6 +22,8 @@ const TECLAS: Dictionary[StringName, Key] = {
 	&"orden_humo": KEY_I,
 	&"orden_alto_el_fuego": KEY_Y,
 	&"orden_orientar": KEY_O,
+	&"orden_atrincherar": KEY_COMMA,
+	&"orden_escuadra": KEY_PERIOD,
 	&"construir_1": KEY_C,
 	&"construir_2": KEY_T,
 	&"construir_3": KEY_M,
@@ -40,6 +42,7 @@ const TECLAS: Dictionary[StringName, Key] = {
 	&"pausa": KEY_SPACE,
 	&"apoyo_avion": KEY_F6,
 	&"apoyo_helicoptero": KEY_F7,
+	&"apoyo_paracaidistas": KEY_F12,
 	&"volar_dron": KEY_F8,
 	&"ver_panel": KEY_F3,
 	&"ver_decisiones": KEY_F4,
@@ -57,9 +60,11 @@ const NOMBRES: Dictionary[String, Dictionary] = {
 		&"orden_avanzar": "Avanzar atacando", &"orden_alto": "Alto", &"orden_mantener": "Mantener posición",
 		&"orden_patrullar": "Patrullar una zona", &"orden_dron": "Mandar un dron",
 		&"volar_dron": "Volar tú el dron", &"apoyo_avion": "Pedir un ataque aéreo", &"apoyo_helicoptero": "Pedir un helicóptero",
+		&"apoyo_paracaidistas": "Pedir paracaidistas",
 		&"orden_bombardear": "Bombardear", &"orden_bajar": "Bajar del transporte",
 		&"orden_granada": "Lanzar una granada", &"orden_humo": "Lanzar humo",
 		&"orden_alto_el_fuego": "Alto el fuego / fuego libre", &"orden_orientar": "Orientar hacia un lado",
+		&"orden_atrincherar": "Atrincherarse donde están", &"orden_escuadra": "Hacer una escuadra con los elegidos",
 	},
 	"Construir": {
 		&"construir_1": "Cuartel", &"construir_2": "Taller", &"construir_3": "Hospital",
@@ -89,6 +94,7 @@ const EN_ESPANOL: Dictionary[Key, String] = {
 	KEY_SPACE: "Espacio", KEY_HOME: "Inicio", KEY_END: "Fin", KEY_LEFT: "Izquierda", KEY_RIGHT: "Derecha",
 	KEY_UP: "Arriba", KEY_DOWN: "Abajo", KEY_PAGEUP: "Re Pág", KEY_PAGEDOWN: "Av Pág", KEY_INSERT: "Insertar",
 	KEY_DELETE: "Suprimir", KEY_BACKSPACE: "Retroceso", KEY_ENTER: "Entrar", KEY_KP_ENTER: "Entrar (num.)",
+	KEY_COMMA: ",", KEY_PERIOD: ".",
 	KEY_CAPSLOCK: "Bloq Mayús", KEY_ESCAPE: "Esc",
 }
 ## Quien muestra teclas entra a este grupo y las vuelve a escribir en poner_teclas().
@@ -142,6 +148,9 @@ static func restablecer() -> void:
 		_conectar(accion)
 
 
+const SIGNOS := {",": "coma", ".": "punto"}
+
+
 ## Cómo se lee en el teclado del jugador, sea cual sea su distribución.
 static func letrero(accion: StringName) -> String:
 	var cual := tecla(accion)
@@ -159,10 +168,11 @@ static func nombre(accion: StringName) -> String:
 	return ""
 
 
-## Cambia cada {accion} de un texto por la tecla que tiene ahora.
+## Cambia cada {accion} de un texto por la tecla que tiene ahora. La coma y el punto van con
+## su nombre: sueltos en una frase no se ven.
 static func con_teclas(texto: String) -> String:
 	for accion in TECLAS:
-		texto = texto.replace("{%s}" % accion, letrero(accion))
+		texto = texto.replace("{%s}" % accion, SIGNOS.get(letrero(accion), letrero(accion)))
 	return texto
 
 

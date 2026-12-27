@@ -33,14 +33,16 @@ enum Impedimento { NINGUNO, SIN_SUMINISTROS, OCUPADO, LEJOS, HAY_SOLDADOS, EN_PU
 	MUCHAS_DEFENSAS, SIN_CAMINO, SIN_PUNTO, YA_HAY,
 	SIN_AVANZADA, MUCHOS_FORTINES,
 	SIN_TALLER, EN_ESPERA,
-	ZONA_CERRADA }
+	ZONA_CERRADA,
+	SIN_ZANJA, JUNTO_AL_RIVAL }
 ## Tareas que no terminan al dejar de caminar: cada una tiene quien la dé por cumplida.
 const CON_ENCARGADO: Array[Orden.Tipo] = [Orden.Tipo.ATACAR, Orden.Tipo.ATENDER, Orden.Tipo.FORTIFICAR,
 	Orden.Tipo.RETIRAR, Orden.Tipo.BOMBARDEAR, Orden.Tipo.ENTRAR, Orden.Tipo.REPARAR,
-	Orden.Tipo.SUBIR, Orden.Tipo.BAJAR, Orden.Tipo.ARRASTRAR, Orden.Tipo.LANZAR, Orden.Tipo.FORTIFICAR_CASA]
+	Orden.Tipo.SUBIR, Orden.Tipo.BAJAR, Orden.Tipo.ARRASTRAR, Orden.Tipo.LANZAR, Orden.Tipo.FORTIFICAR_CASA,
+	Orden.Tipo.ATRINCHERARSE]
 ## Órdenes que no interrumpen lo que se estaba haciendo.
 const AL_PASO: Array[Orden.Tipo] = [Orden.Tipo.DRON, Orden.Tipo.LANZAR, Orden.Tipo.ALTO_EL_FUEGO, Orden.Tipo.ORIENTAR,
-	Orden.Tipo.AZOTEA]
+	Orden.Tipo.AZOTEA, Orden.Tipo.HACER_ESCUADRA]
 ## Las que mandan pelear: levantan el alto el fuego.
 const DE_COMBATE: Array[Orden.Tipo] = [Orden.Tipo.AVANZAR, Orden.Tipo.ATACAR, Orden.Tipo.PATRULLAR, Orden.Tipo.BOMBARDEAR]
 
@@ -257,7 +259,7 @@ func tropas(bando: int) -> int:
 	for actual in edificios:
 		if actual.bando == bando and actual.vida > 0.0:
 			suma += actual.por_salir().size()
-	return suma
+	return suma + aviacion.por_caer(bando)
 
 
 ## Saca de ese edificio a los nuevos, por el lado que da a su punto de reunión. Una escuadra
@@ -286,10 +288,11 @@ func desplegar(cuales: Array[DatosUnidad], de: Edificio) -> bool:
 	return true
 
 
-## Desde ahora son una escuadra.
-func agrupar(ids: PackedInt32Array) -> void:
+## Desde ahora son una escuadra. Su número es el de quien la encabeza o, si ya tenían
+## otra, uno nuevo que no se repita.
+func agrupar(ids: PackedInt32Array, numero := 0) -> void:
 	for id in ids:
-		unidad(id).escuadra = ids[0]
+		unidad(id).escuadra = numero if numero else ids[0]
 
 
 ## El lugar junto a esa zona, más cercano a "hacia", donde cabe la unidad. INF si no hay.
@@ -730,7 +733,7 @@ func huella() -> int:
 			actual.dentro, actual.en_azotea, actual.acarrea, actual.punto, actual.carga, actual.faena, actual.labora, actual.repara_hasta,
 			actual.arrastra, actual.sujeta, actual.abrigo, actual.va_por,
 			actual.iniciativa, actual.contra, actual.calma_en, actual.piensa_en,
-			actual.patrulla, actual.equipo, actual.sin_fuego, actual.frente, actual.lanza_en,
+			actual.patrulla, actual.equipo, actual.sin_fuego, actual.frente, actual.lanza_en, actual.escuadra,
 			actual.tarea.resumen() if actual.tarea else [],
 			actual.pendientes.map(func(t: Tarea) -> Array: return t.resumen())])
 	return hash(estado)
@@ -858,6 +861,25 @@ func _aplicar(orden: Orden) -> void:
 				for actual in obedecen:
 					if Ingenieria.es_ingeniero(actual.datos):
 						asignar(actual, Tarea.new(orden.tipo, guarnicion.puerta(self, por_llenar, actual), por_llenar.id), orden.encadenar)
+		Orden.Tipo.ATRINCHERARSE:
+			var tomados: Dictionary[Vector2i, bool] = {}
+			for actual in obedecen:
+				if actual.datos.es_vehiculo:
+					continue
+				var desde := actual.destino_final() if orden.encadenar else actual.posicion
+				if actual.dentro and not (orden.encadenar and actual.tarea):
+					desde = casa(actual.dentro).fachada(actual.posicion) + casa(actual.dentro).hacia_afuera(actual.posicion)
+				var lugar := ingenieria.lugar_de_pozo(self, actual.bando, desde, tomados)
+				if lugar != Vector2.INF:
+					tomados[Vector2i(lugar.floor())] = true
+					asignar(actual, Tarea.new(orden.tipo, lugar), orden.encadenar)
+		Orden.Tipo.HACER_ESCUADRA:
+			var juntos: PackedInt32Array = []
+			for actual in obedecen:
+				actual.escuadra = 0
+				juntos.append(actual.id)
+			if juntos.size() > 1:
+				agrupar(juntos, nuevo_id())
 		Orden.Tipo.AZOTEA:
 			for actual in obedecen:
 				guarnicion.subir(self, actual, orden.objetivo == 1)

@@ -31,6 +31,13 @@ extends Resource
 ## Segundos que tarda en llegar desde que se pide: lo que hay para quitarse o derribarlo.
 @export var aviso := 6.0
 
+@export_group("Paracaidistas")
+## Los que saltan, si el ejército no trae los suyos. Vacío si no lleva a nadie.
+@export var soldados: Array[DatosUnidad] = []
+## Metros entre uno y el siguiente, y segundos que tardan en tocar el suelo.
+@export var entre_saltos := 3.0
+@export var caida := 4.5
+
 @export_group("Escolta")
 ## Segundos que se queda.
 @export var estancia := 40.0
@@ -39,3 +46,11 @@ extends Resource
 @export_group("")
 ## La escena .glb que lo representa. La simulación no la usa.
 @export var modelo: PackedScene
+
+
+func lleva_gente() -> bool:
+	return not soldados.is_empty()
+
+
+func es_helicoptero() -> bool:
+	return arma != null

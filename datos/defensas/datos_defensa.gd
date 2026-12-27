@@ -18,10 +18,20 @@ extends Resource
 ## Parte de su velocidad a la que se cruza. Con menos de 1, nadie se queda encima
 ## y los soldados la rodean si les conviene.
 @export_range(0.1, 1.0) var freno := 1.0
+## Lo mismo para cualquier vehículo que pase a menos de un metro, también los blindados.
+@export_range(0.05, 1.0) var freno_vehiculos := 1.0
 ## Da cobertura baja a quien esté junto a ella.
 @export var parapeto := false
 ## Cubre por los cuatro lados a quien esté dentro, también de explosiones.
 @export var zanja := false
+## Va por encima: no estorba en el suelo y puede compartir su lugar con otra defensa.
+@export var techo := false
+## Solo cabe encima de una trinchera propia ya terminada, y se va con ella.
+@export var sobre_zanja := false
+## Con sobre_zanja: parte del daño que cae de arriba que le llega a quien está debajo.
+@export_range(0.0, 1.0) var deja_pasar := 1.0
+## Para el primer dron enemigo que se lance sobre alguien que esté debajo, y se rompe.
+@export var para_drones := false
 ## La deshace un blindado enemigo al pasarle por encima.
 @export var aplastable := false
 ## Daño al estallar. Con más de 0 es un campo minado: el rival no lo ve hasta que

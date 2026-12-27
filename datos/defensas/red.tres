@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="DatosDefensa" format=3]
+
+[ext_resource type="Script" path="res://datos/defensas/datos_defensa.gd" id="1"]
+[ext_resource type="Texture2D" path="res://arte/iconos/retratos/red.png" id="icono"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Red"
+descripcion = "Malla sobre postes. Atrapa al primer dron enemigo que se lance contra quien esté debajo, a pie o en vehículo, y se rompe. Cabe encima de una trinchera."
+largo = 4
+costo = 20
+duracion = 7.0
+vida = 60.0
+techo = true
+para_drones = true
+adelanto = 1.0
+pieza = "red"
+icono = ExtResource("icono")

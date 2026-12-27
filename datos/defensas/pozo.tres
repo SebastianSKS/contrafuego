@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="DatosDefensa" format=3]
+
+[ext_resource type="Script" path="res://datos/defensas/datos_defensa.gd" id="1"]
+[ext_resource type="Texture2D" path="res://arte/iconos/retratos/pozo.png" id="icono"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Pozo de tirador"
+descripcion = "Lo cava cualquier soldado para sí mismo. Cubre como una trinchera."
+largo = 1
+costo = 0
+duracion = 12.0
+zanja = true
+pieza = "trinchera"
+icono = ExtResource("icono")

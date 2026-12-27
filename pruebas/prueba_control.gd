@@ -1037,7 +1037,7 @@ func prueba_el_ingeniero_fortifica_con_tecla_y_clic() -> void:
 	verificar(not vista.silueta_visible(), "ni las coloca")
 	_juego.seleccion.elegir([ingeniero.id])
 	_avanzar(0.1)
-	verificar_igual(panel._botones.size(), 4, "con el ingeniero salen las cuatro")
+	verificar_igual(panel._botones.size(), ingeniero.datos.defensas.size(), "con el ingeniero salen todas")
 	verificar(panel._fila.is_visible_in_tree(), "a la vista")
 	verificar_igual([panel._botones[0].nombre, panel._botones[0].costo, panel._botones[0].tecla], ["Costales", 15, "Z"], "con nombre, costo y tecla")
 	_tecla(KEY_Z)
@@ -1081,6 +1081,86 @@ func prueba_el_ingeniero_fortifica_con_tecla_y_clic() -> void:
 	_avanzar(12.0)
 	verificar(sim.defensas.is_empty(), "y las quita")
 	_juego.free()
+
+
+func prueba_los_paracaidistas_se_piden_con_su_tecla_y_se_ven_caer() -> void:
+	var sim := _con_taller()
+	var avisos: Label = _juego.get_node("Interfaz/Avisos")
+	var vista: VistaAire = _juego.get_node("VistaAire")
+	var lugar := Vector2(sim.mapa.inicio_jugador) + Vector2(14, -8)
+	_camara.ir_a(lugar)
+	_avanzar(1.0)
+	_tecla(KEY_F12)
+	_clic(_suelo(lugar))
+	_avanzar(0.2)
+	verificar_igual(sim.aviacion.naves.size(), 1, "sale el avión")
+	verificar("Paracaidistas en camino" in avisos.text, "avisa: %s" % avisos.text)
+	var antes := sim.unidades.size()
+	var vistos := 0
+	for i in 120:
+		_avanzar(0.2)
+		vistos = maxi(vistos, vista.colgados_visibles())
+	verificar(vistos >= 3, "se ven caer: %d" % vistos)
+	verificar_igual(vista.colgados_visibles(), 0, "y ya no cuando llegan")
+	verificar_igual(sim.unidades.size() - antes, sim.aviacion.gente(0).size(), "quedan en el campo")
+	_juego.free()
+
+
+func prueba_arrastrar_traza_una_linea_de_trincheras() -> void:
+	_abrir()
+	var sim: Simulacion = _juego.simulacion
+	var vista: VistaDefensas = _juego.get_node("VistaDefensas")
+	var avisos: Label = _juego.get_node("Interfaz/Avisos")
+	var ids: PackedInt32Array = []
+	for i in 2:
+		ids.append(sim.crear_unidad(load("res://datos/unidades/ingeniero.tres"), 0, Vector2(28.5 + i, 100.5)).id)
+	_juego.seleccion.elegir(ids)
+	_tecla(KEY_B)
+	_boton(MOUSE_BUTTON_LEFT, _suelo(Vector2(24.5, 96.5)), true)
+	_raton_a(_suelo(Vector2(34.5, 96.5)))
+	_avanzar(0.1)
+	verificar_igual(vista.siluetas_visibles(), 2, "se ven los dos tramos antes de soltar")
+	verificar(sim.unidad(ids[0]).tarea == null, "y todavía no se manda nada")
+	_boton(MOUSE_BUTTON_LEFT, _suelo(Vector2(34.5, 96.5)), false)
+	_avanzar(0.1)
+	verificar("2 tramos, 10 m, gratis" in avisos.text, "avisa cuánto: %s" % avisos.text)
+	verificar_igual(vista.siluetas_visibles(), 0, "ya no se está colocando")
+	verificar_igual(vista.planeadas_visibles(), 2, "quedan planeados")
+	verificar(sim.unidad(ids[0]).tarea.destino != sim.unidad(ids[1]).tarea.destino, "cada ingeniero empieza por uno")
+	for i in 40:
+		_avanzar(1.0)
+	verificar(sim.defensas.size() == 2 and sim.defensas.all(func(d: Defensa) -> bool: return d.terminada()), "y los hacen los dos")
+	verificar(sim.unidad(ids[0]).pendientes.is_empty() and sim.unidad(ids[0]).tarea == null, "sin nada pendiente")
+	_juego.free()
+
+
+func prueba_atrincherarse_y_hacer_escuadra_con_su_tecla() -> void:
+	_abrir()
+	var sim: Simulacion = _juego.simulacion
+	var panel: PanelContainer = _juego.get_node("Interfaz/PanelSeleccion")
+	var avisos: Label = _juego.get_node("Interfaz/Avisos")
+	_juego.seleccion.elegir([1, 2, 3])
+	_avanzar(0.1)
+	verificar(panel._cavar.visible and panel._juntar.visible, "salen sus botones")
+	_tecla(KEY_PERIOD)
+	_avanzar(0.1)
+	verificar("Escuadra nueva: 3" in avisos.text, "avisa: %s" % avisos.text)
+	verificar(sim.unidad(1).escuadra != 0 and sim.unidad(1).escuadra == sim.unidad(3).escuadra, "van juntos")
+	verificar(not panel._juntar.visible, "ya son una: no hay qué juntar")
+	_tecla(KEY_COMMA)
+	_avanzar(2.0)
+	verificar("Cavando su pozo" in _texto_de(panel, 1), "la ficha lo dice")
+	_juego.seleccion.elegir([1, 2, 3])
+	_avanzar(14.0)
+	verificar_igual(sim.defensas.size(), 3, "tres pozos")
+	verificar(sim.defensas.all(func(d: Defensa) -> bool: return d.terminada()), "terminados")
+	_juego.free()
+
+
+func _texto_de(panel: PanelContainer, id: int) -> String:
+	_juego.seleccion.elegir([id])
+	_avanzar(0.1)
+	return panel._texto.text
 
 
 func prueba_clic_derecho_en_una_casa_entra_y_afuera_sale() -> void:
@@ -1588,7 +1668,7 @@ func prueba_cada_unidad_y_orden_tiene_su_icono() -> void:
 					vistos[icono.resource_path] = true
 	# Lo que comparten los dos lleva el color de cada uno.
 	var interior: DatosFaccion = load("res://datos/facciones/mando_interior.tres")
-	for ruta: String in ["edificios/fortin", "defensas/costales", "defensas/alambre", "defensas/minas", "defensas/trinchera", "aire/avion", "aire/helicoptero"]:
+	for ruta: String in ["edificios/fortin", "defensas/costales", "defensas/alambre", "defensas/minas", "defensas/trinchera", "defensas/erizos", "defensas/red", "defensas/refugio", "aire/avion", "aire/helicoptero"]:
 		var comun: Texture2D = load("res://datos/%s.tres" % ruta).icono
 		verificar(interior.retrato_de(comun) != comun, "%s: el Interior tiene el suyo" % ruta)
 
@@ -1654,7 +1734,7 @@ func prueba_derribos_se_ven_y_se_avisan() -> void:
 	var sim := _con_taller()
 	var aire: VistaAire = _juego.get_node("VistaAire")
 	for bando in 2:
-		sim.aviacion.listo_en = [[0, 0], [0, 0]]
+		sim.aviacion.listo_en = [[0, 0, 0], [0, 0, 0]]
 		sim.ordenar(Orden.aereo(0, Aviacion.HELICOPTERO, Vector2(sim.mapa.inicio_jugador)))
 		_avanzar(3.0)
 		var nave := sim.aviacion.naves[0]

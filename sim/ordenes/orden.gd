@@ -70,6 +70,10 @@ enum Tipo {
 	DESBLOQUEAR,
 	## Que empiecen ya el contador y las oleadas. Solo en el modo por zonas.
 	EMPEZAR_OLEADAS,
+	## Cada quien cava un pozo de tirador donde está y se queda en él. Solo a pie.
+	ATRINCHERARSE,
+	## Desde ahora son una sola escuadra, aparte de las que tenían. Uno solo queda suelto.
+	HACER_ESCUADRA,
 }
 
 var tipo: Tipo
@@ -168,6 +172,14 @@ static func fortificar_casa(de_bando: int, ids: PackedInt32Array, casa: int, enc
 
 static func azotea(de_bando: int, ids: PackedInt32Array, arriba: bool) -> Orden:
 	return _crear(Tipo.AZOTEA, de_bando, ids, Vector2.ZERO, int(arriba), false)
+
+
+static func atrincherarse(de_bando: int, ids: PackedInt32Array, encadenada := false) -> Orden:
+	return _crear(Tipo.ATRINCHERARSE, de_bando, ids, Vector2.ZERO, 0, encadenada)
+
+
+static func hacer_escuadra(de_bando: int, ids: PackedInt32Array) -> Orden:
+	return _crear(Tipo.HACER_ESCUADRA, de_bando, ids, Vector2.ZERO, 0, false)
 
 
 static func alto(de_bando: int, ids: PackedInt32Array) -> Orden:

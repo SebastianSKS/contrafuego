@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="DatosDefensa" format=3]
+
+[ext_resource type="Script" path="res://datos/defensas/datos_defensa.gd" id="1"]
+[ext_resource type="Texture2D" path="res://arte/iconos/retratos/erizos.png" id="icono"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Erizos"
+descripcion = "Vigas de acero contra vehículos: hasta un tanque tiene que rodearlos o cruza a paso de tortuga. A pie se pasa sin problema."
+largo = 4
+costo = 25
+duracion = 8.0
+vida = 260.0
+freno_vehiculos = 0.08
+adelanto = 9.0
+pieza = "erizo"
+icono = ExtResource("icono")

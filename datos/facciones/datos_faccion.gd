@@ -17,6 +17,9 @@ extends Resource
 ## Igual con el retrato de lo que comparten los dos bandos.
 @export var retratos_propios: Dictionary[Texture2D, Texture2D]
 
+## Los que saltan cuando este bando pide paracaidistas.
+@export var paracaidistas: Array[DatosUnidad]
+
 @export_group("Comandante")
 ## Con un taller, quiere una camioneta por cada tantos soldados, hasta el máximo.
 @export var tropas_por_camioneta := 10

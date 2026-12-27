@@ -1,7 +1,7 @@
 # Progreso
 
-**Ahora:** entregas 18a a 18e, con lo que dijeron quienes probaron el juego: tregua antes de las oleadas, escuadras, bardas de campaña, mapas más grandes y naturales, y menús nuevos. Listas; falta que el usuario las apruebe.
-**Sigue:** aprobar las 18, 15a a 15c, 16 y 17. También falta aprobar la 8b, la 12c, la 10i-1, la 10i-2 y las siete de la lista del video (13c, 14a a 14e y 10j). Después: 8c-2 (tutorial) y 12d (Puerto Acero).
+**Ahora:** entregas 19a a 19d, lo que faltaba según dos guías en video: trincheras arrastrando y pozos, obras nuevas, soldados sobre el tanque y paracaidistas. Listas; falta que el usuario las apruebe.
+**Sigue:** aprobar las 19, las 18, 15a a 15c, 16 y 17. También falta aprobar la 8b, la 12c, la 10i-1, la 10i-2 y las siete de la lista del video (13c, 14a a 14e y 10j). Después: 8c-2 (tutorial) y 12d (Puerto Acero).
 
 ## Entregas
 
@@ -88,6 +88,11 @@ El usuario pidió el 2026-12-25 sumarlas antes de agrandar las ciudades.
 | 18c | Mascotas políticas en algunas bardas | Se ven, pero no en todas | Por aprobar |
 | 18d | Mapas de 256 m, y lo puesto con lógica de pueblo | Justos, sin atorones y a más de 60 FPS | Por aprobar |
 | 18e | Menús de barda y papel | Todo se lee y cabe en pantalla | Por aprobar |
+| 19a | Trincheras arrastrando y unidas, pozo de tirador, y partir o juntar escuadras | Lo que se ve antes de soltar es lo que se construye | Por aprobar |
+| 19b | Erizos, red contra drones y refugio | Cada uno cambia lo que dice cambiar, y nada cierra el paso | Por aprobar |
+| 19c | Soldados encima del tanque | Saltan solos si le tiran | Por aprobar |
+| 19d | Paracaidistas | Caen juntos, nunca donde no se puede andar, y se les puede derribar | Por aprobar |
+| 20 | Reclutar solo por pelotones; el hospital los cura y los repone (la pidió el usuario) | Nadie se pide suelto, y un pelotón incompleto vuelve a estar completo sin tocar nada | Por aprobar |
 
 El multijugador no está: el juego es de una persona contra la computadora.
 
@@ -108,6 +113,16 @@ El multijugador no está: el juego es de una persona contra la computadora.
 | Disco C: con 92 GB libres | Alcanza de sobra; el proyecto será pequeño |
 
 ## Bitácora
+
+### 2026-12-27: Entregas 19a a 19d, lo que faltaba según dos guías en video
+- **Trincheras (19a):** se arrastra y salen hasta 12 tramos unidos; antes de soltar se ve qué cabe. Cualquier soldado cava su pozo con coma. Con punto se parte o se junta una escuadra.
+- **Obras (19b):** erizos que frenan vehículos, red que atrapa un dron y refugio contra lo que cae de arriba.
+- **Tanque (19c):** lleva a cuatro encima, que saltan solos si le tiran.
+- **Paracaidistas (19d):** cinco en escuadra, con avión propio de cada ejército.
+- La computadora también cava, techa sus trincheras y pide paracaidistas.
+- 46 archivos, 514 pruebas. Una falló y era la prueba: contaba como defensa la orden nueva de cavar pozos. Corregida, pasa. Todas las partidas entre dos IA terminan; la más larga de los valles, 34.7 min.
+- **FPS:** 50 contra 50 con blindados en Villa Salitre, alternando versiones: 72 de media la nueva y 74 la anterior. Los dos días anteriores daba más de 100: ese día la laptop rendía menos, con las dos.
+- **Queda fuera**, en REFERENCIA.md: interferencia contra drones, camiones que cobran por distancia, puestos en cadena, trinchera para tanque, búnker y ambulancia.
 
 ### 2026-12-27: Entregas 18a a 18e, lo que pidieron quienes lo probaron
 - **Oleadas (18a):** 75 s de tregua al llegar al punto, con cuenta en pantalla y botón para adelantarlas; el contraataque también espera, y el primero llega 45 s más tarde que antes. Con el jugador automático torpe en Paso de Varn: Fácil 3 de 3, Normal 3 de 3 (antes perdía las 4) y Difícil 0 de 3. En los otros modos el primer asalto llega más tarde (Fácil 6:00, Normal 4:30, Difícil 3:00) y el rival espera antes de volver por una bandera recién tomada.

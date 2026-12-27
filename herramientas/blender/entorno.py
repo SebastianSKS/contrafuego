@@ -494,10 +494,12 @@ def defensas():
     m.perfil([(0.3, 0.62), (0.3, 0.42), (0.56, 0.52)], 0.27, 0.29, BANDO)
     m.objeto("mina")
 
-    m = Malla()
-    # El suelo es plano: el hueco lo sugieren el fondo oscuro y los taludes a los lados.
-    m.caja((1.0, 0.03, 0.96), (0, 0.02, 0), color("3b3022"))
-    for z in (-1, 1):
+    # El suelo es plano: el hueco lo sugieren el fondo oscuro y los taludes. El juego pone el
+    # fondo en cada celda y un lado donde no sigue la trinchera; "trinchera" es para el retrato.
+    def fondo(m):
+        m.caja((1.0, 0.03, 1.0), (0, 0.02, 0), color("3b3022"))
+
+    def lado(m, z, tablas=True):
         perfil = [(0.4 * z, 0.0), (0.46 * z, 0.5), (0.68 * z, 0.62), (0.95 * z, 0.4), (1.3 * z, 0.0)]
         m.perfil(perfil, -0.5, 0.5, tierra, 'x')
         # Tablas que contienen la tierra.
@@ -508,15 +510,93 @@ def defensas():
             t = azar.uniform(0.1, 0.22)
             m.caja((t, t * 0.7, t), (azar.uniform(-0.45, 0.45), azar.uniform(0.3, 0.52), azar.uniform(0.62, 0.95) * z),
                    tono(tierra, azar.uniform(0.75, 1.15)), 0, girar(azar.uniform(-1, 1), azar.uniform(0, 3), 0))
-    m.objeto("trinchera")
 
     m = Malla()
-    # Cierra la trinchera por el lado +X.
-    m.perfil([(0.44, 0.0), (0.5, 0.45), (0.66, 0.55), (0.9, 0.3), (1.15, 0.0)], -0.62, 0.62, tierra)
-    for z in (-1, 1):
-        m.tramos([(0.6 * z, [(0.44, 0), (0.5, 0.45), (0.66, 0.55), (0.9, 0.3), (1.15, 0)]),
-                  (1.2 * z, [(0.44, 0), (0.46, 0.06), (0.5, 0.07), (0.55, 0.05), (0.6, 0)])], tierra)
-    m.objeto("trinchera_punta")
+    fondo(m)
+    lado(m, -1)
+    lado(m, 1)
+    m.objeto("trinchera")
+    m = Malla()
+    fondo(m)
+    m.objeto("trinchera_fondo")
+    m = Malla()
+    lado(m, 1)
+    m.objeto("trinchera_lado")
+    m = Malla()
+    # Une dos lados por fuera, hacia +X y +Z: el mismo talud, girando.
+    pasos = 5
+    corte = [(-0.04, 0.5), (0.18, 0.62), (0.45, 0.4), (0.8, 0.0)]
+    vueltas = [[(0.5 + r * math.sin(a), y, 0.5 + r * math.cos(a)) for r, y in corte]
+               for a in (k * math.pi / 2 / pasos for k in range(pasos + 1))]
+    for una, otra in zip(vueltas, vueltas[1:]):
+        for k in range(3):
+            q = [una[k], una[k + 1], otra[k + 1], otra[k], (0.6, -0.1, 0.6)]
+            m.pieza(q, [[0, 1, 2], [0, 2, 3], [0, 1, 4], [1, 2, 4], [2, 3, 4], [3, 0, 4]], tierra)
+    m.caja((0.1, 0.55, 0.1), (0.44, 0.27, 0.44), tono(MADERA, 0.55))
+    m.objeto("trinchera_esquina")
+
+    m = Malla()
+    # Erizo: tres vigas soldadas por el centro.
+    for eje, giro in enumerate((girar(x=0.96, y=0.3), girar(x=0.96, y=0.3 + math.tau / 3), girar(x=0.96, y=0.3 + 2 * math.tau / 3))):
+        m.marco = mover(0, 0.52, 0) @ giro
+        t = (OXIDO, tono(OXIDO, 0.72), METAL)[eje]
+        m.caja((0.17, 1.72, 0.035), (0, 0, 0.075), t)
+        m.caja((0.17, 1.72, 0.035), (0, 0, -0.075), t)
+        m.caja((0.035, 1.72, 0.15), (0, 0, 0), tono(t, 0.8))
+    m.marco = mover(0, 0.52, 0)
+    m.caja((0.26, 0.26, 0.26), (0, 0, 0), tono(METAL, 0.8), 0.02)
+    m.objeto("erizo")
+
+    m = Malla()
+    # Red: cuerdas cruzadas y tiras de trapo. Mide 3 m de ancho y se cuelga entre postes.
+    def altura(x, z):
+        return 2.62 - 0.22 * math.cos(z * math.pi / 3.0) + 0.05 * math.sin(x * math.tau)
+    cuerda = color("6a6a4d")
+    trapos = [color(c) for c in ("6f7443", "7a6f4c", "57603a", "8b8058")]
+    for k in range(7):
+        z = -1.5 + k * 0.5
+        m.tubo((-0.5, altura(-0.5, z), z), (0.5, altura(0.5, z), z), 0.016, 0.016, cuerda, 4)
+    for x in (-0.25, 0.25):
+        for k in range(6):
+            z = -1.5 + k * 0.5
+            m.tubo((x, altura(x, z), z), (x, altura(x, z + 0.5), z + 0.5), 0.016, 0.016, cuerda, 4)
+    for k in range(30):
+        x, z = azar.uniform(-0.45, 0.45), azar.uniform(-1.42, 1.42)
+        m.caja((azar.uniform(0.16, 0.34), 0.02, azar.uniform(0.07, 0.15)), (x, altura(x, z) + 0.01, z), trapos[k % 4], 0,
+               girar(azar.uniform(-0.3, 0.3), azar.uniform(0, 3), azar.uniform(-0.3, 0.3)))
+    for z in (-1.5, 1.5):
+        # Tiras que cuelgan en la orilla.
+        for k in range(4):
+            largo = azar.uniform(0.18, 0.42)
+            m.caja((0.1, largo, 0.02), (-0.4 + k * 0.26, altura(0, z) - largo / 2, z), trapos[(k + int(z)) % 4], 0, girar(x=azar.uniform(-0.2, 0.2)))
+    m.objeto("red")
+    m = Malla()
+    # Los dos postes del extremo +X, con su viento.
+    for z in (-1.5, 1.5):
+        m.tubo((0.45, 0, z), (0.45, 2.8, z), 0.055, 0.045, tono(MADERA, 0.6), 7)
+        m.tubo((0.45, 2.66, z), (1.25, 0, z * 1.2), 0.012, 0.012, cuerda, 4)
+    m.tubo((0.45, 2.66, -1.5), (0.45, 2.44, 0), 0.02, 0.02, cuerda, 4)
+    m.tubo((0.45, 2.44, 0), (0.45, 2.66, 1.5), 0.02, 0.02, cuerda, 4)
+    m.objeto("red_punta")
+
+    m = Malla()
+    # Refugio: troncos atravesados y tierra encima. Queda abierto a los lados para verlos.
+    for k in range(4):
+        x = -0.375 + k * 0.25
+        m.tubo((x, 1.42, -0.95), (x, 1.42, 0.95), 0.12, 0.11, tono(TRONCO, azar.uniform(0.8, 1.25)), 7)
+    m.perfil([(-0.8, 1.52), (-0.62, 1.72), (-0.1, 1.8), (0.45, 1.72), (0.8, 1.52)], -0.5, 0.5, tierra, 'x')
+    for k in range(6):
+        t = azar.uniform(0.1, 0.24)
+        m.caja((t, t * 0.6, t), (azar.uniform(-0.42, 0.42), azar.uniform(1.68, 1.78), azar.uniform(-0.5, 0.5)),
+               tono(tierra, azar.uniform(0.75, 1.15)), 0, girar(azar.uniform(-1, 1), azar.uniform(0, 3), 0))
+    for z in (-0.86, 0.86):
+        saco(m, (0, 1.5, z), math.pi / 2)
+    m.objeto("refugio")
+    m = Malla()
+    for z in (-0.82, 0.82):
+        m.tubo((0.36, 0, z), (0.36, 1.34, z), 0.09, 0.08, tono(TRONCO, 1.1), 7)
+    m.tubo((0.36, 1.3, -1.0), (0.36, 1.3, 1.0), 0.09, 0.09, tono(TRONCO, 0.9), 7)
+    m.objeto("refugio_punta")
 
 
 def ventana_tomada():

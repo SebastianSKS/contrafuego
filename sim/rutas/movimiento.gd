@@ -156,6 +156,8 @@ func _caminar(unidad: Unidad) -> void:
 		paso *= _rutas.freno_en(unidad.posicion)
 	elif unidad.datos.aplasta and _rutas_tanque.es_pesada(unidad.posicion):
 		paso *= AL_APLASTAR
+	if unidad.datos.es_vehiculo:
+		paso *= _rutas.freno_de_vehiculos_en(unidad.posicion)
 	# En grupo nadie pisa justo la esquina: basta con ver ya el punto que sigue.
 	while unidad.ruta.size() > 1 and (unidad.posicion.distance_to(unidad.ruta[0]) < 0.05
 			or (unidad.posicion.distance_to(unidad.ruta[0]) < CERCA
@@ -353,7 +355,9 @@ func _revisar_atasco(unidad: Unidad) -> void:
 	var falta := unidad.posicion.distance_to(unidad.ruta[0])
 	for i in range(1, unidad.ruta.size()):
 		falta += unidad.ruta[i - 1].distance_to(unidad.ruta[i])
-	if unidad.faltaba - falta >= AVANCE_MINIMO:
+	# Entre erizos un vehículo avanza a paso de tortuga: eso no es atorarse.
+	var poco := AVANCE_MINIMO * (_rutas.freno_de_vehiculos_en(unidad.posicion) if unidad.datos.es_vehiculo else 1.0)
+	if unidad.faltaba - falta >= poco:
 		# Encima de un casco sigue igual hasta pasar; si no, lo echaría otra vez atrás.
 		if unidad.atasco <= PACIENCIA_CON_VEHICULOS or not _junto_a_casco(unidad):
 			unidad.atasco = maxi(unidad.atasco - 1, 0)

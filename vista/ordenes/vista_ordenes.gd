@@ -146,7 +146,10 @@ func actualizar(simulacion: Simulacion, elegidas: Seleccion, fraccion: float, de
 			var total := nave.datos.velocidad * nave.datos.aviso
 			var falta := (nave.destino - nave.posicion).dot(nave.rumbo) - Aviacion.largo(nave.datos) / 2.0
 			_senalar_aire(nave.datos, nave.destino, nave.rumbo, color, clampf(1.0 - falta / total, 0.0, 1.0))
-		elif nave.bando == 0 and not nave.regresa and nave.datos.bombas == 0:
+		elif nave.datos.lleva_gente():
+			if nave.bando == 0 and nave.soltadas == 0:
+				_senalar_aire(nave.datos, nave.destino, nave.rumbo, COLOR_ORDEN)
+		elif nave.bando == 0 and not nave.regresa and nave.datos.es_helicoptero():
 			_aro(nave.destino, 1.4, COLOR_ORDEN)
 	if frente_previo:
 		_flecha(frente_previo.desde, frente_previo.hacia, 6.0, 0.3)
@@ -225,7 +228,11 @@ func _senalar_ruta(simulacion: Simulacion, camion: Unidad, fraccion: float) -> v
 
 ## La franja que quema un avión, con su flecha, o lo que alcanza un helicóptero.
 func _senalar_aire(datos: DatosAereo, centro: Vector2, rumbo: Vector2, color: Color, llena := 0.0) -> void:
-	if datos.bombas == 0:
+	if datos.lleva_gente():
+		_aro(centro, 1.4, color)
+		_circulo(centro, datos.entre_saltos * datos.soldados.size() / 2.0, ANCHO_MARCO, color)
+		return
+	if datos.es_helicoptero():
 		_aro(centro, 1.4, color)
 		_circulo(centro, datos.arma.alcance, ANCHO_MARCO, color)
 		return

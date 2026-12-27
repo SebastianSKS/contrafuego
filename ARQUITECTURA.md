@@ -185,6 +185,12 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 - Las tareas de `Simulacion.CON_ENCARGADO` no terminan al dejar de caminar: alguien más las da por cumplidas.
 - Las minas que un bando no conoce no se delatan: `impedimento` las ignora, y la obra que se ponga encima las retira.
 
+- **Dos capas** (19b): `DatosDefensa.techo` va en `_techos` y no toca el terreno; lo demás, en `_de_celda`. `sobre_zanja` pide una trinchera debajo y se va con ella. `en_zanja()` dice cuánto llega de lo que cae de arriba y lo usan combate, drones y aire.
+- `freno_vehiculos` se guarda en `MapaSim` por celda, con un metro de margen porque un vehículo mide más de una. Pesa en las dos rutas de vehículos. `Movimiento._revisar_atasco` baja lo que exige avanzar ahí: sin eso, un tanque entre erizos se daba por atorado y volvía a empezar.
+- `Ingenieria.trazo()` parte una línea en tramos rectos que se tocan. Es estática y sin azar; el control la usa para la silueta y para las órdenes, así que sale lo que se vio.
+- **Pozos:** `Ingenieria.POZO` no está en ningún catálogo: lo pone la orden `ATRINCHERARSE`, que atiende `_cavar`. Quien cava sí dispara.
+- `VistaDefensas` arma cada trinchera por celdas: fondo siempre, lado donde no sigue otra y esquina donde faltan dos lados. La rehace cuando cambia quién tiene al lado.
+
 ## 4o. Tanque y artillería
 
 - Todo sale de `DatosArma`: `radio_explosion` hace que un proyectil dañe alrededor; `indirecta`, `alcance_minimo`, `dispersion` y `preparacion` hacen a la artillería. `DatosUnidad.dano_de_frente` es el blindaje de proa. Otra pieza es un `.tres`.
@@ -243,6 +249,7 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 - Las listas solo cambian al final de `Transporte.avanzar`, nunca mientras se recorren. `poner_en_tierra` reparte el lugar con `Formacion`, como cualquier orden.
 - `dar_por_muerta` de un vehículo llama a `perder`; el evento BAJA trae cuántos iban (`pasajeros`).
 - `DatosUnidad.plazas` hace transporte a cualquier vehículo y `DatosEdificio.avanzada` cambia la regla de cercanía: no hay nombres en la lógica.
+- `DatosUnidad.encima` (19c) marca a los que llevan gente a la vista: `es_transporte()` los deja fuera de lo que la computadora usa para mover tropa, y `lleva_tropa()` no. `VistaUnidades._sentar` los dibuja con el casco.
 - `Comandante._embarcados` guarda aparte a los que suben, fuera de `_grupo`, y los devuelve al bajar.
 
 ## 4v. Heridos a cuestas y prisioneros
@@ -304,6 +311,8 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 
 - `Aviacion` (`sim/aire/`) lleva lo que vuela y lo que arde. Otro aparato es otro `.tres` de `DatosAereo` en su `CATALOGO`. `Aeronave` y `Dron` heredan de `Volador`, y `Simulacion.volador(id)` busca en los dos.
 - Entran con `Orden.aereo()`. Naves, fuegos y esperas se guardan; una partida vieja no los trae y empieza sin nada en el aire.
+- **Paracaidistas** (19d): `DatosAereo.soldados` da el grupo común y `DatosFaccion.paracaidistas`, el de cada ejército, que llega por `Aviacion.propios`. Los que caen están en `saltos` hasta tocar el suelo; `Simulacion.tropas()` ya los cuenta. La lista de esperas crece al abrir una partida vieja.
+- Lo que antes se decidía con `bombas == 0` ahora lo dicen `es_helicoptero()` y `lleva_gente()`.
 - **Quién alcanza qué:** `DatosArma.alcance_aereo`. Lo resuelve `Combate._volador_a_tiro()`.
 - `VistaAire` dibuja los aparatos y `VistaCombate.arder()`, el fuego. La franja la pinta `VistaOrdenes`.
 - **Piloto:** `PilotoDron` (`interfaz/`) tiene su propia cámara en perspectiva y solo manda las órdenes de siempre: ir a un punto por delante y estrellarse. Por eso no hay nada suyo en la simulación. Mientras está activo, `Principal` esconde los paneles y las teclas no llegan a la tropa.
@@ -357,6 +366,10 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 - `DatosEscuadra` (`datos/escuadras/`) es una lista de unidades con nombre y descripción. `DatosEdificio.escuadras` dice cuáles ofrece cada edificio. Agregar una es crear su `.tres` y sumarla ahí, una por ejército.
 - La cola del edificio guarda un número: menor que `recluta.size()` es una unidad; de ahí en adelante, una escuadra. Así las partidas guardadas de antes siguen valiendo.
 - `Simulacion.desplegar()` saca a todos en el mismo tick y `agrupar()` les pone en `Unidad.escuadra` el número del primero. Solo sirve para elegirlos juntos: ninguna regla de combate la lee.
+- `DatosEdificio.se_pide()` niega a los soldados sueltos (`Impedimento.SOLO_EN_PELOTON`). Siguen en `recluta` para no mover los números de la cola: una partida vieja termina lo que ya había pedido.
+- `Pelotones` (`sim/unidades/`) recuerda quiénes forman cada número. Lo que falta se calcula: la lista menos los que quedan. `Economia` llama a `atender()` por cada hospital, que prepara un repuesto a la vez en `Edificio.repone`.
+- Las partidas anteriores no traen la lista: cada pelotón se da por completo como está.
+- `Orden.hacer_escuadra` (19a) usa un número de `nuevo_id()`: el del primero podría ser el de la escuadra de la que se separa.
 
 ## 4zf. Mapa vivo
 
@@ -560,6 +573,9 @@ Los modelos cuestan cerca de un tercio de los FPS de media y bastante menos en e
 | Explosiones seguidas | 187 | 178 | |
 
 La simulación no cambió. El costo es de la tarjeta gráfica: texturas, árboles con hojas y mugre calculada en cada píxel.
+
+### Entregas 19a a 19d (trincheras, obras, tanque y paracaidistas)
+Las 514 pasaron. 50 contra 50 con blindados en Villa Salitre, tres vueltas alternadas: 65, 86 y 64 FPS (el 1% peor, 31, 41 y 30); la versión anterior, 82, 83 y 58 (36, 36 y 28). Valle de Varn, 170 (88). La laptop rendía menos que en la medición de abajo, con las dos versiones.
 
 ### Entregas 18a a 18e (oleadas, escuadras, bardas, mapas y menús)
 Las 499 pasaron. 50 contra 50 con blindados: Villa Salitre, 108 y 106 FPS (el 1% peor, 56 y 55), y la versión anterior en las mismas vueltas, 103 y 104 (47 y 56); Valle de Varn, 109 (67 a 75); Valle nevado, 108 (70). Difícil gana 3 de 3, Fácil pierde 3 de 3 y por puntos queda 10 a 14.

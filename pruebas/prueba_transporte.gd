@@ -350,3 +350,29 @@ func _viaje(datos: DatosMapa, k: int) -> String:
 		if sim.a_bordo.size() != 8:
 			return "tramo %d: volvieron a subir %d de 8" % [tramo, sim.a_bordo.size()]
 	return ""
+
+
+func prueba_van_encima_del_tanque_y_saltan_si_les_tiran() -> void:
+	const TANQUE := preload("res://datos/unidades/tanque.tres")
+	var sim := _campo()
+	var tanque := sim.crear_unidad(TANQUE, 0, Vector2(20.5, 20.5))
+	verificar(Transporte.lleva_tropa(TANQUE) and not Transporte.es_transporte(TANQUE), "lleva gente, pero no es un transporte")
+	verificar(Patrullas.puede(TANQUE), "sigue pudiendo patrullar")
+	sim.ordenar(Orden.subir(0, _soldados(sim, 5, Vector2(25, 20)), tanque.id))
+	_segundos(sim, 8.0)
+	verificar_igual(Transporte.pasajeros(sim, tanque).size(), 4, "caben cuatro")
+	sim.ordenar(Orden.mover(0, [tanque.id], Vector2(100.5, 20.5)))
+	_segundos(sim, 6.0)
+	verificar_igual(sim.a_bordo.size(), 4, "viajan con él")
+	tanque.bajo_fuego_en = sim.tick
+	_segundos(sim, 1.0)
+	verificar_igual(sim.a_bordo.size(), 0, "le tiran y saltan todos")
+	verificar(tanque.tarea != null and tanque.camina(), "sin que el tanque deje de avanzar")
+	_segundos(sim, 25.0)
+	verificar(tanque.posicion.distance_to(Vector2(100.5, 20.5)) < 2.0, "y llega")
+	var otro := sim.crear_unidad(TANQUE, 0, Vector2(20.5, 30.5))
+	sim.ordenar(Orden.subir(0, _soldados(sim, 2, Vector2(24, 30)), otro.id))
+	_segundos(sim, 6.0)
+	sim.ordenar(Orden.bajar(0, [otro.id]))
+	_segundos(sim, 2.0)
+	verificar_igual(sim.a_bordo.size(), 0, "o bajan cuando se les dice")

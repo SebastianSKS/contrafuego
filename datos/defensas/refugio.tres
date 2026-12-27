@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="DatosDefensa" format=3]
+
+[ext_resource type="Script" path="res://datos/defensas/datos_defensa.gd" id="1"]
+[ext_resource type="Texture2D" path="res://arte/iconos/retratos/refugio.png" id="icono"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Refugio"
+descripcion = "Techo de troncos y tierra. Va encima de una trinchera tuya terminada: a los de abajo casi no les llega lo que cae de morteros, obuses, drones y aviones."
+largo = 3
+costo = 40
+duracion = 12.0
+vida = 420.0
+techo = true
+sobre_zanja = true
+deja_pasar = 0.15
+pieza = "refugio"
+icono = ExtResource("icono")

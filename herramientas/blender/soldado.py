@@ -568,8 +568,9 @@ def preso(tipo, t):
 
 CICLOS = {"arrastrar": (arrastrar, 0.7, 1), "rendido": (rendido, 3.0, 6), "preso": (preso, 0.6, 1),
           "quieto": (quieto, 4.0, 6), "apuntar": (apuntar, 2.4, 6), "agachado": (agachado, 2.4, 6),
-          "correr": (correr, 0.8, 1), "avanzar": (avanzar, 0.8, 1), "herido": (herido, 4.0, 6)}
-PROPIOS = {"ingeniero": {"trabajar": (trabajar, 0.9, 3)}, "medico": {"atender": (atender, 1.2, 4)}, "operador_dron": {"pilotar": (pilotar, 3.0, 5)}}
+          "correr": (correr, 0.8, 1), "avanzar": (avanzar, 0.8, 1), "herido": (herido, 4.0, 6),
+          "trabajar": (trabajar, 0.9, 3)}
+PROPIOS = {"medico": {"atender": (atender, 1.2, 4)}, "operador_dron": {"pilotar": (pilotar, 3.0, 5)}}
 
 
 def animar(nodo, tipo):

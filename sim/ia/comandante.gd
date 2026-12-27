@@ -34,6 +34,8 @@ const CAPTORES_MINIMOS := 4
 const TROPAS_PARA_GUARNECER := 12
 const POR_CASA := 2
 ## Una casa sirve para cuidar un lugar si está a menos de esto de él.
+## Metros de lo que cuida a los que busca una trinchera que techar.
+const TECHO_CERCA := 25.0
 const CERCA_DE_LO_SUYO := 16.0
 ## Desde más lejos no manda a nadie a una casa.
 const VIAJE_A_CASA := 60.0
@@ -111,6 +113,9 @@ const AHORRA_PARA_EL_AIRE := 150 * Simulacion.TICKS_POR_SEGUNDO
 const VALE_UNA_FRANJA := 220.0
 const CENTROS_A_PROBAR := 10
 const ADELANTO_DEL_HELICOPTERO := 12.0
+## Más cerca que esto de su Puesto llegan a pie. A cuántos metros de una bandera busca quién la cuide.
+const LEJOS_PARA_SALTAR := 60.0
+const SE_VE_CUIDADA := 22.0
 const DETRAS_DEL_ASALTO := 14.0
 const TROPAS_POR_ANTIAEREO := 20
 const ANTIAEREOS_MAXIMOS := 2
@@ -261,6 +266,7 @@ func avanzar(sim: Simulacion) -> void:
 	_fortificar(sim, casa, meta, tropas)
 	_guarnecer(sim, casa, meta, tropas)
 	_usar_azoteas(sim, tropas)
+	_atrincherar(sim, casa, tropas)
 	match fase:
 		Fase.ESPERA:
 			var suficientes := mini(
@@ -321,7 +327,7 @@ func _administrar(sim: Simulacion, casa: Edificio, meta: Edificio, tropas: Array
 		faltan_medicos -= int(unidad.datos.sana)
 		captores += int(unidad.datos.captura)
 		vehiculos += int(unidad.datos.es_vehiculo)
-		blindados += int(unidad.datos.blindado and not Transporte.lleva_tropa(unidad.datos))
+		blindados += int(unidad.datos.blindado and not Transporte.es_transporte(unidad.datos))
 		contra_vehiculos += int(unidad.datos.arma.contra_vehiculos > 1.0)
 	var a_la_vista := 0
 	for unidad in sim.unidades:
@@ -415,7 +421,7 @@ func _elegir_vehiculo(sim: Simulacion, opciones: Array[DatosUnidad], soldados: i
 			if _vio_aire and tiene < mini(1 + soldados / TROPAS_POR_ANTIAEREO, ANTIAEREOS_MAXIMOS):
 				_deseo_vehiculo = i
 				return true
-		elif Transporte.lleva_tropa(opciones[i]):
+		elif Transporte.es_transporte(opciones[i]):
 			if soldados >= TROPAS_PARA_TRANSPORTE and tiene < TRANSPORTES_MAXIMOS:
 				de_combate.append(i)
 		elif opciones[i].costo >= COSTO_CARO and not le_alcanza:
@@ -716,6 +722,26 @@ func _pedir_aire(sim: Simulacion, casa: Edificio, tropas: Array[Unidad]) -> void
 			and sim.aviacion.impedimento(sim, bando, Aviacion.HELICOPTERO, lugar) == Simulacion.Impedimento.NINGUNO:
 		sim.ordenar(Orden.aereo(bando, Aviacion.HELICOPTERO, lugar))
 		_proximo_apoyo = sim.tick + ENTRE_APOYOS
+		return
+	datos = Aviacion.CATALOGO[Aviacion.PARACAIDISTAS]
+	if asaltos > 0 and not _defendiendo and dinero >= datos.costo and tropas.size() + sim.aviacion.gente(bando).size() <= dificultad.tropas_maximas:
+		lugar = _bandera_descuidada(sim, casa)
+		if lugar != Vector2.INF and sim.aviacion.impedimento(sim, bando, Aviacion.PARACAIDISTAS, lugar) == Simulacion.Impedimento.NINGUNO:
+			sim.ordenar(Orden.aereo(bando, Aviacion.PARACAIDISTAS, lugar))
+			_proximo_apoyo = sim.tick + ENTRE_APOYOS
+
+
+## La bandera ajena más lejana de su Puesto en la que no ve a nadie cuidando, o INF.
+func _bandera_descuidada(sim: Simulacion, casa: Edificio) -> Vector2:
+	var mejor := Vector2.INF
+	var lejos := LEJOS_PARA_SALTAR
+	for punto in sim.economia.puntos:
+		var hasta := punto.lugar.distance_to(casa.centro())
+		if punto.bando != bando and hasta > lejos and not sim.unidades.any(func(u: Unidad) -> bool:
+				return u.bando != bando and sim.es_visible(u) and u.posicion.distance_to(punto.lugar) < SE_VE_CUIDADA):
+			lejos = hasta
+			mejor = punto.lugar
+	return mejor
 
 
 ## Si le toca guardar para un avión o un helicóptero.
@@ -1154,8 +1180,43 @@ func _usar_azoteas(sim: Simulacion, tropas: Array[Unidad]) -> void:
 		sim.ordenar(Orden.azotea(bando, bajan, false))
 
 
+## Los que cuidan una bandera o el Puesto a campo abierto cavan su pozo, de dos en dos.
+func _atrincherar(sim: Simulacion, casa: Edificio, tropas: Array[Unidad]) -> void:
+	var cavan: PackedInt32Array = []
+	for unidad in tropas:
+		if unidad.datos.es_vehiculo or unidad.tarea or unidad.camina() or unidad.dentro or unidad.objetivo or unidad.labora \
+				or unidad.atiende or unidad.va_por or unidad.arrastra or unidad.dron \
+				or _grupo.has(unidad.id) or _embarcados.has(unidad.id) or _en_equipo(unidad.id) \
+				or sim.mapa.mejor_cobertura(Vector2i(unidad.posicion.floor())) != MapaSim.Cobertura.NINGUNA:
+			continue
+		var punto := sim.economia.punto_en(unidad.posicion)
+		if (punto and punto.bando == bando) or casa.fachada(unidad.posicion).distance_to(unidad.posicion) <= CERCA_DE_LO_SUYO:
+			cavan.append(unidad.id)
+			if cavan.size() == 2:
+				break
+	if not cavan.is_empty():
+		sim.ordenar(Orden.atrincherarse(bando, cavan))
+
+
+## El tramo más próximo de trinchera suya donde cabe un techo, o null.
+func _orden_de_techo(sim: Simulacion, ingeniero: Unidad, cual: int, lugar: Vector2) -> Orden:
+	var datos := ingeniero.datos.defensas[cual]
+	var mejor: Orden = null
+	var cerca := TECHO_CERCA
+	for zanja in sim.defensas:
+		var lejos := zanja.centro().distance_to(lugar)
+		var vertical := zanja.zona.size.y > zanja.zona.size.x
+		if lejos < cerca and zanja.bando == bando and zanja.datos.zanja and zanja.terminada() \
+				and sim.ingenieria.impedimento(sim, datos, bando, Ingenieria.zona_de(datos, vertical, zanja.centro())) == Simulacion.Impedimento.NINGUNO:
+			cerca = lejos
+			mejor = Orden.fortificar(bando, [ingeniero.id], cual, vertical, zanja.centro())
+	return mejor
+
+
 ## Atravesada en el camino entre ese lugar y el Puesto rival, o null si no cabe.
 func _orden_de_defensa(sim: Simulacion, ingeniero: Unidad, cual: int, lugar: Vector2, meta: Edificio) -> Orden:
+	if ingeniero.datos.defensas[cual].sobre_zanja:
+		return _orden_de_techo(sim, ingeniero, cual, lugar)
 	var zona := sim.rutas.zona(Vector2i(ingeniero.posicion.floor()))
 	var desde := sim.rutas.celda_cercana(lugar, zona, {})
 	var hasta := sim.rutas.celda_cercana(meta.fachada(lugar), zona, {})
@@ -1337,7 +1398,7 @@ func _embarcar(sim: Simulacion) -> PackedInt32Array:
 	var cargan: PackedInt32Array = []
 	for id in _grupo:
 		var vehiculo := sim.unidad(id)
-		if not Transporte.lleva_tropa(vehiculo.datos) or not Transporte.pasajeros(sim, vehiculo).is_empty():
+		if not Transporte.es_transporte(vehiculo.datos) or not Transporte.pasajeros(sim, vehiculo).is_empty():
 			continue
 		var cerca: Array[Unidad] = []
 		for otro in _grupo:
@@ -1377,7 +1438,7 @@ func _transportar(sim: Simulacion, casa: Edificio, tropas: Array[Unidad]) -> voi
 			_grupo.append(id)
 	_embarcados = siguen
 	for vehiculo in tropas:
-		if not Transporte.lleva_tropa(vehiculo.datos) or (vehiculo.tarea and vehiculo.tarea.tipo == Orden.Tipo.BAJAR):
+		if not Transporte.es_transporte(vehiculo.datos) or (vehiculo.tarea and vehiculo.tarea.tipo == Orden.Tipo.BAJAR):
 			continue
 		var cargado := not Transporte.pasajeros(sim, vehiculo).is_empty()
 		var suben := Transporte.por_subir(sim, vehiculo)
@@ -1427,7 +1488,7 @@ func _esperar_al_grupo(sim: Simulacion, casa: Edificio, meta: Edificio) -> void:
 	sim.ordenar(Orden.avanzar(bando, _grupo, _blanco, not _pasos.is_empty()))
 	for id in _grupo:
 		var vehiculo := sim.unidad(id)
-		if _pasos.is_empty() or not Transporte.lleva_tropa(vehiculo.datos) or Transporte.pasajeros(sim, vehiculo).is_empty():
+		if _pasos.is_empty() or not Transporte.es_transporte(vehiculo.datos) or Transporte.pasajeros(sim, vehiculo).is_empty():
 			continue
 		# Los deja al otro lado del paso y sigue con ellos.
 		var orilla := _pasos[_paso]

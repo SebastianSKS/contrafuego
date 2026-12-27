@@ -10,6 +10,11 @@ const COSTALES := 0
 const ALAMBRE := 1
 const MINAS := 2
 const TRINCHERA := 3
+const ERIZOS := 4
+const RED := 5
+const REFUGIO := 6
+const TANQUE := preload("res://datos/unidades/tanque.tres")
+const OPERADOR := preload("res://datos/unidades/operador_dron.tres")
 
 
 func _campo(semilla := 1) -> Simulacion:
@@ -52,15 +57,18 @@ func prueba_el_ingeniero_va_paga_y_construye_cada_defensa() -> void:
 		var datos := INGENIERO.defensas[cual]
 		var sim := _campo()
 		var ingeniero := sim.crear_unidad(INGENIERO, 0, Vector2(30, 40))
+		var antes := int(datos.sobre_zanja)
+		if datos.sobre_zanja:
+			_poner(sim, TRINCHERA, 0, Vector2(40.5, 40))
 		sim.ordenar(Orden.fortificar(0, [ingeniero.id], cual, true, Vector2(40.5, 40)))
 		_segundos(sim, 1.0)
 		verificar_igual(sim.economia.suministros[0], 1000, datos.nombre + ": no se paga al ordenar")
 		_segundos(sim, 3.0)
-		verificar_igual(sim.defensas.size(), 1, datos.nombre + ": empieza al llegar")
+		verificar_igual(sim.defensas.size(), antes + 1, datos.nombre + ": empieza al llegar")
 		verificar_igual(sim.economia.suministros[0], 1000 - datos.costo, datos.nombre + ": y entonces paga")
-		verificar(not sim.defensas[0].terminada(), datos.nombre + ": tarda")
+		verificar(not sim.defensas[-1].terminada(), datos.nombre + ": tarda")
 		_segundos(sim, datos.duracion)
-		verificar(sim.defensas[0].terminada(), datos.nombre + ": la termina")
+		verificar(sim.defensas[-1].terminada(), datos.nombre + ": la termina")
 		verificar(ingeniero.tarea == null and ingeniero.labora == 0, datos.nombre + ": y queda libre")
 
 
@@ -374,5 +382,186 @@ func prueba_la_computadora_fortifica_lo_que_domina() -> void:
 	var tipos: Dictionary[String, int] = {}
 	for defensa in sim.defensas:
 		tipos[defensa.datos.nombre] = tipos.get(defensa.datos.nombre, 0) + int(defensa.terminada())
-	verificar(tipos.size() == 4, "usa las cuatro: %s" % tipos)
+	for cada in INGENIERO.defensas:
+		verificar(tipos.has(cada.nombre), "usa %s: %s" % [cada.nombre, tipos])
+	verificar(tipos.has(Ingenieria.POZO.nombre), "y los que cuidan cavan su pozo: %s" % tipos)
 	verificar(sim.defensas.all(func(d: Defensa) -> bool: return d.bando == 1), "todas suyas")
+
+
+func prueba_un_trazo_no_deja_huecos_y_llega() -> void:
+	var trinchera := INGENIERO.defensas[TRINCHERA]
+	for meta: Vector2 in [Vector2(35.5, 10.5), Vector2(10.5, 32.5), Vector2(30.5, 24.5), Vector2(15.5, 3.5), Vector2(2.5, 1.5)]:
+		var desde := Vector2(12.5, 10.5)
+		var tramos := Ingenieria.trazo(trinchera, desde, meta)
+		verificar(not tramos.is_empty(), "%s: hay tramos" % meta)
+		var celdas: Dictionary[Vector2i, bool] = {}
+		for tramo in tramos:
+			verificar_igual(maxi(tramo.size.x, tramo.size.y), trinchera.largo, "%s: cada uno mide lo suyo" % meta)
+			verificar_igual(mini(tramo.size.x, tramo.size.y), 1, "%s: y es de una celda" % meta)
+			var toca := celdas.is_empty()
+			for y in range(tramo.position.y, tramo.end.y):
+				for x in range(tramo.position.x, tramo.end.x):
+					verificar(not celdas.has(Vector2i(x, y)), "%s: no se enciman" % meta)
+					for lado in MapaSim.LADOS:
+						toca = toca or celdas.has(Vector2i(x, y) + lado)
+			verificar(toca, "%s: sigue de la anterior" % meta)
+			for y in range(tramo.position.y, tramo.end.y):
+				for x in range(tramo.position.x, tramo.end.x):
+					celdas[Vector2i(x, y)] = true
+		verificar(celdas.has(Vector2i(12, 10)), "%s: empieza donde se pulsó" % meta)
+		var cerca := INF
+		for celda in celdas:
+			cerca = minf(cerca, (Vector2(celda) + Vector2(0.5, 0.5)).distance_to(meta))
+		verificar(cerca <= trinchera.largo, "%s: llega, a %.1f m" % [meta, cerca])
+	verificar_igual(Ingenieria.trazo(trinchera, Vector2(0.5, 0.5), Vector2(400, 0.5)).size(), Ingenieria.TRAZO, "con un máximo")
+
+
+func prueba_se_atrincheran_cada_quien_en_lo_suyo() -> void:
+	var sim := _campo()
+	var ids: PackedInt32Array = []
+	for i in 4:
+		ids.append(sim.crear_unidad(FUSILERO, 0, Vector2(40.4 + i * 0.7, 40.4)).id)
+	var tanque := sim.crear_unidad(TANQUE, 0, Vector2(50, 40))
+	sim.ordenar(Orden.atrincherarse(0, ids + PackedInt32Array([tanque.id])))
+	_segundos(sim, 6.0)
+	verificar(tanque.tarea == null, "un vehículo no cava")
+	verificar_igual(sim.defensas.size(), 4, "un pozo por soldado")
+	verificar(not sim.defensas[0].terminada(), "tarda")
+	_segundos(sim, 9.0)
+	var usadas: Dictionary[Vector2i, bool] = {}
+	for id in ids:
+		var soldado := sim.unidad(id)
+		usadas[Vector2i(soldado.posicion.floor())] = true
+		verificar(soldado.tarea == null and soldado.labora == 0, "al terminar queda libre")
+		verificar(sim.mapa.es_zanja(Vector2i(soldado.posicion.floor())), "y dentro de su pozo")
+		verificar(sim.mapa.proteccion(soldado.posicion, soldado.posicion + Vector2(0, 20)) > 0.6, "que lo cubre")
+	verificar_igual(usadas.size(), 4, "sin compartirlo")
+	verificar_igual(Ingenieria.cuantas(sim, 0), 0, "no quitan lugar a las del ingeniero")
+	sim.ordenar(Orden.atrincherarse(0, ids))
+	_segundos(sim, 1.0)
+	verificar_igual(sim.defensas.size(), 4, "si ya tiene, no cava otro")
+
+
+func prueba_cavando_se_defiende_y_obedece() -> void:
+	var sim := _campo()
+	var soldado := sim.crear_unidad(FUSILERO, 0, Vector2(40.5, 40.5))
+	var rival := sim.crear_unidad(_manso(FUSILERO, 5000.0), 1, Vector2(52.5, 40.5))
+	sim.ordenar(Orden.mantener(1, [rival.id]))
+	sim.ordenar(Orden.atrincherarse(0, [soldado.id]))
+	_segundos(sim, 8.0)
+	verificar(rival.vida < 5000.0, "tira mientras cava")
+	verificar(sim.defensas[0].avance() > 0.1 and sim.defensas[0].avance() < 0.6, "y avanza más lento: %.2f" % sim.defensas[0].avance())
+	sim.ordenar(Orden.mover(0, [soldado.id], Vector2(20.5, 40.5)))
+	_segundos(sim, 0.5)
+	verificar(soldado.camina(), "la orden nueva gana")
+
+
+func prueba_los_pozos_viejos_y_vacios_se_tapan() -> void:
+	var sim := _campo()
+	var cuida := sim.crear_unidad(FUSILERO, 0, Vector2(2.5, 2.5))
+	for i in Ingenieria.POZOS + 3:
+		sim.ingenieria.terminar(sim, sim.ingenieria.empezar(sim, Ingenieria.POZO, 0, Rect2i(2 + i % 20 * 2, 2 + i / 20 * 2, 1, 1), 0))
+	verificar_igual(sim.defensas.size(), Ingenieria.POZOS, "nunca pasan del máximo")
+	verificar(sim.ingenieria.en_celda(Vector2i(cuida.posicion.floor())) != null, "el que está en uso se queda")
+	verificar(sim.ingenieria.en_celda(Vector2i(4, 2)) == null, "se va el más viejo vacío")
+
+
+func prueba_hacer_escuadra_parte_y_junta() -> void:
+	var sim := _campo()
+	var ids: PackedInt32Array = []
+	for i in 6:
+		ids.append(sim.crear_unidad(FUSILERO, 0, Vector2(30 + i, 40)).id)
+	sim.agrupar(ids)
+	sim.ordenar(Orden.mover(0, ids, Vector2(60, 40)))
+	sim.ordenar(Orden.hacer_escuadra(0, ids.slice(0, 2)))
+	sim.avanzar()
+	var primera := sim.unidad(ids[0]).escuadra
+	verificar(primera != 0 and primera == sim.unidad(ids[1]).escuadra, "los elegidos van juntos")
+	verificar(primera != sim.unidad(ids[2]).escuadra, "aparte de los demás")
+	verificar(sim.unidad(ids[0]).tarea != null, "sin dejar lo que hacían")
+	sim.ordenar(Orden.hacer_escuadra(0, [ids[2]]))
+	sim.avanzar()
+	verificar_igual(sim.unidad(ids[2]).escuadra, 0, "uno solo queda suelto")
+	sim.ordenar(Orden.hacer_escuadra(0, ids))
+	sim.avanzar()
+	verificar(Array(ids).all(func(id: int) -> bool: return sim.unidad(id).escuadra == sim.unidad(ids[0]).escuadra), "y se vuelven a juntar")
+
+
+func prueba_los_erizos_frenan_vehiculos_y_no_a_la_gente() -> void:
+	# Una muralla de lado a lado: no hay por dónde rodearla.
+	for datos: DatosUnidad in [BLINDADO, TANQUE, FUSILERO]:
+		var tiempos: Array[int] = []
+		for con in 2:
+			var sim := _campo()
+			if con:
+				for k in 20:
+					_poner(sim, ERIZOS, 0, Vector2(40.5, k * 4 + 2))
+			var quien := sim.crear_unidad(_manso(datos), 1, Vector2(34, 40))
+			sim.ordenar(Orden.mover(1, [quien.id], Vector2(47, 40)))
+			while quien.posicion.x < 45.0 and sim.tick < 4000:
+				sim.avanzar()
+			tiempos.append(sim.tick)
+			if con:
+				verificar_igual(sim.defensas.size(), 20, datos.nombre + ": no los aplasta")
+		verificar(tiempos[1] < 4000, datos.nombre + ": nunca cierran del todo")
+		if datos.es_vehiculo:
+			verificar(tiempos[1] > tiempos[0] * 3, "%s: lo frenan: %s" % [datos.nombre, tiempos])
+		else:
+			verificar(tiempos[1] <= tiempos[0] + 2, "a pie se pasa igual: %s" % [tiempos])
+	var sim := _campo()
+	var puesto := _poner(sim, ERIZOS, 0, Vector2(40.5, 40))
+	verificar(sim.mapa.freno_de_vehiculos(Vector2i(41, 40)) < 1.0, "también junto a ellos")
+	var tanque := sim.crear_unidad(_manso(TANQUE), 1, Vector2(30, 40))
+	sim.ordenar(Orden.mover(1, [tanque.id], Vector2(50, 40)))
+	_segundos(sim, 10.0)
+	verificar(tanque.posicion.distance_to(Vector2(50, 40)) < 2.0, "si hay por dónde, los rodea: %s" % tanque.posicion)
+	sim.ingenieria.golpear(sim, puesto.centro(), 1000.0)
+	verificar(sim.defensas.is_empty() and sim.mapa.freno_de_vehiculos(Vector2i(41, 40)) == 1.0, "una explosión los quita y el paso queda libre")
+
+
+func prueba_la_red_atrapa_un_dron_y_se_rompe() -> void:
+	var sim := _campo()
+	var blanco := sim.crear_unidad(_manso(FUSILERO), 0, Vector2(40.5, 40.5))
+	sim.ordenar(Orden.mantener(0, [blanco.id]))
+	var operador := sim.crear_unidad(_manso(OPERADOR), 1, Vector2(60, 40))
+	_poner(sim, TRINCHERA, 0, Vector2(40.5, 40.5))
+	_poner(sim, RED, 0, Vector2(40.5, 40.5))
+	verificar_igual(sim.defensas.size(), 2, "cabe encima de una trinchera")
+	for vez in 2:
+		var antes := blanco.vida
+		operador.dron_listo_en = 0
+		blanco.visto_hasta = sim.tick + 400
+		sim.ordenar(Orden.dron(1, [operador.id], Vector2.ZERO, blanco.id))
+		_segundos(sim, 10.0)
+		verificar(sim.drones.is_empty(), "el dron se perdió")
+		if vez == 0:
+			verificar_igual(blanco.vida, antes, "el primero se enreda")
+			verificar_igual(sim.defensas.size(), 1, "y se lleva la red")
+		else:
+			verificar(blanco.vida < antes, "el segundo sí llega")
+
+
+func prueba_el_refugio_va_sobre_una_trinchera_y_cubre_de_arriba() -> void:
+	var danos: Array[float] = []
+	for con in 2:
+		var sim := _campo()
+		var datos := INGENIERO.defensas[REFUGIO]
+		var zona := Ingenieria.zona_de(datos, true, Vector2(40.5, 40.5))
+		verificar_igual(sim.ingenieria.impedimento(sim, datos, 0, zona), Simulacion.Impedimento.SIN_ZANJA, "sin trinchera no se puede")
+		var zanja := _poner(sim, TRINCHERA, 0, Vector2(40.5, 40.5))
+		verificar_igual(sim.ingenieria.impedimento(sim, datos, 1, zona), Simulacion.Impedimento.SIN_ZANJA, "ni en la del rival")
+		if con:
+			_poner(sim, REFUGIO, 0, Vector2(40.5, 40.5))
+			verificar_igual(sim.ingenieria.impedimento(sim, datos, 0, zona), Simulacion.Impedimento.OCUPADO, "ni dos encimados")
+		danos.append(sim.ingenieria.en_zanja(Vector2i(40, 40)))
+		verificar(sim.mapa.proteccion(Vector2(40.5, 40.5), Vector2(60.5, 40.5)) > 0.6, "de frente cubre la trinchera")
+		if con:
+			sim.ingenieria.quitar(sim, zanja)
+			verificar(sim.defensas.is_empty(), "sin su trinchera se viene abajo")
+			_poner(sim, TRINCHERA, 0, Vector2(40.5, 40.5))
+			_poner(sim, REFUGIO, 0, Vector2(40.5, 40.5))
+			_poner(sim, ERIZOS, 0, Vector2(50.5, 40.5))
+			var copia := EstadoPartida.restaurar(bytes_to_var(var_to_bytes(EstadoPartida.guardar(sim))), sim.mapa)
+			verificar_igual(copia.huella(), sim.huella(), "se guarda igual")
+			verificar(copia.ingenieria.techo_en(Vector2i(40, 40)) != null and copia.mapa.freno_de_vehiculos(Vector2i(50, 40)) < 1.0, "con su techo y sus erizos")
+	verificar(danos[1] < danos[0] * 0.5, "abajo llega mucho menos: %s" % [danos])

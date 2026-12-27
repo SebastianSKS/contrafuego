@@ -252,3 +252,70 @@ func prueba_en_una_partida_larga_ataca_primero_el_taller() -> void:
 	taller.descubierto = true
 	taller.vida = 0.0
 	verificar_igual(rival._a_donde(sim, casa, meta), meta.centro(), "caído el taller, al Puesto")
+
+
+func prueba_los_paracaidistas_caen_juntos_en_una_escuadra() -> void:
+	var sim := _sim()
+	var cuantos := sim.aviacion.gente(0).size()
+	verificar_igual(sim.aviacion.impedimento(sim, 0, Aviacion.PARACAIDISTAS, Vector2(100, 40)), Impedimento.JUNTO_AL_RIVAL, "junto al Puesto rival no")
+	sim.ordenar(Orden.aereo(0, Aviacion.PARACAIDISTAS, LUGAR))
+	sim.avanzar()
+	verificar_igual(sim.economia.suministros[0], 2000 - Aviacion.CATALOGO[Aviacion.PARACAIDISTAS].costo, "se cobra")
+	verificar_igual(sim.tropas(0), cuantos, "ya cuentan para el máximo")
+	var hubo := 0
+	for i in 20 * Simulacion.TICKS_POR_SEGUNDO:
+		sim.avanzar()
+		hubo = maxi(hubo, sim.aviacion.saltos.size())
+	verificar(hubo >= 3, "se les ve caer: %d a la vez" % hubo)
+	verificar_igual(sim.unidades.size(), cuantos, "llegan todos")
+	verificar_igual(sim.tropas(0), cuantos, "sin contarlos dos veces")
+	for unidad in sim.unidades:
+		verificar(unidad.escuadra != 0 and unidad.escuadra == sim.unidades[0].escuadra, "en una sola escuadra")
+		verificar(unidad.posicion.distance_to(LUGAR) < 12.0, "cerca de donde se dijo: %s" % unidad.posicion)
+	verificar(sim.aviacion.naves.is_empty() and sim.aviacion.saltos.is_empty(), "y el avión se fue")
+
+
+func prueba_si_derriban_el_avion_se_pierden_los_que_faltan() -> void:
+	var sim := _sim()
+	sim.ordenar(Orden.aereo(0, Aviacion.PARACAIDISTAS, LUGAR))
+	_correr(sim, 1.0)
+	sim.aviacion.naves[0].vida = 0.0
+	sim.avanzar()
+	var caidas := sim.eventos.filter(func(e: Dictionary) -> bool: return e.tipo == Simulacion.Evento.AIRE_CAE)
+	verificar(caidas.size() == 1 and caidas[0].perdidos == sim.aviacion.gente(0).size(), "avisa cuántos iban")
+	verificar_igual(sim.bajas[0], sim.aviacion.gente(0).size(), "cuentan como bajas")
+	_correr(sim, 15.0)
+	verificar(sim.unidades.is_empty(), "no cae nadie")
+
+
+func prueba_nadie_cae_en_un_techo_ni_en_el_agua() -> void:
+	for ruta: String in ["res://datos/mapas/paso_de_varn.tres", "res://datos/mapas/puerto_coral.tres"]:
+		var datos: DatosMapa = load(ruta)
+		var mapa := MapaSim.desde_datos(datos)
+		var sim := Simulacion.new(mapa, 5)
+		var base := sim.rutas.zona(mapa.inicio_jugador)
+		var mal := 0
+		var hubo := 0
+		for y in range(20, mapa.alto - 20, 7):
+			for x in range(20, mapa.ancho - 20, 7):
+				var lugar := sim.aviacion._donde_cae(sim, 0, Vector2(x, y))
+				hubo += 1
+				mal += int(sim.rutas.zona(Vector2i(lugar.floor())) != base)
+		verificar(mal * 50 <= hubo, "%s: %d de %d caen donde no se puede andar" % [datos.nombre, mal, hubo])
+
+
+func prueba_una_partida_guardada_a_medio_salto_sigue_igual() -> void:
+	var sim := _sim()
+	sim.ordenar(Orden.aereo(0, Aviacion.PARACAIDISTAS, LUGAR))
+	while sim.aviacion.saltos.size() < 2 and sim.tick < 1000:
+		sim.avanzar()
+	var guardado := EstadoPartida.guardar(sim)
+	var otra := EstadoPartida.restaurar(bytes_to_var(var_to_bytes(guardado)), sim.mapa)
+	verificar_igual(otra.huella(), sim.huella(), "se restaura igual")
+	_correr(sim, 12.0)
+	_correr(otra, 12.0)
+	verificar_igual(otra.huella(), sim.huella(), "y termina igual")
+	guardado.aire_listo_en = [[0, 0], [0, 0]]
+	guardado.erase("saltos")
+	var vieja := EstadoPartida.restaurar(guardado, sim.mapa)
+	verificar_igual(vieja.aviacion.listo_en[1].size(), Aviacion.CATALOGO.size(), "una partida de antes también abre")

@@ -78,7 +78,7 @@ Los números son los de la Guardia del Litoral y viven en Resources. Los del Man
 | Puesto de Mando | Núcleo, recluta fusileros | inicial |
 | Cuartel | Recluta los tres soldados, al médico, al tirador, al operador de dron, al ingeniero y al mortero | 150 |
 | Taller | Produce los seis vehículos y repara | 250 |
-| Hospital | Cura a los soldados cercanos que lleven 6 s sin recibir fuego | 200 |
+| Hospital | Cura a los soldados cercanos que lleven 6 s sin recibir fuego y completa su pelotón | 200 |
 | Base avanzada (11b) | Junto a un punto propio, lejos de la base. Recluta fusileros, médicos e ingenieros. Solo una | 200 |
 
 ## 6. Combate
@@ -129,6 +129,7 @@ Los números son los de la Guardia del Litoral y viven en Resources. Los del Man
 - El del Mando Interior es más barato y aguanta menos: 155 y 400 de vida.
 - **Base avanzada:** se construye a 22 m o menos de un punto de suministro propio, aunque el resto de la base esté lejos. Solo una en pie. Recluta cerca del frente y a su lado se puede construir lo demás. Perderla no hace perder la partida; perder el punto tampoco la quita.
 - **La computadora** compra un transporte con 8 soldados o más, sube hasta 8 de los que van al asalto y los baja al cruzar el paso, o antes si ve a un enemigo a menos de 40 m. Levanta su base avanzada con 11 tropas y 2 puntos, junto al más adelantado que nadie amenace.
+- **Encima de un tanque** (Entrega 19c): caben 4, a la vista, con las mismas órdenes. En cuanto le tiran saltan solos y el tanque sigue con lo suyo. Si lo destruyen antes de que salten, se pierden. No disparan mientras viajan. La computadora no los lleva así.
 - **Queda fuera:** disparar desde dentro, llevar heridos o vehículos, y elegir quién baja.
 
 ### Heridos y médico (Entrega 10b)
@@ -244,6 +245,9 @@ Pedido del usuario el 2026-12-26: dejarlos patrullando y que registren edificio 
 | Alambre | 5 m | 15 | 6 s | Se cruza a la cuarta parte de la velocidad. Cae con 120 de daño de explosivos |
 | Minas | 5 m, 3 cargas | 45 | 9 s | Hasta 90 a un soldado y 260 a un blindado. Solo estallan con el rival, que no las ve |
 | Trinchera | 5 m | gratis | 24 s | Quien está dentro tiene 65 % de protección por todos lados y la mitad del daño de los drones |
+| Erizos (19b) | 4 m | 25 | 8 s | Cualquier vehículo, también un tanque, pasa a 8 % de su velocidad o los rodea. A pie se cruza igual. Caen con 260 de daño de explosivos |
+| Red (19b) | 4 m, y cubre 1 m a cada lado | 20 | 7 s | Atrapa al primer dron que se lance contra quien esté debajo, a pie o en vehículo, y se rompe. Cabe sobre una trinchera |
+| Refugio (19b) | 3 m | 40 | 12 s | Solo sobre una trinchera propia terminada. A los de abajo les llega 15 % de lo que cae de arriba, en vez de 50 % |
 
 - **Ninguna cierra el paso:** nadie puede quedar encerrado. Los soldados rodean costales y alambre si el rodeo es corto.
 - Se paga al empezar a trabajar, no al ordenar. Varios ingenieros juntos tardan menos. Una obra a medias no sirve, pero cualquier ingeniero propio la termina.
@@ -251,6 +255,8 @@ Pedido del usuario el 2026-12-26: dejarlos patrullando y que registren edificio 
 - **Contra las minas:** un ingeniero las descubre a 10 m y las quita. Si una estalla, las demás de esa línea quedan a la vista.
 - **Por su cuenta**, sin órdenes y sin enemigos cerca, el ingeniero termina obras propias, quita minas descubiertas a 12 m o menos y vuelve a su lugar. Si está quieto junto a un vehículo propio, lo repara (6 de vida por segundo).
 - Cada bando tiene hasta 30 defensas.
+- **Trazar una línea** (Entrega 19a): arrastrando salen hasta 12 tramos seguidos, 60 m de trinchera. En diagonal va escalonada. Antes de soltar se ve en verde lo que cabe y en rojo lo que no, contando el dinero. Con varios ingenieros, cada uno empieza por un tramo distinto. Las trincheras que se tocan se unen.
+- **Atrincherarse** (Entrega 19a): coma o su botón. Cualquier soldado a pie cava un pozo donde está, gratis y en 12 s, y queda cubierto como en una trinchera. Si lo atacan tira mientras cava, más lento. Hay hasta 40 pozos por bando, aparte de las 30 defensas: al pasarse se tapa el más viejo que esté vacío. Los del enemigo que cuidan una bandera también cavan.
 - El enemigo lleva 1 o 2 ingenieros y fortifica sus puntos y su Puesto de Mando del lado por donde llegarías.
 - **Queda fuera:** limpiar escombro, puentes y minas contra vehículos aparte.
 
@@ -411,9 +417,21 @@ Al terminar, además del resultado:
 - Todas las teclas se cambian, menos Esc, los números de los grupos y Mayús, Ctrl y Alt. Si la tecla ya se usaba, las dos se intercambian y se avisa.
 - Volumen general, del combate y de los avisos; pantalla completa; mover la cámara con los bordes y su rapidez.
 
+### Pelotones (Entrega 20)
+
+El usuario pidió el 2026-12-27 que ya no se pueda llamar soldado por soldado.
+
+- **Reclutar:** el Puesto, el Cuartel y la base avanzada solo ofrecen pelotones, con la tecla sola. Todo soldado viene en alguno: el médico y el ametrallador, en Asalto; el operador, en Drones, que es nuevo (un operador y dos fusileros). La base avanzada ofrece Fusileros, Asalto y Zapadores.
+- **Los vehículos** se siguen pidiendo uno por uno, o en pareja con Mayús.
+- **Junto a un Hospital propio** (9 m de su fachada, se ve el contorno al elegirlo) y con 6 s sin recibir fuego, todos se curan solos y al pelotón le llegan los que le faltan, de uno en uno, del mismo tipo que los caídos.
+- Cada repuesto cuesta y tarda lo mismo que dentro de su pelotón (un fusilero, 45 y 4 s). Se cobra solo; sin suministros o con 50 tropas, espera. Si el pelotón se va antes, se devuelve.
+- Basta con que uno del pelotón esté cerca. Un herido en el suelo aún cuenta: se puede salvar. Los prisioneros, no.
+- Al partir un pelotón, cada parte queda completa con los que tiene. También se reponen los iniciales y los paracaidistas.
+- **La computadora** sigue las mismas reglas y manda a su hospital a los incompletos que no tengan nada que hacer.
+
 ### Escuadras (Entrega 18b)
 
-Quienes probaron el juego pidieron que la tropa no saliera de uno en uno. El Puesto, el Cuartel, el Taller y la base avanzada ofrecen grupos completos, y también uno por uno.
+Quienes probaron el juego pidieron que la tropa no saliera de uno en uno. El Puesto, el Cuartel, el Taller y la base avanzada ofrecen grupos completos. En el juego se llaman pelotones.
 
 | Escuadra | Quiénes |
 |---|---|
@@ -423,13 +441,15 @@ Quienes probaron el juego pidieron que la tropa no saliera de uno en uno. El Pue
 | Morteros | 3 morteristas y un fusilero que los cuida |
 | Tiradores | 2 tiradores |
 | Zapadores | 2 ingenieros y un fusilero |
+| Drones | Operador de dron y 2 fusileros |
 | Patrulla | 2 camionetas |
 | Acorazada | Tanque y blindado |
 
 - Cuestan 10 % menos que sus integrantes por separado, tardan la mitad y **salen todos juntos**. Cuentan completos para el tope de 50.
-- Mayús y la tecla del edificio pide la escuadra; la tecla sola, a uno.
+- La tecla del edificio pide el pelotón. En el Taller, sola pide un vehículo y con Mayús, la pareja.
 - Clic en uno elige a toda su escuadra. Alt y clic, solo a él. Cada quien sigue cubriéndose y muriendo por su cuenta.
 - El rival también las compra.
+- **Partir o juntar** (Entrega 19a): con los que quieras elegidos, punto o su botón los hace una escuadra aparte, sin interrumpir lo que hacen. Uno solo queda suelto. El botón sale solo si cambiaría algo.
 
 ### Panel de mando (Entrega 13a)
 
@@ -456,10 +476,11 @@ Quienes probaron el juego pidieron que la tropa no saliera de uno en uno. El Pue
 - **Hace falta un taller.** Se piden con sus botones de la derecha o con su tecla.
 - **Ataque aéreo:** F6 y arrastrar por dónde cruza. Cuesta 220, espera 150 s entre uno y otro. El avión tarda unos segundos: los dos bandos ven la franja y los soldados sin orden se apartan. Deja caer 7 bombas que incendian; el fuego daña a quien se quede y mucho menos a quien está en una casa.
 - **Helicóptero:** F7 y clic. Cuesta 260, espera 180 s. Cuida ese lugar 40 s, ve y dispara solo. Pedirlo otra vez mientras vuela lo mueve sin pagar.
+- **Paracaidistas** (Entrega 19d): F12 y clic. Cuestan 330, esperan 200 s y piden taller y lugar para 5 tropas. Caen dos fusileros, ametrallador, antiblindaje y médico, ya en escuadra, a más de 45 m del Puesto enemigo y nunca en un techo o en el agua. Si derriban el avión antes, se pierden los que falten por saltar. Cada ejército tiene su avión.
 - **Antiaéreo:** séptimo vehículo del taller, 170 (140 el del Interior). Alcanza a 62 m todo lo que vuela y lo prefiere sobre cualquier otro blanco. Los fusiles y las ametralladoras también tiran hacia arriba, hasta 32 m y solo si no tienen a nadie enfrente.
 - **Volar el dron:** F8 o su botón, con un operador elegido. Se ve por la cámara del dron: W y S avanzan y retroceden, A y D giran, clic lo estrella contra el enemigo marcado, F8 o Esc lo sueltan. La batería y la señal son las de siempre y la partida sigue corriendo.
 - **La computadora** pide las dos cosas en Normal y Difícil, contra lo que ha visto, y compra antiaéreos si le mandaste algo. Desde el minuto 7 y cada 4 deja de reclutar para juntar lo que cuestan. En Fácil no los pide. En Villa Salitre se ven varios por partida; en los mapas chicos, con menos ingresos, en cerca de la mitad de las partidas.
-- **Queda fuera:** bombas guiadas, minas desde el aire, bajar tropas del helicóptero, aeropuertos y combates entre aviones.
+- **Queda fuera:** bombas guiadas, minas desde el aire, subir tropas al helicóptero, tirarle a quien va cayendo, aeropuertos y combates entre aviones.
 
 ### Por zonas (Entregas 15a a 15c)
 
@@ -569,17 +590,21 @@ Reglas que se comprueban con pruebas automáticas:
 | Volar el dron por su cámara | F8, o su botón, con un operador elegido. W, S, A y D lo mueven; clic lo estrella; F8 o Esc lo sueltan |
 | Ataque aéreo | F6, o su botón, y arrastrar por dónde cruza |
 | Helicóptero | F7, o su botón, y clic; otra vez, moverlo |
+| Paracaidistas | F12, o su botón, y clic |
+| Atrincherarse | Coma, o su botón; con Mayús, al llegar a donde van |
+| Hacer una escuadra con los elegidos | Punto, o su botón |
 | Bombardear un lugar | Con un mortero o un obús elegido, W, o su botón, y clic |
 | Lanzar una granada / humo | L / I, o su botón, y clic; con Mayús, varias |
 | Alto el fuego / fuego libre | Y, o su botón |
 | Cuidar un lado | O, o su botón, y clic hacia allá, o arrastrar |
-| Poner una defensa | Con un ingeniero elegido, Z, X, V o B, o su botón, y clic. R la gira; Mayús + clic pone varias |
+| Poner una defensa | Con un ingeniero elegido, Z, X, V, B, G, F o J, o su botón, y clic. Arrastrando se traza una línea. R la gira; Mayús + clic pone varias |
 | Quitar una defensa enemiga o terminar una propia | Clic derecho sobre ella con un ingeniero |
 | Quitar una defensa propia | Ctrl + clic derecho con un ingeniero |
 | Dar su ruta a un camión | Clic derecho en un punto tuyo |
 | Construir Cuartel / Taller / Hospital / Base avanzada / Fortín | C / T / M / K / F2, o su botón, y clic |
 | Reclutar | Clic en el edificio y Z, X, V, B, N, G, F o J, o su botón |
-| Reclutar la escuadra completa | Con el edificio elegido, Mayús + la tecla, o su botón |
+| Reclutar una pareja de vehículos | Con el Taller elegido, Mayús + la tecla, o su botón |
+| Curar y completar un pelotón | Llevarlo junto a un Hospital |
 | Punto de reunión | Clic derecho con el edificio elegido |
 | Menú de pausa | Esc, o su botón. Con una orden a medias, primero la cancela |
 | Guardar / cargar rápido | F5 / F9 |
