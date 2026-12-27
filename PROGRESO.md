@@ -1,7 +1,7 @@
 # Progreso
 
 **Ahora:** la lista del video, seis entregas seguidas que el usuario pidió el 2026-12-26 sin parar a aprobar entre una y otra: 13c, 14a, 14b, 14c, 14d, 14e y 10j. Listas las siete; falta que las apruebe.
-**Sigue:** lo que apruebe el usuario. Falta aprobar la 8b, la 12c, la 10i-1 y la 10i-2. Después: 8c-2 (tutorial) y 12d (Puerto Acero).
+**Sigue:** el modo de conquista por zonas, que el usuario pidió el 2026-12-26: su plan está por aprobar. Falta aprobar la 8b, la 12c, la 10i-1 y la 10i-2. Después: 8c-2 (tutorial) y 12d (Puerto Acero).
 
 ## Entregas
 
