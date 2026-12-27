@@ -6,6 +6,8 @@ extends Control
 signal aviso(texto: String)
 ## Se dio una orden.
 signal ordeno
+## Quiere volar el dron de ese operador.
+signal pilotar(operador: int)
 
 const BANDO := 0
 const RIVAL := 1
@@ -44,6 +46,7 @@ const MOTIVOS: Dictionary[Simulacion.Impedimento, String] = {
 	Simulacion.Impedimento.YA_HAY: "Ya tienes una base avanzada: solo puede haber una.",
 	Simulacion.Impedimento.SIN_AVANZADA: "Va cerca de tu base avanzada ya terminada.",
 	Simulacion.Impedimento.MUCHOS_FORTINES: "Ya tienes el máximo de fortines.",
+	Simulacion.Impedimento.SIN_TALLER: "Primero termina un taller: desde ahí se pide el apoyo aéreo.",
 }
 const SIN_LUGAR_PARA_DEFENSA := "Ahí no cabe: busca suelo libre."
 ## Con más elegidos, los círculos de alcance no se distinguirían.
@@ -93,6 +96,10 @@ var _centro_zona := Vector2.INF
 var _colocando := -1
 ## Defensa que se está colocando, según el catálogo del ingeniero. -1 si ninguna.
 var _fortificando := -1
+## Apoyo aéreo que se está pidiendo, según Aviacion.CATALOGO. -1 si ninguno.
+var _pidiendo := -1
+## Dónde se empezó a trazar por dónde cruza el avión, o INF.
+var _inicio_franja := Vector2.INF
 ## A lo largo de Y en vez de X. Se recuerda de una a otra.
 var _vertical := false
 ## La casa bajo el cursor a la que entrarían los elegidos con un clic derecho, o 0.
@@ -131,6 +138,7 @@ func actualizar(fraccion: float) -> void:
 		var bajo_cursor := _camara.punto_en_suelo(_raton)
 		_vista_ordenes.zona_previa = {radio = _radio_zona(bajo_cursor),
 			centro = bajo_cursor if _centro_zona == Vector2.INF else _centro_zona}
+	_apuntar_aire()
 	_vista_ordenes.alcances = _operadores() if _eligiendo_dron \
 		else _artilleros() if _eligiendo_fuego else PackedInt32Array()
 	_vista_ordenes.con_vision = false
@@ -145,11 +153,11 @@ func actualizar(fraccion: float) -> void:
 		and (unidad_en(_raton, RIVAL) != 0 or edificio_en(_raton, RIVAL) != null
 		or (Input.is_key_pressed(KEY_CTRL) and _por_derribar(_raton) != null))
 	_explicar_fuego()
-	var libre := not sobre_enemigo and not _es_caja and not modo() and _colocando == -1 and _fortificando == -1
+	var libre := not sobre_enemigo and not _es_caja and not modo() and not _coloca_algo()
 	transporte_senalado = _transporte_para_subir(_raton) if libre else 0
 	casa_senalada = _casa_para_entrar(_raton) if libre and transporte_senalado == 0 else 0
 	Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND if casa_senalada or transporte_senalado else
-		Input.CURSOR_CROSS if modo() or sobre_enemigo else Input.CURSOR_ARROW)
+		Input.CURSOR_CROSS if modo() or sobre_enemigo or _pidiendo != -1 else Input.CURSOR_ARROW)
 	# Con soldados elegidos, el cursor enseña dónde quedarían a cubierto.
 	_vista_ordenes.senalar_cobertura(_simulacion.mapa,
 		BuscadorRutas.NINGUNA if _seleccion.esta_vacia() or _es_caja
@@ -224,6 +232,7 @@ func pedir(cual: StringName) -> void:
 		&"orden_mantener": mantener()
 		&"orden_patrullar": patrullar()
 		&"orden_dron": pedir_dron()
+		&"volar_dron": pedir_pilotar()
 		&"orden_bombardear": bombardear()
 		&"orden_bajar": bajar()
 		&"orden_granada": pedir_granada(Granadas.FRAGMENTACION)
@@ -674,9 +683,84 @@ func cancelar_recluta() -> void:
 	_mandar(Orden.cancelar_recluta(BANDO, _seleccion.edificio))
 
 
+## Pide a dónde va un avión o un helicóptero, o dice por qué no se puede.
+func pedir_aire(cual: int) -> void:
+	var motivo := _simulacion.aviacion.impedimento(_simulacion, BANDO, cual, _camara.foco())
+	if motivo != Simulacion.Impedimento.NINGUNO:
+		_avisar_aire(cual, motivo)
+		return
+	_cancelar_caja()
+	_dejar_de_elegir()
+	dejar_de_colocar()
+	_pidiendo = cual
+
+
+func _avisar_aire(cual: int, motivo: Simulacion.Impedimento) -> void:
+	aviso.emit("%s: listo en %d s." % [Aviacion.CATALOGO[cual].nombre,
+		ceili(float(_simulacion.aviacion.listo_en[BANDO][cual] - _simulacion.tick) / Simulacion.TICKS_POR_SEGUNDO)]
+		if motivo == Simulacion.Impedimento.EN_ESPERA
+		else "Ese lugar está fuera del mapa." if motivo == Simulacion.Impedimento.OCUPADO else MOTIVOS[motivo])
+
+
+## Hacia dónde cruza: a lo largo del trazo o, con un clic, desde el Puesto.
+func _rumbo_del_avion(centro: Vector2, hasta: Vector2) -> Vector2:
+	if _inicio_franja != Vector2.INF and centro.distance_to(hasta) > TRAZO_MINIMO:
+		return centro.direction_to(hasta)
+	var puesto := _simulacion.nucleo(BANDO)
+	return puesto.centro().direction_to(centro) if puesto else Vector2.RIGHT
+
+
+func _apuntar_aire() -> void:
+	_vista_ordenes.aire_previo = {}
+	if _pidiendo == -1:
+		return
+	var punto := _camara.punto_en_suelo(_raton)
+	var centro := punto if _inicio_franja == Vector2.INF else _inicio_franja
+	_vista_ordenes.aire_previo = {datos = Aviacion.CATALOGO[_pidiendo], centro = centro, rumbo = _rumbo_del_avion(centro, punto),
+		mal = _simulacion.aviacion.impedimento(_simulacion, BANDO, _pidiendo, centro) != Simulacion.Impedimento.NINGUNO}
+
+
+func _pedir_aire_en(centro: Vector2, hasta: Vector2) -> void:
+	var cual := _pidiendo
+	var rumbo := _rumbo_del_avion(centro, hasta)
+	_inicio_franja = Vector2.INF
+	var motivo := _simulacion.aviacion.impedimento(_simulacion, BANDO, cual, centro)
+	if motivo != Simulacion.Impedimento.NINGUNO:
+		_avisar_aire(cual, motivo)
+		return
+	dejar_de_colocar()
+	_mandar(Orden.aereo(BANDO, cual, centro, rumbo.angle()))
+	_vista_ordenes.marcar(centro, VistaOrdenes.COLOR_ATAQUE)
+
+
+## Volar uno mismo el dron del primer operador elegido que lo tenga listo.
+func pedir_pilotar() -> void:
+	var operadores := _operadores()
+	if operadores.is_empty():
+		aviso.emit("Elige primero a un operador de dron.")
+		return
+	var motivo := _sin_dron(operadores)
+	if motivo:
+		aviso.emit(motivo)
+		return
+	dejar_de_colocar()
+	_dejar_de_elegir()
+	for id in operadores:
+		if Vuelo.disponible(_simulacion, _simulacion.unidad(id)):
+			pilotar.emit(id)
+			return
+
+
+## Si el siguiente clic coloca algo, en vez de elegir.
+func _coloca_algo() -> bool:
+	return _colocando != -1 or _fortificando != -1 or _pidiendo != -1
+
+
 func dejar_de_colocar() -> void:
 	_colocando = -1
 	_fortificando = -1
+	_pidiendo = -1
+	_inicio_franja = Vector2.INF
 	_vista_defensas.ocultar_silueta()
 	_vista_edificios.ocultar_silueta()
 
@@ -710,6 +794,8 @@ func _unhandled_input(evento: InputEvent) -> void:
 		if boton.button_index == MOUSE_BUTTON_LEFT:
 			if boton.pressed:
 				_empezar(boton)
+			elif _inicio_franja != Vector2.INF:
+				_pedir_aire_en(_inicio_franja, _camara.punto_en_suelo(boton.position))
 			elif _inicio_frente != Vector2.INF:
 				_orientar_a(_camara.punto_en_suelo(boton.position))
 			elif _centro_zona != Vector2.INF:
@@ -718,7 +804,7 @@ func _unhandled_input(evento: InputEvent) -> void:
 			elif _presionado:
 				_terminar(boton)
 		elif boton.button_index == MOUSE_BUTTON_RIGHT and boton.pressed:
-			if _colocando != -1 or _fortificando != -1:
+			if _coloca_algo():
 				dejar_de_colocar()
 			elif modo():
 				_dejar_de_elegir()
@@ -740,6 +826,12 @@ func _unhandled_input(evento: InputEvent) -> void:
 		_vertical = not _vertical
 	elif evento.is_action_pressed(&"orden_dron"):
 		pedir_dron()
+	elif evento.is_action_pressed(&"apoyo_avion"):
+		pedir_aire(Aviacion.AVION)
+	elif evento.is_action_pressed(&"apoyo_helicoptero"):
+		pedir_aire(Aviacion.HELICOPTERO)
+	elif evento.is_action_pressed(&"volar_dron"):
+		pedir_pilotar()
 	elif evento.is_action_pressed(&"orden_bombardear"):
 		bombardear()
 	elif evento.is_action_pressed(&"orden_patrullar"):
@@ -756,7 +848,7 @@ func _unhandled_input(evento: InputEvent) -> void:
 		bajar(tecla != null and tecla.shift_pressed)
 	elif evento.is_action_pressed(&"cancelar"):
 		# Si no había nada que cancelar, Esc abre el menú.
-		if modo() or _colocando != -1 or _fortificando != -1:
+		if modo() or _coloca_algo():
 			get_viewport().set_input_as_handled()
 		_dejar_de_elegir()
 		dejar_de_colocar()
@@ -794,6 +886,12 @@ func _empezar(boton: InputEventMouseButton) -> void:
 		return
 	if _fortificando != -1 and not _ingenieros().is_empty():
 		_fortificar_en(boton.position, boton.shift_pressed)
+		return
+	if _pidiendo == Aviacion.AVION:
+		_inicio_franja = _camara.punto_en_suelo(boton.position)
+		return
+	if _pidiendo != -1:
+		_pedir_aire_en(_camara.punto_en_suelo(boton.position), Vector2.INF)
 		return
 	if _eligiendo_avance:
 		# Con Mayús se pueden encadenar varios sin volver a pulsar A.
@@ -857,6 +955,7 @@ func soltar_raton() -> void:
 	_cancelar_caja()
 	_centro_zona = Vector2.INF
 	_inicio_frente = Vector2.INF
+	_inicio_franja = Vector2.INF
 
 
 func _cancelar_caja() -> void:
@@ -1202,7 +1301,7 @@ func _derribar_en(en_pantalla: Vector2, encadenar: bool) -> void:
 ## Un clic en el minimapa. Devuelve si sirvió para una orden; si no, mueve la cámara.
 func pulsar_minimapa(punto: Vector2, derecho: bool, encadenar: bool) -> bool:
 	if derecho:
-		if _colocando != -1 or _fortificando != -1:
+		if _coloca_algo():
 			dejar_de_colocar()
 		elif modo():
 			_dejar_de_elegir()
@@ -1211,7 +1310,9 @@ func pulsar_minimapa(punto: Vector2, derecho: bool, encadenar: bool) -> bool:
 			if not _seleccion.esta_vacia():
 				_mandar_a(punto, _seleccion.ids(), Orden.Tipo.MOVER, encadenar)
 		return true
-	if _eligiendo_avance:
+	if _pidiendo != -1:
+		_pedir_aire_en(punto, punto)
+	elif _eligiendo_avance:
 		_eligiendo_avance = encadenar
 		_mandar_a(punto, _seleccion.ids(), Orden.Tipo.AVANZAR, encadenar)
 	elif _eligiendo_zona:

@@ -16,6 +16,9 @@ extends Resource
 @export_range(0.0, 1.0) var precision := 0.45
 ## Si puede tirarle a un dron en vuelo.
 @export var contra_drones := false
+## Metros a los que alcanza lo que vuela. Con 0, los de siempre, y las balas le hacen poco a un
+## avión o a un helicóptero. Con más, es antiaérea: le pega completo y lo prefiere.
+@export var alcance_aereo := 0.0
 @export var disparos_por_rafaga := 3
 ## Segundos entre los disparos de una ráfaga.
 @export var intervalo := 0.15

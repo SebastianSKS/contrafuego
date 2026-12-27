@@ -12,7 +12,7 @@ const INGRESOS: Dictionary[String, String] = {
 	"antes": "Movido antes del informe", "base": "Pago del Puesto", "puntos": "Puntos capturados",
 	"camiones": "Entregas de camiones", "botin": "Quitado a camiones", "presos": "Prisioneros"}
 const GASTOS: Dictionary[String, String] = {
-	"tropas": "Reclutar", "edificios": "Construir", "defensas": "Fortificar"}
+	"tropas": "Reclutar", "edificios": "Construir", "defensas": "Fortificar", "aire": "Apoyo aéreo"}
 const EDIFICIOS_CONTADOS := 3
 
 var grafica: Control

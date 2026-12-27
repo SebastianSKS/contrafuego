@@ -33,6 +33,8 @@ const MOTOR_A_FONDO := 7.0
 
 ## Por nombre: [decibeles, cuántos a la vez, milisegundos entre uno y otro]. Los topes
 ## evitan que cien soldados disparando sean un solo ruido.
+## Los fuegos del suelo no tienen id: se les da uno lejos de los demás.
+const ID_DE_FUEGO := -1000000
 const CATALOGO: Dictionary[StringName, Array] = {
 	&"fusil": [-9.0, 6, 40], &"carabina": [-8.0, 3, 40], &"ametralladora": [-10.0, 5, 45],
 	&"ametralladora_pesada": [-7.0, 4, 60], &"precision": [-1.0, 3, 60], &"pistola": [-10.0, 3, 50],
@@ -43,7 +45,7 @@ const CATALOGO: Dictionary[StringName, Array] = {
 	&"bala": [-15.0, 5, 45], &"rebote": [-15.0, 4, 60], &"caida": [-7.0, 3, 80], &"chatarra": [-5.0, 3, 80],
 	&"obra": [-13.0, 3, 150], &"puerta": [-7.0, 2, 90],
 	&"motor_ligero": [-14.0, CONTINUOS, 0], &"motor_pesado": [-12.0, CONTINUOS, 0],
-	&"motor_oruga": [-9.0, CONTINUOS, 0], &"dron": [-17.0, CONTINUOS, 0], &"fuego": [-13.0, CONTINUOS, 0],
+	&"motor_oruga": [-9.0, CONTINUOS, 0], &"dron": [-17.0, CONTINUOS, 0], &"avion": [-2.0, CONTINUOS, 0], &"helicoptero": [-6.0, CONTINUOS, 0], &"fuego": [-13.0, CONTINUOS, 0],
 	&"viento": [-27.0, 1, 0],
 	&"recluta": [-14.0, 1, 400], &"orden": [-13.0, 1, 70], &"eleccion": [-17.0, 1, 60], &"negado": [-14.0, 1, 250],
 	&"listo": [-13.0, 1, 300], &"captura": [-10.0, 1, 300], &"perdido": [-10.0, 1, 300],
@@ -131,7 +133,7 @@ static func grabaciones(nombre: StringName) -> Array:
 
 
 static func es_continuo(nombre: StringName) -> bool:
-	return nombre.begins_with("motor_") or nombre in [&"dron", &"fuego", &"viento"]
+	return nombre.begins_with("motor_") or nombre in [&"dron", &"fuego", &"viento", &"avion", &"helicoptero"]
 
 
 # --- Volumen ---
@@ -265,6 +267,9 @@ func atender(evento: Dictionary, simulacion: Simulacion, unidades: VistaUnidades
 			var tirador := simulacion.unidad(evento.id)
 			if tirador and tirador.datos.arma.sonido and VistaUnidades.la_ve_el_jugador(simulacion, tirador):
 				tocar(tirador.datos.arma.sonido, evento.desde)
+			var nave := simulacion.aviacion.nave(evento.id)
+			if nave and VistaAire.la_ve_el_jugador(simulacion, nave):
+				tocar(nave.datos.arma.sonido, evento.desde)
 			var fortin := simulacion.edificio(evento.id)
 			if fortin and VistaEdificios.lo_conoce_el_jugador(fortin):
 				tocar(fortin.datos.arma.sonido, evento.desde)
@@ -338,6 +343,13 @@ func atender(evento: Dictionary, simulacion: Simulacion, unidades: VistaUnidades
 				tocar(&"chatarra", evento.lugar, VistaDrones.ALTURA)
 			if mio:
 				tocar_interfaz(&"perdido")
+		Simulacion.Evento.AIRE_VIENE:
+			tocar_interfaz(&"orden" if mio else &"alarma")
+		Simulacion.Evento.AIRE_CAE:
+			tocar(&"chatarra", evento.lugar, 12.0)
+			tocar_interfaz(&"perdido" if mio else &"listo")
+		Simulacion.Evento.BOMBA:
+			tocar(&"explosion_grande", evento.lugar)
 		Simulacion.Evento.DRON_ESTALLA, Simulacion.Evento.MINA:
 			tocar(&"explosion", evento.lugar)
 		Simulacion.Evento.FORTIN_VACIO:
@@ -446,6 +458,12 @@ func _por_oir(simulacion: Simulacion) -> Array[Array]:
 	for dron in simulacion.drones:
 		if VistaDrones.lo_ve_el_jugador(simulacion, dron):
 			_ofrecer(lista, dron.id, &"dron", dron.posicion, VistaDrones.ALTURA, 1.15 if dron.objetivo else 1.0, 1.0)
+	for nave in simulacion.aviacion.naves:
+		# Se oye venir aunque no se vea.
+		_ofrecer(lista, nave.id, &"avion" if nave.datos.bombas > 0 else &"helicoptero", nave.posicion, nave.datos.altura, 1.0, 1.0)
+	for i in range(0, simulacion.aviacion.fuegos.size(), 3):
+		var fuego := simulacion.aviacion.fuegos[i]
+		_ofrecer(lista, ID_DE_FUEGO - hash(fuego.lugar) % 9973, &"fuego", fuego.lugar, 0.5, 0.9, 1.6)
 	for edificio in simulacion.edificios:
 		if edificio.vida > 0.0 and VistaEdificios.lo_conoce_el_jugador(edificio) \
 				and VistaEdificios.dano_de(edificio) >= VistaEdificios.DANO_FUEGO:

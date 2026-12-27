@@ -138,7 +138,7 @@ Comparado con nuestro código y con capturas de la partida el 2026-12-26.
 | Orientar tropas y tanques | Arrastrando | Hecho en la 13b | Media |
 | Voces | Sí | No hay voces ni música | Baja |
 | Munición, posturas y maniobras | Manuales o automáticas | Se agachan y flanquean solos; sin munición | Baja: más botones, menos claridad |
-| Helicópteros, modos, túneles | Sí | Entregas 10j, 10k y 10l | Ya en la lista |
+| Helicópteros, modos, túneles | Sí | Entregas 10j, 10k y 10l | Hechos la 10j y el modo conquista (14a) |
 | Control directo | Tanque, dron y tirador | No hay | Baja |
 
 **En qué ya vamos bien:** todo en español, minimapa a color desde el inicio (el suyo pide Investigación en el tutorial), avisos claros al dar una orden imposible y órdenes que siempre ganan sobre la IA. Iguales a él: registrar casas, pausa con órdenes, grupos que se guardan e informe final.

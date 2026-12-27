@@ -1,7 +1,7 @@
 # Progreso
 
-**Ahora:** la lista del video, seis entregas seguidas que el usuario pidió el 2026-12-26 sin parar a aprobar entre una y otra: 13c, 14a, 14b, 14c, 14d, 14e y 10j. Listas hasta la 14e.
-**Sigue:** 10j, aire. Falta aprobar la 8b, la 12c, la 10i-1 y la 10i-2. Después: 8c-2 (tutorial) y 12d (Puerto Acero).
+**Ahora:** la lista del video, seis entregas seguidas que el usuario pidió el 2026-12-26 sin parar a aprobar entre una y otra: 13c, 14a, 14b, 14c, 14d, 14e y 10j. Listas las siete; falta que las apruebe.
+**Sigue:** lo que apruebe el usuario. Falta aprobar la 8b, la 12c, la 10i-1 y la 10i-2. Después: 8c-2 (tutorial) y 12d (Puerto Acero).
 
 ## Entregas
 
@@ -48,7 +48,7 @@ El usuario pidió el 2026-12-25 usar todo lo de [REFERENCIA.md](REFERENCIA.md), 
 | 10i-5 | Ciudad: frontera, de 384 m | Lo mismo | Sustituida por las 12 |
 | 10i-6 | Ciudad: centro colonial, de 384 m | Lo mismo | Sustituida por las 12 |
 | 10i-7 | Ciudad: colonia en el cerro, de 384 m | Lo mismo | Sustituida por las 12 |
-| 10j | Helicópteros, ataques aéreos y antiaéreos | Todo lo que vuela se puede derribar | Pendiente |
+| 10j | Helicópteros, ataques aéreos y antiaéreos | Todo lo que vuela se puede derribar | Por aprobar |
 | 10k | Modos: oleadas y guerra por pueblos | Cada modo se gana y se pierde | Pendiente |
 | 10l | Túneles | Se entra, se sale y se destruyen | Pendiente |
 
@@ -98,6 +98,14 @@ El multijugador no está: el juego es de una persona contra la computadora.
 | Disco C: con 92 GB libres | Alcanza de sobra; el proyecto será pequeño |
 
 ## Bitácora
+
+### 2026-12-26: Entrega 10j
+- **Ataque aéreo:** F6 y arrastrar. El avión quema una franja; los dos bandos la ven venir y se le puede derribar antes.
+- **Helicóptero:** F7 y clic. Cuida un lugar 40 s y se puede mover. **Antiaéreo** nuevo en el taller. Los dos piden un taller.
+- **Volar el dron tú:** elige al operador y F8. Se ve por su cámara y con un clic se estrella.
+- El rival pide aviones y helicópteros en Normal y Difícil, y compra antiaéreos si tú los usas.
+- Los avisos largos ya no tapan los botones de la derecha.
+- 16 pruebas nuevas; 475 en total. Las 475 pasaron. Difícil gana 3 de 3 contra Normal y Fácil pierde 3 de 3; por puntos, 6 y 6 de cada lado. 100 soldados peleando: 167 FPS de media y 79 en el peor 1 %; con avión, fuego y helicóptero, 146 y 78; volando el dron, 142 y 80 (FPS medidos antes del último ajuste de la computadora, que no toca el dibujo).
 
 ### 2026-12-26: Entrega 14e
 - **Varn en invierno:** en el inicio, como una ciudad más. El río congelado se cruza a pie, despacio y sin cubierta; los vehículos van por los puentes.

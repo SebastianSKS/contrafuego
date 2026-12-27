@@ -4,6 +4,7 @@ extends PanelContainer
 const DURA_ENTREGA := 3000
 
 signal construir(indice: int)
+signal apoyo(cual: int)
 signal menu
 
 var _suministros := Label.new()
@@ -14,6 +15,9 @@ var _entrega_en := -DURA_ENTREGA
 
 var _botones: Array[Button] = []
 var _catalogo: Array[DatosEdificio] = []
+## Uno por apoyo aéreo, en el orden de Aviacion.CATALOGO.
+var _apoyos: Array[Button] = []
+const TECLAS_APOYO: Array[StringName] = [&"apoyo_avion", &"apoyo_helicoptero"]
 
 
 func _ready() -> void:
@@ -36,6 +40,12 @@ func preparar(catalogo: Array[DatosEdificio]) -> void:
 		boton.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		columna.add_child(boton)
 		_botones.append(boton)
+	for i in Aviacion.CATALOGO.size():
+		var boton := Estilo.boton("", func() -> void: apoyo.emit(i))
+		boton.tooltip_text = Aviacion.CATALOGO[i].descripcion
+		boton.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		columna.add_child(boton)
+		_apoyos.append(boton)
 	columna.add_child(Estilo.boton("Menú   (Esc)", menu.emit))
 	add_to_group(Acciones.GRUPO)
 	poner_teclas()
@@ -66,3 +76,20 @@ func actualizar(simulacion: Simulacion) -> void:
 		simulacion.tropas(ControlOrdenes.BANDO), Simulacion.TROPAS_MAXIMAS]
 	for i in _botones.size():
 		_botones[i].modulate = Color.WHITE if tengo >= _catalogo[i].costo else Estilo.COLOR_IMPEDIDO
+	for i in _apoyos.size():
+		var texto := texto_apoyo(simulacion, i)
+		if _apoyos[i].text != texto:
+			_apoyos[i].text = texto
+		_apoyos[i].modulate = Color.WHITE if simulacion.aviacion.impedimento(simulacion, ControlOrdenes.BANDO, i,
+			simulacion.nucleo(ControlOrdenes.BANDO).centro() if simulacion.nucleo(ControlOrdenes.BANDO) else Vector2.ZERO) == Simulacion.Impedimento.NINGUNO \
+			else Estilo.COLOR_IMPEDIDO
+
+
+## Lo que cuesta, cuánto falta para volver a pedirlo o, si ya está arriba, que se puede mover.
+static func texto_apoyo(simulacion: Simulacion, cual: int) -> String:
+	var datos := Aviacion.CATALOGO[cual]
+	var tecla := Estilo.tecla(TECLAS_APOYO[cual])
+	if cual == Aviacion.HELICOPTERO and simulacion.aviacion.de(ControlOrdenes.BANDO, cual):
+		return "%s: moverlo   (%s)" % [datos.nombre, tecla]
+	var falta := ceili(float(simulacion.aviacion.listo_en[ControlOrdenes.BANDO][cual] - simulacion.tick) / Simulacion.TICKS_POR_SEGUNDO)
+	return "%s: en %d s" % [datos.nombre, falta] if falta > 0 else "%s: %d   (%s)" % [datos.nombre, datos.costo, tecla]

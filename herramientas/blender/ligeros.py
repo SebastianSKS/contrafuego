@@ -181,6 +181,32 @@ def carga():
     return m
 
 
+def doble_canon():
+    """Dos tubos largos en una cuna, apuntando algo hacia arriba, y quien los maneja sentado."""
+    m = Malla()
+    m.anillos([(-0.18, 0.3, 0.3), (-0.08, 0.24, 0.24)], (0, 0, 0), METAL)
+    m.tubo((0, -0.1, 0), (0, 0.42, 0), 0.12, 0.1, METAL)
+    m.caja((0.62, 0.1, 0.9), (0, 0.36, 0.12), TELA_OSCURA, 0.02)
+    for lado in (-1, 1):
+        m.caja((0.05, 0.5, 0.6), (0.3 * lado, 0.62, 0.0), TELA_OSCURA, 0.015)
+        m.caja((0.15, 0.18, 0.72), (0.14 * lado, 0.86, 0.05), METAL, 0.02, girar(x=0.35))
+        m.tubo((0.14 * lado, 0.97, -0.25), (0.14 * lado, 1.52, -1.7), 0.042, 0.032, METAL, 8)
+        m.tubo((0.14 * lado, 1.48, -1.6), (0.14 * lado, 1.55, -1.78), 0.06, 0.07, METAL, 8)
+        # Cajas de munición a los lados, con el color del bando.
+        m.caja((0.24, 0.32, 0.44), (0.46 * lado, 0.72, 0.1), LONA, 0.02)
+        m.caja((0.25, 0.08, 0.45), (0.46 * lado, 0.9, 0.1), BANDO, 0.01)
+        m.tubo((0.11 * lado, 0.5, 0.62), (0.15 * lado, 0.48, 0.26), 0.09, 0.08, TELA_OSCURA)
+        m.tubo((0.15 * lado, 0.48, 0.26), (0.15 * lado, 0.1, 0.22), 0.075, 0.06, TELA_OSCURA)
+        m.tubo((0.22 * lado, 0.98, 0.62), (0.13 * lado, 0.92, 0.34), 0.06, 0.05, TELA)
+    m.caja((0.4, 0.08, 0.36), (0, 0.44, 0.66), METAL, 0.02)
+    m.caja((0.4, 0.5, 0.26), (0, 0.8, 0.68), TELA, 0.05)
+    m.caja((0.42, 0.34, 0.31), (0, 0.82, 0.68), BANDO_OSCURO, 0.04)
+    m.caja((0.19, 0.22, 0.21), (0, 1.19, 0.65), PIEL, 0.05)
+    m.anillos([(1.22, 0.15, 0.17), (1.31, 0.14, 0.16), (1.37, 0.07, 0.09)], (0, 0, 0.66), TELA)
+    m.tubo((0.14, 1.12, -0.12), (-0.14, 1.12, -0.12), 0.02, 0.02, METAL, 6)
+    return m
+
+
 def crear():
     limpiar()
     camioneta().objeto("casco")
@@ -188,6 +214,12 @@ def crear():
     marca("boca", (0, 1.0, -1.38), nodo)
     rueda(0.4, 0.26).objeto("rueda")
     exportar("unidades/camioneta.glb", camuflaje=True)
+    limpiar()
+    camioneta().objeto("casco")
+    nodo = doble_canon().objeto("torreta", lugar=TORRETA)
+    marca("boca", (0, 1.55, -1.78), nodo)
+    rueda(0.4, 0.26).objeto("rueda")
+    exportar("unidades/antiaereo.glb", camuflaje=True)
     limpiar()
     camion().objeto("casco")
     carga().objeto("carga")

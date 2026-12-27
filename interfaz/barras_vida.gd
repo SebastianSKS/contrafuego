@@ -79,6 +79,12 @@ func actualizar(simulacion: Simulacion, facciones: Array[DatosFaccion], elegidas
 			callado = unidad.sin_fuego and unidad.bando == 0,
 			flanqueada = unidad.flanqueada_hasta >= simulacion.tick,
 		})
+	for nave in simulacion.aviacion.naves:
+		if nave.vida < nave.datos.vida and VistaAire.la_ve_el_jugador(simulacion, nave):
+			var va := nave.posicion_anterior.lerp(nave.posicion, fraccion)
+			_barras.append({lugar = camara.unproject_position(Vector3(va.x, nave.datos.altura + 2.4, va.y)), vida = maxf(nave.vida, 0.0) / nave.datos.vida,
+				rango = 0, ascenso = false, ancho = ANCHO_VEHICULO, herido_por_detras = false, supresion = 0.0,
+				cobertura = MapaSim.Cobertura.NINGUNA, mantiene = false, callado = false, flanqueada = false})
 	_de_heridos.clear()
 	for caido in simulacion.heridos:
 		if caido.bando == 0:

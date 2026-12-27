@@ -23,7 +23,7 @@ De aquí salen casi gratis las pruebas sin ventana, el guardado, las repeticione
 
 ```
 sim/         mundo, tick, unidades, azar con semilla
-  ordenes/   ia/   combate/   rutas/   economia/   defensas/   casas/   terreno/   transporte/
+  ordenes/   ia/   combate/   rutas/   economia/   defensas/   casas/   terreno/   transporte/   drones/   aire/
 guardado/    archivo de partida: firma, versión y migraciones
 vista/       camara/  unidades/  mapa/  efectos/
 interfaz/    HUD, menús, tutorial
@@ -32,7 +32,7 @@ datos/       Resources: unidades, armas, edificios, facciones, mapas, dificultad
 arte/        modelos .glb listos para el juego y texturas (unidades/, edificios/, entorno/, texturas/)
 herramientas/blender/   scripts que generan y exportan modelos
 herramientas/mapas/     scripts que trazan las ciudades
-herramientas/sonido/    script que recorta y mezcla los sonidos
+herramientas/sonido/    scripts que recortan, mezclan y calculan los sonidos
 inicio.tscn             lo primero que abre: elegir ciudad
 principal.tscn          la partida
 pruebas/     se ejecutan sin ventana
@@ -296,6 +296,17 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 | Difícil, cada 10 s (descartado) | 32 de 32 |
 | Difícil, cada 20 s | 26 de 32, igual que antes de las granadas |
 
+## 4zl. Aire
+
+- `Aviacion` (`sim/aire/`) lleva lo que vuela y lo que arde. Otro aparato es otro `.tres` de `DatosAereo` en su `CATALOGO`. `Aeronave` y `Dron` heredan de `Volador`, y `Simulacion.volador(id)` busca en los dos.
+- Entran con `Orden.aereo()`. Naves, fuegos y esperas se guardan; una partida vieja no los trae y empieza sin nada en el aire.
+- **Quién alcanza qué:** `DatosArma.alcance_aereo`. Lo resuelve `Combate._volador_a_tiro()`.
+- `VistaAire` dibuja los aparatos y `VistaCombate.arder()`, el fuego. La franja la pinta `VistaOrdenes`.
+- **Piloto:** `PilotoDron` (`interfaz/`) tiene su propia cámara en perspectiva y solo manda las órdenes de siempre: ir a un punto por delante y estrellarse. Por eso no hay nada suyo en la simulación. Mientras está activo, `Principal` esconde los paneles y las teclas no llegan a la tropa.
+- En Puerto Coral una partida no acababa en 60 min: el taller reparaba el Puesto entre asaltos. Desde el minuto 18 la computadora va primero por el taller que ya vio (`Comandante.PARTIDA_LARGA`).
+- `Comandante._ahorra_para_el_aire()` existe porque sin eso gastaba todo en tropa y en 14 partidas no pidió ni uno.
+- Los sonidos de motores salen de `herramientas/sonido/aire.py`, calculados.
+
 ## 4zk. Nieve
 
 - `DatosMapa.nieve` lo activa todo: en esos mapas el agua se vuelve `Celda.HIELO`, que se pisa a pie y no en vehículo, y `MapaSim` frena fuera de los caminos.
@@ -523,6 +534,10 @@ Los modelos cuestan cerca de un tercio de los FPS de media y bastante menos en e
 | Explosiones seguidas | 187 | 178 | |
 
 La simulación no cambió. El costo es de la tarjeta gráfica: texturas, árboles con hojas y mugre calculada en cada píxel.
+
+### Entrega 10j (aire)
+
+Las 475 pasaron. Difícil gana 3 de 3 contra Normal y Fácil pierde 3 de 3; por puntos, 6 y 6 de cada lado. 100 soldados peleando: 167 FPS de media y 79 en el peor 1 %; con avión, fuego y helicóptero, 146 y 78; volando el dron, 142 y 80 (FPS medidos antes del último ajuste de la computadora, que no toca el dibujo).
 
 ### Entrega 14e (nieve)
 

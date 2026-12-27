@@ -63,6 +63,9 @@ enum Tipo {
 	FORTIFICAR_CASA,
 	## Los que están en una casa suben a su azotea ("objetivo" 1) o bajan (0).
 	AZOTEA,
+	## Pedir un apoyo aéreo en "destino". "objetivo" es mil veces su lugar en
+	## Aviacion.CATALOGO más los grados, de 0 a 359, del rumbo con el que llega.
+	AEREO,
 }
 
 var tipo: Tipo
@@ -76,6 +79,10 @@ var encadenar: bool
 
 static func mover(de_bando: int, ids: PackedInt32Array, a: Vector2, encadenada := false) -> Orden:
 	return _crear(Tipo.MOVER, de_bando, ids, a, 0, encadenada)
+
+
+static func aereo(de_bando: int, cual: int, a: Vector2, rumbo := 0.0) -> Orden:
+	return _crear(Tipo.AEREO, de_bando, [], a, cual * 1000 + posmod(roundi(rad_to_deg(rumbo)), 360), false)
 
 
 static func avanzar(de_bando: int, ids: PackedInt32Array, a: Vector2, encadenada := false) -> Orden:

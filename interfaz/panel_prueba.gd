@@ -20,7 +20,9 @@ Fortificar: elige un ingeniero, {reclutar_1}, {reclutar_2}, {reclutar_3} o {recl
 Herido: clic derecho con un médico, o con otro para llevarlo
 Bandera blanca: se rindió. Acércale un soldado a pie
 Mandar un dron a vigilar: {orden_dron} y clic
-Estrellarlo: clic derecho en un enemigo
+Estrellarlo: clic derecho en un enemigo. Volarlo tú: {volar_dron}
+Ataque aéreo: {apoyo_avion} y arrastrar por dónde cruza. Helicóptero: {apoyo_helicoptero} y clic. Piden un taller
+Franja roja: ahí va a caer fuego. Lo que vuela se tira con antiaéreas
 Quitar defensas: clic derecho con un ingeniero. Tuyas: + Ctrl
 Reparar un puente: clic derecho en él con un ingeniero
 Tirador: quieto y callado no lo ven

@@ -35,6 +35,9 @@ const TICKS_PARA_ESCONDERSE := 5 * Simulacion.TICKS_POR_SEGUNDO
 ## Un dron es chico, rápido y solo se le tira de cerca.
 const PUNTERIA_A_DRON := 0.3
 const ALCANCE_A_DRON := 32.0
+## Lo mismo para un arma antiaérea, que además le acierta mejor a lo grande.
+const PUNTERIA_AEREA := 1.2
+const PUNTERIA_AEREA_A_DRON := 0.45
 const TICKS_AVISO_FLANCO := 2 * Simulacion.TICKS_POR_SEGUNDO
 ## Coseno desde el que un tiro entra de frente: los 90 grados de la proa.
 const DE_FRENTE := 0.7
@@ -103,6 +106,9 @@ func avanzar(simulacion: Simulacion) -> void:
 	for edificio in _sim.edificios:
 		if edificio.gente > 0.0 and edificio.vida > 0.0:
 			_atender_fortin(edificio)
+	for nave in _sim.aviacion.naves:
+		if nave.datos.arma and nave.vida > 0.0 and not nave.regresa:
+			_atender_helicoptero(nave)
 	_sim.retirar_bajas()
 	_enemigos.clear()
 	_sim = null
@@ -212,6 +218,11 @@ func _elegir_blanco(unidad: Unidad, enemigos: Array[Unidad], candidatos: PackedI
 	var pedido := _sim.construccion(ordenado)
 	if pedido and _pared_a_tiro(unidad, pedido):
 		return ordenado
+	if unidad.datos.arma.alcance_aereo > 0.0 and ordenado == 0:
+		# Lo antiaéreo es para lo que vuela. Lo demás, cuando el cielo está limpio.
+		var arriba := _volador_a_tiro(unidad)
+		if arriba:
+			return arriba.id
 	candidatos.sort()
 	for id: int in [ordenado, unidad.objetivo]:
 		var blanco := _sim.unidad(id)
@@ -225,7 +236,7 @@ func _elegir_blanco(unidad: Unidad, enemigos: Array[Unidad], candidatos: PackedI
 		var blanco := enemigos[(candidato >> 1) & 0xFFFF]
 		if candidato & 1 or _a_tiro(unidad, blanco):
 			return blanco.id
-	var volando := _dron_a_tiro(unidad)
+	var volando := _volador_a_tiro(unidad)
 	if volando:
 		return volando.id
 	for edificio in _sim.edificios:
@@ -302,13 +313,25 @@ static func escondida(sim: Simulacion, unidad: Unidad) -> bool:
 		and sim.tick >= unidad.disparo_en + TICKS_PARA_ESCONDERSE
 
 
-## El dron enemigo más cercano al que le puede tirar, o null. Vuela por encima de
+static func alcance_aereo(unidad: Unidad) -> float:
+	var suyo := unidad.datos.arma.alcance_aereo
+	return suyo if suyo > 0.0 else minf(ALCANCE_A_DRON, unidad.alcance())
+
+
+## Lo enemigo que vuela más cerca y a lo que le puede tirar, o null. Va por encima de
 ## todo: ninguna casa lo tapa.
-func _dron_a_tiro(unidad: Unidad) -> Dron:
-	if not unidad.datos.arma.contra_drones:
+func _volador_a_tiro(unidad: Unidad) -> Volador:
+	if not unidad.datos.arma.contra_drones or (_sim.drones.is_empty() and _sim.aviacion.naves.is_empty()):
 		return null
-	var mejor: Dron = null
-	var cerca := minf(ALCANCE_A_DRON, unidad.alcance())
+	var mejor: Volador = null
+	var cerca := alcance_aereo(unidad)
+	for nave in _sim.aviacion.naves:
+		var lejos := nave.posicion.distance_to(unidad.posicion)
+		if nave.bando != unidad.bando and nave.vida > 0.0 and lejos <= cerca:
+			mejor = nave
+			cerca = lejos
+	if mejor:
+		return mejor
 	for dron in _sim.drones:
 		var lejos := dron.posicion.distance_to(unidad.posicion)
 		if dron.bando != unidad.bando and dron.vida > 0.0 and lejos <= cerca:
@@ -422,8 +445,8 @@ func _tiene_que_parar(unidad: Unidad) -> bool:
 	# Quien patrulla no se queda sitiando un edificio que tenga a tiro.
 	if unidad.patrulla and unidad.objetivo < 0 and unidad.atiende == 0:
 		return false
-	# A un dron se le tira sin detener el avance.
-	return (unidad.objetivo != 0 and _sim.dron(unidad.objetivo) == null) or unidad.atiende != 0 \
+	# A lo que vuela se le tira sin detener el avance.
+	return (unidad.objetivo != 0 and _sim.volador(unidad.objetivo) == null) or unidad.atiende != 0 \
 		or ((unidad.datos.sana or unidad.datos.dron or unidad.datos.arma.indirecta) and Sanidad.pelean_a_su_lado(_sim, unidad))
 
 
@@ -484,9 +507,9 @@ func _disparar(unidad: Unidad) -> void:
 		_sim.guarnicion.asomarse(_sim, unidad, unidad.objetivo)
 		if _sim.tick < unidad.listo_en:
 			return
-	var volando := _sim.dron(unidad.objetivo)
+	var volando := _sim.volador(unidad.objetivo)
 	if volando:
-		_disparar_a_dron(unidad, volando)
+		_disparar_arriba(unidad, volando)
 		return
 	var blanco := _sim.unidad(unidad.objetivo)
 	# Pudo morir o esconderse desde la última mirada.
@@ -583,20 +606,33 @@ func _tirar_a(unidad: Unidad, punto: Vector2, observado: bool) -> void:
 		supresion = arma.supresion, explosion = _explosion(unidad), proyectil = true}, distancia)
 
 
-func _disparar_a_dron(unidad: Unidad, dron: Dron) -> void:
-	var distancia := unidad.posicion.distance_to(dron.posicion)
-	if dron.vida <= 0.0 or distancia > minf(ALCANCE_A_DRON, unidad.alcance()):
+func _disparar_arriba(unidad: Unidad, blanco: Volador) -> void:
+	var distancia := unidad.posicion.distance_to(blanco.posicion)
+	if blanco.vida <= 0.0 or distancia > alcance_aereo(unidad):
 		unidad.objetivo = 0
 		return
 	_gastar_disparo(unidad)
-	var hasta := dron.posicion
-	if _azar.randf() < probabilidad(unidad, distancia) * PUNTERIA_A_DRON:
-		Escalafon.premiar(_sim, unidad, Escalafon.POR_DRON * minf(unidad.datos.arma.dano, dron.vida) / dron.datos.vida)
-		dron.vida -= unidad.datos.arma.dano
+	var hasta := blanco.posicion
+	var arma := unidad.datos.arma
+	var nave := blanco as Aeronave
+	var especial := arma.alcance_aereo > 0.0
+	var atina := PUNTERIA_A_DRON
+	if especial:
+		# La distancia ya no pesa: su alcance hacia arriba es mayor que el del suelo.
+		atina = PUNTERIA_AEREA if nave else PUNTERIA_AEREA_A_DRON
+		distancia *= unidad.alcance() / arma.alcance_aereo
+	elif nave:
+		# Es grande: cuesta menos darle, pero le hace poco.
+		atina = 1.0
+	if _azar.randf() < probabilidad(unidad, distancia) * atina:
+		var dano := arma.dano * (nave.datos.de_bala if nave and not especial else 1.0)
+		var entera: float = nave.datos.vida if nave else (blanco as Dron).datos.vida
+		Escalafon.premiar(_sim, unidad, Escalafon.POR_DRON * minf(dano, blanco.vida) / entera)
+		blanco.vida -= dano
 	else:
 		hasta += Vector2.from_angle(_azar.randf() * TAU) * _azar.randf_range(0.4, DESVIO)
 	_sim.anotar({tipo = Simulacion.Evento.DISPARO, id = unidad.id, desde = unidad.posicion,
-		hasta = hasta, blanco = dron.id, velocidad = 0.0})
+		hasta = hasta, blanco = blanco.id, velocidad = 0.0})
 
 
 func _gastar_disparo(unidad: Unidad) -> void:
@@ -817,6 +853,78 @@ static func _merma(lejos: float, explosion: Dictionary) -> float:
 
 
 ## Devuelve el daño que le hizo.
+## Tira a lo más cercano que se vea. Si no hay nadie, a un edificio.
+func _atender_helicoptero(nave: Aeronave) -> void:
+	var arma := nave.datos.arma
+	if (_sim.tick + nave.id) % TICKS_ENTRE_MIRADAS == 0:
+		nave.objetivo = _mirar_desde_arriba(nave)
+	if nave.objetivo == 0 or _sim.tick < nave.listo_en:
+		return
+	var blanco := _sim.unidad(nave.objetivo)
+	var pared := _sim.edificio(nave.objetivo)
+	if (blanco == null or blanco.vida <= 0.0) and (pared == null or pared.vida <= 0.0):
+		nave.objetivo = 0
+		return
+	if nave.disparos_restantes <= 0:
+		nave.disparos_restantes = arma.disparos_por_rafaga
+	nave.disparos_restantes -= 1
+	nave.listo_en = _sim.tick + maxi(roundi((arma.intervalo if nave.disparos_restantes > 0 else arma.pausa) * Simulacion.TICKS_POR_SEGUNDO), 1)
+	var punto := blanco.posicion if blanco else pared.fachada(nave.posicion)
+	var atina := arma.precision * (1.0 - PERDIDA_POR_DISTANCIA * nave.posicion.distance_to(punto) / arma.alcance)
+	var tirada := _azar.randf()
+	var acierta := pared != null
+	var dano := arma.dano
+	if blanco:
+		if blanco.datos.es_vehiculo:
+			atina = minf(atina * PUNTERIA_A_VEHICULO, 1.0)
+			dano *= _efecto(arma.contra_vehiculos, blanco)
+		elif blanco.dentro and not blanco.en_azotea:
+			atina *= 1.0 - cubierta_contra(blanco, nave.posicion)
+		elif _sim.mapa.es_zanja(Vector2i(blanco.posicion.floor())):
+			# Desde arriba solo la zanja cubre algo.
+			atina *= Ingenieria.EN_ZANJA
+		acierta = tirada < atina
+	else:
+		dano *= arma.contra_edificios
+	var hasta := punto
+	if not acierta:
+		hasta += Vector2.from_angle(_azar.randf() * TAU) * _azar.randf_range(0.4, DESVIO)
+	_sim.anotar({tipo = Simulacion.Evento.DISPARO, id = nave.id, desde = nave.posicion, hasta = hasta,
+		blanco = nave.objetivo, velocidad = 0.0})
+	_impactar({objetivo = nave.objetivo, dano = dano, acierta = acierta, hasta = hasta, en_cobertura = false,
+		autor = 0, bando = nave.bando, supresion = arma.supresion, proyectil = false,
+		gente = dano if pared else 0.0})
+
+
+func _mirar_desde_arriba(nave: Aeronave) -> int:
+	var mejor := 0
+	var cerca := nave.datos.arma.alcance
+	for otra: Unidad in _enemigos[nave.bando]:
+		var lejos := otra.posicion.distance_to(nave.posicion)
+		# Primero quien puede derribarlo.
+		if otra.datos.arma.alcance_aereo > 0.0:
+			lejos *= 0.5
+		if lejos <= cerca and otra.vida > 0.0 and _sim.es_visible(otra):
+			mejor = otra.id
+			cerca = lejos
+	if mejor:
+		return mejor
+	for edificio in _sim.edificios:
+		var lejos := edificio.fachada(nave.posicion).distance_to(nave.posicion)
+		if edificio.bando != nave.bando and edificio.vida > 0.0 and edificio.descubierto \
+				and not Fortines.esta_vacio(edificio) and lejos <= cerca:
+			mejor = edificio.id
+			cerca = lejos
+	return mejor
+
+
+## El fuego no llega por un proyectil: Aviacion lo pide fuera de avanzar().
+func danar_desde_el_aire(simulacion: Simulacion, pared: Construccion, dano: float) -> void:
+	_sim = simulacion
+	_danar(pared, dano)
+	_sim = null
+
+
 func _danar_cerca(pared: Construccion, lugar: Vector2, explosion: Dictionary, efecto: float) -> float:
 	var lejos := pared.fachada(lugar).distance_to(lugar)
 	if pared.vida <= 0.0 or lejos > explosion.radio:

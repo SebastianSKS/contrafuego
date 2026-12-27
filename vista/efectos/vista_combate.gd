@@ -25,6 +25,9 @@ const COLOR_HUMAREDA := Color(0.56, 0.57, 0.56, 0.9)
 const PAUSA_HUMAREDA := 0.3
 const BOCANADAS := 7
 const DURA_BOCANADA := 3.6
+## Segundos entre una llamarada y otra de lo que quema un avión, y cuántas trae.
+const PAUSA_FUEGO := 0.12
+const LLAMAS := 5
 const COLOR_GRANADA := Color(0.75, 0.42, 0.16, 0.9)
 ## Metros que sube una granada por cada metro que recorre.
 const CURVA := 0.35
@@ -32,6 +35,8 @@ const CURVA := 0.35
 ## {desde, hasta, edad, dura, color, largo, grosor, sube}. "sube" es la altura de su curva.
 ## De aquí salen los disparos de los fortines.
 var edificios: VistaEdificios
+## Y de aquí los de los helicópteros.
+var aire: VistaAire
 var _balas: Array[Dictionary] = []
 ## {lugar, edad, dura, color, radio_inicial, radio_final, datos, sube}
 var _bolas: Array[Dictionary] = []
@@ -41,6 +46,7 @@ var _crateres := Crateres.new()
 var _cuenta := 0
 var _desde_el_humo := 0.0
 var _desde_la_humareda := 0.0
+var _desde_el_fuego := 0.0
 ## Nubes que ya se empezaron a dibujar, por el tick en que salieron y su lugar.
 var _nubes: Dictionary[Array, bool] = {}
 
@@ -62,6 +68,9 @@ func mostrar(evento: Dictionary, simulacion: Simulacion, unidades: VistaUnidades
 	match evento.tipo:
 		Simulacion.Evento.DISPARO when evento.id < 0:
 			_disparo_de_fortin(evento, simulacion)
+		Simulacion.Evento.DISPARO when simulacion.aviacion.nave(evento.id) != null:
+			if aire.modelo_de(evento.id) and aire.modelo_de(evento.id).visible:
+				_bala_recta(aire.boca(evento.id), evento, simulacion)
 		Simulacion.Evento.DISPARO:
 			_disparo(evento, simulacion, unidades)
 		Simulacion.Evento.LANZA:
@@ -89,6 +98,35 @@ func _estallido(lugar: Vector3, tamano: float) -> void:
 		_bola(lugar + (giro * 0.9 + Vector3.UP * 0.3) * tamano, 0.8 + 0.1 * i, COLOR_POLVO, 0.3 * tamano, 1.0 * tamano)
 	for i in 3:
 		_bola(lugar + Vector3.UP * (0.7 + 0.7 * i) * tamano, 1.8 + 0.6 * i, COLOR_HUMO, 0.6 * tamano, (1.4 + 0.3 * i) * tamano, SUBIDA)
+
+
+## Una bomba de fuego que cae: bola grande, chorros hacia los lados y suelo quemado.
+func incendiar(evento: Dictionary, mapa: MapaSim) -> void:
+	var lugar := Vector3(evento.lugar.x, 0.4, evento.lugar.y)
+	var radio: float = evento.radio
+	_bola(lugar + Vector3.UP * 0.6, 0.5, COLOR_EXPLOSION, 0.25 * radio, 0.75 * radio, 2.0)
+	for i in 7:
+		var lado := Vector3.RIGHT.rotated(Vector3.UP, i * TAU / 7.0 + _cuenta)
+		_bola(lugar + lado * radio * 0.55, 0.6 + 0.08 * i, COLOR_EXPLOSION, 0.3, 0.4 * radio, 1.2)
+	for i in 3:
+		_bola(lugar + Vector3.UP * (1.4 + 1.1 * i), 2.6 + 0.6 * i, COLOR_HUMO, 0.8, (0.45 + 0.1 * i) * radio, SUBIDA * 1.5)
+	_crateres.marcar(mapa, evento.lugar, radio * 0.8)
+
+
+## Lo que sigue ardiendo. Se va apagando al final.
+func arder(fuegos: Array[Dictionary], tick: int, delta: float) -> void:
+	_desde_el_fuego += delta
+	if fuegos.is_empty() or delta <= 0.0 or _desde_el_fuego < PAUSA_FUEGO:
+		return
+	_desde_el_fuego = 0.0
+	for fuego in fuegos:
+		var queda := clampf(float(fuego.hasta - tick) / (fuego.hasta - fuego.desde) * 2.0, 0.35, 1.0)
+		for i in LLAMAS:
+			var orilla: float = sqrt(fposmod(_cuenta * 0.7549, 1.0)) * (fuego.radio - 0.7)
+			var lugar: Vector2 = fuego.lugar + Vector2.from_angle(_cuenta * 2.4) * orilla
+			_bola(Vector3(lugar.x, 0.45, lugar.y), 0.5 + 0.35 * fposmod(_cuenta * 0.37, 1.0), COLOR_EXPLOSION, 1.15 * queda, 0.3, 2.4)
+		if _cuenta % 3 == 0:
+			_bola(Vector3(fuego.lugar.x + sin(_cuenta), 1.6, fuego.lugar.y + cos(_cuenta)), 2.4, COLOR_HUMO, 0.5, 1.7 * queda, SUBIDA * 1.4)
 
 
 ## Un dron que se estrelló o una mina.
@@ -120,8 +158,8 @@ func derrumbe_puente(puente: Puente) -> void:
 
 
 ## El humo de un dron derribado, en el aire.
-func averia(lugar: Vector2) -> void:
-	var alto := Vector3(lugar.x, VistaDrones.ALTURA, lugar.y)
+func averia(lugar: Vector2, altura := VistaDrones.ALTURA) -> void:
+	var alto := Vector3(lugar.x, altura, lugar.y)
 	_bola(alto, 0.25, COLOR_EXPLOSION, 0.2, 0.7)
 	_bola(alto, 1.4, COLOR_HUMO, 0.3, 1.0, SUBIDA)
 
@@ -262,8 +300,7 @@ func _disparo(evento: Dictionary, simulacion: Simulacion, unidades: VistaUnidade
 		_tiro_curvo(evento, simulacion, boca)
 		return
 	var hasta := Vector3(evento.hasta.x, ALTURA_BLANCO, evento.hasta.y)
-	if simulacion.dron(evento.blanco):
-		hasta.y = VistaDrones.ALTURA
+	hasta.y = altura_de(simulacion.volador(evento.blanco), hasta.y)
 	var blanco := simulacion.unidad(evento.blanco)
 	if blanco and blanco.dentro:
 		hasta.y += VistaUnidades.pies_de(simulacion, blanco, 1.0).y
@@ -279,11 +316,20 @@ func _disparo(evento: Dictionary, simulacion: Simulacion, unidades: VistaUnidade
 	_bola(boca, 0.07, COLOR_FOGONAZO, 0.22 if es_cohete else 0.13, 0.05)
 
 
+## A qué altura se dibuja lo que vuela. Con null, la que ya tenía.
+static func altura_de(volador: Volador, si_no: float) -> float:
+	var nave := volador as Aeronave
+	return nave.datos.altura if nave else VistaDrones.ALTURA if volador else si_no
+
+
 func _disparo_de_fortin(evento: Dictionary, simulacion: Simulacion) -> void:
 	var modelo := edificios.modelo_de(evento.id) as ModeloFortin
-	if modelo == null or not modelo.visible:
-		return
-	var boca := modelo.disparar(_cuenta)
+	if modelo and modelo.visible:
+		_bala_recta(modelo.disparar(_cuenta), evento, simulacion)
+
+
+## Un tiro que no sale de una unidad.
+func _bala_recta(boca: Vector3, evento: Dictionary, simulacion: Simulacion) -> void:
 	var hasta := Vector3(evento.hasta.x, ALTURA_BLANCO, evento.hasta.y)
 	var blanco := simulacion.unidad(evento.blanco)
 	if blanco and blanco.dentro:

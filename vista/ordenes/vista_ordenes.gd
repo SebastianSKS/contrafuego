@@ -50,6 +50,9 @@ var frente_previo := {}
 ## La zona que el jugador está marcando: {centro, radio}. Vacía si ninguna.
 var zona_previa := {}
 
+## El apoyo aéreo que está por pedir: {datos, centro, rumbo, mal}. Vacía si ninguno.
+var aire_previo := {}
+
 var _marcas: Array[Dictionary] = []
 ## Granadas en el aire: {lugar, radio, sale, llega, color, ancho}. Los dos tiempos, en ticks.
 var _caidas: Array[Dictionary] = []
@@ -134,6 +137,17 @@ func actualizar(simulacion: Simulacion, elegidas: Seleccion, fraccion: float, de
 			_marco(Rect2(casa.zona).grow(0.3), COLOR_PENDIENTE)
 	if caida_previa:
 		_circulo(caida_previa.centro, caida_previa.radio, ANCHO_MARCO * 1.5, COLOR_ATAQUE if lanza == Granadas.FRAGMENTACION else Color.WHITE, 1)
+	if aire_previo:
+		_senalar_aire(aire_previo.datos, aire_previo.centro, aire_previo.rumbo, COLOR_DESVIO if aire_previo.mal else COLOR_ORDEN)
+	for nave in simulacion.aviacion.naves:
+		if nave.datos.bombas > 0 and nave.soltadas < nave.datos.bombas:
+			# La de los dos bandos: da tiempo a quitarse. Se llena hasta que llega.
+			var color := COLOR_CAIDA_PROPIA if nave.bando == 0 else COLOR_CAIDA
+			var total := nave.datos.velocidad * nave.datos.aviso
+			var falta := (nave.destino - nave.posicion).dot(nave.rumbo) - Aviacion.largo(nave.datos) / 2.0
+			_senalar_aire(nave.datos, nave.destino, nave.rumbo, color, clampf(1.0 - falta / total, 0.0, 1.0))
+		elif nave.bando == 0 and not nave.regresa and nave.datos.bombas == 0:
+			_aro(nave.destino, 1.4, COLOR_ORDEN)
 	if frente_previo:
 		_flecha(frente_previo.desde, frente_previo.hacia, 6.0, 0.3)
 	var senaladas := {}
@@ -207,6 +221,23 @@ func _senalar_ruta(simulacion: Simulacion, camion: Unidad, fraccion: float) -> v
 		anterior = punto
 	if camion.punto != -1:
 		_circulo(simulacion.economia.puntos[camion.punto].lugar, Acarreo.RADIO_CARGA, ANCHO_MARCO)
+
+
+## La franja que quema un avión, con su flecha, o lo que alcanza un helicóptero.
+func _senalar_aire(datos: DatosAereo, centro: Vector2, rumbo: Vector2, color: Color, llena := 0.0) -> void:
+	if datos.bombas == 0:
+		_aro(centro, 1.4, color)
+		_circulo(centro, datos.arma.alcance, ANCHO_MARCO, color)
+		return
+	var medio := rumbo * Aviacion.largo(datos) / 2.0
+	var lado := rumbo.orthogonal() * datos.radio
+	for signo: float in [-1.0, 1.0]:
+		_franja(centro - medio + lado * signo, centro + medio + lado * signo, color, ANCHO_MARCO)
+		_franja(centro + medio * signo - lado, centro + medio * signo + lado, color, ANCHO_MARCO)
+		var punta := centro + rumbo * 3.0
+		_franja(punta - rumbo.rotated(signo * 0.7) * 3.0, punta, color, 0.3)
+	if llena > 0.0:
+		_franja(centro - medio, centro - medio + medio * 2.0 * llena, Color(color, 0.28), datos.radio * 2.0)
 
 
 ## Círculo a rayas o, con paso 1, continuo.

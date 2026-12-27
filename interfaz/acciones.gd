@@ -38,6 +38,9 @@ const TECLAS: Dictionary[StringName, Key] = {
 	&"girar_defensa": KEY_R,
 	&"cancelar": KEY_ESCAPE,
 	&"pausa": KEY_SPACE,
+	&"apoyo_avion": KEY_F6,
+	&"apoyo_helicoptero": KEY_F7,
+	&"volar_dron": KEY_F8,
 	&"ver_panel": KEY_F3,
 	&"ver_decisiones": KEY_F4,
 	&"guardar": KEY_F5,
@@ -53,6 +56,7 @@ const NOMBRES: Dictionary[String, Dictionary] = {
 	"Órdenes": {
 		&"orden_avanzar": "Avanzar atacando", &"orden_alto": "Alto", &"orden_mantener": "Mantener posición",
 		&"orden_patrullar": "Patrullar una zona", &"orden_dron": "Mandar un dron",
+		&"volar_dron": "Volar tú el dron", &"apoyo_avion": "Pedir un ataque aéreo", &"apoyo_helicoptero": "Pedir un helicóptero",
 		&"orden_bombardear": "Bombardear", &"orden_bajar": "Bajar del transporte",
 		&"orden_granada": "Lanzar una granada", &"orden_humo": "Lanzar humo",
 		&"orden_alto_el_fuego": "Alto el fuego / fuego libre", &"orden_orientar": "Orientar hacia un lado",

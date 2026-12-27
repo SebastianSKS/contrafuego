@@ -752,7 +752,7 @@ func prueba_el_panel_sigue_a_cada_edificio() -> void:
 	verificar_igual(visibles.call(), 0, "en obra no ofrece nada")
 	_juego.seleccion.elegir_edificio(taller.id)
 	_avanzar(0.1)
-	verificar_igual(visibles.call(), 6, "el taller ofrece sus seis vehículos")
+	verificar_igual(visibles.call(), 7, "el taller ofrece sus siete vehículos")
 	verificar("Repara" in panel._estado.text, "y explica lo que hace")
 	taller.vida = 0.0
 	sim.eventos.clear()
@@ -1583,3 +1583,130 @@ func prueba_cada_unidad_y_orden_tiene_su_icono() -> void:
 			if datos.icono and not archivo.contains("_interior"):
 				verificar(not vistos.has(datos.icono.resource_path), "%s: es solo suyo" % archivo)
 				vistos[datos.icono.resource_path] = true
+
+
+## Con un taller terminado y dinero de sobra.
+func _con_taller() -> Simulacion:
+	_abrir()
+	var sim: Simulacion = _juego.simulacion
+	sim.economia.suministros[0] = 2000
+	var taller: Edificio = null
+	for r in range(6, 40):
+		for i in 24:
+			if taller == null:
+				taller = sim.crear_edificio(load("res://datos/edificios/taller.tres"), 0,
+					Vector2i((Vector2(sim.mapa.inicio_jugador) + Vector2.from_angle(i * TAU / 24.0) * r).round()))
+	verificar(taller != null and taller.terminado(), "hay taller")
+	return sim
+
+
+func prueba_pedir_apoyo_aereo_con_teclas_botones_y_minimapa() -> void:
+	_abrir()
+	_tecla(KEY_F6)
+	_avanzar(0.05)
+	verificar("taller" in _juego.get_node("Interfaz/Avisos").text, "sin taller dice qué falta")
+	_juego.free()
+	var sim := _con_taller()
+	var ordenes: VistaOrdenes = _juego.get_node("VistaOrdenes")
+	var panel: Control = _juego.get_node("Interfaz/PanelEconomia")
+	var centro := Vector2(sim.mapa.inicio_jugador) + Vector2(8, -8)
+	_camara.ir_a(centro)
+	_avanzar(0.8)
+	_tecla(KEY_F6)
+	_juego._process(0.0)
+	verificar(not ordenes.aire_previo.is_empty(), "enseña la franja")
+	_clic(Vector2(800, 450), MOUSE_BUTTON_RIGHT)
+	_juego._process(0.0)
+	verificar(ordenes.aire_previo.is_empty() and sim.aviacion.naves.is_empty(), "clic derecho lo cancela")
+	panel._apoyos[0].pressed.emit()
+	_arrastrar(_suelo(centro), _suelo(centro + Vector2(0, 6)))
+	_avanzar(0.1)
+	verificar_igual(sim.aviacion.naves.size(), 1, "el avión viene")
+	if sim.aviacion.naves.size() == 1:
+		verificar(sim.aviacion.naves[0].destino.distance_to(centro) < 0.2, "donde empezó el trazo")
+		verificar(sim.aviacion.naves[0].rumbo.dot(Vector2.DOWN) > 0.99, "y por donde se arrastró")
+	verificar("s" in panel._apoyos[0].text and "en 1" in panel._apoyos[0].text, "el botón cuenta la espera: " + panel._apoyos[0].text)
+	_tecla(KEY_F7)
+	_clic(_suelo(centro))
+	_avanzar(0.1)
+	var heli := sim.aviacion.de(0, Aviacion.HELICOPTERO)
+	verificar(heli != null and heli.destino.distance_to(centro) < 0.2, "el helicóptero también")
+	verificar("moverlo" in panel._apoyos[1].text, "y se puede mover")
+	_tecla(KEY_F7)
+	verificar(_juego._control.pulsar_minimapa(Vector2(60, 60), false, false), "desde el minimapa")
+	_avanzar(0.1)
+	verificar(heli != null and heli.destino.distance_to(Vector2(60, 60)) < 0.1, "va a donde se le dijo")
+	_avanzar(7.0)
+	verificar(not sim.aviacion.fuegos.is_empty(), "arde")
+	verificar(_juego.get_node("VistaAire").modelo_de(heli.id) != null, "se dibuja")
+	_juego.free()
+
+
+func prueba_derribos_se_ven_y_se_avisan() -> void:
+	var sim := _con_taller()
+	var aire: VistaAire = _juego.get_node("VistaAire")
+	for bando in 2:
+		sim.aviacion.listo_en = [[0, 0], [0, 0]]
+		sim.ordenar(Orden.aereo(0, Aviacion.HELICOPTERO, Vector2(sim.mapa.inicio_jugador)))
+		_avanzar(3.0)
+		var nave := sim.aviacion.naves[0]
+		nave.bando = bando
+		nave.visto_hasta = sim.tick + 100
+		_avanzar(0.1)
+		nave.vida = 0.0
+		_avanzar(0.1)
+		verificar(aire.modelo_de(nave.id) == null, "deja de volar")
+		verificar(["Derribaron tu", "¡Derribaste un"][bando] in _juego.get_node("Interfaz/Avisos").text, "y se dice")
+	_juego.free()
+
+
+func prueba_volar_el_dron_con_su_camara() -> void:
+	_abrir()
+	var sim: Simulacion = _juego.simulacion
+	var piloto: PilotoDron = _juego.piloto
+	_tecla(KEY_F8)
+	verificar(not piloto.activo, "sin operador no")
+	var operador := sim.crear_unidad(load("res://datos/unidades/operador_dron.tres"), 0, Vector2(sim.mapa.inicio_jugador) + Vector2(0, 5))
+	_avanzar(0.1)
+	_juego.seleccion.elegir([operador.id])
+	_tecla(KEY_F8)
+	_avanzar(0.3)
+	verificar(piloto.activo and piloto.visible, "vuela")
+	verificar(arbol.root.get_camera_3d() == piloto._camara, "se ve por su cámara")
+	verificar_igual(_juego.get_node("Interfaz/PanelEconomia").modulate.a, 0.0, "sin paneles encima")
+	var antes := piloto.dron().posicion
+	# Hacia el centro del mapa, para que no salga de él.
+	piloto._rumbo = (Vector2(sim.mapa.ancho, sim.mapa.alto) / 2.0 - antes).angle()
+	Input.action_press(&"camara_arriba")
+	_avanzar(2.0)
+	Input.action_release(&"camara_arriba")
+	verificar(piloto.dron().posicion.distance_to(antes) > 15.0, "avanza: %.1f m" % piloto.dron().posicion.distance_to(antes))
+	_tecla(KEY_S)
+	verificar(_juego.seleccion.ids().has(operador.id), "las teclas no llegan a la tropa")
+	_tecla(KEY_ESCAPE)
+	_avanzar(0.1)
+	verificar(not piloto.activo and not _juego.get_node("Interfaz/Menu").visible, "Esc lo suelta sin abrir el menú")
+	_juego.get_node("Interfaz/PanelSeleccion").ordenar.emit(&"volar_dron")
+	_avanzar(0.1)
+	verificar(piloto.activo, "y su botón lo vuelve a tomar en el aire")
+	piloto._rumbo = (Vector2(sim.mapa.ancho, sim.mapa.alto) / 2.0 - piloto.dron().posicion).angle()
+	# Un enemigo delante: clic y va contra él.
+	var hacia := Vector2.from_angle(piloto._rumbo)
+	var rival: Unidad = null
+	for metros: float in [11.0, 9.0, 13.0, 7.0, 15.0]:
+		for lado: float in [0.0, 0.2, -0.2, 0.35, -0.35]:
+			if rival == null:
+				rival = sim.crear_unidad(load("res://datos/unidades/fusilero.tres"), 1, piloto.dron().posicion + hacia.rotated(lado) * metros)
+	verificar(rival != null, "cabe un enemigo delante")
+	if rival:
+		rival.sin_fuego = true
+		_avanzar(0.6)
+		_clic(piloto._camara.unproject_position(Vector3(rival.posicion.x, 0.9, rival.posicion.y)))
+		_avanzar(0.1)
+		verificar(piloto.dron() != null and piloto.dron().objetivo == rival.id, "se lanza contra él")
+		_avanzar(3.0)
+		verificar(sim.unidad(rival.id) == null, "y lo alcanza")
+	verificar(not piloto.activo, "al estrellarse se sale solo")
+	verificar(arbol.root.get_camera_3d() == _camara, "vuelve la cámara de siempre")
+	verificar_igual(_juego.get_node("Interfaz/PanelEconomia").modulate.a, 1.0, "y los paneles")
+	_juego.free()

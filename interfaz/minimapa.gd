@@ -182,6 +182,18 @@ func _dibujar_tropas() -> void:
 	for edificio in _simulacion.edificios:
 		if edificio.vida > 0.0 and VistaEdificios.lo_conoce_el_jugador(edificio):
 			_cuadro(edificio.centro(), 6.0 if edificio.datos.es_nucleo else 3.5, _colores[edificio.bando])
+	for fuego in _simulacion.aviacion.fuegos:
+		_sello(_disco, en_plano(fuego.lugar), maxf(fuego.radio * _escala, 2.5), COLOR_FUEGO)
+	for nave in _simulacion.aviacion.naves:
+		if VistaAire.la_ve_el_jugador(_simulacion, nave):
+			# Una punta de flecha hacia donde va.
+			var centro := en_plano(nave.posicion)
+			var hacia := nave.rumbo.rotated(_camara.giro())
+			var forma: PackedVector2Array = [centro + hacia * 8.0, centro - hacia * 6.0 + hacia.orthogonal() * 6.0,
+				centro - hacia * 3.0, centro - hacia * 6.0 - hacia.orthogonal() * 6.0]
+			_tropas.draw_colored_polygon(forma, _colores[nave.bando])
+			forma.append(forma[0])
+			_tropas.draw_polyline(forma, COLOR_FILO, 1.5)
 	# Los enemigos al final, para que nada los tape.
 	for bando: int in [ControlOrdenes.BANDO, ControlOrdenes.RIVAL]:
 		for unidad in _simulacion.unidades:

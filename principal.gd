@@ -58,6 +58,10 @@ var _explico_tanques := false
 var _explico_casas := false
 var _explico_granadas := false
 var _explico_humo := false
+var _explico_aire := false
+var _explico_helicoptero := false
+## Mientras se vuela un dron. Va sobre la interfaz.
+var piloto := PilotoDron.new()
 ## Para avisar una vez por cada racha en que el rival está por ganar.
 var _en_apuros := false
 ## Casas de las que ya se avisó que están por caer.
@@ -68,6 +72,7 @@ var _por_caer: Dictionary[int, bool] = {}
 @onready var _vista_mapa: VistaMapa = $VistaMapa
 @onready var _vista_unidades: VistaUnidades = $VistaUnidades
 @onready var _vista_drones: VistaDrones = $VistaDrones
+@onready var _vista_aire: VistaAire = $VistaAire
 @onready var _vista_defensas: VistaDefensas = $VistaDefensas
 @onready var _vista_puntos: VistaPuntos = $VistaPuntos
 @onready var _vista_edificios: VistaEdificios = $VistaEdificios
@@ -159,6 +164,14 @@ func _ready() -> void:
 	_frente = Frente.new(mapa)
 	_niebla.preparar_frente(_frente.textura, facciones[0].color.lightened(0.15), facciones[1].color.lightened(0.15))
 	_vista_combate.edificios = _vista_edificios
+	_vista_combate.aire = _vista_aire
+	$Interfaz.add_child(piloto)
+	_avisos.move_to_front()
+	_menu.move_to_front()
+	piloto.aviso.connect(_avisos.decir)
+	piloto.termino.connect(_dejar_de_pilotar)
+	_control.pilotar.connect(_pilotar)
+	_panel_economia.apoyo.connect(_control.pedir_aire)
 	_control.preparar(simulacion, seleccion, _camara, _vista_ordenes, _vista_edificios, _vista_defensas)
 	_minimapa.preparar(simulacion, datos_mapa, facciones, _camara, _control, _niebla, _frente)
 	_letreros.preparar(simulacion, _camara)
@@ -203,7 +216,7 @@ func _empezar_partida() -> void:
 
 func _process(delta: float) -> void:
 	# Sombras nítidas de cerca y completas de lejos.
-	_sol.directional_shadow_max_distance = _camara.far
+	_sol.directional_shadow_max_distance = PilotoDron.LEJOS if piloto.activo else _camara.far
 	if not pausado and simulacion.desenlace.is_empty():
 		_acumulado = minf(_acumulado + delta, TICKS_MAXIMOS_POR_CUADRO * Simulacion.DURACION_TICK)
 	while _acumulado >= Simulacion.DURACION_TICK:
@@ -218,6 +231,7 @@ func _process(delta: float) -> void:
 	if not simulacion.desenlace.is_empty() and not _final.visible:
 		_avisos.hide()
 		_control.dejar_de_colocar()
+		piloto.salir()
 		_desde_el_final += delta
 		if _desde_el_final >= PAUSA_FINAL:
 			_final.mostrar(simulacion, facciones, dificultad)
@@ -230,6 +244,11 @@ func _process(delta: float) -> void:
 	_vista_mapa.casas.abrir(simulacion.casas, _control.casas_abiertas())
 	_vista_unidades.actualizar(simulacion, facciones, seleccion, fraccion, delta_vista)
 	_vista_drones.actualizar(simulacion, facciones, fraccion, delta_vista)
+	_vista_aire.actualizar(simulacion, facciones, fraccion, delta_vista)
+	piloto.actualizar(fraccion, delta_vista)
+	if piloto.activo:
+		# Al soltarlo, la cámara de siempre ya está ahí; mientras, desde ahí se oye.
+		_camara.ir_a(piloto.lugar())
 	_vista_edificios.actualizar(simulacion, facciones)
 	_vista_defensas.actualizar(simulacion, facciones)
 	_vista_mapa.casas.actualizar(simulacion.casas)
@@ -242,6 +261,7 @@ func _process(delta: float) -> void:
 		_invierno.actualizar(simulacion, _camara.punto_en_suelo(get_viewport().get_visible_rect().size / 2.0), delta_vista)
 	_vista_combate.humear(simulacion.edificios, delta_vista)
 	_vista_combate.nublar(simulacion.humos, simulacion.tick, delta_vista)
+	_vista_combate.arder(simulacion.aviacion.fuegos, simulacion.tick, delta_vista)
 	_vista_combate.actualizar(delta_vista)
 	_sonido.actualizar(simulacion, _camara, delta_vista)
 	_niebla.actualizar(simulacion, delta)
@@ -262,6 +282,7 @@ func _process(delta: float) -> void:
 
 func _atender_eventos() -> void:
 	_avisar_dron_enemigo()
+	_avisar_helicoptero_enemigo()
 	_avisar_camion_enemigo()
 	_avisar_tanque_enemigo()
 	_avisar_casas()
@@ -334,6 +355,12 @@ func _atender_eventos() -> void:
 			Simulacion.Evento.FORTIN_TOMADO:
 				seleccion.olvidar(evento.id)
 				_avisos.decir("Tomaste un fortín." if evento.bando == ControlOrdenes.BANDO else "El enemigo tomó un fortín.")
+			Simulacion.Evento.AIRE_VIENE:
+				_avisar_aire(evento)
+			Simulacion.Evento.AIRE_CAE:
+				_atender_derribo(evento)
+			Simulacion.Evento.BOMBA:
+				_vista_combate.incendiar(evento, simulacion.mapa)
 			Simulacion.Evento.DRON_CAE:
 				if _vista_drones.derribar(evento.id):
 					_vista_combate.averia(evento.lugar)
@@ -396,6 +423,53 @@ func _atender_rendido(evento: Dictionary) -> void:
 		Simulacion.Evento.LIBRE:
 			if era_mio:
 				_avisos.decir(("%s se escapó y sigue contigo." if evento.escapo else "Rescataste a %s.") % evento.quien)
+
+
+## Todo lo de la partida se esconde mientras se ve por la cámara del dron.
+func _pilotar(operador: int) -> void:
+	for panel in _tapados():
+		panel.modulate.a = 0.0
+	_camara.set_process_unhandled_input(false)
+	piloto.empezar(simulacion, _vista_drones, operador, _camara.giro())
+
+
+func _dejar_de_pilotar() -> void:
+	if simulacion.desenlace.is_empty():
+		for panel in _tapados():
+			panel.modulate.a = 1.0
+	_camara.set_process_unhandled_input(true)
+	_camara.make_current()
+
+
+func _tapados() -> Array[Control]:
+	return [_panel_economia, _panel_seleccion, _panel_edificio, _grupos, _barras, _letreros, _marcador, _decisiones,
+		_minimapa, _control, $Interfaz/Panel]
+
+
+func _avisar_aire(evento: Dictionary) -> void:
+	if evento.bando == ControlOrdenes.BANDO:
+		_avisos.decir("Avión en camino: quema la franja en %d s. A los tuyos no les hace daño." % Aviacion.CATALOGO[Aviacion.AVION].aviso
+			if evento.bombas else "Helicóptero en camino. Tira solo; pídelo otra vez para moverlo.")
+	elif evento.bombas:
+		_avisos.decir("¡Ataque aéreo! Sal de la franja roja." if _explico_aire
+			else "¡Ataque aéreo! Sal de la franja roja. Una camioneta antiaérea, del taller, puede derribarlo antes.")
+		_explico_aire = true
+
+
+func _avisar_helicoptero_enemigo() -> void:
+	if not _explico_helicoptero and simulacion.aviacion.naves.any(func(n: Aeronave) -> bool:
+			return n.bando != ControlOrdenes.BANDO and n.datos.bombas == 0 and VistaAire.la_ve_el_jugador(simulacion, n)):
+		_explico_helicoptero = true
+		_avisos.decir("Helicóptero enemigo. Tíralo con antiaéreas o métete en una casa: se va en %d s." % Aviacion.CATALOGO[Aviacion.HELICOPTERO].estancia)
+
+
+func _atender_derribo(evento: Dictionary) -> void:
+	var modelo := _vista_aire.modelo_de(evento.id)
+	var altura := modelo.position.y if modelo else 0.0
+	if _vista_aire.derribar(evento.id, func(donde: Vector2) -> void: _vista_combate.explotar(donde, simulacion.mapa)):
+		_vista_combate.averia(evento.lugar, altura)
+	var que := "avión" if evento.bombas else "helicóptero"
+	_avisos.decir("Derribaron tu %s." % que if evento.bando == ControlOrdenes.BANDO else "¡Derribaste un %s!" % que)
 
 
 ## La primera vez que aparece uno se dice cómo responder.

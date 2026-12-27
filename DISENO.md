@@ -420,6 +420,16 @@ Al terminar, además del resultado:
 - **Tus soldados no las lanzan solos:** se gastarían cuando no quieres.
 - **Queda fuera:** humo de los vehículos, granadas que se devuelven y munición contada.
 
+### Aire (Entrega 10j)
+
+- **Hace falta un taller.** Se piden con sus botones de la derecha o con su tecla.
+- **Ataque aéreo:** F6 y arrastrar por dónde cruza. Cuesta 220, espera 150 s entre uno y otro. El avión tarda unos segundos: los dos bandos ven la franja y los soldados sin orden se apartan. Deja caer 7 bombas que incendian; el fuego daña a quien se quede y mucho menos a quien está en una casa.
+- **Helicóptero:** F7 y clic. Cuesta 260, espera 180 s. Cuida ese lugar 40 s, ve y dispara solo. Pedirlo otra vez mientras vuela lo mueve sin pagar.
+- **Antiaéreo:** séptimo vehículo del taller, 170 (140 el del Interior). Alcanza a 62 m todo lo que vuela y lo prefiere sobre cualquier otro blanco. Los fusiles y las ametralladoras también tiran hacia arriba, hasta 32 m y solo si no tienen a nadie enfrente.
+- **Volar el dron:** F8 o su botón, con un operador elegido. Se ve por la cámara del dron: W y S avanzan y retroceden, A y D giran, clic lo estrella contra el enemigo marcado, F8 o Esc lo sueltan. La batería y la señal son las de siempre y la partida sigue corriendo.
+- **La computadora** pide las dos cosas en Normal y Difícil, contra lo que ha visto, y compra antiaéreos si le mandaste algo. Desde el minuto 7 y cada 4 deja de reclutar para juntar lo que cuestan. En Fácil no los pide. En Villa Salitre se ven varios por partida; en los mapas chicos, con menos ingresos, en cerca de la mitad de las partidas.
+- **Queda fuera:** bombas guiadas, minas desde el aire, bajar tropas del helicóptero, aeropuertos y combates entre aviones.
+
 ### Varn en invierno (Entrega 14e)
 
 - Es Paso de Varn, con las mismas casas y banderas, nevado. Se elige en el inicio.
@@ -510,6 +520,9 @@ Reglas que se comprueban con pruebas automáticas:
 | Patrullar una zona casa por casa | P, o su botón, y clic; arrastrando se escoge el tamaño |
 | Mandar el dron a vigilar | D, o su botón, y clic |
 | Estrellar el dron | Clic derecho en un enemigo con un operador elegido |
+| Volar el dron por su cámara | F8, o su botón, con un operador elegido. W, S, A y D lo mueven; clic lo estrella; F8 o Esc lo sueltan |
+| Ataque aéreo | F6, o su botón, y arrastrar por dónde cruza |
+| Helicóptero | F7, o su botón, y clic; otra vez, moverlo |
 | Bombardear un lugar | Con un mortero o un obús elegido, W, o su botón, y clic |
 | Lanzar una granada / humo | L / I, o su botón, y clic; con Mayús, varias |
 | Alto el fuego / fuego libre | Y, o su botón |

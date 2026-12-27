@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://vista/unidades/vista_aire.gd" id="aire"]
 [ext_resource type="Script" path="res://principal.gd" id="1"]
 [ext_resource type="Script" path="res://vista/camara/camara_rts.gd" id="2"]
 [ext_resource type="Script" path="res://vista/mapa/vista_mapa.gd" id="3"]
@@ -73,6 +74,9 @@ script = ExtResource("22")
 
 [node name="VistaDefensas" type="Node3D" parent="."]
 script = ExtResource("vista_defensas")
+
+[node name="VistaAire" type="Node3D" parent="."]
+script = ExtResource("aire")
 
 [node name="VistaDrones" type="Node3D" parent="."]
 script = ExtResource("vista_drones")
@@ -181,8 +185,11 @@ script = ExtResource("marcador")
 [node name="Avisos" type="Label" parent="Interfaz"]
 anchor_left = 0.5
 anchor_right = 0.5
+offset_left = -480.0
 offset_top = 112.0
+offset_right = 480.0
 grow_horizontal = 2
+autowrap_mode = 3
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 8
 theme_override_font_sizes/font_size = 22

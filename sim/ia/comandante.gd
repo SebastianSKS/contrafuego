@@ -16,6 +16,9 @@ enum Fase { ESPERA, REUNION, ASALTO }
 const TROPAS_MAS_POR_ASALTO := 3
 ## Si no logra juntarlos, ataca con lo que tenga tras esperar esto.
 const PACIENCIA := 120 * Simulacion.TICKS_POR_SEGUNDO
+## Pasado este rato va primero por el taller que ya conoce: mientras siga en pie, el Puesto
+## se repara entre un asalto y otro y dos bandos parejos no acaban nunca.
+const PARTIDA_LARGA := 18 * 60 * Simulacion.TICKS_POR_SEGUNDO
 ## Por debajo de esto recluta antes que ahorrar para un edificio.
 const TROPAS_MINIMAS := 4
 ## Con tantos soldados ya se permite un taller.
@@ -97,6 +100,20 @@ const ALREDEDOR_DEL_PUNTO := 13
 ## Casas reforzadas que quiere en su mitad, y desde cuándo ya no refuerza nada: sin este
 ## tope, las partidas entre dos que se atrincheran no se acaban.
 const CASAS_REFORZADAS := 2
+## Con cuántas tropas empieza a pedir apoyo aéreo.
+const TROPAS_PARA_AIRE := 10
+## Cuando le toca pedir apoyo del aire, deja de reclutar hasta juntar lo que cuesta. Si en
+## ese tiempo no hubo a qué tirarle, lo gasta en otra cosa y espera a la siguiente.
+const PRIMER_APOYO := 7 * 60 * Simulacion.TICKS_POR_SEGUNDO
+const ENTRE_APOYOS := 4 * 60 * Simulacion.TICKS_POR_SEGUNDO
+const AHORRA_PARA_EL_AIRE := 150 * Simulacion.TICKS_POR_SEGUNDO
+## Lo que debe costar lo que quemaría un avión.
+const VALE_UNA_FRANJA := 220.0
+const CENTROS_A_PROBAR := 10
+const ADELANTO_DEL_HELICOPTERO := 12.0
+const DETRAS_DEL_ASALTO := 14.0
+const TROPAS_POR_ANTIAEREO := 20
+const ANTIAEREOS_MAXIMOS := 2
 const DEJA_DE_FORTIFICAR := 15 * 60 * Simulacion.TICKS_POR_SEGUNDO
 ## Metros por delante de su base avanzada donde quiere el fortín, y desde cuán lejos manda a
 ## alguien a ocupar uno vacío.
@@ -175,6 +192,10 @@ var _camion_desde := 0
 var _vehiculos_vistos := 0
 ## Si ya vio a un tirador enemigo: pide un operador antes que nada.
 var _vio_tirador := false
+## Ya vio volar un avión o un helicóptero del rival.
+## Desde cuándo le toca otro apoyo del aire.
+var _proximo_apoyo := PRIMER_APOYO
+var _vio_aire := false
 ## Cuántas defensas ya encargó en cada punto de suministro. -1 es el Puesto.
 var _fortificado: Dictionary[int, int] = {}
 ## Desde cuándo puede volver a mandar soldados contra morteros y obuses.
@@ -220,6 +241,8 @@ func avanzar(sim: Simulacion) -> void:
 	_contar_camiones(sim)
 	_administrar(sim, casa, meta, tropas)
 	_volar_drones(sim, meta, tropas)
+	if dificultad.pide_aire:
+		_pedir_aire(sim, casa, tropas)
 	_transportar(sim, casa, tropas)
 	if dificultad.segundos_entre_granadas > 0 and sim.tick >= _otra_granada and not _lanzar_granada(sim, tropas):
 		_tapar_con_humo(sim, tropas)
@@ -232,6 +255,7 @@ func avanzar(sim: Simulacion) -> void:
 	_arrastrar_heridos(sim, tropas)
 	_ir_por_rendidos(sim, tropas)
 	_emboscar(sim, casa, tropas)
+	_cubrir_del_aire(sim, casa, tropas)
 	_cazar_bateria(sim, tropas)
 	_reparar_puentes(sim, casa, meta, tropas)
 	_fortificar(sim, casa, meta, tropas)
@@ -271,7 +295,8 @@ func restaurar(guardado: Dictionary) -> void:
 func _administrar(sim: Simulacion, casa: Edificio, meta: Edificio, tropas: Array[Unidad]) -> void:
 	var dinero := sim.economia.suministros[bando]
 	var falta := _edificio_que_falta(sim, tropas.size())
-	var ahorra := falta != -1 and tropas.size() >= TROPAS_MINIMAS and not _defendiendo
+	var toca_aire := not _defendiendo and _ahorra_para_el_aire(sim, tropas.size())
+	var ahorra := falta != -1 and tropas.size() >= TROPAS_MINIMAS and not _defendiendo and not toca_aire
 	if ahorra:
 		var datos: DatosEdificio = sim.construibles[bando][falta]
 		if dinero >= datos.costo:
@@ -303,9 +328,12 @@ func _administrar(sim: Simulacion, casa: Edificio, meta: Edificio, tropas: Array
 		_vio_tirador = _vio_tirador or (unidad.bando != bando and unidad.datos.sigilo > 0.0 and sim.es_visible(unidad))
 		a_la_vista += int(unidad.bando != bando and unidad.datos.blindado and sim.es_visible(unidad))
 	_vehiculos_vistos = maxi(_vehiculos_vistos, a_la_vista)
+	_vio_aire = _vio_aire or sim.aviacion.naves.any(func(n: Aeronave) -> bool: return n.bando != bando and n.visto_hasta >= sim.tick)
 	# Mientras ahorra para algo grande no toca esa parte.
 	var guardado: int = sim.construibles[bando][falta].costo if ahorra else 0
-	if not ahorra and not _defendiendo:
+	if toca_aire:
+		guardado = Aviacion.CATALOGO[Aviacion.HELICOPTERO].costo
+	elif not ahorra and not _defendiendo:
 		guardado = _pedir_vehiculo(sim, dinero, tropas.size() - vehiculos, blindados)
 		if guardado < 0:
 			dinero += guardado
@@ -373,6 +401,11 @@ func _elegir_vehiculo(sim: Simulacion, opciones: Array[DatosUnidad], soldados: i
 		var tiene := _cuantos_tiene(sim, opciones[i])
 		if Acarreo.es_camion(opciones[i]):
 			if sim.tick >= _camion_desde and tiene < mini(sim.economia.puntos_de(bando), CAMIONES_MAXIMOS):
+				_deseo_vehiculo = i
+				return true
+		elif opciones[i].arma.alcance_aereo > 0.0:
+			# En cuanto ve volar algo quiere una; con más tropa, otra.
+			if _vio_aire and tiene < mini(1 + soldados / TROPAS_POR_ANTIAEREO, ANTIAEREOS_MAXIMOS):
 				_deseo_vehiculo = i
 				return true
 		elif Transporte.lleva_tropa(opciones[i]):
@@ -621,6 +654,92 @@ func _volar_drones(sim: Simulacion, meta: Edificio, tropas: Array[Unidad]) -> vo
 		if volando == null and fase == Fase.ASALTO and _grupo.has(operador.id):
 			sim.ordenar(Orden.dron(bando, [operador.id],
 				operador.posicion.move_toward(meta.centro(), ADELANTO_DEL_DRON)))
+
+
+## Un avión para quemar a muchos juntos que esté viendo, y un helicóptero para apoyar el
+## asalto o la defensa. Solo con dinero de sobra: primero son sus tropas.
+func _pedir_aire(sim: Simulacion, casa: Edificio, tropas: Array[Unidad]) -> void:
+	var dinero := sim.economia.suministros[bando]
+	var heli := sim.aviacion.de(bando, Aviacion.HELICOPTERO)
+	var lugar := _invasor if _defendiendo else Vector2.INF
+	if fase == Fase.ASALTO and not _grupo.is_empty() and lugar == Vector2.INF:
+		# Con el que va más adelante: así ve lo que sigue.
+		var cerca := INF
+		for id in _grupo:
+			var lejos := sim.unidad(id).posicion.distance_to(_blanco)
+			if lejos < cerca:
+				cerca = lejos
+				lugar = sim.unidad(id).posicion.move_toward(_blanco, ADELANTO_DEL_HELICOPTERO)
+	if heli:
+		if lugar != Vector2.INF and heli.destino.distance_to(lugar) > ADELANTO_DEL_HELICOPTERO:
+			sim.ordenar(Orden.aereo(bando, Aviacion.HELICOPTERO, lugar))
+		return
+	if tropas.size() < TROPAS_PARA_AIRE:
+		return
+	var datos := Aviacion.CATALOGO[Aviacion.AVION]
+	if dinero >= datos.costo \
+			and sim.aviacion.impedimento(sim, bando, Aviacion.AVION, casa.centro()) == Simulacion.Impedimento.NINGUNO:
+		var orden := _mejor_franja(sim, datos)
+		if orden:
+			sim.ordenar(orden)
+			_proximo_apoyo = sim.tick + ENTRE_APOYOS
+			return
+	datos = Aviacion.CATALOGO[Aviacion.HELICOPTERO]
+	if lugar != Vector2.INF and dinero >= datos.costo \
+			and sim.aviacion.impedimento(sim, bando, Aviacion.HELICOPTERO, lugar) == Simulacion.Impedimento.NINGUNO:
+		sim.ordenar(Orden.aereo(bando, Aviacion.HELICOPTERO, lugar))
+		_proximo_apoyo = sim.tick + ENTRE_APOYOS
+
+
+## Si le toca guardar para un avión o un helicóptero.
+func _ahorra_para_el_aire(sim: Simulacion, cuantas_tropas: int) -> bool:
+	if not dificultad.pide_aire or sim.tick < _proximo_apoyo or cuantas_tropas < TROPAS_PARA_AIRE \
+			or not sim.edificios.any(func(e: Edificio) -> bool: return e.bando == bando and e.datos.repara and e.vida > 0.0 and e.terminado()):
+		return false
+	if sim.tick >= _proximo_apoyo + AHORRA_PARA_EL_AIRE:
+		_proximo_apoyo = sim.tick + ENTRE_APOYOS
+		return false
+	return true
+
+
+## La franja que quema más de lo que está viendo, o null si no vale la pena.
+func _mejor_franja(sim: Simulacion, datos: DatosAereo) -> Orden:
+	var vistos: Array[Unidad] = []
+	for unidad in sim.unidades:
+		if unidad.bando != bando and sim.es_visible(unidad) and not unidad.camina():
+			vistos.append(unidad)
+	var medio := Aviacion.largo(datos) / 2.0
+	var mejor: Orden = null
+	var vale := VALE_UNA_FRANJA
+	# Unos cuantos bastan: los demás caen cerca de ellos.
+	var salto := maxi(vistos.size() / CENTROS_A_PROBAR, 1)
+	for i in range(0, vistos.size(), salto):
+		for cuarto in 4:
+			var rumbo := cuarto * PI / 4.0
+			var eje := Vector2.from_angle(rumbo)
+			var suma := 0.0
+			for otra in vistos:
+				var hasta := otra.posicion - vistos[i].posicion
+				if absf(hasta.dot(eje)) <= medio and absf(hasta.dot(eje.orthogonal())) <= datos.radio:
+					suma += otra.datos.costo * (0.5 if otra.datos.blindado or otra.dentro else 1.0)
+			if suma > vale:
+				vale = suma
+				mejor = Orden.aereo(bando, Aviacion.AVION, vistos[i].posicion, rumbo)
+	return mejor
+
+
+## Lo antiaéreo va detrás del asalto o, si no hay, se queda junto al Puesto.
+func _cubrir_del_aire(sim: Simulacion, casa: Edificio, tropas: Array[Unidad]) -> void:
+	var primera := true
+	for camioneta in tropas:
+		if camioneta.datos.arma.alcance_aereo <= 0.0:
+			continue
+		var lugar := casa.fachada(sim.mapa.inicio_enemigo if bando == 1 else sim.mapa.inicio_jugador)
+		if primera and fase == Fase.ASALTO and not _grupo.is_empty():
+			lugar = sim.unidad(_grupo[_grupo.size() / 2]).posicion.move_toward(casa.centro(), DETRAS_DEL_ASALTO)
+		primera = false
+		if camioneta.destino_final().distance_to(lugar) > DETRAS_DEL_ASALTO:
+			_ordenar_mover(sim, [camioneta.id], lugar)
 
 
 ## A quien se cubre o está en una casa, y solo si alguien ya lo alcanza. Devuelve si la lanzó.
@@ -1101,7 +1220,8 @@ static func _fuera_de_casas(tropas: Array[Unidad]) -> Array[Unidad]:
 
 
 static func _es_cazadora(unidad: Unidad) -> bool:
-	return unidad.datos.es_vehiculo and not unidad.datos.blindado and not unidad.datos.arma.indirecta
+	return unidad.datos.es_vehiculo and not unidad.datos.blindado and not unidad.datos.arma.indirecta \
+		and unidad.datos.arma.alcance_aereo == 0.0
 
 
 static func _es_obus(unidad: Unidad) -> bool:
@@ -1155,7 +1275,7 @@ func _reunir(sim: Simulacion, casa: Edificio, tropas: Array[Unidad]) -> void:
 	var a_todo := retiradas >= MAXIMO_RETIRADAS
 	# Se quedan de guardia los que ya están más cerca de casa.
 	var por_cercania := tropas.filter(func(u: Unidad) -> bool:
-		return a_todo or not (u.dentro or _en_equipo(u.id) or _es_cazadora(u) or Ingenieria.es_ingeniero(u.datos)))
+		return a_todo or not (u.dentro or _en_equipo(u.id) or _es_cazadora(u) or u.datos.arma.alcance_aereo > 0.0 or Ingenieria.es_ingeniero(u.datos)))
 	if a_todo:
 		_equipos.clear()
 	por_cercania.sort_custom(func(a: Unidad, b: Unidad) -> bool:
@@ -1296,6 +1416,10 @@ func _suben(sim: Simulacion) -> bool:
 ## convenga entre lo que suma y lo lejos que está.
 func _a_donde(sim: Simulacion, casa: Edificio, meta: Edificio) -> Vector2:
 	if not sim.conquista.activa:
+		if sim.tick >= PARTIDA_LARGA:
+			for edificio in sim.edificios:
+				if edificio.bando != bando and edificio.datos.repara and edificio.descubierto and edificio.vida > 0.0:
+					return edificio.centro()
 		return meta.centro()
 	var mejor := meta.centro()
 	var vale := 0.0

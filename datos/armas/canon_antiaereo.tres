@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="DatosArma" format=3]
+
+[ext_resource type="Script" path="res://datos/armas/datos_arma.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Cañón doble antiaéreo"
+alcance = 34.0
+alcance_aereo = 62.0
+contra_drones = true
+dano = 12.0
+contra_vehiculos = 0.3
+precision = 0.36
+disparos_por_rafaga = 10
+intervalo = 0.1
+pausa = 1.2
+supresion = 0.05
+sonido = &"ametralladora_pesada"

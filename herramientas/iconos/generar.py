@@ -39,6 +39,8 @@ UNIDADES = {
               '<g fill="#000"><circle cx="10" cy="36" r="2.6"/><circle cx="19" cy="36" r="2.6"/><circle cx="29" cy="36" r="2.6"/><circle cx="38" cy="36" r="2.6"/></g>',
     # Pickup con ametralladora en la caja.
     "camioneta": '<path d="M2 28l8-3 5-8h11v9h20v9H2z"/><path d="M20 9h17v4H20zM34 9h6v7h-6zM35 15h4v11h-4z"/>' + ruedas(36, 5.5, 12, 37),
+    # La misma con dos tubos hacia el cielo.
+    "antiaereo": '<path d="M2 28l8-3 5-8h11v9h20v9H2z"/><path d="M29 24L41 3l3 2-11 21zM35 26L45 9l2 2-8 16z"/>' + ruedas(36, 5.5, 12, 37),
     # Cabina y caja cerrada.
     "camion": '<path d="M2 24l4-8h9v19H2z"/><path d="M17 9h29v26H17z"/>' + ruedas(37, 5, 9, 27, 38),
     # Casco cerrado con puertas y tropa.
@@ -56,6 +58,7 @@ ORDENES = {
     "granada": '<path d="M9 2h6v3h2l3 4-2 1.50-2-2.500h-1v1.300a7 7 0 1 1-6 0z"/>',
     "humo": '<path d="M7 19a5 5 0 0 1-.6-9.960A6 6 0 0 1 17.80 8.60 5.30 5.30 0 0 1 17 19z"/><path d="M5 21h14v1.500H5z"/>',
     "alto_el_fuego": '<path fill="none" stroke="#fff" stroke-width="2.4" d="M12 3a9 9 0 1 0 .01 0zM5.80 5.800l12.40 12.40"/><path d="M10.80 6h2.400v4.500l-2.40-2.400zM10.80 13.200l2.40 2.400V18h-2.400z"/>',
+    "volar": '<path fill="none" stroke="#fff" stroke-width="2.4" d="M2 12s3.600-6 10-6 10 6 10 6-3.600 6-10 6S2 12 2 12z"/><path d="M12 8.500a3.500 3.500 0 1 0 .01 0z"/>',
     "orientar": '<path d="M12 1l5 7h-3.500v5h-3V8H7z"/><path fill="none" stroke="#fff" stroke-width="2.40" d="M4 13a8 8 0 0 0 16 0"/>',
 }
 

@@ -5,10 +5,11 @@
 [resource]
 script = ExtResource("1")
 nombre = "Fácil"
-descripcion = "Se conforma con un punto de suministro y reacciona más lento. No usa granadas ni humo.
+descripcion = "Se conforma con un punto de suministro y reacciona más lento. No usa granadas, humo ni aviones.
 Primer asalto: desde el minuto 4:00."
 segundos_entre_decisiones = 4
 segundos_primer_asalto = 240
 segundos_de_descanso = 60
 puntos_que_busca = 1
 segundos_entre_granadas = 0
+pide_aire = false

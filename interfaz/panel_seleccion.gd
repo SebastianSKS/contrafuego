@@ -12,6 +12,7 @@ const ICONOS: Dictionary[StringName, Texture2D] = {
 	&"orden_mantener": preload("res://arte/iconos/orden_mantener.svg"),
 	&"orden_patrullar": preload("res://arte/iconos/orden_patrullar.svg"),
 	&"orden_dron": preload("res://arte/iconos/orden_dron.svg"),
+	&"volar_dron": preload("res://arte/iconos/orden_volar.svg"),
 	&"orden_bombardear": preload("res://arte/iconos/orden_bombardear.svg"),
 	&"orden_bajar": preload("res://arte/iconos/orden_bajar.svg"),
 	&"orden_granada": preload("res://arte/iconos/orden_granada.svg"),
@@ -34,6 +35,7 @@ var _casa: Button
 var _espera := &""
 var _avanzar: Button
 var _dron: Button
+var _volar: Button
 var _fuego: Button
 var _bajar: Button
 var _patrullar: Button
@@ -74,6 +76,7 @@ func _ready() -> void:
 	_lanzar.append(_boton(de_combate, &"orden_humo", "Humo", "Tapa la vista y los tiros de los dos bandos. Sirve para cruzar o para sacar a alguien.\nLos morteros tiran igual. El número dice cuántas hay listas"))
 	_callar = _boton(de_combate, &"orden_alto_el_fuego", "Alto el fuego", "No disparan hasta que les mandes pelear o vuelvas a pulsarlo. Para emboscar")
 	_dron = _boton(de_combate, &"orden_dron", "Dron", "Vuela a donde hagas clic y vigila.\nPara estrellarlo: clic derecho en un enemigo")
+	_volar = _boton(de_combate, &"volar_dron", "Volar", "Lo manejas tú, viendo por su cámara")
 	_fuego = _boton(de_combate, &"orden_bombardear", "Bombardear", "Tiran una salva a donde hagas clic, aunque nadie vea qué hay ahí")
 	_bajar = _boton(de_combate, &"orden_bajar", "Bajar", "Bajan todos los que lleva")
 	add_to_group(Acciones.GRUPO)
@@ -134,6 +137,7 @@ func actualizar(simulacion: Simulacion, seleccion: Seleccion, espera: StringName
 		_poner_de_combate(simulacion, seleccion)
 		_dron.visible = Array(seleccion.ids()).any(func(id: int) -> bool:
 			return simulacion.unidad(id).datos.dron != null)
+		_volar.visible = _dron.visible
 		_poner_botones(simulacion, seleccion)
 		_fuego.visible = Array(seleccion.ids()).any(func(id: int) -> bool:
 			return simulacion.unidad(id).datos.arma.indirecta)

@@ -19,12 +19,15 @@ enum Evento { DISPARO, IMPACTO, BAJA, DERRUMBE, CAPTURA, OBRA, OBRA_TERMINADA, D
 	## Alguien lanzó una granada; una de humo empezó a soltarlo.
 	LANZA, HUMO,
 	## Un fortín se quedó sin gente; alguien se quedó con él.
-	FORTIN_VACIO, FORTIN_TOMADO }
+	FORTIN_VACIO, FORTIN_TOMADO,
+	## Alguien pidió un avión o un helicóptero; lo derribaron; cayó una bomba de fuego.
+	AIRE_VIENE, AIRE_CAE, BOMBA }
 ## Por qué no se puede construir en un lugar o reclutar en un edificio.
 enum Impedimento { NINGUNO, SIN_SUMINISTROS, OCUPADO, LEJOS, HAY_SOLDADOS, EN_PUNTO,
 	SIN_TERMINAR, COLA_LLENA, MUCHAS_TROPAS, CIERRA_PASO, SIN_SALIDA,
 	MUCHAS_DEFENSAS, SIN_CAMINO, SIN_PUNTO, YA_HAY,
-	SIN_AVANZADA, MUCHOS_FORTINES }
+	SIN_AVANZADA, MUCHOS_FORTINES,
+	SIN_TALLER, EN_ESPERA }
 ## Tareas que no terminan al dejar de caminar: cada una tiene quien la dé por cumplida.
 const CON_ENCARGADO: Array[Orden.Tipo] = [Orden.Tipo.ATACAR, Orden.Tipo.ATENDER, Orden.Tipo.FORTIFICAR,
 	Orden.Tipo.RETIRAR, Orden.Tipo.BOMBARDEAR, Orden.Tipo.ENTRAR, Orden.Tipo.REPARAR,
@@ -60,6 +63,7 @@ var ia_soldado := IASoldado.new()
 var iniciativa := Iniciativa.new()
 var sanidad := Sanidad.new()
 var vuelo := Vuelo.new()
+var aviacion := Aviacion.new()
 var ingenieria := Ingenieria.new()
 var guarnicion := Guarnicion.new()
 var fortines := Fortines.new()
@@ -427,7 +431,7 @@ func punto_de_mira(id: int, desde: Vector2) -> Vector2:
 		var viva := unidad(id)
 		if viva:
 			return viva.posicion
-		var volando := dron(id)
+		var volando := volador(id)
 		return volando.posicion if volando else Vector2.INF
 	var en_pie := construccion(id)
 	return en_pie.fachada(desde) if en_pie else Vector2.INF
@@ -438,6 +442,12 @@ func mira_de(actual: Unidad) -> Vector2:
 	if Combate.bombardea(actual):
 		return actual.tarea.destino
 	return punto_de_mira(actual.objetivo, actual.posicion) if actual.objetivo else Vector2.INF
+
+
+## El dron o la aeronave con ese id, o null.
+func volador(id: int) -> Volador:
+	var suyo: Volador = dron(id)
+	return suyo if suyo else aviacion.nave(id)
 
 
 ## El dron en vuelo con ese id, o null.
@@ -514,6 +524,7 @@ func avanzar() -> void:
 	guarnicion.avanzar(self)
 	transporte.avanzar(self)
 	vuelo.avanzar(self)
+	aviacion.avanzar(self)
 	ingenieria.avanzar(self)
 	fortines.avanzar(self)
 	granadas.avanzar(self)
@@ -638,7 +649,7 @@ func reincorporar(actual: Unidad) -> void:
 
 ## Número que resume el estado. Dos partidas iguales dan la misma huella.
 func huella() -> int:
-	var estado: Array = [tick, humos, conquista.tanteo, combate.estado(), economia.estado(), bajas, salvados, presos, desenlace, informe.estado()]
+	var estado: Array = [tick, humos, conquista.tanteo, combate.estado(), aviacion.estado(), economia.estado(), bajas, salvados, presos, desenlace, informe.estado()]
 	for actual in edificios:
 		estado.append_array([actual.id, actual.bando, actual.vida, actual.zona, actual.atacado_en,
 			actual.avance, actual.descubierto, actual.cola, actual.avance_recluta, actual.reunion,
@@ -748,6 +759,8 @@ func _aplicar(orden: Orden) -> void:
 						asignar(actual, Tarea.new(Orden.Tipo.MOVER, junto[actual.id]), orden.encadenar)
 		Orden.Tipo.DRON:
 			vuelo.mandar(self, obedecen, orden.destino, orden.objetivo)
+		Orden.Tipo.AEREO:
+			aviacion.pedir(self, orden.bando, orden.objetivo / 1000, orden.destino, Vector2.from_angle(deg_to_rad(orden.objetivo % 1000)))
 		Orden.Tipo.LANZAR:
 			if orden.objetivo in [Granadas.FRAGMENTACION, Granadas.HUMO]:
 				granadas.mandar(self, obedecen, orden.objetivo, orden.destino, orden.encadenar)

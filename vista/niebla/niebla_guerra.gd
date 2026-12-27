@@ -121,6 +121,9 @@ func actualizar(simulacion: Simulacion, delta: float) -> void:
 	for dron in simulacion.drones:
 		if dron.bando == 0:
 			_miradores.append(Vector3(dron.posicion.x, dron.posicion.y, -dron.datos.vision))
+	for nave in simulacion.aviacion.naves:
+		if nave.bando == 0 and nave.datos.bombas == 0:
+			_miradores.append(Vector3(nave.posicion.x, nave.posicion.y, -nave.datos.vision))
 	_tarea = WorkerThreadPool.add_task(_calcular)
 
 

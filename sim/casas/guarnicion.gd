@@ -232,7 +232,7 @@ func ventana_para(sim: Simulacion, unidad: Unidad, blanco: int) -> Vector2:
 static func _alcanza(sim: Simulacion, unidad: Unidad, ventana: Vector2, blanco: int) -> bool:
 	var punto := sim.punto_de_mira(blanco, ventana)
 	return punto != Vector2.INF and ventana.distance_to(punto) <= unidad.alcance() \
-		and (sim.dron(blanco) != null or sim.mapa.vista_libre(ventana, punto))
+		and (sim.volador(blanco) != null or sim.mapa.vista_libre(ventana, punto))
 
 
 ## Pasa a la ventana desde la que puede tirarle. Mientras camina no dispara.

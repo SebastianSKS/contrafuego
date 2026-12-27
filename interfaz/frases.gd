@@ -14,6 +14,7 @@ const TODAS: Dictionary[StringName, Array] = {
 	&"baja_enemiga": ["Uno menos.", "¡Ese ya no se levanta!", "¡Le di!"],
 	&"blindado": ["¡Vehículo enemigo!", "¡Traen blindado!"],
 	&"dron": ["¡Dron arriba!", "¿Oyen ese zumbido?"],
+	&"aire": ["¡Viene del cielo!", "¡Aire enemigo!"],
 	&"rendido": ["¡Se rinde, no le tiren!", "¡Manos arriba!"],
 	&"ascenso": ["¡A la orden!", "Ya era hora."],
 	&"calma": ["Mucho silencio...", "¿Quién trae café?", "Otra noche sin dormir.", "Extraño los tacos de la esquina.",

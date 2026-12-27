@@ -26,6 +26,8 @@ extends Resource
 @export var tropas_para_puntos_lejanos := 12
 ## Lo que deja pasar entre una granada, o un humo, y otra. Con 0 no usa.
 @export var segundos_entre_granadas := 30
+## Si pide aviones y helicópteros.
+@export var pide_aire := true
 ## De cien soldados, cuántos deja metidos en casas.
 @export var por_ciento_en_casas := 20
 ## Y cuántos cuidan la base mientras los demás asaltan.

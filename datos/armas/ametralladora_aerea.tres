@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="DatosArma" format=3]
+
+[ext_resource type="Script" path="res://datos/armas/datos_arma.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Ametralladora de helicóptero"
+alcance = 26.0
+dano = 13.0
+contra_vehiculos = 0.45
+contra_edificios = 0.5
+precision = 0.36
+disparos_por_rafaga = 8
+intervalo = 0.1
+pausa = 1.8
+supresion = 0.05
+sonido = &"ametralladora_pesada"

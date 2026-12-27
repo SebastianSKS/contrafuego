@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://vista/unidades/modelo_vehiculo.gd" id="1"]
+[ext_resource type="PackedScene" path="res://arte/unidades/antiaereo.glb" id="2"]
+
+[node name="Antiaereo" type="Node3D"]
+script = ExtResource("1")
+figura = ExtResource("2")
+radio_rueda = 0.4
+via = 0.82
+ejes = PackedFloat32Array(-1.35, 1.3)

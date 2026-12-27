@@ -175,6 +175,9 @@ func _mirar_apuros() -> void:
 	for dron in _simulacion.drones:
 		if dron.bando != ControlOrdenes.BANDO and not _vistos.has(dron.id) and VistaDrones.lo_ve_el_jugador(_simulacion, dron):
 			_vistos[dron.id] = decir_cerca(dron.posicion, &"dron", 45.0)
+	for nave in _simulacion.aviacion.naves:
+		if nave.bando != ControlOrdenes.BANDO and not _vistos.has(nave.id) and VistaAire.la_ve_el_jugador(_simulacion, nave):
+			_vistos[nave.id] = decir_cerca(nave.posicion, &"aire", 60.0)
 	if _reloj - maxf(_ultima, 0.0) > CALMA:
 		var quietos := _simulacion.unidades.filter(func(u: Unidad) -> bool:
 			return u.bando == ControlOrdenes.BANDO and not u.camina() and u.objetivo == 0 and not u.datos.es_vehiculo \
