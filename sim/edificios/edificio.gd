@@ -14,6 +14,10 @@ var descubierto := false
 var cola: PackedInt32Array = []
 ## Parte lista del primero de la cola, de 0 a 1.
 var avance_recluta := 0.0
+## En un hospital: a qué pelotón le prepara un soldado, cuál de los suyos es y lo que costó.
+var repone := 0
+var repone_cual := 0
+var repone_pagado := 0
 ## A dónde van los que salen de aquí. INF: se quedan junto a la puerta.
 var reunion := Vector2.INF
 ## Vida que suma la gente de un fortín. -1: aún no llega. 0: está vacío.

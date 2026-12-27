@@ -117,7 +117,7 @@ func prueba_cada_ciudad_tiene_seis_zonas_unidas_a_pie_y_en_vehiculo() -> void:
 				verificar_igual(rutas.zona(Zonas._celda_transitable(rutas, meta)), rutas.zona(Zonas._celda_transitable(rutas, casa)),
 					"%s: en vehículo hasta %s" % [datos.nombre, zonas.lista[cual].nombre])
 			verificar(zonas.lista[cual].entradas.size() >= 2, "%s: %s tiene por dónde llegar" % [datos.nombre, zonas.lista[cual].nombre])
-			verificar(zonas.quedan(sim, zonas.lista[cual]) >= zonas.datos.defensores[0], "%s: %s tiene quien la cuide" % [datos.nombre, zonas.lista[cual].nombre])
+			verificar(zonas.quedan(sim, zonas.lista[cual]) >= 2, "%s: %s tiene quien la cuide" % [datos.nombre, zonas.lista[cual].nombre])
 			_matar_enemigos(sim)
 			sim.retirar_bajas()
 		verificar_igual(orden.size(), 5, "%s: se puede llegar a todas" % datos.nombre)
@@ -211,13 +211,19 @@ func prueba_si_te_echan_la_oleada_se_repliega() -> void:
 
 func prueba_llegan_tres_oleadas_cada_una_mayor_y_con_aviso() -> void:
 	var sim := _campo()
-	var tropa := _tropa(sim)
+	# Aguantan y no disparan: aquí las oleadas caen cuando lo dice la prueba.
+	var tropa: Array[Unidad] = []
+	for i in 4:
+		tropa.append(sim.crear_unidad(_duro(), 0, Vector2(30, 24 + i * 2)))
+		tropa[i].sin_fuego = true
 	sim.ordenar(Orden.desbloquear(0, 1))
 	var zona := sim.zonas.lista[1]
 	var avisos: Array[Dictionary] = []
 	var llegaron: Array[int] = []
 	var antes := 0
-	for i in 122 * SEGUNDO:
+	var vivos := 0
+	var cayeron := 0
+	for i in 320 * SEGUNDO:
 		for k in tropa.size():
 			tropa[k].posicion = zona.lugar + Vector2(k - 1.5, 0)
 		sim.zonas.acabar_tregua()
@@ -226,19 +232,77 @@ func prueba_llegan_tres_oleadas_cada_una_mayor_y_con_aviso() -> void:
 			if evento.tipo == Simulacion.Evento.OLEADA_VIENE:
 				avisos.append({avance = zona.avance, lugar = evento.lugar})
 		if zona.oleada > antes:
+			verificar_igual(vivos, 0, "nadie de la anterior queda en pie")
 			llegaron.append(sim.unidades.filter(func(u: Unidad) -> bool: return u.bando == 1).size())
 			var primero: Unidad = sim.unidades.filter(func(u: Unidad) -> bool: return u.bando == 1)[0]
 			verificar(primero.posicion.distance_to(avisos[-1].lugar) < 8.0, "llega por donde se avisó")
 			verificar(primero.posicion.distance_to(zona.lugar) > 20.0, "y no encima del punto")
 		antes = zona.oleada
-		_matar_enemigos(sim)
+		# Los de cada oleada aguantan un rato: mientras, no viene otra.
+		cayeron = cayeron + 1 if zona.atacantes else 0
+		if zona.atacantes.is_empty() or cayeron > 60 * SEGUNDO:
+			_matar_enemigos(sim)
+		vivos = sim.zonas._vivos(sim, zona.atacantes).size()
 		if zona.estado == Zona.Estado.PROPIA:
 			break
-	verificar_igual(llegaron, Array(sim.zonas.datos.oleadas), "las que dicen los ajustes")
-	verificar(llegaron[0] < llegaron[1] and llegaron[1] < llegaron[2], "cada una más fuerte")
+	verificar_igual(llegaron, [2, 3, 4], "la mitad de lo que dicen los ajustes: es la primera zona")
 	verificar_igual(avisos.size(), 3, "las tres se avisan")
 	verificar_igual(avisos[1].avance / SEGUNDO, 45, "diez segundos antes")
-	verificar_igual(zona.estado, Zona.Estado.PROPIA, "y a los dos minutos la zona es tuya")
+	verificar_igual(zona.estado, Zona.Estado.PROPIA, "y al aguantarlas la zona es tuya")
+
+
+func prueba_una_oleada_que_se_esconde_acaba_por_irse() -> void:
+	var sim := _campo()
+	var mio := sim.crear_unidad(_duro(), 0, Vector2(30, 24))
+	mio.sin_fuego = true
+	sim.ordenar(Orden.desbloquear(0, 1))
+	sim.avanzar()
+	_matar_enemigos(sim)
+	sim.avanzar()
+	var zona := sim.zonas.lista[1]
+	zona.limpia = true
+	zona.avance = 20 * SEGUNDO
+	zona.oleada = 1
+	zona.vino = Vector2(118, 30)
+	var oculto := sim.crear_unidad(_duro(), 1, Vector2(118, 55))
+	oculto.sin_fuego = true
+	oculto.mantener = true
+	zona.atacantes = [oculto.id]
+	var aviso := {}
+	for i in (sim.zonas.datos.segundos_de_oleada + 2) * SEGUNDO:
+		mio.posicion = zona.lugar
+		sim.avanzar()
+		oculto.posicion = Vector2(118, 55)
+		if aviso.is_empty():
+			if i % 400 == 0:
+				verificar(zona.avance <= 20 * SEGUNDO + 5, "mientras quede uno, el contador espera")
+			for evento in sim.eventos:
+				if evento.tipo == Simulacion.Evento.OLEADA_CAE:
+					aviso = evento
+	verificar_igual(aviso.get("oleada"), 1, "se va y se avisa")
+	verificar(zona.avance > 20 * SEGUNDO, "y el contador sigue")
+
+
+func prueba_los_que_tiran_de_lejos_acaban_por_cargar() -> void:
+	var sim := _campo()
+	var mio := sim.crear_unidad(_duro(), 0, Vector2(30, 24))
+	mio.sin_fuego = true
+	sim.ordenar(Orden.desbloquear(0, 1))
+	sim.avanzar()
+	_matar_enemigos(sim)
+	sim.avanzar()
+	var zona := sim.zonas.lista[1]
+	zona.limpia = true
+	zona.oleada = 1
+	var lejano := sim.crear_unidad(_duro(), 1, Vector2(112, 30))
+	zona.atacantes = [lejano.id]
+	var espera := sim.zonas.datos.segundos_para_cargar
+	for i in (espera + 15) * SEGUNDO:
+		mio.posicion = zona.lugar
+		sim.avanzar()
+		if i == (espera - 2) * SEGUNDO:
+			verificar(lejano.posicion.distance_to(zona.lugar) > PuntoSuministro.RADIO, "al principio tira de lejos")
+	verificar(lejano.posicion.distance_to(zona.lugar) <= PuntoSuministro.RADIO, "y luego entra al punto")
 
 
 func prueba_hay_tiempo_para_acomodarse_antes_de_las_oleadas() -> void:
@@ -452,6 +516,7 @@ func prueba_la_pantalla_deja_elegir_confirmar_y_avisa() -> void:
 	verificar(panel.visible and not _juego._marcador.visible and _juego.comandante == null, "el panel es el de las zonas")
 	verificar_igual(panel._titulo.text, "PREPARACIÓN", "se empieza preparando")
 	verificar_igual(sim.unidades.filter(func(u: Unidad) -> bool: return u.bando == 1).size(), 0, "sin enemigos todavía")
+	verificar_igual(sim.pelotones.lista.values().map(func(p: Array) -> int: return p.size()), [4, 5], "con dos pelotones para empezar")
 	_boton("La arboleda").pressed.emit()
 	_juego._process(0.06)
 	verificar_igual([panel.elegida, sim.zonas.fase], [2, Zonas.Fase.PREPARACION], "elegir no abre")
@@ -481,6 +546,12 @@ func prueba_la_pantalla_deja_elegir_confirmar_y_avisa() -> void:
 		_juego._process(0.05)
 	verificar(zona.viene != Vector2.INF and "Oleada 1 de 3" in panel._detalle.text, "anuncia la oleada: %s" % panel._detalle.text)
 	verificar_igual(_juego._senales_zonas.senales.size(), 1, "con su flecha")
+	for i in 12 * 20:
+		_juego._process(0.05)
+		if zona.atacantes:
+			break
+	_juego._process(0.06)
+	verificar("Oleada 1 de 3: quedan 2" in panel._detalle.text, "y cuántos faltan por caer: %s" % panel._detalle.text)
 	_cerrar()
 
 
@@ -500,7 +571,7 @@ func prueba_el_modo_se_guarda_y_se_abre_desde_su_archivo() -> void:
 	_juego = arbol.current_scene
 	verificar(Principal.por_zonas and _juego._panel_zonas.visible, "se abre en su modo")
 	verificar_igual(_juego.simulacion.huella(), huella, "donde iba")
-	verificar_igual([Principal.dificultad.nombre, _juego.simulacion.zonas.fuerza], ["Difícil", 1.15], "con su dificultad")
+	verificar_igual([Principal.dificultad.nombre, _juego.simulacion.zonas.fuerza], ["Difícil", 1.35], "con su dificultad")
 	Principal.dificultad = load("res://datos/dificultades/normal.tres")
 	_cerrar()
 

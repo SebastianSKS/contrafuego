@@ -168,6 +168,10 @@ func _mostrar_ataque(zona: Zona) -> void:
 	if not zona.limpia:
 		var quedan := zonas.quedan(_simulacion, zona)
 		_detalle.text = "Elimina a los defensores: quedan %d." % quedan if quedan != 1 else "Elimina al último defensor."
+	elif zona.atacantes:
+		_detalle.text = "Oleada %d de %d: %s %d. %s" % [zona.oleada, zonas.datos.oleadas_en.size(),
+			"queda" if zona.atacantes.size() == 1 else "quedan", zona.atacantes.size(),
+			"¡Están en el punto!" if zona.en_disputa else "No viene otra hasta que caiga el último."]
 	elif zona.en_disputa:
 		_detalle.text = "En pausa: hay enemigos en el punto. Sácalos."
 	elif zona.tregua > 0:
@@ -187,7 +191,7 @@ func _de_la_oleada(zona: Zona) -> String:
 	var zonas := _simulacion.zonas
 	var falta := zonas.falta_oleada(zona)
 	if falta < 0.0:
-		return "" if zona.estado == Zona.Estado.PERDIDA else " Ya llegó la última oleada."
+		return "" if zona.estado == Zona.Estado.PERDIDA else " Era la última oleada."
 	return " Oleada %d de %d en %d s%s." % [zona.oleada + 1, zonas.datos.oleadas_en.size(), ceili(falta),
 		", por la flecha roja" if zona.viene != Vector2.INF else ""]
 

@@ -19,6 +19,7 @@
 [ext_resource type="Resource" path="res://datos/escuadras/morteros.tres" id="e_morteros"]
 [ext_resource type="Resource" path="res://datos/escuadras/tiradores.tres" id="e_tiradores"]
 [ext_resource type="Resource" path="res://datos/escuadras/zapadores.tres" id="e_zapadores"]
+[ext_resource type="Resource" path="res://datos/escuadras/drones.tres" id="e_drones"]
 
 [resource]
 script = ExtResource("1")
@@ -32,4 +33,4 @@ duracion = 20.0
 modelo = ExtResource("2")
 recluta = Array[ExtResource("3")]([ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8"), ExtResource("9"), ExtResource("10"), ExtResource("11")])
 icono = ExtResource("icono")
-escuadras = Array[ExtResource("esc")]([ExtResource("e_fusileros"), ExtResource("e_asalto"), ExtResource("e_antiblindaje"), ExtResource("e_morteros"), ExtResource("e_tiradores"), ExtResource("e_zapadores")])
+escuadras = Array[ExtResource("esc")]([ExtResource("e_fusileros"), ExtResource("e_asalto"), ExtResource("e_antiblindaje"), ExtResource("e_morteros"), ExtResource("e_tiradores"), ExtResource("e_zapadores"), ExtResource("e_drones")])

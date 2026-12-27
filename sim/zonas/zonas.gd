@@ -380,16 +380,15 @@ func _tomar(sim: Simulacion, i: int, mios: int, suyos: int) -> void:
 			zona.rematan = true
 			sim.ordenar(Orden.avanzar(RIVAL, vivos, zona.lugar))
 		return
+	_revisar_oleada(sim, i)
+	if zona.atacantes:
+		_esperar_contraataque()
 	if mios > 0:
 		zona.sola = 0
-		if suyos == 0:
+		if suyos == 0 and zona.atacantes.is_empty():
 			if zona.tregua > 0:
 				zona.tregua = maxi(zona.tregua - TICKS_POR_REVISION, 0)
-				# Mientras se acomodan tampoco avanza el contraataque: si no, la tregua
-				# solo le daría más tiempo.
-				contraataque_en += TICKS_POR_REVISION
-				if contraataque:
-					contraataque.llega += TICKS_POR_REVISION
+				_esperar_contraataque()
 			else:
 				zona.avance += TICKS_POR_REVISION
 	elif zona.avance > 0:
@@ -403,6 +402,32 @@ func _tomar(sim: Simulacion, i: int, mios: int, suyos: int) -> void:
 		_mandar_oleadas(sim, i)
 	if zona.avance >= hace_falta(zona):
 		_conquistar(sim, i)
+
+
+## Mientras el jugador se acomoda o pelea con una oleada, el contraataque no avanza.
+func _esperar_contraataque() -> void:
+	contraataque_en += TICKS_POR_REVISION
+	if contraataque:
+		contraataque.llega += TICKS_POR_REVISION
+
+
+## Avisa cuando cae el último de la oleada. Los que se quedan tirando de lejos acaban por cargar. Si se alarga demasiado, los que queden se van.
+func _revisar_oleada(sim: Simulacion, i: int) -> void:
+	var zona := lista[i]
+	if zona.atacantes.is_empty():
+		return
+	zona.atacantes = _vivos(sim, zona.atacantes)
+	zona.peleando += TICKS_POR_REVISION
+	if zona.peleando == datos.segundos_para_cargar * Simulacion.TICKS_POR_SEGUNDO:
+		var lejos := Array(zona.atacantes).filter(func(id: int) -> bool:
+			return sim.unidad(id).posicion.distance_to(zona.lugar) > PuntoSuministro.RADIO - 1.0)
+		if lejos:
+			sim.ordenar(Orden.mover(RIVAL, lejos, zona.lugar))
+	if zona.peleando >= datos.segundos_de_oleada * Simulacion.TICKS_POR_SEGUNDO:
+		_replegar(sim, i)
+	if zona.atacantes.is_empty():
+		zona.peleando = 0
+		sim.anotar({tipo = Simulacion.Evento.OLEADA_CAE, zona = i, oleada = zona.oleada})
 
 
 func _dar_tregua(zona: Zona) -> void:
@@ -445,6 +470,7 @@ func _reiniciar(zona: Zona) -> void:
 	zona.sola = 0
 	zona.oleada = 0
 	zona.asedio = 0
+	zona.peleando = 0
 	zona.viene = Vector2.INF
 
 
@@ -459,7 +485,7 @@ func _mandar_oleadas(sim: Simulacion, i: int) -> void:
 	if falta > 0.0:
 		return
 	var ultima := zona.oleada == datos.oleadas_en.size() - 1
-	var soldados := _cuantos(DatosZonas.de(datos.oleadas, zona.oleada) + datos.mas_por_zona * conquistas)
+	var soldados := _en_zona(DatosZonas.de(datos.oleadas, zona.oleada) + datos.mas_por_zona * conquistas)
 	zona.atacantes = _vivos(sim, zona.atacantes)
 	zona.atacantes.append_array(_llegar(sim, zona.viene, soldados,
 		DatosZonas.de(datos.vehiculos_de_oleada, conquistas) if ultima else 0, zona.lugar))
@@ -659,11 +685,11 @@ static func _celda_transitable(rutas: BuscadorRutas, lugar: Vector2) -> Vector2i
 func _poner_defensores(sim: Simulacion, i: int) -> void:
 	var zona := lista[i]
 	var a_pie: PackedInt32Array = []
-	var soldados := _cuantos(DatosZonas.de(datos.defensores, conquistas))
+	var soldados := _en_zona(DatosZonas.de(datos.defensores, conquistas))
 	for k in soldados:
 		# Los primeros junto al punto; los demás, en anillo.
 		var lugar := zona.lugar + Vector2.from_angle(TAU * k / soldados) * (4.0 if k % 2 == 0 else 12.0)
-		var nuevo := _crear(sim, rival.tropa_de_zonas[k % rival.tropa_de_zonas.size()], lugar)
+		var nuevo := _crear(sim, _soldado(k), lugar)
 		if nuevo:
 			nuevo.mirando = zona.lugar.direction_to(nuevo.posicion)
 			a_pie.append(nuevo.id)
@@ -689,7 +715,7 @@ func _llegar(sim: Simulacion, desde: Vector2, soldados: int, vehiculos: int, hac
 	var ids: PackedInt32Array = []
 	for k in _tope(sim, vehiculos + soldados):
 		var nuevo := _crear(sim, _vehiculo(k) if k < vehiculos
-			else rival.tropa_de_zonas[(k - vehiculos) % rival.tropa_de_zonas.size()], desde)
+			else _soldado(k - vehiculos), desde)
 		if nuevo:
 			nuevo.mirando = desde.direction_to(hacia)
 			ids.append(nuevo.id)
@@ -704,6 +730,11 @@ func _crear(sim: Simulacion, que: DatosUnidad, lugar: Vector2) -> Unidad:
 	return null if celda == BuscadorRutas.NINGUNA else sim.crear_unidad(que, RIVAL, Vector2(celda) + Vector2(0.5, 0.5))
 
 
+## En la primera zona vienen puros fusileros: contra lo del arranque, una ametralladora decide sola.
+func _soldado(cual: int) -> DatosUnidad:
+	return rival.tropa_de_zonas[cual % rival.tropa_de_zonas.size() if conquistas else 0]
+
+
 ## Con cada zona tomada traen algo más pesado.
 func _vehiculo(cual: int) -> DatosUnidad:
 	return rival.vehiculos_de_zonas[clampi(conquistas - 1 - cual, 0, rival.vehiculos_de_zonas.size() - 1)]
@@ -711,6 +742,11 @@ func _vehiculo(cual: int) -> DatosUnidad:
 
 func _cuantos(normal: int) -> int:
 	return maxi(roundi(normal * fuerza), 1)
+
+
+## Las primeras zonas traen menos, pero nunca uno solo.
+func _en_zona(normal: int) -> int:
+	return maxi(roundi(normal * fuerza * DatosZonas.de(datos.medida, conquistas) / 100.0), 2)
 
 
 func _tope(sim: Simulacion, pedidos: int) -> int:

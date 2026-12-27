@@ -15,7 +15,7 @@ extends Resource
 @export var costo := 0
 ## Segundos que tarda en construirse.
 @export var duracion := 20.0
-## Soldados que recluta, en el orden en que se muestran.
+## Lo que sale de aquí. Los vehículos se piden uno por uno; los soldados, solo en escuadra.
 @export var recluta: Array[DatosUnidad]
 ## Escuadras enteras. En la cola van después de los anteriores: la primera es recluta.size().
 @export var escuadras: Array[DatosEscuadra]
@@ -35,6 +35,17 @@ extends Resource
 @export var es_nucleo := false
 ## Escena que lo representa. Su raíz hereda de ModeloEdificio. La simulación no la usa.
 @export var modelo: PackedScene
+
+
+## Si ese lugar se puede pedir: un soldado solo, no. Llega únicamente a completar su pelotón.
+func se_pide(cual: int) -> bool:
+	return cual >= recluta.size() or recluta[cual].es_vehiculo
+
+
+## Lo que pide cada tecla, en orden: las escuadras o, si salen vehículos, los vehículos.
+func primeros() -> Array:
+	var solos := range(recluta.size()).filter(se_pide)
+	return solos if solos else range(recluta.size(), opciones())
 
 
 ## Cuántas cosas distintas se le pueden pedir.

@@ -57,8 +57,11 @@ func avanzar(sim: Simulacion) -> void:
 			_construir(sim, edificio)
 		elif not edificio.cola.is_empty():
 			_reclutar(sim, edificio)
+		elif edificio.datos.cura:
+			sim.pelotones.atender(sim, edificio)
 	if sim.tick % Simulacion.TICKS_POR_SEGUNDO == 0:
 		_reparar(sim)
+		sim.pelotones.limpiar(sim)
 
 
 ## Lo que cobra ese bando cada vez.

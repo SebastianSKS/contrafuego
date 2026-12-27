@@ -698,6 +698,7 @@ func prueba_reclutar_con_clics_y_teclas() -> void:
 	var panel: Control = _juego.get_node("Interfaz/PanelEdificio")
 	var avisos: Label = _juego.get_node("Interfaz/Avisos")
 	var techo := _camara.unproject_position(Vector3(puesto.centro().x, 3.0, puesto.centro().y))
+	sim.economia.suministros[0] = 1000
 	_clic(_en_pantalla(1))
 	_tecla(KEY_Z)
 	_clic(techo)
@@ -710,6 +711,7 @@ func prueba_reclutar_con_clics_y_teclas() -> void:
 	_tecla(KEY_X)
 	_avanzar(0.1)
 	verificar_igual(puesto.cola.size(), 1, "Z recluta; X no existe en el Puesto")
+	verificar(panel._botones.size() == 1 and puesto.por_salir().size() == 4, "y solo hay pelotones")
 	await esperar_cuadros(2)
 	_clic(panel._botones[0].get_global_rect().get_center())
 	_avanzar(0.1)
@@ -725,9 +727,10 @@ func prueba_reclutar_con_clics_y_teclas() -> void:
 	sim.economia.suministros[0] = 10
 	_tecla(KEY_Z)
 	verificar("Faltan" in avisos.text, "avisa si no alcanza")
-	_avanzar(16.0)
-	verificar_igual(sim.unidades.filter(func(u: Unidad) -> bool: return u.bando == 0).size(), 9, "sale el soldado")
-	verificar(sim.unidades[-1].posicion.distance_to(lugar) < 2.0, "y va a donde se le dijo")
+	_avanzar(32.0)
+	verificar_igual(sim.unidades.filter(func(u: Unidad) -> bool: return u.bando == 0).size(), 12, "sale el pelotón")
+	var nuevo: Unidad = sim.unidades.filter(func(u: Unidad) -> bool: return u.bando == 0)[-1]
+	verificar(nuevo.posicion.distance_to(lugar) < 6.0, "y va a donde se le dijo: a %.1f m" % nuevo.posicion.distance_to(lugar))
 	_clic(_en_pantalla(1))
 	_avanzar(0.1)
 	verificar(not panel.visible and _juego.seleccion.edificio == 0, "elegir un soldado suelta el edificio")
@@ -745,7 +748,7 @@ func prueba_el_panel_sigue_a_cada_edificio() -> void:
 			func(b: Button) -> bool: return b.is_visible_in_tree() and not b.is_queued_for_deletion()).size()
 	_juego.seleccion.elegir_edificio(cuartel.id)
 	_avanzar(0.1)
-	verificar_igual(visibles.call(), 14, "el cuartel ofrece ocho soldados y seis escuadras")
+	verificar_igual(visibles.call(), 7, "el cuartel ofrece siete pelotones y nadie suelto")
 	cuartel.avance = 0.5
 	_avanzar(0.1)
 	verificar_igual(visibles.call(), 0, "en obra no ofrece nada")
@@ -1144,7 +1147,7 @@ func prueba_atrincherarse_y_hacer_escuadra_con_su_tecla() -> void:
 	verificar(panel._cavar.visible and panel._juntar.visible, "salen sus botones")
 	_tecla(KEY_PERIOD)
 	_avanzar(0.1)
-	verificar("Escuadra nueva: 3" in avisos.text, "avisa: %s" % avisos.text)
+	verificar("Pelotón nuevo: 3" in avisos.text, "avisa: %s" % avisos.text)
 	verificar(sim.unidad(1).escuadra != 0 and sim.unidad(1).escuadra == sim.unidad(3).escuadra, "van juntos")
 	verificar(not panel._juntar.visible, "ya son una: no hay qué juntar")
 	_tecla(KEY_COMMA)

@@ -41,6 +41,8 @@ var en_disputa := false
 var oleada := 0
 var viene := Vector2.INF
 var vino := Vector2.INF
+## Ticks que lleva peleando la oleada que llegó.
+var peleando := 0
 ## Ticks que el enemigo lleva solo en el punto de una zona propia.
 var asedio := 0
 
@@ -50,4 +52,4 @@ func es_del_rival() -> bool:
 
 
 func resumen() -> Array:
-	return [estado, defensores, atacantes, se_van, limpia, rematan, avance, tregua, sola, en_disputa, oleada, viene, vino, asedio]
+	return [estado, defensores, atacantes, se_van, limpia, rematan, avance, tregua, sola, en_disputa, oleada, viene, vino, asedio, peleando]

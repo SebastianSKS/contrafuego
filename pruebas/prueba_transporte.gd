@@ -243,10 +243,11 @@ func prueba_la_base_avanzada_va_junto_a_un_punto_propio_y_solo_una() -> void:
 	verificar(base.datos == AVANZADA and base.terminado(), "se levanta sola")
 	verificar_igual(sim.impedimento(AVANZADA, 0, Vector2i(50, 36)), Simulacion.Impedimento.YA_HAY, "y solo una")
 	verificar_igual(sim.impedimento(CUARTEL, 0, Vector2i(74, 40)), Simulacion.Impedimento.NINGUNO, "a su lado ya se construye")
-	sim.ordenar(Orden.reclutar(0, base.id, 0))
-	_segundos(sim, 10.0)
-	verificar(sim.unidades.size() == 1 and sim.unidades[0].posicion.distance_to(base.centro()) < 8.0, "y recluta ahí mismo")
-	sim.ordenar(Orden.mover(0, [sim.unidades[0].id], Vector2(20.5, 20.5)))
+	sim.economia.suministros[0] = 1000
+	sim.ordenar(Orden.reclutar(0, base.id, base.datos.recluta.size()))
+	_segundos(sim, 17.0)
+	verificar(sim.unidades.size() == 4 and sim.unidades[0].posicion.distance_to(base.centro()) < 8.0, "y recluta ahí mismo")
+	sim.ordenar(Orden.mover(0, sim.unidades.map(func(u: Unidad) -> int: return u.id), Vector2(20.5, 20.5)))
 	_segundos(sim, 15.0)
 	base.vida = 0.0
 	sim.anotar({tipo = Simulacion.Evento.DERRUMBE, id = base.id})

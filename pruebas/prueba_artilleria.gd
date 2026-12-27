@@ -336,7 +336,17 @@ func prueba_guardar_con_granadas_en_el_aire() -> void:
 	verificar_igual(copia.huella(), sim.huella(), "y sigue igual")
 
 
+## Llena su ejército en pocos pelotones y elige con azar: lo que se le exige es que en unas
+## cuantas partidas use de todo.
 func prueba_el_comandante_usa_las_tres_y_va_por_la_bateria() -> void:
+	var vistos := {}
+	for semilla in [5, 7, 9, 10]:
+		_partida_con_bateria(semilla, vistos)
+	for datos: DatosUnidad in [TANQUE, MORTERO, OBUS]:
+		verificar(vistos.has(datos), "pide %s" % datos.nombre)
+
+
+func _partida_con_bateria(semilla: int, vistos: Dictionary) -> void:
 	var sim := _campo(2)
 	sim.crear_edificio(PUESTO, 0, Vector2i(4, 16))
 	sim.crear_edificio(PUESTO, 1, Vector2i(110, 16))
@@ -345,9 +355,8 @@ func prueba_el_comandante_usa_las_tres_y_va_por_la_bateria() -> void:
 	sim.crear_edificio(TALLER, 1, Vector2i(100, 30))
 	for i in 24:
 		sim.crear_unidad(FUSILERO, 1, Vector2(104.5, 15.5))
-	var comandante := Comandante.new(1, sim.mapa, 5)
+	var comandante := Comandante.new(1, sim.mapa, semilla)
 	comandante._proximo_asalto = 1000000
-	var vistos := {}
 	for i in 300 * Simulacion.TICKS_POR_SEGUNDO:
 		sim.economia.suministros[1] = 1000
 		comandante.avanzar(sim)
@@ -355,8 +364,6 @@ func prueba_el_comandante_usa_las_tres_y_va_por_la_bateria() -> void:
 		if i % 100 == 0:
 			for unidad in sim.unidades:
 				vistos[unidad.datos] = true
-	for datos: DatosUnidad in [TANQUE, MORTERO, OBUS]:
-		verificar(vistos.has(datos), "pide %s" % datos.nombre)
 	# Un obús del jugador se delata: van por él.
 	var obus := sim.crear_unidad(OBUS, 0, Vector2(30.5, 20.5))
 	obus.visto_hasta = sim.tick + 100

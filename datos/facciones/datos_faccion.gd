@@ -28,6 +28,8 @@ extends Resource
 @export_group("Por zonas")
 ## Con quién defiende y ataca en ese modo, en orden y repitiéndose. Los vehículos, del más
 ## ligero al más pesado: traen uno mejor con cada zona que se les toma.
+## En ese modo empieza con estos pelotones: con uno solo la primera zona no se podía tomar.
+@export var pelotones_de_zonas: Array[DatosEscuadra]
 @export var tropa_de_zonas: Array[DatosUnidad]
 @export var vehiculos_de_zonas: Array[DatosUnidad]
 

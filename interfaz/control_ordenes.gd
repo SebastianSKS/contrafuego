@@ -49,6 +49,7 @@ const MOTIVOS: Dictionary[Simulacion.Impedimento, String] = {
 	Simulacion.Impedimento.SIN_TALLER: "Primero termina un taller: desde ahí se pide el apoyo aéreo.",
 	Simulacion.Impedimento.JUNTO_AL_RIVAL: "Muy cerca del Puesto enemigo: nadie salta ahí.",
 	Simulacion.Impedimento.SIN_ZANJA: "Va encima de una trinchera tuya ya terminada.",
+	Simulacion.Impedimento.SOLO_EN_PELOTON: "Los soldados se piden por pelotón.",
 	Simulacion.Impedimento.ZONA_CERRADA: "Esa zona sigue cerrada: desbloquéala primero.",
 }
 const SIN_LUGAR_PARA_DEFENSA := "Ahí no cabe: busca suelo libre."
@@ -718,8 +719,8 @@ func hacer_escuadra() -> void:
 	if ids.is_empty():
 		return
 	_mandar(Orden.hacer_escuadra(BANDO, ids))
-	aviso.emit("Escuadra nueva: %d juntos. Con un clic en uno se eligen todos." % ids.size() if ids.size() > 1
-		else "Va por su cuenta: ya no se elige con su escuadra.")
+	aviso.emit("Pelotón nuevo: %d juntos. Con un clic en uno se eligen todos." % ids.size() if ids.size() > 1
+		else "Va por su cuenta: ya no se elige con su pelotón.")
 
 
 ## Por qué una defensa no se puede poner.
@@ -968,9 +969,12 @@ func _unhandled_input(evento: InputEvent) -> void:
 		# Las mismas teclas: en un edificio reclutan y con un ingeniero, fortifican.
 		var cual := TECLAS_RECLUTAR.find_custom(func(accion: StringName) -> bool: return evento.is_action_pressed(accion))
 		if _seleccion.edificio:
-			# Con Mayús, la escuadra de ese lugar.
+			# Donde salen vehículos, con Mayús va la pareja.
 			var suyo := _simulacion.edificio(_seleccion.edificio)
-			reclutar(cual + suyo.datos.recluta.size() if suyo and tecla and tecla.shift_pressed else cual)
+			if suyo and tecla and tecla.shift_pressed:
+				reclutar(cual + suyo.datos.recluta.size())
+			elif suyo and cual < suyo.datos.primeros().size():
+				reclutar(suyo.datos.primeros()[cual])
 		else:
 			if TECLAS_RECLUTAR[cual] == TECLA_CASA:
 				pedir_casa()
@@ -1471,7 +1475,7 @@ func _reunir_en(en_pantalla: Vector2) -> void:
 
 func _reunir_a(punto: Vector2) -> void:
 	var edificio := _simulacion.edificio(_seleccion.edificio)
-	if edificio and not edificio.datos.recluta.is_empty():
+	if edificio and edificio.datos.opciones() > 0:
 		_mandar(Orden.reunir(BANDO, edificio.id, punto))
 		_vista_ordenes.marcar(punto, VistaOrdenes.COLOR_ORDEN)
 

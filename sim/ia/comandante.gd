@@ -41,18 +41,20 @@ const CERCA_DE_LO_SUYO := 16.0
 const VIAJE_A_CASA := 60.0
 ## Con menos de esta parte de su vida, saca a los suyos antes de que caiga.
 const CASA_POR_CAER := 0.3
-## Quiere un médico por cada tantos soldados.
+## Con esta tropa pide el primer médico. Los demás llegan dentro de los pelotones mixtos:
+## pedir uno por cada tantos soldados llenaba el ejército con el mismo pelotón.
 const TROPAS_POR_MEDICO := 8
-const MEDICOS_MAXIMOS := 4
 ## Hasta dónde manda a un médico libre por un herido, si no ve enemigos cerca.
 const RADIO_RESCATE := 45.0
 const RESCATE_SEGURO := 38.0
 ## Metros que recorre un soldado libre para ir por alguien que se rindió.
 const RADIO_CAUTIVOS := 30.0
-## Si le faltan especialistas, la parte de las veces que pide uno.
-const PARTE_DE_ESPECIALISTAS := 0.5
+## Si le faltan especialistas, la parte de las veces que pide uno. Alta, porque de pelotón en
+## pelotón llena su ejército en siete u ocho pedidos.
+const PARTE_DE_ESPECIALISTAS := 0.8
 const TROPAS_POR_TIRADOR := 8
-const TIRADORES_MAXIMOS := 3
+## Vienen de dos en dos.
+const TIRADORES_MAXIMOS := 4
 const TROPAS_POR_OPERADOR := 8
 const OPERADORES_MAXIMOS := 2
 const TROPAS_POR_INGENIERO := 7
@@ -318,7 +320,7 @@ func _administrar(sim: Simulacion, casa: Edificio, meta: Edificio, tropas: Array
 	var vehiculos := 0
 	var blindados := 0
 	var contra_vehiculos := 0
-	var faltan_medicos := mini(tropas.size() / TROPAS_POR_MEDICO, MEDICOS_MAXIMOS)
+	var faltan_medicos := int(tropas.size() >= TROPAS_POR_MEDICO)
 	for edificio in sim.edificios:
 		if edificio.bando == bando and edificio.vida > 0.0:
 			for datos in edificio.por_salir():
@@ -353,9 +355,9 @@ func _administrar(sim: Simulacion, casa: Edificio, meta: Edificio, tropas: Array
 			contra_vehiculos, faltan_medicos > 0)
 		if cual == -1:
 			continue
-		var pide := _en_escuadra(sim, edificio, cual, dinero - guardado, tropas.size(),
-			captores + edificio.cola.size() < CAPTORES_MINIMOS or _defendiendo,
-			contra_vehiculos + edificio.cola.size() + 2 <= _vehiculos_vistos * 2)
+		var pide := _en_escuadra(sim, edificio, cual, captores + edificio.cola.size() < CAPTORES_MINIMOS or _defendiendo)
+		if pide == -1:
+			continue
 		var costo := edificio.datos.costo_de(pide)
 		if dinero >= costo + guardado \
 				and sim.impedimento_recluta(edificio, pide) == Simulacion.Impedimento.NINGUNO:
@@ -365,9 +367,8 @@ func _administrar(sim: Simulacion, casa: Edificio, meta: Edificio, tropas: Array
 			for quien in edificio.datos.miembros_de(pide):
 				captores += int(quien.captura)
 				contra_vehiculos += int(quien.arma.contra_vehiculos > 1.0)
-			if edificio.datos.recluta[cual].sana:
-				faltan_medicos -= 1
-			elif edificio.datos.recluta.size() > 1 and not edificio.datos.avanzada:
+				faltan_medicos -= int(quien.sana)
+			if not edificio.datos.recluta[cual].sana and edificio.datos.recluta.size() > 1 and not edificio.datos.avanzada:
 				_deseo = -1
 
 
@@ -559,24 +560,26 @@ func _lugar_para(sim: Simulacion, datos: DatosEdificio, casa: Edificio, meta: Ed
 	return mejor
 
 
-## La escuadra que manda ese soldado, si le alcanza. Si no, él solo.
-func _en_escuadra(sim: Simulacion, edificio: Edificio, cual: int, alcanza: int, cuantos: int,
-		faltan: bool, faltan_cohetes: bool) -> int:
-	var solo := edificio.datos.recluta[cual]
-	# Solo la tropa de línea: de lo demás ya mide cuántos le sirven.
-	if cuantos + 6 > dificultad.tropas_maximas or not (solo.captura or (faltan_cohetes and solo.arma.contra_vehiculos > 1.0)):
-		return cual
-	for i in edificio.datos.escuadras.size():
-		# De puros fusileros no se arma un ejército: si no le faltan, o la mixta o uno solo.
-		# Pedir siempre la barata alargaba las partidas sin fin.
-		if solo.captura and not faltan \
-				and edificio.datos.escuadras[i].miembros.all(func(d: DatosUnidad) -> bool: return d.captura):
+## El pelotón donde viene ese soldado: el que manda él o, si no hay, otro que lo traiga. -1 si no cabe.
+func _en_escuadra(sim: Simulacion, edificio: Edificio, cual: int, faltan: bool) -> int:
+	var datos := edificio.datos
+	var busca := datos.recluta[cual]
+	var elegido := -1
+	for i in datos.escuadras.size():
+		var suyos := datos.escuadras[i].miembros
+		var pide := datos.recluta.size() + i
+		if not busca in suyos or sim.tropas(bando) + suyos.size() > dificultad.tropas_maximas:
 			continue
-		var pide := edificio.datos.recluta.size() + i
-		if edificio.datos.escuadras[i].miembros[0] == solo and edificio.datos.costo_de(pide) <= alcanza \
-				and sim.impedimento_recluta(edificio, pide) == Simulacion.Impedimento.NINGUNO:
-			return pide
-	return cual
+		if suyos[0] != busca:
+			if elegido == -1:
+				elegido = pide
+			continue
+		elegido = pide
+		# De puros fusileros no se arma un ejército: si no le faltan, mejor la mixta.
+		# Pedir siempre la barata alargaba las partidas sin fin.
+		if not busca.captura or faltan or not suyos.all(func(d: DatosUnidad) -> bool: return d.captura):
+			break
+	return elegido
 
 
 ## Lugar en la lista de ese edificio, o -1 si prefiere no reclutar ahí.
@@ -914,11 +917,20 @@ func _capturar(sim: Simulacion, casa: Edificio, meta: Edificio, tropas: Array[Un
 		sim.ordenar(Orden.avanzar(bando, _equipos[i], lugar))
 
 
-## Los heridos que no tienen nada que hacer van al hospital más cercano.
+## Los heridos y los pelotones incompletos que no tienen nada que hacer van al hospital más cercano.
 func _atender_heridos(sim: Simulacion, tropas: Array[Unidad]) -> void:
+	if not sim.edificios.any(func(e: Edificio) -> bool:
+			return e.datos.cura and e.bando == bando and e.vida > 0.0 and e.terminado()):
+		return
+	var incompletos: Dictionary[int, bool] = {}
+	if sim.tropas(bando) < dificultad.tropas_maximas:
+		for numero in sim.pelotones.lista:
+			var faltan := sim.pelotones.faltan(sim, numero)
+			if faltan and sim.economia.suministros[bando] >= Pelotones.precio(faltan[0]):
+				incompletos[numero] = true
 	for unidad in tropas:
 		if unidad.datos.es_vehiculo or unidad.tarea != null \
-				or unidad.vida >= unidad.datos.vida * HERIDO or _grupo.has(unidad.id) \
+				or (unidad.vida >= unidad.datos.vida * HERIDO and not incompletos.has(unidad.escuadra)) or _grupo.has(unidad.id) \
 				or _en_equipo(unidad.id) or Economia.atendido(sim, unidad):
 			continue
 		var puerta := Vector2.INF

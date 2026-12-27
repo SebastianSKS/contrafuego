@@ -256,6 +256,15 @@ func prueba_guardar_con_un_dron_en_el_aire_sigue_igual() -> void:
 
 
 func prueba_el_comandante_los_recluta_y_los_usa() -> void:
+	var suman := Vector2i.ZERO
+	for semilla in [7, 8, 9]:
+		suman += _partida_con_intruso(semilla)
+	verificar(suman.x >= 1, "recluta %d tiradores en tres partidas" % suman.x)
+	verificar(suman.y >= 1, "y %d operadores" % suman.y)
+
+
+## Tiradores y operadores que terminó teniendo.
+func _partida_con_intruso(semilla: int) -> Vector2i:
 	var sim := _campo()
 	sim.crear_edificio(PUESTO, 0, Vector2i(125, 20))
 	sim.crear_edificio(PUESTO, 1, Vector2i(8, 20))
@@ -265,7 +274,7 @@ func prueba_el_comandante_los_recluta_y_los_usa() -> void:
 		sim.crear_unidad(FUSILERO, 1, Vector2(20.5 + i % 5 * 2, 30.5 + i / 5 * 2))
 	var intruso := sim.crear_unidad(_blanco(BLINDADO, 5000.0), 0, Vector2(62.5, 24.5))
 	sim.economia.suministros[1] = 5000
-	var comandante := Comandante.new(1, sim.mapa, 7)
+	var comandante := Comandante.new(1, sim.mapa, semilla)
 	var ataques := 0
 	for i in 120 * Simulacion.TICKS_POR_SEGUNDO:
 		comandante.avanzar(sim)
@@ -277,6 +286,7 @@ func prueba_el_comandante_los_recluta_y_los_usa() -> void:
 	for unidad in sim.unidades:
 		tiradores += int(unidad.bando == 1 and unidad.datos == TIRADOR)
 		operadores += int(unidad.bando == 1 and unidad.datos == OPERADOR)
-	verificar(tiradores >= 1 and tiradores <= Comandante.TIRADORES_MAXIMOS, "tiene %d tiradores" % tiradores)
-	verificar(operadores >= 1 and operadores <= Comandante.OPERADORES_MAXIMOS, "y %d operadores" % operadores)
-	verificar(ataques >= 1 and intruso.vida < 5000.0, "estrella %d drones contra el intruso" % ataques)
+	verificar(tiradores <= Comandante.TIRADORES_MAXIMOS, "tiene %d tiradores" % tiradores)
+	verificar(operadores <= Comandante.OPERADORES_MAXIMOS, "y %d operadores" % operadores)
+	verificar(operadores == 0 or (ataques >= 1 and intruso.vida < 5000.0), "estrella %d drones contra el intruso" % ataques)
+	return Vector2i(tiradores, operadores)

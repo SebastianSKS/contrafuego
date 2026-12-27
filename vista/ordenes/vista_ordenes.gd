@@ -284,9 +284,22 @@ func _marco(marco: Rect2, color: Color) -> void:
 ## Un marco alrededor y, si lo tiene, el camino a su punto de reunión.
 func _senalar_edificio(edificio: Edificio) -> void:
 	_marco(Rect2(edificio.zona).grow(0.5), Color(COLOR_ORDEN, 0.9))
+	if edificio.datos.cura and edificio.terminado():
+		_alcance_de_hospital(edificio)
 	if edificio.reunion != Vector2.INF:
 		_franja(edificio.fachada(edificio.reunion), edificio.reunion, COLOR_CAMINO)
 		_aro(edificio.reunion, RADIO_REUNION, COLOR_ORDEN)
+
+
+## Hasta dónde cura y completa pelotones: la misma distancia a toda su fachada.
+func _alcance_de_hospital(edificio: Edificio) -> void:
+	const PARTES := 48
+	var puntos: PackedVector2Array = []
+	for i in PARTES:
+		var hacia := Vector2.from_angle(TAU * (i + 0.5) / PARTES)
+		puntos.append(edificio.centro() + Vector2(edificio.zona.size) / 2.0 * hacia.sign() + hacia * Economia.RADIO_HOSPITAL)
+	for i in PARTES:
+		_franja(puntos[i], puntos[(i + 1) % PARTES], COLOR_CAMINO, ANCHO_MARCO)
 
 
 func _color_de(tarea: Tarea) -> Color:

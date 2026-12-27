@@ -301,7 +301,7 @@ func atender(evento: Dictionary, simulacion: Simulacion, unidades: VistaUnidades
 			if _se_ve(modelo):
 				tocar(&"puerta", Vector2(modelo.position.x, modelo.position.z))
 		Simulacion.Evento.SALVADO, Simulacion.Evento.ASCENSO, Simulacion.Evento.ZONA_LIMPIA, \
-				Simulacion.Evento.DEFENSA_LISTA, Simulacion.Evento.PUENTE_LISTO:
+				Simulacion.Evento.DEFENSA_LISTA, Simulacion.Evento.PUENTE_LISTO, Simulacion.Evento.REFUERZO, Simulacion.Evento.OLEADA_CAE:
 			if mio:
 				tocar_interfaz(&"listo")
 		Simulacion.Evento.RENDIDO, Simulacion.Evento.PRESO:

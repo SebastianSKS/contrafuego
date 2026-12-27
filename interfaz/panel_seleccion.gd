@@ -84,7 +84,7 @@ func _ready() -> void:
 	_patrullar = _boton(ordenes, &"orden_patrullar", "Patrullar", "Registran la zona casa por casa: unos cubren y otros entran.\nClic en el centro; arrastrando se escoge el tamaño")
 	_orientar = _boton(ordenes, &"orden_orientar", "Orientar", "Cuidan el lado hacia donde hagas clic o arrastres: se cubren de él, y un vehículo le da el frente.\nSi van en camino, lo hacen al llegar")
 	_cavar = _boton(ordenes, &"orden_atrincherar", "Atrincherar", "Cada soldado cava un pozo donde está y se queda en él: gratis, cubre por todos lados.\nSi los atacan, tiran mientras cavan. Con Mayús, al llegar a donde van")
-	_juntar = _boton(ordenes, &"orden_escuadra", "Escuadra", "Los elegidos quedan como una sola escuadra. Sirve para partir una o juntar varias.\nPara elegir solo a algunos: Alt y clic en cada uno, o sus tarjetas")
+	_juntar = _boton(ordenes, &"orden_escuadra", "Pelotón", "Los elegidos quedan como un solo pelotón. Sirve para partir uno o juntar varios.\nPara elegir solo a algunos: Alt y clic en cada uno, o sus tarjetas")
 	_lanzar.append(_boton(de_combate, &"orden_granada", "Granada", "Uno la lanza a donde hagas clic, por encima de los muros. En una casa alcanza a todos los de adentro.\nCon Mayús sigues lanzando. El número dice cuántas hay listas"))
 	_lanzar.append(_boton(de_combate, &"orden_humo", "Humo", "Tapa la vista y los tiros de los dos bandos. Sirve para cruzar o para sacar a alguien.\nLos morteros tiran igual. El número dice cuántas hay listas"))
 	_callar = _boton(de_combate, &"orden_alto_el_fuego", "Alto el fuego", "No disparan hasta que les mandes pelear o vuelvas a pulsarlo. Para emboscar")
@@ -271,7 +271,14 @@ static func _elegidos(simulacion: Simulacion, seleccion: Seleccion) -> String:
 		partes.append("(en casas: %d)" % dentro)
 	if drones:
 		partes.append("(drones listos: %d de %d)" % [listos, drones])
-	return "   ".join(partes)
+	return "   ".join(partes) + _faltan(simulacion, simulacion.unidad(seleccion.ids()[0]))
+
+
+## Si los elegidos empiezan por un pelotón incompleto, cuántos le faltan y cómo se reponen.
+static func _faltan(simulacion: Simulacion, unidad: Unidad) -> String:
+	var cuantos := simulacion.pelotones.faltan(simulacion, unidad.escuadra).size()
+	return "" if cuantos == 0 else "\nAl pelotón le falta%s %d: llega%s solo%s junto a un hospital" % \
+		["n" if cuantos > 1 else "", cuantos, "n" if cuantos > 1 else "", "s" if cuantos > 1 else ""]
 
 
 ## A quiénes lleva un transporte.
@@ -299,7 +306,7 @@ static func _ficha(simulacion: Simulacion, unidad: Unidad) -> String:
 			Escalafon.UMBRALES[unidad.rango + 1], Escalafon.RANGOS[unidad.rango + 1].to_lower()]
 	return "%s   %s\nDerribados: %d   %s%s" % [Escalafon.tratamiento(unidad), unidad.datos.nombre,
 		unidad.derribados, falta, _especialidad(simulacion, unidad)] \
-		+ ("\nPor su cuenta: %s" % Iniciativa.NOMBRES[unidad.iniciativa] if unidad.iniciativa else "")
+		+ ("\nPor su cuenta: %s" % Iniciativa.NOMBRES[unidad.iniciativa] if unidad.iniciativa else "") + _faltan(simulacion, unidad)
 
 
 ## Qué está haciendo un camión.

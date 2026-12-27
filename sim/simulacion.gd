@@ -26,7 +26,11 @@ enum Evento { DISPARO, IMPACTO, BAJA, DERRUMBE, CAPTURA, OBRA, OBRA_TERMINADA, D
 	## se avisa por dónde viene una oleada, se tomó, se perdió, y a cuál va un contraataque.
 	ZONA_ABIERTA, ZONA_SIN_DEFENSORES, ZONA_REINICIA, OLEADA_VIENE, ZONA_TOMADA, ZONA_PERDIDA, CONTRAATAQUE,
 	## Alguien dejó el mapa sin que nadie lo viera.
-	SE_FUE }
+	SE_FUE,
+	## Un hospital completó un pelotón.
+	REFUERZO,
+	## Cayó el último de una oleada.
+	OLEADA_CAE }
 ## Por qué no se puede construir en un lugar o reclutar en un edificio.
 enum Impedimento { NINGUNO, SIN_SUMINISTROS, OCUPADO, LEJOS, HAY_SOLDADOS, EN_PUNTO,
 	SIN_TERMINAR, COLA_LLENA, MUCHAS_TROPAS, CIERRA_PASO, SIN_SALIDA,
@@ -34,7 +38,8 @@ enum Impedimento { NINGUNO, SIN_SUMINISTROS, OCUPADO, LEJOS, HAY_SOLDADOS, EN_PU
 	SIN_AVANZADA, MUCHOS_FORTINES,
 	SIN_TALLER, EN_ESPERA,
 	ZONA_CERRADA,
-	SIN_ZANJA, JUNTO_AL_RIVAL }
+	SIN_ZANJA, JUNTO_AL_RIVAL,
+	SOLO_EN_PELOTON }
 ## Tareas que no terminan al dejar de caminar: cada una tiene quien la dé por cumplida.
 const CON_ENCARGADO: Array[Orden.Tipo] = [Orden.Tipo.ATACAR, Orden.Tipo.ATENDER, Orden.Tipo.FORTIFICAR,
 	Orden.Tipo.RETIRAR, Orden.Tipo.BOMBARDEAR, Orden.Tipo.ENTRAR, Orden.Tipo.REPARAR,
@@ -70,6 +75,7 @@ var granadas := Granadas.new()
 var ia_soldado := IASoldado.new()
 var iniciativa := Iniciativa.new()
 var sanidad := Sanidad.new()
+var pelotones := Pelotones.new()
 var vuelo := Vuelo.new()
 var aviacion := Aviacion.new()
 var ingenieria := Ingenieria.new()
@@ -237,6 +243,8 @@ func impedimento(datos: DatosEdificio, bando: int, esquina: Vector2i) -> Impedim
 func impedimento_recluta(en: Edificio, cual: int) -> Impedimento:
 	if not en.terminado():
 		return Impedimento.SIN_TERMINAR
+	if not en.datos.se_pide(cual):
+		return Impedimento.SOLO_EN_PELOTON
 	if en.cola.size() >= Edificio.COLA_MAXIMA:
 		return Impedimento.COLA_LLENA
 	var miembros := en.datos.miembros_de(cual)
@@ -258,7 +266,7 @@ func tropas(bando: int) -> int:
 		suma += int(actual.bando == bando)
 	for actual in edificios:
 		if actual.bando == bando and actual.vida > 0.0:
-			suma += actual.por_salir().size()
+			suma += actual.por_salir().size() + int(actual.repone != 0)
 	return suma + aviacion.por_caer(bando)
 
 
@@ -291,8 +299,11 @@ func desplegar(cuales: Array[DatosUnidad], de: Edificio) -> bool:
 ## Desde ahora son una escuadra. Su número es el de quien la encabeza o, si ya tenían
 ## otra, uno nuevo que no se repita.
 func agrupar(ids: PackedInt32Array, numero := 0) -> void:
+	if ids.is_empty():
+		return
 	for id in ids:
 		unidad(id).escuadra = numero if numero else ids[0]
+	pelotones.formar(self, ids, numero if numero else ids[0])
 
 
 ## El lugar junto a esa zona, más cercano a "hacia", donde cabe la unidad. INF si no hay.
@@ -697,10 +708,10 @@ func reincorporar(actual: Unidad) -> void:
 
 ## Número que resume el estado. Dos partidas iguales dan la misma huella.
 func huella() -> int:
-	var estado: Array = [tick, humos, conquista.tanteo, zonas.estado(), combate.estado(), aviacion.estado(), economia.estado(), bajas, salvados, presos, desenlace, informe.estado()]
+	var estado: Array = [tick, humos, conquista.tanteo, zonas.estado(), combate.estado(), aviacion.estado(), economia.estado(), bajas, salvados, presos, desenlace, informe.estado(), pelotones.estado()]
 	for actual in edificios:
 		estado.append_array([actual.id, actual.bando, actual.vida, actual.zona, actual.atacado_en,
-			actual.avance, actual.descubierto, actual.cola, actual.avance_recluta, actual.reunion,
+			actual.avance, actual.descubierto, actual.cola, actual.avance_recluta, actual.reunion, actual.repone, actual.repone_cual, actual.repone_pagado,
 			actual.gente, actual.objetivo, actual.listo_en, actual.disparos_restantes, actual.toma, actual.lo_toma])
 	for actual in casas:
 		estado.append_array([actual.vida, actual.atacado_en, actual.obra])
@@ -876,7 +887,7 @@ func _aplicar(orden: Orden) -> void:
 		Orden.Tipo.HACER_ESCUADRA:
 			var juntos: PackedInt32Array = []
 			for actual in obedecen:
-				actual.escuadra = 0
+				pelotones.separar(actual)
 				juntos.append(actual.id)
 			if juntos.size() > 1:
 				agrupar(juntos, nuevo_id())
@@ -981,7 +992,7 @@ func _atender_cola(en: Edificio, orden: Orden) -> void:
 				if ultimo == 0:
 					en.avance_recluta = 0.0
 		Orden.Tipo.REUNIR:
-			if not en.datos.recluta.is_empty():
+			if en.datos.opciones() > 0:
 				en.reunion = orden.destino
 
 

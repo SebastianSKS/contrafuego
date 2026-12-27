@@ -64,7 +64,7 @@ const NOMBRES: Dictionary[String, Dictionary] = {
 		&"orden_bombardear": "Bombardear", &"orden_bajar": "Bajar del transporte",
 		&"orden_granada": "Lanzar una granada", &"orden_humo": "Lanzar humo",
 		&"orden_alto_el_fuego": "Alto el fuego / fuego libre", &"orden_orientar": "Orientar hacia un lado",
-		&"orden_atrincherar": "Atrincherarse donde están", &"orden_escuadra": "Hacer una escuadra con los elegidos",
+		&"orden_atrincherar": "Atrincherarse donde están", &"orden_escuadra": "Hacer un pelotón con los elegidos",
 	},
 	"Construir": {
 		&"construir_1": "Cuartel", &"construir_2": "Taller", &"construir_3": "Hospital",

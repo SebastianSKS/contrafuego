@@ -22,6 +22,8 @@ var _rotulos: Array[Label] = []
 var _oferta := BoxContainer.new()
 var _cancelar: Button
 var _botones: Array[Casilla] = []
+## Lo que pide cada botón: ver DatosEdificio.miembros_de().
+var _cuales: Array[int] = []
 ## De qué tipo de edificio son los botones que se ven.
 var _datos: DatosEdificio
 var _en_cola: Array[int] = []
@@ -64,7 +66,7 @@ func _ready() -> void:
 		barra.show_percentage = false
 	_oferta.add_theme_constant_override(&"separation", 14)
 	columna.add_child(_oferta)
-	for par: Array in [["Escuadras (Mayús + tecla)", _escuadras], ["Uno por uno", _fila]]:
+	for par: Array in [["Parejas (Mayús + tecla)", _escuadras], ["Uno por uno", _fila]]:
 		var parte := VBoxContainer.new()
 		_oferta.add_child(parte)
 		var rotulo := Estilo.letrero(par[0], 15, parte)
@@ -85,9 +87,7 @@ func preparar(faccion: DatosFaccion) -> void:
 
 func poner_teclas() -> void:
 	for i in _botones.size():
-		var solos := _datos.recluta.size()
-		_botones[i].tecla = Estilo.tecla(ControlOrdenes.TECLAS_RECLUTAR[i]) if i < solos \
-			else Estilo.tecla(ControlOrdenes.TECLAS_RECLUTAR[i - solos])
+		_botones[i].tecla = Estilo.tecla(ControlOrdenes.TECLAS_RECLUTAR[i % _datos.primeros().size()])
 
 
 func actualizar(simulacion: Simulacion, seleccion: Seleccion) -> void:
@@ -103,22 +103,24 @@ func actualizar(simulacion: Simulacion, seleccion: Seleccion) -> void:
 	_vida.value = edificio.vida / edificio.datos.vida
 	_vida.modulate = EstadoTropa.color_de_vida(_vida.value) / Estilo.AMARILLO
 	_estado.text = descripcion(edificio)
-	_espera.visible = not edificio.terminado() or not edificio.cola.is_empty()
+	_espera.visible = not edificio.terminado() or not edificio.cola.is_empty() or edificio.repone != 0
 	_avance.value = edificio.avance_recluta if edificio.terminado() else edificio.avance
-	_fila.visible = edificio.terminado() and not _botones.is_empty()
+	_fila.visible = edificio.terminado() and _fila.get_child_count() > 0
 	_escuadras.visible = edificio.terminado() and not edificio.datos.escuadras.is_empty()
 	for rotulo in _rotulos:
-		rotulo.visible = _escuadras.visible
+		rotulo.visible = _fila.visible and _escuadras.visible
 	_cancelar.visible = not edificio.cola.is_empty()
 	_formar(edificio)
 	for i in _botones.size():
-		_botones[i].modulate = Color.WHITE if simulacion.impedimento_recluta(edificio, i) \
+		_botones[i].modulate = Color.WHITE if simulacion.impedimento_recluta(edificio, _cuales[i]) \
 			== Simulacion.Impedimento.NINGUNO else Estilo.COLOR_IMPEDIDO
 
 
 static func descripcion(edificio: Edificio) -> String:
 	if not edificio.terminado():
 		return "En construcción"
+	if edificio.repone:
+		return "Prepara a uno que le falta al pelotón de afuera"
 	if edificio.cola.is_empty():
 		if edificio.datos.recluta.is_empty():
 			return edificio.datos.descripcion
@@ -152,11 +154,15 @@ func _poner_botones(datos: DatosEdificio) -> void:
 	for boton in _botones:
 		boton.queue_free()
 	_botones.clear()
+	_cuales.clear()
 	for i in datos.recluta.size():
+		if not datos.se_pide(i):
+			continue
+		_cuales.append(i)
 		var suyo := datos.recluta[i]
 		_botones.append(Casilla.de(suyo.icono, suyo.nombre, suyo.costo, "", reclutar.emit.bind(i)))
-		_fila.add_child(_botones[i])
-	_oferta.vertical = datos.opciones() > POR_FILA + 1
+		_fila.add_child(_botones[-1])
+	_oferta.vertical = _botones.size() + datos.escuadras.size() > POR_FILA + 1
 	for i in datos.escuadras.size():
 		var suya := datos.escuadras[i]
 		var casilla := Casilla.de(suya.miembros[0].icono, suya.nombre, suya.costo(), "%s\n%s" % [de_quienes(suya), suya.descripcion],
@@ -165,5 +171,6 @@ func _poner_botones(datos: DatosEdificio) -> void:
 		for miembro in suya.miembros.slice(-2 if suya.miembros.size() > 2 else -1):
 			casilla.detras.append(miembro.icono)
 		_botones.append(casilla)
+		_cuales.append(datos.recluta.size() + i)
 		_escuadras.add_child(casilla)
 	poner_teclas()

@@ -205,6 +205,7 @@ func _aterrizar(sim: Simulacion) -> void:
 		var nuevo := sim.crear_unidad(gente(salto.bando)[salto.cual], salto.bando, salto.lugar)
 		if nuevo:
 			nuevo.escuadra = salto.escuadra
+			sim.pelotones.sumar(salto.escuadra, nuevo.datos)
 	saltos = siguen
 
 

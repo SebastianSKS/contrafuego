@@ -1,7 +1,7 @@
 # Progreso
 
-**Ahora:** entregas 19a a 19d, lo que faltaba según dos guías en video: trincheras arrastrando y pozos, obras nuevas, soldados sobre el tanque y paracaidistas. Listas; falta que el usuario las apruebe.
-**Sigue:** aprobar las 19, las 18, 15a a 15c, 16 y 17. También falta aprobar la 8b, la 12c, la 10i-1, la 10i-2 y las siete de la lista del video (13c, 14a a 14e y 10j). Después: 8c-2 (tutorial) y 12d (Puerto Acero).
+**Ahora:** entregas 20 (solo pelotones, y el hospital los repone) y 21 (en el modo por zonas, una oleada a la vez y un arranque que se puede ganar). Listas; falta que el usuario las apruebe.
+**Sigue:** aprobar la 20, la 21, las 19, las 18, 15a a 15c, 16 y 17. También falta aprobar la 8b, la 12c, la 10i-1, la 10i-2 y las siete de la lista del video (13c, 14a a 14e y 10j). Después: 8c-2 (tutorial) y 12d (Puerto Acero).
 
 ## Entregas
 
@@ -93,6 +93,7 @@ El usuario pidió el 2026-12-25 sumarlas antes de agrandar las ciudades.
 | 19c | Soldados encima del tanque | Saltan solos si le tiran | Por aprobar |
 | 19d | Paracaidistas | Caen juntos, nunca donde no se puede andar, y se les puede derribar | Por aprobar |
 | 20 | Reclutar solo por pelotones; el hospital los cura y los repone (la pidió el usuario) | Nadie se pide suelto, y un pelotón incompleto vuelve a estar completo sin tocar nada | Por aprobar |
+| 21 | Oleadas que no se enciman y primera zona a la medida de lo que tienes (la pidió el usuario) | Ninguna oleada llega con la anterior en pie, y la primera zona se toma con lo del arranque | Por aprobar |
 
 El multijugador no está: el juego es de una persona contra la computadora.
 
@@ -113,6 +114,17 @@ El multijugador no está: el juego es de una persona contra la computadora.
 | Disco C: con 92 GB libres | Alcanza de sobra; el proyecto será pequeño |
 
 ## Bitácora
+
+### 2026-12-27: Entrega 21, una oleada a la vez
+- **Causa:** las oleadas salían a los 15, 55 y 95 s del contador, que seguía corriendo aunque los de la anterior pelearan fuera del círculo. Ahora se detiene mientras quede uno, y entre una y otra hay unos 40 s. A los 20 s, los que tiran de lejos cargan al punto.
+- **Falla encontrada al medir:** con solo detener el reloj, más de la mitad de las oleadas se quedaba tirando desde lejos y el jugador automático pasó de ganar 3 de 3 a 1 de 3 en Villa Salitre. Con la carga, las 45 oleadas de tres partidas se derrotan, ninguna se junta con otra y vuelve a ganar 3 de 3.
+- **Arranque:** dos pelotones (fusileros y asalto) en lugar de uno, y la primera zona trae la mitad de enemigos, solo fusileros. Medido en Paso de Varn, diez partidas mandando al punto solo lo del arranque, sin construir nada: antes, con un pelotón, 0 de 10; ahora, 10 de 10.
+- **Partida completa** con el jugador automático torpe: gana 3 de 3 en Fácil (Varn en invierno), Normal (Villa Salitre) y Difícil (Paso de Varn), en 35 a 43 min. Por eso Difícil sube de 1.15 a 1.35 veces la tropa: ahí gana 2 de 3. Son pocas partidas; falta ver cómo lo siente una persona.
+
+### 2026-12-27: Entrega 20, solo pelotones
+- Los soldados solo se piden por pelotón. Junto a un hospital se curan y llega, uno por uno y cobrando, quien les falte. El hospital no vende pelotones.
+- **Falla encontrada al probar:** la computadora pedía un médico por cada 8 soldados; como ahora vienen en el pelotón de asalto, llenaba su ejército solo con ese y no usaba morteros ni tiradores. Ahora pide así nada más el primero y completa especialistas más seguido.
+- 47 archivos, 518 pruebas, todas pasan (las 20 y 21 juntas). 50 contra 50 con blindados: 165 FPS en Villa Salitre y 180 en Paso de Varn, igual que antes.
 
 ### 2026-12-27: Entregas 19a a 19d, lo que faltaba según dos guías en video
 - **Trincheras (19a):** se arrastra y salen hasta 12 tramos unidos; antes de soltar se ve qué cabe. Cualquier soldado cava su pozo con coma. Con punto se parte o se junta una escuadra.

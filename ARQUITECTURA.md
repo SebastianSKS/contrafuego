@@ -359,6 +359,7 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 - **Afinar:** `datos/zonas/ajustes.tres`. Las listas van por zonas ya tomadas y repiten la última. La dificultad multiplica con `tropas_de_zonas`; con qué tropa llega cada ejército está en su facción.
 - **Paso cerrado:** `MapaSim.zona_de` y `zonas_cerradas`. `es_transitable()`, `pisables()` y `rompibles()` ya las descuentan, así que las rutas no saben de zonas. Al abrir una se releen las tres mallas (`releer_rutas()`), dos de ellas a la vez en hilos.
 - **Tregua:** `Zona.tregua` cuenta los ticks que faltan para la primera oleada (`segundos_para_acomodarse` en los ajustes). La orden `EMPEZAR_OLEADAS` la acaba.
+- **Una oleada a la vez:** `Zona.atacantes` detiene el contador mientras quede alguno; `_revisar_oleada()` avisa con `OLEADA_CAE` y, a los `segundos_de_oleada`, los retira. `medida` (en %) achica las primeras zonas y `pelotones_de_zonas`, en la facción, dice con qué se empieza.
 - Se abre con la orden `DESBLOQUEAR`. La pantalla son `PanelZonas` y `SenalesZonas`; la niebla y el minimapa reciben una textura con lo cerrado.
 
 ## 4zn. Escuadras

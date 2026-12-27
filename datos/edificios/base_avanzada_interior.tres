@@ -9,6 +9,8 @@
 [ext_resource type="Texture2D" path="res://arte/iconos/retratos/base_avanzada_interior.png" id="icono"]
 [ext_resource type="Script" path="res://datos/edificios/datos_escuadra.gd" id="esc"]
 [ext_resource type="Resource" path="res://datos/escuadras/fusileros_interior.tres" id="e_fusileros"]
+[ext_resource type="Resource" path="res://datos/escuadras/asalto_interior.tres" id="e_asalto"]
+[ext_resource type="Resource" path="res://datos/escuadras/zapadores_interior.tres" id="e_zapadores"]
 
 [resource]
 script = ExtResource("1")
@@ -23,4 +25,4 @@ avanzada = true
 modelo = ExtResource("2")
 recluta = Array[ExtResource("3")]([ExtResource("4"), ExtResource("5"), ExtResource("6")])
 icono = ExtResource("icono")
-escuadras = Array[ExtResource("esc")]([ExtResource("e_fusileros")])
+escuadras = Array[ExtResource("esc")]([ExtResource("e_fusileros"), ExtResource("e_asalto"), ExtResource("e_zapadores")])

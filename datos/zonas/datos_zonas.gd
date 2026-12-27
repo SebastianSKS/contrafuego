@@ -18,15 +18,25 @@ extends Resource
 ## Con tan pocos vivos, dejan de esconderse y van al punto.
 @export var ultimos_defensores := 2
 
+## De cien defensores y soldados de oleada, cuántos vienen en cada zona. Las primeras se
+## pelean con uno o dos pelotones.
+@export var medida: PackedInt32Array = [100]
+
 @export_group("Oleadas")
-## Segundos del contador en que llega cada una, y con cuántos soldados. Agregar una es
-## agregar un valor a cada lista.
+## Segundos del contador en que llega cada una, y con cuántos soldados. El contador se
+## detiene mientras quede alguien de la anterior: nunca se juntan dos, y lo que hay entre
+## un valor y otro es el descanso. Agregar una es agregar un valor a cada lista.
 @export var oleadas_en: PackedInt32Array = [15, 55, 95]
 @export var oleadas: PackedInt32Array = [5, 8, 12]
 ## Soldados de más en cada oleada por cada zona ya tomada.
 @export var mas_por_zona := 1
 ## Vehículos que trae la última oleada de cada zona.
 @export var vehiculos_de_oleada: PackedInt32Array = [0, 1, 1, 2, 2]
+## A los tantos segundos de llegar, los que sigan tirando de lejos cargan al punto: que no
+## haya que ir a buscarlos.
+@export var segundos_para_cargar := 20
+## Lo que pelea una oleada antes de irse. Sin esto, uno escondido detendría la partida.
+@export var segundos_de_oleada := 90
 ## Con cuántos segundos se avisa por dónde viene.
 @export var segundos_de_aviso := 10
 ## Metros que caminan hasta el punto, si la zona da para tanto.

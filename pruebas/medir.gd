@@ -286,7 +286,7 @@ func _preparar_toma(juego: Node3D, nombre: String) -> void:
 				load("res://datos/edificios/cuartel.tres"), 0, Vector2i(19, 101))
 			_poblar(juego, 0, 5, Vector2(24, 109))
 			juego.seleccion.elegir_edificio(de.id)
-			for cual: int in [1, 0, 3]:
+			for cual: int in [9, 8, 11]:
 				sim.ordenar(Orden.reclutar(0, de.id, cual))
 			sim.ordenar(Orden.reunir(0, de.id, Vector2(26, 109)))
 		"11_combate_50v50":

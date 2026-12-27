@@ -35,9 +35,9 @@ Construir: {construir_1}, {construir_2}, {construir_3}, {construir_4} o {constru
 Base avanzada: junto a un punto tuyo. Fortín: junto a ella
 Fortín vacío: acerca un soldado y es tuyo
 Reclutar: clic en el edificio y {reclutar_1}, {reclutar_2}, {reclutar_3}, {reclutar_4}...
-Reclutar la escuadra completa: Mayús + su tecla
-Elegir a uno solo de su escuadra: Alt + clic
-Partir o juntar escuadras: elígelos y {orden_escuadra}
+Curar y completar un pelotón: junto a un hospital
+Elegir a uno solo de su pelotón: Alt + clic
+Partir o juntar pelotones: elígelos y {orden_escuadra}
 Camión: trabaja solo. Clic derecho en un punto: su ruta
 Camión enemigo cargado: destrúyelo y te quedas la mitad
 # Ingeniero y heridos

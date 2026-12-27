@@ -49,6 +49,9 @@
 [ext_resource type="PackedScene" path="res://arte/unidades/carguero_aereo_interior.glb" id="carguero_interior"]
 [ext_resource type="Texture2D" path="res://arte/iconos/retratos/paracaidistas.png" id="r_paracaidistas"]
 [ext_resource type="Texture2D" path="res://arte/iconos/retratos/paracaidistas_interior.png" id="r_paracaidistas_interior"]
+[ext_resource type="Script" path="res://datos/edificios/datos_escuadra.gd" id="escuadra"]
+[ext_resource type="Resource" path="res://datos/escuadras/fusileros_interior.tres" id="p_fusileros"]
+[ext_resource type="Resource" path="res://datos/escuadras/asalto_interior.tres" id="p_asalto"]
 
 [resource]
 script = ExtResource("1")
@@ -84,3 +87,4 @@ tropas_por_camioneta = 6
 camionetas_maximas = 4
 tropa_de_zonas = Array[ExtResource("unidad")]([ExtResource("z_fusilero"), ExtResource("z_ametrallador"), ExtResource("z_fusilero"), ExtResource("z_antiblindaje"), ExtResource("z_fusilero"), ExtResource("z_fusilero"), ExtResource("z_ametrallador"), ExtResource("z_fusilero"), ExtResource("z_tirador"), ExtResource("z_antiblindaje")])
 vehiculos_de_zonas = Array[ExtResource("unidad")]([ExtResource("z_camioneta"), ExtResource("z_camioneta"), ExtResource("z_blindado"), ExtResource("z_tanque")])
+pelotones_de_zonas = Array[ExtResource("escuadra")]([ExtResource("p_fusileros"), ExtResource("p_asalto")])

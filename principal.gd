@@ -230,7 +230,13 @@ func _empezar_partida() -> void:
 	# Por zonas, el enemigo llega con cada zona que se abre.
 	for bando in 1 if por_zonas else 2:
 		var iniciales := unidades_iniciales.duplicate()
-		while unidades_iniciales.is_empty() and iniciales.size() < soldados_iniciales:
+		# De cuántos es cada pelotón. Las que vengan de fuera van sueltas.
+		var partes: PackedInt32Array = []
+		if por_zonas and iniciales.is_empty():
+			for peloton in facciones[bando].pelotones_de_zonas:
+				iniciales.append_array(peloton.miembros)
+				partes.append(peloton.miembros.size())
+		while unidades_iniciales.is_empty() and partes.is_empty() and iniciales.size() < soldados_iniciales:
 			iniciales.append(facciones[bando].puesto.recluta[0])
 		var ids: PackedInt32Array = []
 		for i in iniciales.size():
@@ -241,8 +247,13 @@ func _empezar_partida() -> void:
 			var nuevo := simulacion.crear_unidad(iniciales[i], bando, lugar)
 			if nuevo and unidades_iniciales.is_empty():
 				ids.append(nuevo.id)
-		for i in range(0, ids.size(), 4):
-			simulacion.agrupar(ids.slice(i, i + 4))
+		if partes.is_empty():
+			for i in range(0, ids.size(), 4):
+				partes.append(mini(4, ids.size() - i))
+		var van := 0
+		for cuantos in partes:
+			simulacion.agrupar(ids.slice(van, van + cuantos))
+			van += cuantos
 
 
 func _preparar_zonas() -> void:
@@ -376,6 +387,12 @@ func _atender_eventos() -> void:
 			Simulacion.Evento.SALVADO:
 				if evento.bando == ControlOrdenes.BANDO:
 					_avisos.decir("Se levantó %s." % evento.quien)
+			Simulacion.Evento.REFUERZO:
+				if evento.bando == ControlOrdenes.BANDO:
+					_avisos.decir("Llegó %s a completar su pelotón." % evento.quien)
+					# Si ya lo tenías elegido, el nuevo también queda elegido.
+					if Array(seleccion.ids()).any(func(id: int) -> bool: return simulacion.unidad(id) and simulacion.unidad(id).escuadra == evento.escuadra):
+						seleccion.sumar([evento.id])
 			Simulacion.Evento.RENDIDO, Simulacion.Evento.PRESO, Simulacion.Evento.ENTREGADO, Simulacion.Evento.LIBRE:
 				_atender_rendido(evento)
 			Simulacion.Evento.ZONA_LIMPIA:
@@ -460,7 +477,7 @@ func _atender_eventos() -> void:
 				seleccion.olvidar(evento.id)
 				_vista_unidades.retirar(evento.id)
 			Simulacion.Evento.ZONA_ABIERTA, Simulacion.Evento.ZONA_SIN_DEFENSORES, Simulacion.Evento.ZONA_REINICIA, \
-			Simulacion.Evento.OLEADA_VIENE, Simulacion.Evento.ZONA_TOMADA, Simulacion.Evento.ZONA_PERDIDA, \
+			Simulacion.Evento.OLEADA_VIENE, Simulacion.Evento.OLEADA_CAE, Simulacion.Evento.ZONA_TOMADA, Simulacion.Evento.ZONA_PERDIDA, \
 			Simulacion.Evento.CONTRAATAQUE:
 				_atender_zona(evento)
 			_:
@@ -480,6 +497,9 @@ func _atender_zona(evento: Dictionary) -> void:
 			_avisos.decir("Te quedaste sin nadie en el punto: el contador vuelve a empezar y la oleada se repliega.")
 		Simulacion.Evento.OLEADA_VIENE:
 			_avisos.decir("Oleada %d de %d: viene por la flecha roja." % [evento.oleada, simulacion.zonas.datos.oleadas_en.size()])
+		Simulacion.Evento.OLEADA_CAE:
+			var espera := simulacion.zonas.falta_oleada(zona)
+			_avisos.decir("Oleada %d rechazada. %s" % [evento.oleada, "La siguiente, en %d s." % ceili(espera) if espera >= 0.0 else "Era la última: aguanta un poco más."])
 		Simulacion.Evento.CONTRAATAQUE:
 			_avisos.decir("¡Contraataque! Van por %s en %d s. Decide a quién dejas ahí." % [zona.nombre, simulacion.zonas.datos.segundos_de_alerta])
 		Simulacion.Evento.ZONA_PERDIDA:
@@ -541,7 +561,7 @@ func _avisar_aire(evento: Dictionary) -> void:
 	if evento.bando == ControlOrdenes.BANDO:
 		_avisos.decir(["Avión en camino: quema la franja en %d s. A los tuyos no les hace daño." % Aviacion.CATALOGO[Aviacion.AVION].aviso,
 			"Helicóptero en camino. Tira solo; pídelo otra vez para moverlo.",
-			"Paracaidistas en camino. Al caer quedan en una escuadra."][evento.cual])
+			"Paracaidistas en camino. Al caer quedan en un pelotón."][evento.cual])
 	elif evento.cual == Aviacion.PARACAIDISTAS:
 		_avisos.decir("¡Paracaidistas enemigos! Van a caer detrás de tus líneas: cuida tus banderas.")
 	elif evento.cual == Aviacion.AVION:
