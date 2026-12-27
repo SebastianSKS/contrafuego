@@ -95,9 +95,13 @@ const CERCA_DEL_TRANSPORTE := 35.0
 const ESPERA_A_SUBIR := 20 * Simulacion.TICKS_POR_SEGUNDO
 ## Con un enemigo a la vista a menos de esto, bajan todos: dentro se perderían.
 const PELIGRO_A_BORDO := 40.0
-## La base avanzada: con cuántos soldados y puntos la quiere, a cuánto de su Puesto como
+## Con cuántos soldados empieza a mejorar edificios, y lo que quiere tener de sobra.
+const TROPAS_PARA_MEJORAR := 14
+const SOBRA_PARA_MEJORAR := 150
+## Las bases avanzadas: con cuántos soldados quiere cada una y a cuánto de otra, con cuántos puntos, a cuánto de su Puesto como
 ## mínimo y hasta dónde del punto le busca lugar.
-const TROPAS_PARA_AVANZADA := 11
+const TROPAS_PARA_AVANZADAS := [11, 20, 28]
+const ENTRE_AVANZADAS := 40.0
 const PUNTOS_PARA_AVANZADA := 2
 const LEJOS_DE_CASA := 35.0
 const ALREDEDOR_DEL_PUNTO := 13
@@ -315,13 +319,15 @@ func _administrar(sim: Simulacion, casa: Edificio, meta: Edificio, tropas: Array
 	var ahorra := falta != -1 and tropas.size() >= TROPAS_MINIMAS and not _defendiendo and not toca_aire
 	if ahorra:
 		var datos: DatosEdificio = sim.construibles[bando][falta]
-		if dinero >= datos.costo:
+		if dinero >= sim.costo(datos, bando):
 			var esquina := _lugar_para(sim, datos, casa, meta)
 			if esquina == SIN_LUGAR:
 				ahorra = false
 			else:
 				sim.ordenar(Orden.construir(bando, falta, esquina))
-				dinero -= datos.costo
+				dinero -= sim.costo(datos, bando)
+	if not _defendiendo and not ahorra and not toca_aire:
+		dinero -= _comprar_mejora(sim, dinero, tropas.size())
 	if sim.tropas(bando) >= dificultad.tropas_maximas:
 		return
 	var captores := 0
@@ -346,7 +352,7 @@ func _administrar(sim: Simulacion, casa: Edificio, meta: Edificio, tropas: Array
 	_vehiculos_vistos = maxi(_vehiculos_vistos, a_la_vista)
 	_vio_aire = _vio_aire or sim.aviacion.naves.any(func(n: Aeronave) -> bool: return n.bando != bando and n.visto_hasta >= sim.tick)
 	# Mientras ahorra para algo grande no toca esa parte.
-	var guardado: int = sim.construibles[bando][falta].costo if ahorra else 0
+	var guardado: int = sim.costo(sim.construibles[bando][falta], bando) if ahorra else 0
 	if toca_aire:
 		guardado = Aviacion.CATALOGO[Aviacion.HELICOPTERO].costo
 	elif not ahorra and not _defendiendo:
@@ -380,13 +386,30 @@ func _administrar(sim: Simulacion, casa: Edificio, meta: Edificio, tropas: Array
 				_deseo = -1
 
 
+## Una a la vez y solo con dinero de sobra, para el edificio que lleva más tiempo de pie. Devuelve lo que gastó.
+func _comprar_mejora(sim: Simulacion, dinero: int, cuantas_tropas: int) -> int:
+	if cuantas_tropas < TROPAS_PARA_MEJORAR or sim.edificios.any(func(e: Edificio) -> bool:
+			return e.bando == bando and e.vida > 0.0 and e.mejora != -1):
+		return 0
+	for edificio in sim.edificios:
+		if edificio.bando != bando or edificio.vida <= 0.0 or not edificio.terminado() \
+				or sim.tick - edificio.atacado_en < Economia.TICKS_SIN_FUEGO:
+			continue
+		for i in edificio.datos.mejoras.size():
+			var suya := edificio.datos.mejoras[i]
+			if dinero >= suya.costo + SOBRA_PARA_MEJORAR and sim.impedimento_mejora(edificio, i) == Simulacion.Impedimento.NINGUNO:
+				sim.ordenar(Orden.mejorar(bando, edificio.id, i))
+				return suya.costo
+	return 0
+
+
 ## Manda sus camiones a los puntos que más pagan y donde no ve enemigos. Si acaba de perder
 ## uno, los deja elegir solos: van al más cercano.
 func _repartir_camiones(sim: Simulacion) -> void:
 	if sim.tick < _camion_desde:
 		return
 	var suyos := sim.unidades.filter(func(u: Unidad) -> bool:
-		return u.bando == bando and Acarreo.es_camion(u.datos) and u.acarrea)
+		return u.bando == bando and Acarreo.es_camion(u.datos) and u.acarrea and u.base == 0)
 	if suyos.is_empty():
 		return
 	var pagan: Array[int] = []
@@ -423,7 +446,7 @@ func _buen_punto(sim: Simulacion, camion: Unidad, otro: int) -> bool:
 func _contar_camiones(sim: Simulacion) -> void:
 	var quedan := 0
 	for unidad in sim.unidades:
-		quedan += int(unidad.bando == bando and Acarreo.es_camion(unidad.datos))
+		quedan += int(unidad.bando == bando and Acarreo.es_camion(unidad.datos) and unidad.base == 0)
 	if quedan < _camiones:
 		_camion_desde = sim.tick + DUELO_POR_CAMION
 	_camiones = quedan
@@ -498,7 +521,7 @@ func _edificio_que_falta(sim: Simulacion, cuantas_tropas: int) -> int:
 		elif datos.cura:
 			quiere = int(cuantas_tropas >= TROPAS_PARA_HOSPITAL)
 		elif datos.dotacion > 0:
-			quiere = int(cuantas_tropas >= TROPAS_PARA_AVANZADA and _avanzada(sim) != null and sim.tick <= DEJA_DE_FORTIFICAR)
+			quiere = int(cuantas_tropas >= TROPAS_PARA_AVANZADAS[0] and _avanzada(sim) != null and sim.tick <= DEJA_DE_FORTIFICAR)
 			if quiere:
 				quiere += TROPAS_PARA_ENCADENAR.filter(func(n: int) -> bool: return cuantas_tropas >= n).size()
 				# De uno en uno: el siguiente se cuelga del anterior ya terminado.
@@ -506,8 +529,8 @@ func _edificio_que_falta(sim: Simulacion, cuantas_tropas: int) -> int:
 						and Fortines.es_fortin(e) and e.gente < 0.0):
 					quiere = 0
 		elif datos.avanzada:
-			quiere = int(cuantas_tropas >= TROPAS_PARA_AVANZADA and sim.economia.puntos_de(bando) >= PUNTOS_PARA_AVANZADA
-				and _punto_para_avanzada(sim) != Vector2.INF)
+			if sim.economia.puntos_de(bando) >= PUNTOS_PARA_AVANZADA and _punto_para_avanzada(sim) != Vector2.INF:
+				quiere = TROPAS_PARA_AVANZADAS.filter(func(n: int) -> bool: return cuantas_tropas >= n).size()
 		elif not datos.recluta.is_empty():
 			quiere = 2 if sim.economia.puntos_de(bando) >= PUNTOS_PARA_OTRO_CUARTEL else 1
 		for edificio in sim.edificios:
@@ -525,6 +548,8 @@ func _punto_para_avanzada(sim: Simulacion) -> Vector2:
 	for punto in sim.economia.puntos:
 		var lugar := punto.lugar
 		if punto.bando == bando and lugar.distance_to(casa) >= LEJOS_DE_CASA \
+				and not sim.edificios.any(func(e: Edificio) -> bool: return e.bando == bando and e.datos.avanzada \
+					and e.vida > 0.0 and e.centro().distance_to(lugar) < ENTRE_AVANZADAS) \
 				and lugar.distance_squared_to(meta) < elegido.distance_squared_to(meta) \
 				and not sim.unidades.any(func(u: Unidad) -> bool: return u.bando != bando \
 					and sim.es_visible(u) and u.posicion.distance_to(lugar) < OBRA_SEGURA):
@@ -532,12 +557,15 @@ func _punto_para_avanzada(sim: Simulacion) -> Vector2:
 	return elegido
 
 
-## Su base avanzada terminada, o null.
+## Su base avanzada terminada más próxima al rival, o null.
 func _avanzada(sim: Simulacion) -> Edificio:
+	var elegida: Edificio = null
+	var meta := sim.nucleo(1 - bando).centro()
 	for edificio in sim.edificios:
-		if edificio.bando == bando and edificio.datos.avanzada and edificio.vida > 0.0 and edificio.terminado():
-			return edificio
-	return null
+		if edificio.bando == bando and edificio.datos.avanzada and edificio.vida > 0.0 and edificio.terminado() \
+				and (elegida == null or edificio.centro().distance_squared_to(meta) < elegida.centro().distance_squared_to(meta)):
+			elegida = edificio
+	return elegida
 
 
 ## Manda al más cercano a ocupar un fortín que quedó vacío, propio o del rival.
@@ -726,7 +754,7 @@ func _quiere_otro(sim: Simulacion, datos: DatosUnidad, cuantos: int) -> bool:
 func _cuantos_tiene(sim: Simulacion, datos: DatosUnidad) -> int:
 	var tiene := 0
 	for unidad in sim.unidades:
-		tiene += int(unidad.bando == bando and unidad.datos == datos)
+		tiene += int(unidad.bando == bando and unidad.datos == datos and unidad.base == 0)
 	for edificio in sim.edificios:
 		if edificio.bando == bando and edificio.vida > 0.0:
 			for sale in edificio.por_salir():

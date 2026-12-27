@@ -14,6 +14,7 @@ import dron  # noqa: E402
 import edificios  # noqa: E402
 import entorno  # noqa: E402
 import ligeros  # noqa: E402
+import mejoras  # noqa: E402
 import obus  # noqa: E402
 import soldado  # noqa: E402
 import tanque  # noqa: E402
@@ -24,7 +25,7 @@ import vehiculos_interior  # noqa: E402
 PARTES = {"soldado": soldado.crear_todos, "interior": soldado.crear_interior,
           "blindado": blindado.crear, "dron": dron.crear, "aire": aire.crear, "ligeros": ligeros.crear,
           "tanque": tanque.crear, "obus": obus.crear, "transporte": transporte.crear, "vehiculos_interior": vehiculos_interior.crear,
-          "edificios": edificios.crear, "entorno": entorno.crear, "texturas": texturas.crear}
+          "edificios": edificios.crear, "mejoras": mejoras.crear, "entorno": entorno.crear, "texturas": texturas.crear}
 
 pedidas = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 for nombre in pedidas or PARTES:

@@ -76,6 +76,7 @@ func _medir() -> void:
 	juego.datos_mapa = GeneradorMapas.crear(int(ciudad)) if ciudad.is_valid_int() \
 		else load("res://datos/mapas/%s.tres" % ciudad)
 	root.add_child(juego)
+	Ritmo.valor = 1.0
 	# Los modelos se crean al dibujar el primer cuadro.
 	await process_frame
 	await process_frame

@@ -23,7 +23,7 @@ const ANCHO_HERIDO := 1.1
 const DOBLE_PULSACION := 350
 ## Tecla de cada edificio, en el orden del catálogo de la facción.
 const TECLAS_CONSTRUIR: Array[StringName] = [&"construir_1", &"construir_2", &"construir_3",
-	&"construir_4", &"construir_5"]
+	&"construir_4", &"construir_5", &"construir_6"]
 ## Tecla de cada soldado, en el orden de DatosEdificio.recluta.
 const TECLAS_RECLUTAR: Array[StringName] = [&"reclutar_1", &"reclutar_2", &"reclutar_3", &"reclutar_4",
 	&"reclutar_5", &"reclutar_6", &"reclutar_7", &"reclutar_8"]
@@ -43,9 +43,13 @@ const MOTIVOS: Dictionary[Simulacion.Impedimento, String] = {
 	Simulacion.Impedimento.MUCHAS_DEFENSAS: "Ya tienes el máximo de defensas.",
 	Simulacion.Impedimento.SIN_CAMINO: "El ingeniero no puede llegar ahí.",
 	Simulacion.Impedimento.SIN_PUNTO: "Va junto a un punto de suministro tuyo.",
-	Simulacion.Impedimento.YA_HAY: "Ya tienes una base avanzada: solo puede haber una.",
+	Simulacion.Impedimento.YA_HAY: "Eso ya está.",
+	Simulacion.Impedimento.MUCHAS_AVANZADAS: "Ya tienes el máximo de bases avanzadas: tres.",
+	Simulacion.Impedimento.BAJO_FUEGO: "Lo están atacando: no se puede desmontar.",
+	Simulacion.Impedimento.OCUPADO_CON_OTRA: "Ya prepara otra mejora: espera a que termine.",
+	Simulacion.Impedimento.UNA_SOLA: "Un fortín solo lleva un puesto especial.",
 	Simulacion.Impedimento.SIN_AVANZADA: "Va a 20 m de tu base avanzada o de un fortín unido a ella y con gente.",
-	Simulacion.Impedimento.MUCHOS_FORTINES: "Ya tienes el máximo de fortines: cuatro.",
+	Simulacion.Impedimento.MUCHOS_FORTINES: "Ya tienes el máximo de fortines: seis.",
 	Simulacion.Impedimento.SIN_TALLER: "Primero termina un taller: desde ahí se pide el apoyo aéreo.",
 	Simulacion.Impedimento.JUNTO_AL_RIVAL: "Muy cerca del Puesto enemigo: nadie salta ahí.",
 	Simulacion.Impedimento.SIN_ZANJA: "Va encima de una trinchera tuya ya terminada.",
@@ -192,7 +196,7 @@ func actualizar(fraccion: float) -> void:
 
 ## Empieza a colocar un edificio del catálogo: el siguiente clic lo construye.
 func colocar(indice: int) -> void:
-	if _simulacion.economia.suministros[BANDO] < _simulacion.construibles[BANDO][indice].costo:
+	if _simulacion.economia.suministros[BANDO] < _simulacion.costo(_simulacion.construibles[BANDO][indice], BANDO):
 		aviso.emit(MOTIVOS[Simulacion.Impedimento.SIN_SUMINISTROS])
 		return
 	_cancelar_caja()
@@ -318,7 +322,7 @@ func _explicar_fuego() -> void:
 func _decir_cuanto_trae() -> void:
 	var antes := pagos.size()
 	pagos.clear()
-	var camiones := _elegidos().filter(func(u: Unidad) -> bool: return Acarreo.es_camion(u.datos))
+	var camiones := _elegidos().filter(func(u: Unidad) -> bool: return Acarreo.es_camion(u.datos) and u.base == 0)
 	if camiones and _simulacion.nucleo(BANDO) and not modo():
 		for i in _simulacion.economia.puntos.size():
 			var punto := _simulacion.economia.puntos[i]
@@ -672,7 +676,7 @@ func _cuales_caben(tramos: Array[Rect2i]) -> Array[bool]:
 	var datos := _por_fortificar()
 	var caben: Array[bool] = []
 	var dinero := _simulacion.economia.suministros[BANDO]
-	var quedan := Ingenieria.MAXIMO - Ingenieria.cuantas(_simulacion, BANDO)
+	var quedan := Ingenieria.maximo(datos) - Ingenieria.cuantas(_simulacion, BANDO, datos)
 	for zona in tramos:
 		var cabe := quedan > 0 and dinero >= datos.costo and _simulacion.ingenieria.impedimento(
 			_simulacion, datos, BANDO, zona) == Simulacion.Impedimento.NINGUNO
@@ -800,6 +804,30 @@ func reclutar(cual: int) -> void:
 		aviso.emit(MOTIVOS[motivo])
 		return
 	_mandar(Orden.reclutar(BANDO, edificio.id, cual))
+
+
+## Le compra esa mejora al edificio elegido, o deja de prepararla.
+func mejorar(cual: int) -> void:
+	var edificio := _simulacion.edificio(_seleccion.edificio)
+	if edificio == null:
+		return
+	var motivo := Simulacion.Impedimento.NINGUNO if edificio.mejora == cual else _simulacion.impedimento_mejora(edificio, cual)
+	if motivo != Simulacion.Impedimento.NINGUNO:
+		aviso.emit(MOTIVOS[motivo])
+		return
+	_mandar(Orden.mejorar(BANDO, edificio.id, cual))
+
+
+func desmontar() -> void:
+	var edificio := _simulacion.edificio(_seleccion.edificio)
+	if edificio == null:
+		return
+	var motivo := _simulacion.impedimento_desmontar(edificio)
+	if motivo != Simulacion.Impedimento.NINGUNO:
+		aviso.emit(MOTIVOS[motivo])
+		return
+	aviso.emit("Desmontaste tu %s: recuperas %d." % [edificio.datos.nombre.to_lower(), _simulacion.rescate_de(edificio)])
+	_mandar(Orden.desmontar(BANDO, edificio.id))
 
 
 func cancelar_recluta() -> void:
@@ -1205,7 +1233,9 @@ func _mandar_a(punto: Vector2, ids: PackedInt32Array, tipo: Orden.Tipo, encadena
 		_mandar(Orden.mover(BANDO, ids, punto, encadenar))
 	# Si ahí no se puede pisar, la marca aparece donde de verdad irán.
 	var posible := _simulacion.destino_posible(ids[0], punto)
-	if posible.distance_to(punto) > 1.0:
+	if _simulacion.mapa.es_zanja(Vector2i(posible.floor())):
+		_vista_ordenes.marcar(posible, color)
+	elif posible.distance_to(punto) > 1.0:
 		_vista_ordenes.marcar(posible, VistaOrdenes.COLOR_DESVIO)
 	else:
 		_vista_ordenes.marcar(punto, color)

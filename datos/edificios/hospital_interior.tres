@@ -3,6 +3,10 @@
 [ext_resource type="Script" path="res://datos/edificios/datos_edificio.gd" id="1"]
 [ext_resource type="PackedScene" path="res://vista/edificios/hospital_interior.tscn" id="2"]
 [ext_resource type="Texture2D" path="res://arte/iconos/retratos/hospital_interior.png" id="icono"]
+[ext_resource type="Script" path="res://datos/mejoras/datos_mejora.gd" id="mej"]
+[ext_resource type="Resource" path="res://datos/mejoras/quirofano.tres" id="m_quirofano"]
+[ext_resource type="Resource" path="res://datos/mejoras/camilleros.tres" id="m_camilleros"]
+[ext_resource type="Resource" path="res://datos/mejoras/muros.tres" id="m_muros"]
 
 [resource]
 script = ExtResource("1")
@@ -16,3 +20,4 @@ duracion = 25.0
 cura = true
 modelo = ExtResource("2")
 icono = ExtResource("icono")
+mejoras = Array[ExtResource("mej")]([ExtResource("m_quirofano"), ExtResource("m_camilleros"), ExtResource("m_muros")])

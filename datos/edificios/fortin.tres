@@ -5,6 +5,11 @@
 [ext_resource type="Resource" path="res://datos/armas/ametralladora.tres" id="3"]
 [ext_resource type="Resource" path="res://datos/defensas/trinchera.tres" id="4"]
 [ext_resource type="Texture2D" path="res://arte/iconos/retratos/fortin.png" id="icono"]
+[ext_resource type="Script" path="res://datos/mejoras/datos_mejora.gd" id="mej"]
+[ext_resource type="Resource" path="res://datos/mejoras/observador.tres" id="m_observador"]
+[ext_resource type="Resource" path="res://datos/mejoras/mortero.tres" id="m_mortero"]
+[ext_resource type="Resource" path="res://datos/mejoras/enfermeria.tres" id="m_enfermeria"]
+[ext_resource type="Resource" path="res://datos/mejoras/pesada.tres" id="m_pesada"]
 
 [resource]
 script = ExtResource("1")
@@ -20,3 +25,4 @@ arma = ExtResource("3")
 trinchera = ExtResource("4")
 modelo = ExtResource("2")
 icono = ExtResource("icono")
+mejoras = Array[ExtResource("mej")]([ExtResource("m_observador"), ExtResource("m_mortero"), ExtResource("m_enfermeria"), ExtResource("m_pesada")])

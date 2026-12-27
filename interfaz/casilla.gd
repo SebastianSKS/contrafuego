@@ -20,7 +20,11 @@ var tecla := "":
 			tecla = valor
 			queue_redraw()
 ## Lo que cuesta. Con -1 no se dice.
-var costo := -1
+var costo := -1:
+	set(valor):
+		if costo != valor:
+			costo = valor
+			queue_redraw()
 ## Cuántos hay listos. Con -1 no se dice.
 var cantidad := -1:
 	set(valor):

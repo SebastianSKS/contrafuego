@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="DatosMejora" format=3]
+
+[ext_resource type="Script" path="res://datos/mejoras/datos_mejora.gd" id="1"]
+[ext_resource type="Texture2D" path="res://arte/iconos/retratos/mejora_telescopio.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Observador"
+descripcion = "Ve a 50 m a la redonda. Un fortín solo lleva un puesto especial."
+icono = ExtResource("2")
+pieza = "telescopio"
+costo = 60
+duracion = 12.0
+vision = 50.0
+exclusiva = true

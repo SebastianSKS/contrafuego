@@ -17,6 +17,8 @@ var descubierta := false
 var autor := 0
 ## Celdas donde queda una mina sin estallar.
 var cargas: Array[Vector2i] = []
+## Celdas de su zona que en una trinchera no se cavaron o ya se vinieron abajo.
+var huecos: Array[Vector2i] = []
 
 
 func avance() -> float:
@@ -35,8 +37,13 @@ func celdas() -> Array[Vector2i]:
 	var suyas: Array[Vector2i] = []
 	for y in range(zona.position.y, zona.end.y):
 		for x in range(zona.position.x, zona.end.x):
-			suyas.append(Vector2i(x, y))
+			if not huecos.has(Vector2i(x, y)):
+				suyas.append(Vector2i(x, y))
 	return suyas
+
+
+func ocupa(celda: Vector2i) -> bool:
+	return zona.has_point(celda) and not huecos.has(celda)
 
 
 func distancia(lugar: Vector2) -> float:

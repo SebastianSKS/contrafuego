@@ -13,6 +13,9 @@ const REPARACION := 8.0
 ## Vida por segundo de un vehículo junto a un taller, y a cuántos metros cuenta.
 const REPARACION_VEHICULO := 12.0
 const RADIO_TALLER := 9.0
+## Cada edificio igual de más apura a los otros en esta parte, hasta el doble.
+const PRISA_POR_OTRO := 0.25
+const PRISA_MAXIMA := 2.0
 ## Vida por segundo de un soldado junto a un hospital, y a cuántos metros cuenta.
 const CURACION := 6.0
 const RADIO_HOSPITAL := 9.0
@@ -25,6 +28,7 @@ var suministros: Array[int] = [INICIALES, INICIALES]
 var puntos: Array[PuntoSuministro] = []
 ## Por bando y concepto, lo que entró o salió. Con INICIALES suma lo que hay en caja.
 var cuentas: Array[Dictionary] = [{}, {}]
+var convoyes := Convoyes.new()
 
 
 ## Única forma de cobrar o gastar: así el informe final siempre cuadra.
@@ -45,8 +49,8 @@ func avanzar(sim: Simulacion) -> void:
 		for bando in 2:
 			# Por zonas, el enemigo ni construye ni recluta: no cobra.
 			if sim.nucleo(bando) and not (sim.zonas.activa and bando == Zonas.RIVAL):
-				producir(sim, bando, "base", PAGO_BASE)
-				producir(sim, bando, "puntos", pago(bando) - PAGO_BASE)
+				producir(sim, bando, "base", pago_base())
+				producir(sim, bando, "puntos", pago(bando) - pago_base())
 	# Por zonas, las banderas son de quien tenga la zona.
 	if sim.tick % TICKS_POR_REVISION == 0 and not sim.zonas.activa:
 		_revisar_puntos(sim)
@@ -59,6 +63,9 @@ func avanzar(sim: Simulacion) -> void:
 			_reclutar(sim, edificio)
 		elif edificio.datos.cura:
 			sim.pelotones.atender(sim, edificio)
+		if edificio.mejora != -1:
+			_mejorar(sim, edificio)
+	convoyes.avanzar(sim)
 	if sim.tick % Simulacion.TICKS_POR_SEGUNDO == 0:
 		_reparar(sim)
 		sim.pelotones.limpiar(sim)
@@ -66,7 +73,11 @@ func avanzar(sim: Simulacion) -> void:
 
 ## Lo que cobra ese bando cada vez.
 func pago(bando: int) -> int:
-	return PAGO_BASE + PAGO_POR_PUNTO * puntos_de(bando)
+	return pago_base() + PAGO_POR_PUNTO * puntos_de(bando)
+
+
+func pago_base() -> int:
+	return Convoyes.PAGO_BASE if convoyes.activos else PAGO_BASE
 
 
 func pago_por_minuto(bando: int) -> int:
@@ -89,7 +100,7 @@ func punto_en(lugar: Vector2) -> PuntoSuministro:
 
 
 func estado() -> Array:
-	var datos: Array = [suministros]
+	var datos: Array = [suministros, convoyes.activos]
 	for punto in puntos:
 		datos.append_array([punto.lugar, punto.bando, punto.dominio, punto.disputado])
 	return datos
@@ -124,9 +135,29 @@ func _construir(sim: Simulacion, edificio: Edificio) -> void:
 		sim.anotar({tipo = Simulacion.Evento.OBRA_TERMINADA, id = edificio.id})
 
 
+## Por cuánto se multiplica lo rápido que trabaja: sus mejoras y los otros iguales.
+static func rapidez(sim: Simulacion, edificio: Edificio) -> float:
+	var otros := 0
+	if not edificio.datos.avanzada:
+		for otro in sim.edificios:
+			otros += int(otro != edificio and otro.bando == edificio.bando and otro.datos == edificio.datos \
+				and otro.vida > 0.0 and otro.terminado())
+	return minf(1.0 + PRISA_POR_OTRO * otros, PRISA_MAXIMA) * edificio.producto(&"rapidez")
+
+
+func _mejorar(sim: Simulacion, edificio: Edificio) -> void:
+	edificio.avance_mejora += Simulacion.DURACION_TICK / edificio.datos.mejoras[edificio.mejora].duracion
+	if edificio.avance_mejora < 0.9999:
+		return
+	edificio.mejoras.append(edificio.mejora)
+	sim.anotar({tipo = Simulacion.Evento.MEJORA_LISTA, id = edificio.id, cual = edificio.mejora, bando = edificio.bando})
+	edificio.mejora = -1
+	edificio.avance_mejora = 0.0
+
+
 func _reclutar(sim: Simulacion, edificio: Edificio) -> void:
-	edificio.avance_recluta = minf(
-		edificio.avance_recluta + Simulacion.DURACION_TICK / edificio.datos.duracion_de(edificio.cola[0]), 1.0)
+	edificio.avance_recluta = minf(edificio.avance_recluta
+		+ Simulacion.DURACION_TICK * rapidez(sim, edificio) / edificio.datos.duracion_de(edificio.cola[0]), 1.0)
 	# Si no hubiera dónde ponerlo, espera ya listo y se vuelve a intentar.
 	if edificio.avance_recluta >= 0.9999 and sim.desplegar(edificio.datos.miembros_de(edificio.cola[0]), edificio):
 		edificio.cola.remove_at(0)
@@ -134,10 +165,10 @@ func _reclutar(sim: Simulacion, edificio: Edificio) -> void:
 
 
 func _reparar(sim: Simulacion) -> void:
-	var talleres: Array[int] = [0, 0]
+	var talleres: Array[float] = [0.0, 0.0]
 	for edificio in sim.edificios:
 		if edificio.datos.repara and edificio.vida > 0.0 and edificio.terminado():
-			talleres[edificio.bando] += 1
+			talleres[edificio.bando] += edificio.producto(&"servicio")
 	for edificio in sim.edificios:
 		if edificio.vida > 0.0 and edificio.terminado() \
 				and sim.tick - edificio.atacado_en >= TICKS_SIN_FUEGO:
@@ -145,17 +176,29 @@ func _reparar(sim: Simulacion) -> void:
 				edificio.datos.vida)
 	for unidad in sim.unidades:
 		if unidad.vida <= 0.0 or unidad.vida >= unidad.datos.vida \
-				or sim.tick - unidad.bajo_fuego_en < TICKS_SIN_FUEGO or not atendido(sim, unidad):
+				or sim.tick - unidad.bajo_fuego_en < TICKS_SIN_FUEGO:
 			continue
-		unidad.vida = minf(unidad.vida + (REPARACION_VEHICULO if unidad.datos.es_vehiculo else CURACION),
+		unidad.vida = minf(unidad.vida + servicio(sim, unidad) * (REPARACION_VEHICULO if unidad.datos.es_vehiculo else CURACION),
 			unidad.datos.vida)
 
 
-## Si está junto a un taller propio, siendo vehículo, o a un hospital, siendo soldado.
+## Si está junto a un taller propio, siendo vehículo, o a donde curen, siendo soldado.
 static func atendido(sim: Simulacion, unidad: Unidad) -> bool:
-	var de_ruedas := unidad.datos.es_vehiculo
-	return sim.edificios.any(func(e: Edificio) -> bool:
-		return (e.datos.repara if de_ruedas else e.datos.cura) \
-			and e.bando == unidad.bando and e.vida > 0.0 and e.terminado() \
-			and e.fachada(unidad.posicion).distance_to(unidad.posicion) \
-			<= (RADIO_TALLER if de_ruedas else RADIO_HOSPITAL))
+	return servicio(sim, unidad) > 0.0
+
+
+## Qué tan bien lo atienden donde está: 1 es lo normal y 0, nadie.
+static func servicio(sim: Simulacion, unidad: Unidad) -> float:
+	var mejor := 0.0
+	for edificio in sim.edificios:
+		if edificio.bando != unidad.bando or edificio.vida <= 0.0 or not edificio.terminado() \
+				or not (edificio.datos.repara if unidad.datos.es_vehiculo else edificio.cura()):
+			continue
+		if edificio.fachada(unidad.posicion).distance_to(unidad.posicion) <= radio_de(edificio):
+			mejor = maxf(mejor, edificio.producto(&"servicio"))
+	return mejor
+
+
+## Hasta cuántos metros de sus muros atiende un hospital o un taller.
+static func radio_de(edificio: Edificio) -> float:
+	return (RADIO_TALLER if edificio.datos.repara else RADIO_HOSPITAL) * edificio.producto(&"radio")

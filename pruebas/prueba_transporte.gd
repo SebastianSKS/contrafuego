@@ -228,7 +228,7 @@ func _con_punto(de_bando: int) -> Simulacion:
 	return sim
 
 
-func prueba_la_base_avanzada_va_junto_a_un_punto_propio_y_solo_una() -> void:
+func prueba_la_base_avanzada_va_junto_a_un_punto_propio() -> void:
 	var cual := LITORAL.edificios.find(AVANZADA)
 	var sim := _con_punto(1)
 	verificar_igual(sim.impedimento(AVANZADA, 0, Vector2i(64, 36)), Simulacion.Impedimento.SIN_PUNTO, "el punto es del rival")
@@ -241,7 +241,7 @@ func prueba_la_base_avanzada_va_junto_a_un_punto_propio_y_solo_una() -> void:
 	_segundos(sim, AVANZADA.duracion + 2.0)
 	var base := sim.edificios[2]
 	verificar(base.datos == AVANZADA and base.terminado(), "se levanta sola")
-	verificar_igual(sim.impedimento(AVANZADA, 0, Vector2i(50, 36)), Simulacion.Impedimento.YA_HAY, "y solo una")
+	verificar_igual(sim.impedimento(AVANZADA, 0, Vector2i(50, 36)), Simulacion.Impedimento.NINGUNO, "y cabe otra")
 	verificar_igual(sim.impedimento(CUARTEL, 0, Vector2i(74, 40)), Simulacion.Impedimento.NINGUNO, "a su lado ya se construye")
 	sim.economia.suministros[0] = 1000
 	sim.ordenar(Orden.reclutar(0, base.id, base.datos.recluta.size()))

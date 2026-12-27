@@ -9,10 +9,11 @@ const RADIO_SOLDADO := 0.35
 
 ## Destino de cada unidad, por id. Intenta conservar la forma del grupo: quien va
 ## adelante queda adelante y quien va a la izquierda queda a la izquierda.
-## Así casi nadie se cruza al llegar.
+## Así casi nadie se cruza al llegar. Los soldados llenan primero las celdas de "antes".
 static func repartir(todas: Array[Unidad], punto: Vector2, rutas: BuscadorRutas,
 		rutas_vehiculo: BuscadorRutas,
-		ocupadas: Dictionary[Vector2i, bool], rutas_tanque: BuscadorRutas = null) -> Dictionary[int, Vector2]:
+		ocupadas: Dictionary[Vector2i, bool], rutas_tanque: BuscadorRutas = null,
+		antes: Array[Vector2i] = []) -> Dictionary[int, Vector2]:
 	var destinos: Dictionary[int, Vector2] = {}
 	var unidades: Array[Unidad] = []
 	var vehiculos: Array[Unidad] = []
@@ -32,13 +33,21 @@ static func repartir(todas: Array[Unidad], punto: Vector2, rutas: BuscadorRutas,
 		por_zona[zona].append(unidad)
 	for zona in por_zona:
 		var grupo: Array = por_zona[zona]
-		var celdas := rutas.celdas_cercanas(punto, zona, ocupadas, grupo.size())
+		var celdas: Array[Vector2i] = []
+		for celda in antes:
+			if celdas.size() < grupo.size() and rutas.zona(celda) == zona and not ocupadas.has(celda):
+				celdas.append(celda)
+		if celdas.size() < grupo.size():
+			var tomadas := ocupadas.duplicate()
+			for celda in celdas:
+				tomadas[celda] = true
+			celdas.append_array(rutas.celdas_cercanas(punto, zona, tomadas, grupo.size() - celdas.size()))
 		var lugares: PackedVector2Array = []
 		for celda in celdas:
 			lugares.append(Vector2(celda) + Vector2(0.5, 0.5))
 		# El punto exacto solo se respeta con una unidad: en grupo, uno fuera
 		# de la cuadrícula quedaría pegado a su vecino.
-		if grupo.size() == 1 and rutas.zona(Vector2i(punto.floor())) == zona \
+		if antes.is_empty() and grupo.size() == 1 and rutas.zona(Vector2i(punto.floor())) == zona \
 				and rutas.cabe(punto) and _hay_espacio(punto, ocupadas):
 			lugares = [punto]
 		_emparejar(grupo, lugares, destinos)

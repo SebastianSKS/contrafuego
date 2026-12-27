@@ -53,8 +53,7 @@ func atender(sim: Simulacion, hospital: Edificio) -> void:
 	var pide := _pedido(hospital)
 	if revisa and (pide == null or not faltan(sim, hospital.repone).has(pide) or _quien_espera(sim, hospital, hospital.repone) == null):
 		# Se fueron o ya no hace falta: se devuelve lo pagado.
-		sim.economia.mover(hospital.bando, "tropas", hospital.repone_pagado)
-		_soltar(hospital)
+		devolver(sim, hospital)
 		return
 	if pide == null:
 		return
@@ -137,6 +136,11 @@ func _pedido(hospital: Edificio) -> DatosUnidad:
 	return suyos[hospital.repone_cual] if hospital.repone_cual < suyos.size() else null
 
 
+func devolver(sim: Simulacion, hospital: Edificio) -> void:
+	sim.economia.mover(hospital.bando, "tropas", hospital.repone_pagado)
+	_soltar(hospital)
+
+
 func _soltar(hospital: Edificio) -> void:
 	hospital.repone = 0
 	hospital.repone_cual = 0
@@ -147,7 +151,7 @@ func _soltar(hospital: Edificio) -> void:
 ## El de ese pelotón más próximo al hospital, si está a su alcance y nadie les tira. O null.
 func _quien_espera(sim: Simulacion, hospital: Edificio, numero: int) -> Unidad:
 	var mejor: Unidad = null
-	var cerca := Economia.RADIO_HOSPITAL
+	var cerca := Economia.radio_de(hospital)
 	for unidad in sim.unidades:
 		if unidad.escuadra != numero or unidad.bando != hospital.bando or unidad.datos.es_vehiculo:
 			continue

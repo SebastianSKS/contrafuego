@@ -11,6 +11,7 @@ func _abrir() -> void:
 	LetrerosMapa.con_frases = true
 	_juego = load("res://principal.tscn").instantiate()
 	arbol.root.add_child(_juego)
+	Ritmo.valor = 1.0
 	_juego.comandante = null
 	_juego.get_node("Camara").bordes_activos = false
 	_juego.set_process(false)

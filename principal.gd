@@ -173,6 +173,9 @@ func _ready() -> void:
 	_menu.cargar.connect(func(cual: String) -> void: _menu.avisar(_abrir_guardada(cual)))
 	_panel_edificio.reclutar.connect(_control.reclutar)
 	_panel_edificio.cancelar.connect(_control.cancelar_recluta)
+	_panel_edificio.mejorar.connect(_control.mejorar)
+	_panel_edificio.desmontar.connect(_control.desmontar)
+	_panel_economia.ritmo.connect(_cambiar_ritmo)
 	_control.aviso.connect(_avisos.decir)
 	_control.aviso.connect(_sonido.al_quejarse)
 	_control.ordeno.connect(_sonido.al_ordenar)
@@ -219,6 +222,7 @@ func _empezar_partida() -> void:
 		var esquina := mapa.puesto_jugador if bando == ControlOrdenes.BANDO else mapa.puesto_enemigo
 		var puesto := simulacion.crear_edificio(facciones[bando].puesto, bando, esquina)
 		assert(puesto, "El Puesto de Mando no cabe en %s" % esquina)
+	simulacion.economia.convoyes.activos = true
 	for lugar in datos_mapa.puntos_suministro:
 		var punto := PuntoSuministro.new()
 		punto.lugar = lugar
@@ -283,7 +287,7 @@ func _process(delta: float) -> void:
 	# Sombras nítidas de cerca y completas de lejos.
 	_sol.directional_shadow_max_distance = PilotoDron.LEJOS if piloto.activo else _camara.far
 	if not pausado and simulacion.desenlace.is_empty():
-		_acumulado = minf(_acumulado + delta, TICKS_MAXIMOS_POR_CUADRO * Simulacion.DURACION_TICK)
+		_acumulado = minf(_acumulado + delta * Ritmo.valor, TICKS_MAXIMOS_POR_CUADRO * Simulacion.DURACION_TICK)
 	while _acumulado >= Simulacion.DURACION_TICK:
 		_acumulado -= Simulacion.DURACION_TICK
 		if comandante:
@@ -305,7 +309,7 @@ func _process(delta: float) -> void:
 					_decisiones, _minimapa, $Interfaz/Panel]:
 				panel.modulate.a = 0.0
 	var fraccion := _acumulado / Simulacion.DURACION_TICK
-	var delta_vista := 0.0 if pausado else delta
+	var delta_vista := 0.0 if pausado else delta * Ritmo.valor
 	_control.actualizar(fraccion)
 	_vista_mapa.casas.abrir(simulacion.casas, _control.casas_abiertas())
 	_vista_unidades.actualizar(simulacion, facciones, seleccion, fraccion, delta_vista)
@@ -403,7 +407,7 @@ func _atender_eventos() -> void:
 				if evento.bando == ControlOrdenes.BANDO:
 					_avisos.decir("Ascenso: %s." % evento.quien)
 			Simulacion.Evento.DERRUMBE:
-				_atender_derrumbe(simulacion.edificios[-evento.id - 1])
+				_atender_derrumbe(simulacion.edificios[-evento.id - 1], evento.has("desmontado"))
 			Simulacion.Evento.DERRUMBE_CASA:
 				var casa := simulacion.casa(evento.id)
 				_niebla.cambiar_edificio(casa.zona, false)
@@ -424,7 +428,11 @@ func _atender_eventos() -> void:
 			Simulacion.Evento.OBRA_TERMINADA:
 				var obra := simulacion.edificio(evento.id)
 				if obra and obra.bando == ControlOrdenes.BANDO:
-					_avisos.decir("Obra terminada: %s." % obra.datos.nombre)
+					_avisos.decir("Obra terminada: %s.%s" % [obra.datos.nombre, " Ya viene su camión." if obra.datos.avanzada else ""])
+			Simulacion.Evento.MEJORA_LISTA:
+				var mejorado := simulacion.edificio(evento.id)
+				if mejorado and evento.bando == ControlOrdenes.BANDO:
+					_avisos.decir("%s: %s." % [mejorado.datos.nombre, mejorado.datos.mejoras[evento.cual].nombre.to_lower()])
 			Simulacion.Evento.FORTIN_VACIO:
 				var vacio := simulacion.edificio(evento.id)
 				if vacio and VistaEdificios.lo_conoce_el_jugador(vacio):
@@ -697,7 +705,7 @@ func _avisar_tirador(quien: Unidad) -> void:
 		_avisos.decir("Un tirador enemigo dispara de lejos. Mándale un dron o acércate entre las casas.")
 
 
-func _atender_derrumbe(edificio: Edificio) -> void:
+func _atender_derrumbe(edificio: Edificio, desmontado := false) -> void:
 	_niebla.cambiar_edificio(edificio.zona, false)
 	seleccion.olvidar(edificio.id)
 	_vista_edificios.derrumbar(edificio.id)
@@ -705,7 +713,7 @@ func _atender_derrumbe(edificio: Edificio) -> void:
 		_vista_combate.derrumbe(edificio)
 	if edificio.datos.es_nucleo:
 		_camara.ir_a(edificio.centro())
-	elif edificio.bando == ControlOrdenes.BANDO:
+	elif edificio.bando == ControlOrdenes.BANDO and not desmontado:
 		_avisos.decir("Destruyeron tu %s." % edificio.datos.nombre)
 
 
@@ -727,6 +735,10 @@ func _unhandled_input(evento: InputEvent) -> void:
 		_pausar(not pausado)
 	elif evento.is_action_pressed(&"cancelar") and simulacion.desenlace.is_empty():
 		abrir_menu()
+	elif evento.is_action_pressed(&"ritmo_menos"):
+		_cambiar_ritmo(-1)
+	elif evento.is_action_pressed(&"ritmo_mas"):
+		_cambiar_ritmo(1)
 	elif evento.is_action_pressed(&"guardar"):
 		guardar_partida()
 	elif evento.is_action_pressed(&"cargar"):
@@ -736,6 +748,11 @@ func _unhandled_input(evento: InputEvent) -> void:
 		_avisos.decir("Volumen: %d %%." % roundi(nuevo * 100.0) if nuevo > 0.0 else "Sin sonido.")
 	elif evento.is_action_pressed(&"pantalla_completa"):
 		PanelOpciones.poner_pantalla_completa(get_window(), get_window().mode != Window.MODE_FULLSCREEN)
+
+
+func _cambiar_ritmo(hacia: int) -> void:
+	Ritmo.poner(Ritmo.lugar() + hacia)
+	_avisos.decir("Ritmo: %s." % Ritmo.nombre().to_lower())
 
 
 func _pausar(si: bool) -> void:

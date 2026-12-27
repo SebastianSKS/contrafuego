@@ -34,7 +34,9 @@ enum Evento { DISPARO, IMPACTO, BAJA, DERRUMBE, CAPTURA, OBRA, OBRA_TERMINADA, D
 	## La interferencia enemiga hizo volver a un dron.
 	DRON_SIN_SENAL,
 	## Unos fortines con gente quedaron aislados de su base avanzada.
-	CADENA_CORTADA }
+	CADENA_CORTADA,
+	## Un edificio terminó una mejora.
+	MEJORA_LISTA }
 ## Por qué no se puede construir en un lugar o reclutar en un edificio.
 enum Impedimento { NINGUNO, SIN_SUMINISTROS, OCUPADO, LEJOS, HAY_SOLDADOS, EN_PUNTO,
 	SIN_TERMINAR, COLA_LLENA, MUCHAS_TROPAS, CIERRA_PASO, SIN_SALIDA,
@@ -43,7 +45,8 @@ enum Impedimento { NINGUNO, SIN_SUMINISTROS, OCUPADO, LEJOS, HAY_SOLDADOS, EN_PU
 	SIN_TALLER, EN_ESPERA,
 	ZONA_CERRADA,
 	SIN_ZANJA, JUNTO_AL_RIVAL,
-	SOLO_EN_PELOTON }
+	SOLO_EN_PELOTON,
+	MUCHAS_AVANZADAS, BAJO_FUEGO, OCUPADO_CON_OTRA, UNA_SOLA }
 ## Tareas que no terminan al dejar de caminar: cada una tiene quien la dé por cumplida.
 const CON_ENCARGADO: Array[Orden.Tipo] = [Orden.Tipo.ATACAR, Orden.Tipo.ATENDER, Orden.Tipo.FORTIFICAR,
 	Orden.Tipo.RETIRAR, Orden.Tipo.BOMBARDEAR, Orden.Tipo.ENTRAR, Orden.Tipo.REPARAR,
@@ -59,6 +62,11 @@ const DE_COMBATE: Array[Orden.Tipo] = [Orden.Tipo.AVANZAR, Orden.Tipo.ATACAR, Or
 const EMPATE := -1
 ## Metros desde un edificio propio terminado hasta donde se puede construir.
 const RADIO_OBRA := 20.0
+## Bases avanzadas a la vez, y cuánto encarece cada una a la siguiente.
+const AVANZADAS := 3
+const ENCARECE := 0.2
+## Parte de su costo que devuelve un edificio al desmontarlo.
+const RESCATE := 0.5
 ## Y desde un punto propio hasta la base avanzada.
 const RADIO_AVANZADA := 22.0
 ## Soldados por bando, contando los que están en cola. Mantiene el juego fluido.
@@ -206,8 +214,8 @@ func impedimento(datos: DatosEdificio, bando: int, esquina: Vector2i) -> Impedim
 	if mapa.esta_cerrada(Vector2i(centro.floor())):
 		return Impedimento.ZONA_CERRADA
 	if datos.avanzada:
-		if edificios.any(func(e: Edificio) -> bool: return e.bando == bando and e.vida > 0.0 and e.datos == datos):
-			return Impedimento.YA_HAY
+		if avanzadas(bando) >= AVANZADAS:
+			return Impedimento.MUCHAS_AVANZADAS
 		if not economia.puntos.any(func(p: PuntoSuministro) -> bool:
 				return p.bando == bando and p.lugar.distance_to(centro) <= RADIO_AVANZADA):
 			return Impedimento.SIN_PUNTO
@@ -216,13 +224,17 @@ func impedimento(datos: DatosEdificio, bando: int, esquina: Vector2i) -> Impedim
 			return Impedimento.MUCHOS_FORTINES
 		if Fortines.apoyo_de(self, bando, centro) == null:
 			return Impedimento.SIN_AVANZADA
-	elif not edificios.any(func(e: Edificio) -> bool: return e.bando == bando and e.vida > 0.0 and e.datos.dotacion == 0 \
-			and e.terminado() and e.fachada(centro).distance_to(centro) <= RADIO_OBRA):
+	elif not edificios.any(func(e: Edificio) -> bool: return e.bando == bando and e.vida > 0.0 and e.datos.deja_construir() \
+			and e.terminado() and e.fachada(centro).distance_to(centro) <= RADIO_OBRA) \
+			and not (datos.junto_a_punto and economia.puntos.any(func(p: PuntoSuministro) -> bool:
+				return p.bando == bando and p.lugar.distance_to(centro) <= RADIO_AVANZADA)):
 		return Impedimento.LEJOS
 	# Con un paso libre alrededor, ningún edificio puede encerrar a nadie.
 	if not mapa.esta_despejado(zona.grow(1)):
 		return Impedimento.OCUPADO
-	if defensas.any(func(d: Defensa) -> bool: return d.la_conoce(bando) and d.zona.intersects(zona.grow(1))):
+	# Una trinchera propia no estorba: la obra tapa lo que quede debajo.
+	if defensas.any(func(d: Defensa) -> bool: return d.la_conoce(bando) and d.zona.intersects(zona.grow(1)) \
+			and not (d.bando == bando and d.datos.zanja)):
 		return Impedimento.OCUPADO
 	for punto in economia.puntos:
 		var cerca := punto.lugar.clamp(Vector2(zona.position), Vector2(zona.end))
@@ -238,9 +250,46 @@ func impedimento(datos: DatosEdificio, bando: int, esquina: Vector2i) -> Impedim
 	for soldado in datos.recluta:
 		if soldado.es_vehiculo and _salida(soldado, zona, centro) == Vector2.INF:
 			return Impedimento.SIN_SALIDA
-	if economia.suministros[bando] < datos.costo:
+	if economia.suministros[bando] < costo(datos, bando):
 		return Impedimento.SIN_SUMINISTROS
 	return Impedimento.NINGUNO
+
+
+func avanzadas(bando: int) -> int:
+	return edificios.reduce(func(suma: int, e: Edificio) -> int:
+		return suma + int(e.bando == bando and e.vida > 0.0 and e.datos.avanzada), 0)
+
+
+## Lo que le cuesta ahora a ese bando. Cada base avanzada que ya tenga encarece la siguiente.
+func costo(datos: DatosEdificio, bando: int) -> int:
+	return roundi(datos.costo * (1.0 + ENCARECE * avanzadas(bando)) / 5.0) * 5 if datos.avanzada else datos.costo
+
+
+## Lo que impide comprarle esa mejora ahora, o NINGUNO.
+func impedimento_mejora(en: Edificio, cual: int) -> Impedimento:
+	if not en.terminado():
+		return Impedimento.SIN_TERMINAR
+	if en.mejoras.has(cual):
+		return Impedimento.YA_HAY
+	if en.datos.mejoras[cual].exclusiva and Array(en.mejoras).any(func(m: int) -> bool: return en.datos.mejoras[m].exclusiva):
+		return Impedimento.UNA_SOLA
+	if en.mejora != -1:
+		return Impedimento.OCUPADO_CON_OTRA
+	if economia.suministros[en.bando] < en.datos.mejoras[cual].costo:
+		return Impedimento.SIN_SUMINISTROS
+	return Impedimento.NINGUNO
+
+
+## Lo que impide desmontarlo ahora, o NINGUNO.
+func impedimento_desmontar(cual: Edificio) -> Impedimento:
+	if cual.datos.es_nucleo:
+		return Impedimento.YA_HAY
+	return Impedimento.BAJO_FUEGO if tick - cual.atacado_en < Economia.TICKS_SIN_FUEGO else Impedimento.NINGUNO
+
+
+## Lo que se recupera al desmontarlo: la mitad de lo que costó, menos lo que tenga dañado.
+func rescate_de(cual: Edificio) -> int:
+	return roundi(cual.datos.costo * RESCATE * cual.vida / (cual.datos.vida * lerpf(Economia.VIDA_DE_OBRA, 1.0, cual.avance)))
 
 
 ## Lo que impide reclutar ahí ese soldado ahora, o NINGUNO.
@@ -265,7 +314,8 @@ func impedimento_recluta(en: Edificio, cual: int) -> Impedimento:
 func tropas(bando: int) -> int:
 	var suma := 0
 	for actual in unidades:
-		suma += int(actual.bando == bando)
+		# Los camiones de la retaguardia no son de su tropa.
+		suma += int(actual.bando == bando and actual.base == 0)
 	for actual in heridos + a_bordo:
 		suma += int(actual.bando == bando)
 	for actual in edificios:
@@ -282,6 +332,7 @@ func desplegar(cuales: Array[DatosUnidad], de: Edificio) -> bool:
 	if cuales.any(func(d: DatosUnidad) -> bool: return _salida(d, de.zona, hacia) == Vector2.INF):
 		return false
 	var ids: PackedInt32Array = []
+	var rango := int(de.suma(&"rango"))
 	for datos in cuales:
 		var nuevo := crear_unidad(datos, de.bando, _salida(datos, de.zona, hacia))
 		if nuevo == null:
@@ -290,6 +341,10 @@ func desplegar(cuales: Array[DatosUnidad], de: Edificio) -> bool:
 				return false
 			continue
 		nuevo.mirando = de.centro().direction_to(nuevo.posicion)
+		nuevo.refuerzo = de.producto(&"dano_a_los_que_salen")
+		if rango and not datos.es_vehiculo:
+			nuevo.rango = rango
+			nuevo.experiencia = Escalafon.UMBRALES[rango]
 		# El camión no espera en la reunión: sale a trabajar.
 		if not Acarreo.es_camion(datos):
 			ids.append(nuevo.id)
@@ -308,6 +363,14 @@ func agrupar(ids: PackedInt32Array, numero := 0) -> void:
 	for id in ids:
 		unidad(id).escuadra = numero if numero else ids[0]
 	pelotones.formar(self, ids, numero if numero else ids[0])
+
+
+## De qué parte del mapa es lo que rodea a ese edificio, para un vehículo. 0 si no cabe ninguno.
+func zona_de_salida(de: Edificio) -> int:
+	for celda in BuscadorRutas.contorno(de.zona.grow(2)):
+		if rutas_vehiculo.zona(celda) != 0:
+			return rutas_vehiculo.zona(celda)
+	return 0
 
 
 ## El lugar junto a esa zona, más cercano a "hacia", donde cabe la unidad. INF si no hay.
@@ -562,7 +625,15 @@ func ordenar(orden: Orden) -> void:
 ## Dónde terminaría la unidad si se le ordena ir a ese punto. No cambia nada.
 func destino_posible(id: int, punto: Vector2) -> Vector2:
 	var ocupadas: Dictionary[Vector2i, bool] = {}
-	return Formacion.repartir([_por_id[id]], punto, rutas, rutas_vehiculo, ocupadas, rutas_tanque)[id]
+	var solo: Array[Unidad] = [_por_id[id]]
+	return _repartir(solo, punto, ocupadas)[id]
+
+
+## El lugar de cada quien si se les manda ahí. Junto a una trinchera, los soldados se meten en ella.
+func _repartir(quienes: Array[Unidad], punto: Vector2, ocupadas: Dictionary[Vector2i, bool]) -> Dictionary[int, Vector2]:
+	var zanja := ingenieria.lugares_en_zanja(self, quienes[0].bando, punto,
+		Ingenieria.JUNTO_A_ZANJA if quienes.size() > 1 else 0.75) if quienes else ([] as Array[Vector2i])
+	return Formacion.repartir(quienes, punto, rutas, rutas_vehiculo, ocupadas, rutas_tanque, zanja)
 
 
 func avanzar() -> void:
@@ -716,6 +787,7 @@ func huella() -> int:
 	for actual in edificios:
 		estado.append_array([actual.id, actual.bando, actual.vida, actual.zona, actual.atacado_en,
 			actual.avance, actual.descubierto, actual.cola, actual.avance_recluta, actual.reunion, actual.repone, actual.repone_cual, actual.repone_pagado,
+			actual.mejoras, actual.mejora, actual.avance_mejora, actual.mortero_listo_en, actual.entrada, actual.camiones, actual.camion_en,
 			actual.gente, actual.objetivo, actual.listo_en, actual.disparos_restantes, actual.toma, actual.lo_toma, actual.eslabon])
 	for actual in casas:
 		estado.append_array([actual.vida, actual.atacado_en, actual.obra])
@@ -727,7 +799,7 @@ func huella() -> int:
 			actual.bateria, actual.regresa, actual.cortado, actual.visto_hasta])
 	for actual in defensas:
 		estado.append_array([actual.id, actual.bando, actual.zona, actual.vida, actual.trabajo, actual.retiro,
-			actual.descubierta, actual.autor, actual.cargas])
+			actual.descubierta, actual.autor, actual.cargas, actual.huecos])
 	for actual in a_bordo:
 		estado.append_array([actual.id, actual.transporte, actual.vida, actual.experiencia, actual.dron_listo_en])
 	for actual in patrullas:
@@ -745,7 +817,7 @@ func huella() -> int:
 			actual.ancla, actual.mantener, actual.recien_llegada, actual.atiende,
 			actual.nombre, actual.experiencia, actual.rango, actual.derribados,
 			actual.disparo_en, actual.dron, actual.dron_listo_en,
-			actual.dentro, actual.en_azotea, actual.acarrea, actual.punto, actual.carga, actual.faena, actual.labora, actual.repara_hasta,
+			actual.dentro, actual.en_azotea, actual.refuerzo, actual.base, actual.acarrea, actual.punto, actual.carga, actual.faena, actual.labora, actual.repara_hasta,
 			actual.arrastra, actual.sujeta, actual.abrigo, actual.va_por,
 			actual.iniciativa, actual.contra, actual.calma_en, actual.piensa_en,
 			actual.patrulla, actual.equipo, actual.sin_fuego, actual.frente, actual.lanza_en, actual.escuadra,
@@ -785,6 +857,14 @@ func _aplicar(orden: Orden) -> void:
 			var suyo := edificio(orden.objetivo)
 			if suyo and suyo.bando == orden.bando:
 				_atender_cola(suyo, orden)
+		Orden.Tipo.MEJORAR:
+			var por_mejorar := edificio(orden.objetivo)
+			if por_mejorar and por_mejorar.bando == orden.bando:
+				_mejorar(por_mejorar, int(orden.destino.x))
+		Orden.Tipo.DESMONTAR:
+			var sobra := edificio(orden.objetivo)
+			if sobra and sobra.bando == orden.bando and impedimento_desmontar(sobra) == Impedimento.NINGUNO:
+				_desmontar(sobra)
 		Orden.Tipo.ALTO, Orden.Tipo.MANTENER:
 			for actual in obedecen:
 				if actual.mantener and orden.tipo == Orden.Tipo.MANTENER:
@@ -805,8 +885,7 @@ func _aplicar(orden: Orden) -> void:
 				movimiento.detener(actual)
 		Orden.Tipo.MOVER, Orden.Tipo.AVANZAR:
 			# Cada unidad recibe un lugar propio: dos nunca terminan encimadas.
-			var destinos := Formacion.repartir(
-				obedecen, orden.destino, rutas, rutas_vehiculo, _celdas_reservadas(obedecen), rutas_tanque)
+			var destinos := _repartir(obedecen, orden.destino, _celdas_reservadas(obedecen))
 			for actual in obedecen:
 				if Acarreo.es_camion(actual.datos):
 					Acarreo.ordenar(self, actual, orden.destino)
@@ -973,11 +1052,37 @@ func _construir(orden: Orden) -> void:
 	# Pudo cambiar algo desde que se dio la orden.
 	if impedimento(datos, orden.bando, Vector2i(orden.destino)) != Impedimento.NINGUNO:
 		return
-	economia.mover(orden.bando, "edificios", -datos.costo)
+	economia.mover(orden.bando, "edificios", -costo(datos, orden.bando))
 	var obra := _levantar(datos, orden.bando, Rect2i(Vector2i(orden.destino), datos.tamano))
 	obra.avance = 0.0
 	obra.vida = datos.vida * Economia.VIDA_DE_OBRA
 	anotar({tipo = Evento.OBRA, id = obra.id})
+
+
+func _mejorar(en: Edificio, cual: int) -> void:
+	if cual < 0 or cual >= en.datos.mejoras.size():
+		return
+	if en.mejora == cual:
+		economia.mover(en.bando, "edificios", en.datos.mejoras[cual].costo)
+		en.mejora = -1
+		en.avance_mejora = 0.0
+	elif impedimento_mejora(en, cual) == Impedimento.NINGUNO:
+		economia.mover(en.bando, "edificios", -en.datos.mejoras[cual].costo)
+		en.mejora = cual
+
+
+## Se lleva lo que se pueda. Lo que tenía pagado y sin salir se devuelve entero.
+func _desmontar(sobra: Edificio) -> void:
+	economia.mover(sobra.bando, "edificios", rescate_de(sobra))
+	for cual in sobra.cola:
+		economia.mover(sobra.bando, "tropas", sobra.datos.costo_de(cual))
+	sobra.cola.clear()
+	if sobra.repone:
+		pelotones.devolver(self, sobra)
+	if sobra.mejora != -1:
+		_mejorar(sobra, sobra.mejora)
+	sobra.vida = 0.0
+	anotar({tipo = Evento.DERRUMBE, id = sobra.id, desmontado = true})
 
 
 func _atender_cola(en: Edificio, orden: Orden) -> void:

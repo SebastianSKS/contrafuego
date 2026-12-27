@@ -104,8 +104,10 @@ func avanzar(simulacion: Simulacion) -> void:
 				and (unidad.labora == 0 or unidad.camina() or unidad.tarea and unidad.tarea.tipo == Orden.Tipo.ATRINCHERARSE):
 			_disparar(unidad)
 	for edificio in _sim.edificios:
-		if edificio.gente > 0.0 and edificio.vida > 0.0:
+		if edificio.dispara():
 			_atender_fortin(edificio)
+		if edificio.vida > 0.0 and edificio.terminado():
+			_vigilar(edificio)
 	for nave in _sim.aviacion.naves:
 		if nave.datos.arma and nave.vida > 0.0 and not nave.regresa:
 			_atender_helicoptero(nave)
@@ -387,12 +389,11 @@ static func _efecto(contra_vehiculos: float, blanco: Unidad) -> float:
 
 
 ## Lo que su proyectil hace al estallar, en datos sueltos para que se pueda guardar.
-static func _explosion(unidad: Unidad) -> Dictionary:
-	var arma := unidad.datos.arma
+static func _explosion(arma: DatosArma, desde: Vector2) -> Dictionary:
 	return {} if arma.radio_explosion == 0.0 else {radio = arma.radio_explosion, dano = arma.dano,
 		contra_vehiculos = arma.contra_vehiculos, contra_casas = arma.contra_casas,
 		contra_edificios = arma.contra_edificios, de_arriba = arma.indirecta,
-		desde = unidad.posicion}
+		desde = desde}
 
 
 ## Daño de un acierto de esa unidad a ese blanco, tal como están ahora.
@@ -543,7 +544,7 @@ func _disparar(unidad: Unidad) -> void:
 		autor = unidad.id, bando = unidad.bando, supresion = arma.supresion,
 		# Le dé o no a quien está dentro, la casa recibe el golpe.
 		pared = blanco.dentro if tirada < habria_acertado else 0,
-		dano_casa = arma.dano * arma.contra_casas, explosion = _explosion(unidad),
+		dano_casa = arma.dano * arma.contra_casas, explosion = _explosion(unidad.datos.arma, unidad.posicion),
 		proyectil = arma.velocidad_proyectil > 0.0}
 	_lanzar(unidad, impacto, distancia)
 
@@ -567,7 +568,7 @@ func _disparar_a_pared(unidad: Unidad) -> void:
 		dano = dano_casa if pared is not Edificio else arma.dano * arma.contra_edificios * (Fortines.OBRA_A_BALAS \
 			if arma.velocidad_proyectil == 0.0 and Fortines.es_fortin(pared as Edificio) else 1.0),
 		gente = arma.dano * (Fortines.DE_COHETE if arma.velocidad_proyectil > 0.0 else Fortines.DE_BALA),
-		dano_casa = dano_casa, explosion = _explosion(unidad), acierta = acierta, hasta = hasta, en_cobertura = true,
+		dano_casa = dano_casa, explosion = _explosion(unidad.datos.arma, unidad.posicion), acierta = acierta, hasta = hasta, en_cobertura = true,
 		autor = unidad.id, bando = unidad.bando, supresion = arma.supresion,
 		proyectil = arma.velocidad_proyectil > 0.0}, distancia)
 
@@ -603,7 +604,7 @@ func _tirar_a(unidad: Unidad, punto: Vector2, observado: bool) -> void:
 	var hasta := punto + Vector2.from_angle(_azar.randf() * TAU) * sqrt(_azar.randf()) * desvio
 	_lanzar(unidad, {objetivo = 0, dano = 0.0, dano_casa = arma.dano * arma.contra_casas, acierta = false,
 		hasta = hasta, en_cobertura = false, autor = unidad.id, bando = unidad.bando,
-		supresion = arma.supresion, explosion = _explosion(unidad), proyectil = true}, distancia)
+		supresion = arma.supresion, explosion = _explosion(unidad.datos.arma, unidad.posicion), proyectil = true}, distancia)
 
 
 func _disparar_arriba(unidad: Unidad, blanco: Volador) -> void:
@@ -730,8 +731,8 @@ func _impactar(impacto: Dictionary) -> void:
 		var autor := _sim.unidad(impacto.get("autor", 0))
 		if blanco:
 			if autor:
-				Escalafon.premiar_dano(_sim, autor, blanco, impacto.dano)
-			blanco.vida -= impacto.dano
+				Escalafon.premiar_dano(_sim, autor, blanco, impacto.dano * blanco.refuerzo)
+			blanco.vida -= impacto.dano * blanco.refuerzo
 			blanco.sin_remedio = impacto.proyectil and blanco.vida <= 0.0
 		if autor:
 			Escalafon.premiar_asedio(_sim, autor, _sim.edificio(impacto.objetivo), impacto.dano)
@@ -775,6 +776,7 @@ func _estallar(impacto: Dictionary, explosion: Dictionary) -> void:
 				dano *= 1.0 if casa_tomada else Guarnicion.BAJO_TECHO
 			elif _sim.mapa.es_zanja(Vector2i(unidad.posicion.floor())):
 				dano *= _sim.ingenieria.en_zanja(Vector2i(unidad.posicion.floor()))
+		dano *= unidad.refuerzo
 		if autor:
 			Escalafon.premiar_dano(_sim, autor, unidad, dano)
 		unidad.vida -= dano
@@ -798,7 +800,7 @@ func _estallar(impacto: Dictionary, explosion: Dictionary) -> void:
 ## La gente de un fortín descubre, elige al más cercano y le tira. No se mueve ni recibe
 ## órdenes. Cada baja alarga la pausa entre ráfagas.
 func _atender_fortin(fortin: Edificio) -> void:
-	var arma := fortin.datos.arma
+	var arma := fortin.arma()
 	if (_sim.tick - fortin.id) % TICKS_ENTRE_MIRADAS == 0:
 		fortin.objetivo = _mirar_desde_fortin(fortin)
 	if fortin.objetivo == 0 or _sim.tick < fortin.listo_en:
@@ -812,7 +814,7 @@ func _atender_fortin(fortin: Edificio) -> void:
 		fortin.disparos_restantes = arma.disparos_por_rafaga
 	fortin.disparos_restantes -= 1
 	var espera := arma.intervalo if fortin.disparos_restantes > 0 \
-		else arma.pausa * fortin.datos.dotacion / Fortines.gente(fortin)
+		else arma.pausa * (float(fortin.datos.dotacion) / Fortines.gente(fortin) if Fortines.es_fortin(fortin) else 1.0)
 	fortin.listo_en = _sim.tick + maxi(roundi(espera * Simulacion.TICKS_POR_SEGUNDO), 1)
 	fortin.descubierto = true
 	var distancia := desde.distance_to(blanco.posicion)
@@ -831,13 +833,47 @@ func _atender_fortin(fortin: Edificio) -> void:
 		autor = 0, bando = fortin.bando, supresion = arma.supresion, proyectil = false})
 
 
+## Lo que un edificio ve por su cuenta, y el mortero de un fortín.
+func _vigilar(edificio: Edificio) -> void:
+	var lejos := edificio.vision()
+	if lejos > 0.0 and (_sim.tick - edificio.id) % TICKS_ENTRE_MIRADAS == 0:
+		for otra: Unidad in _enemigos[edificio.bando]:
+			var desde := edificio.fachada(otra.posicion)
+			var distancia := desde.distance_to(otra.posicion)
+			if distancia <= lejos and otra.visto_hasta < _sim.tick + TICKS_RECUERDO \
+					and (distancia <= sigilo_de(otra) or not escondida(_sim, otra)) and _sim.mapa.vista_libre(desde, otra.posicion):
+				otra.visto_hasta = _sim.tick + TICKS_RECUERDO
+	var mortero := edificio.mortero()
+	if mortero == null or edificio.gente <= 0.0 or _sim.tick < edificio.mortero_listo_en:
+		return
+	var centro := edificio.centro()
+	var blanco: Unidad = null
+	var cerca := mortero.alcance
+	for otra: Unidad in _enemigos[edificio.bando]:
+		var distancia := centro.distance_to(otra.posicion)
+		if distancia >= mortero.alcance_minimo and distancia < cerca and otra.vida > 0.0 and not otra.camina() and _sim.es_visible(otra):
+			cerca = distancia
+			blanco = otra
+	if blanco == null:
+		return
+	edificio.mortero_listo_en = _sim.tick + roundi(mortero.pausa * Simulacion.TICKS_POR_SEGUNDO)
+	var hasta := blanco.posicion + Vector2.from_angle(_azar.randf() * TAU) * sqrt(_azar.randf()) * mortero.dispersion
+	var llega := _sim.tick + ceili((cerca / mortero.velocidad_proyectil + SUBIDA) * Simulacion.TICKS_POR_SEGUNDO)
+	_sim.anotar({tipo = Simulacion.Evento.DISPARO, id = edificio.id, desde = centro, hasta = hasta, blanco = 0,
+		velocidad = mortero.velocidad_proyectil, llega = llega, radio = mortero.radio_explosion, bando = edificio.bando})
+	_en_vuelo.append({objetivo = 0, dano = 0.0, dano_casa = mortero.dano * mortero.contra_casas, acierta = false,
+		hasta = hasta, en_cobertura = false, autor = 0, bando = edificio.bando, supresion = mortero.supresion,
+		explosion = _explosion(mortero, centro), proyectil = true, llega = llega})
+
+
 func _mirar_desde_fortin(fortin: Edificio) -> int:
 	var elegido := 0
-	var cerca := fortin.datos.arma.alcance
+	var alcance := fortin.arma().alcance
+	var cerca := alcance
 	for otra: Unidad in _enemigos[fortin.bando]:
 		var desde := fortin.fachada(otra.posicion)
 		var distancia := desde.distance_to(otra.posicion)
-		if distancia > fortin.datos.arma.alcance \
+		if distancia > alcance \
 				or (distancia > sigilo_de(otra) and escondida(_sim, otra) and not _sim.es_visible(otra)) \
 				or not _sim.mapa.vista_libre(desde, otra.posicion):
 			continue
@@ -941,6 +977,8 @@ func _danar(pared: Construccion, dano: float) -> void:
 	var casa := pared as Casa
 	if casa and casa.fortificada():
 		dano *= Casa.DANO_FORTIFICADA
+	elif pared is Edificio:
+		dano *= (pared as Edificio).producto(&"dano_al_edificio")
 	pared.vida = maxf(pared.vida - dano, 0.0)
 	pared.atacado_en = _sim.tick
 	if pared.vida == 0.0:

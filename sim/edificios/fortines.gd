@@ -9,7 +9,7 @@ extends RefCounted
 const VIDA_DE_CADA_UNO := 100.0
 ## Metros hasta su apoyo: la base avanzada u otro fortín ya unido y con gente.
 const RADIO := 20.0
-const MAXIMO := 4
+const MAXIMO := 6
 ## Parte del daño que les llega a los de adentro: de una bala, de un cohete y de lo
 ## que estalla encima o al lado.
 const DE_BALA := 0.25

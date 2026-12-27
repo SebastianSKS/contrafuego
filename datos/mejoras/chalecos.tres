@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="DatosMejora" format=3]
+
+[ext_resource type="Script" path="res://datos/mejoras/datos_mejora.gd" id="1"]
+[ext_resource type="Texture2D" path="res://arte/iconos/retratos/mejora_chalecos.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Chalecos"
+descripcion = "Los soldados que salgan de aquí reciben 15 % menos de daño."
+icono = ExtResource("2")
+pieza = "chalecos"
+costo = 150
+duracion = 25.0
+dano_a_los_que_salen = 0.85

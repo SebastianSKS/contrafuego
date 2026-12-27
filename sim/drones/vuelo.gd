@@ -58,7 +58,7 @@ func mandar(sim: Simulacion, operadores: Array[Unidad], destino: Vector2, contra
 static func emisores(sim: Simulacion, bando: int, solo_conocidos := false) -> Array:
 	var salen := []
 	for edificio in sim.edificios:
-		if edificio.bando != bando and edificio.datos.interferencia > 0.0 and edificio.vida > 0.0 and edificio.terminado() \
+		if edificio.bando != bando and edificio.interferencia() > 0.0 and edificio.vida > 0.0 and edificio.terminado() \
 				and (edificio.descubierto or not solo_conocidos):
 			salen.append(edificio)
 	for unidad in sim.unidades:
@@ -71,7 +71,7 @@ static func emisores(sim: Simulacion, bando: int, solo_conocidos := false) -> Ar
 static func sin_senal(cortan: Array, lugar: Vector2) -> bool:
 	for emisor: Variant in cortan:
 		var desde: Vector2 = emisor.fachada(lugar) if emisor is Edificio else emisor.posicion
-		if desde.distance_to(lugar) <= emisor.datos.interferencia:
+		if desde.distance_to(lugar) <= (emisor.interferencia() if emisor is Edificio else emisor.datos.interferencia):
 			return true
 	return false
 
@@ -220,6 +220,7 @@ func _estallar(sim: Simulacion, dron: Dron, operador: Unidad) -> void:
 			dano *= Guarnicion.BAJO_TECHO
 		elif not unidad.datos.es_vehiculo and sim.mapa.es_zanja(Vector2i(unidad.posicion.floor())):
 			dano *= sim.ingenieria.en_zanja(Vector2i(unidad.posicion.floor()))
+		dano *= unidad.refuerzo
 		Escalafon.premiar_dano(sim, operador, unidad, dano)
 		unidad.vida -= dano
 		unidad.sin_remedio = unidad.vida <= 0.0

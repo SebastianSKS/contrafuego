@@ -4,6 +4,7 @@ extends RefCounted
 ##
 ## Trabajan solos mientras nadie les ordene otra cosa. Un punto admite un camión.
 ## El punto sigue pagando igual: lo que trae el camión es aparte.
+## Los que manda la retaguardia cargan en la orilla del mapa y descargan en su base: Convoyes.
 
 ## Desde estos metros al Puesto, cada metro de más paga por uno y medio: el viaje largo cuesta
 ## más tiempo y lo pueden emboscar.
@@ -33,7 +34,10 @@ static func es_camion(datos: DatosUnidad) -> bool:
 
 ## Lo que trae de ese punto: más cuanto más lejos quede.
 static func carga_de(sim: Simulacion, camion: DatosUnidad, bando: int, punto: int) -> int:
-	var metros := sim.economia.puntos[punto].lugar.distance_to(sim.nucleo(bando).centro())
+	return por_metros(sim.economia.puntos[punto].lugar.distance_to(sim.nucleo(bando).centro()), camion)
+
+
+static func por_metros(metros: float, camion: DatosUnidad) -> int:
 	return roundi((metros + maxf(metros - LEJOS, 0.0) * EXTRA_LEJOS) * camion.carga_por_metro)
 
 
@@ -42,6 +46,10 @@ static func carga_de(sim: Simulacion, camion: DatosUnidad, bando: int, punto: in
 static func ordenar(sim: Simulacion, camion: Unidad, destino: Vector2) -> void:
 	camion.faena = 0
 	camion.punto = -1
+	if camion.base:
+		# Cumple y vuelve a lo suyo: que un clic en grupo no deje a la base sin nada.
+		camion.acarrea = true
+		return
 	var casa := sim.nucleo(camion.bando)
 	camion.acarrea = casa != null and _en_casa(casa, destino)
 	for i in sim.economia.puntos.size():
@@ -63,8 +71,17 @@ static func detener(camion: Unidad) -> void:
 	camion.faena = 0
 
 
+## Donde descarga: su base o, si no es de ninguna, el Puesto de Mando. O null.
+static func casa_de(sim: Simulacion, camion: Unidad) -> Edificio:
+	return sim.edificio(camion.base) if camion.base else sim.nucleo(camion.bando)
+
+
 func _trabajar(sim: Simulacion, camion: Unidad) -> void:
-	var casa := sim.nucleo(camion.bando)
+	var casa := casa_de(sim, camion)
+	if camion.base and (casa == null or casa.bando != camion.bando or not Convoyes.recibe(casa)):
+		# Se quedó sin base: trabaja como los demás.
+		camion.base = 0
+		casa = sim.nucleo(camion.bando)
 	if casa == null:
 		return
 	if camion.carga > 0:
@@ -75,6 +92,12 @@ func _trabajar(sim: Simulacion, camion: Unidad) -> void:
 			sim.anotar({tipo = Simulacion.Evento.ENTREGA, id = camion.id, bando = camion.bando,
 				lugar = camion.posicion, cantidad = entra})
 			camion.carga = 0
+		return
+	if camion.base:
+		if camion.posicion.distance_to(casa.entrada) > RADIO_CARGA:
+			_ir(sim, camion, casa.entrada)
+		elif _faenar(sim, camion, TICKS_AL_CARGAR):
+			camion.carga = Convoyes.carga_de(casa, camion.datos)
 		return
 	if camion.punto == -1 or sim.economia.puntos[camion.punto].bando != camion.bando \
 			or not llega(sim, camion, sim.economia.puntos[camion.punto].lugar):

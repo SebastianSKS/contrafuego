@@ -3,10 +3,13 @@ extends PanelContainer
 
 signal reclutar(cual: int)
 signal cancelar
+signal mejorar(cual: int)
+signal desmontar
 
 const POR_FILA := 8
 const LADO_RETRATO := 84.0
 const LADO_COLA := 34.0
+const ANCHO_TEXTO := 560.0
 
 var _retrato: TextureRect
 var _titulo: Label
@@ -21,11 +24,17 @@ var _rotulos: Array[Label] = []
 ## Lado a lado si caben; si no, en dos renglones.
 var _oferta := BoxContainer.new()
 var _cancelar: Button
+## Lo que se le puede comprar, y el botón de quitarlo.
+var _mejoras := HBoxContainer.new()
+var _lado_mejoras := VBoxContainer.new()
+var _casillas_mejora: Array[Casilla] = []
+var _desmontar: Button
 var _botones: Array[Casilla] = []
 ## Lo que pide cada botón: ver DatosEdificio.miembros_de().
 var _cuales: Array[int] = []
 ## De qué tipo de edificio son los botones que se ven.
 var _datos: DatosEdificio
+var _cual := 0
 var _en_cola: Array[int] = []
 var _faccion: DatosFaccion
 
@@ -40,7 +49,7 @@ func _ready() -> void:
 	columna.add_child(arriba)
 	_retrato = Estilo.simbolo(null, LADO_RETRATO, Color.WHITE, arriba)
 	var textos := VBoxContainer.new()
-	textos.custom_minimum_size.x = 420
+	textos.custom_minimum_size.x = ANCHO_TEXTO
 	textos.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	textos.add_theme_constant_override(&"separation", 3)
 	arriba.add_child(textos)
@@ -49,6 +58,8 @@ func _ready() -> void:
 	textos.add_child(_vida)
 	_estado = Estilo.letrero("", 15, textos)
 	_estado.add_theme_color_override(&"font_color", Estilo.SUAVE)
+	_estado.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_estado.custom_minimum_size.x = ANCHO_TEXTO
 	_espera.add_theme_constant_override(&"separation", 8)
 	textos.add_child(_espera)
 	_cola.add_theme_constant_override(&"separation", 3)
@@ -77,6 +88,10 @@ func _ready() -> void:
 		en.add_theme_constant_override(&"h_separation", 6)
 		en.add_theme_constant_override(&"v_separation", 6)
 		parte.add_child(en)
+	_oferta.add_child(_lado_mejoras)
+	Estilo.letrero("Mejoras del edificio", 15, _lado_mejoras).add_theme_color_override(&"font_color", Estilo.AMARILLO)
+	_mejoras.add_theme_constant_override(&"separation", 6)
+	_lado_mejoras.add_child(_mejoras)
 	add_to_group(Acciones.GRUPO)
 	hide()
 
@@ -95,7 +110,8 @@ func actualizar(simulacion: Simulacion, seleccion: Seleccion) -> void:
 	visible = edificio != null
 	if edificio == null:
 		return
-	if edificio.datos != _datos:
+	if edificio.datos != _datos or edificio.id != _cual:
+		_cual = edificio.id
 		_poner_botones(edificio.datos)
 	_titulo.text = "%s   %d/%d" % [edificio.datos.nombre, ceili(edificio.vida), edificio.datos.vida]
 	if Fortines.es_fortin(edificio) and edificio.terminado():
@@ -111,9 +127,22 @@ func actualizar(simulacion: Simulacion, seleccion: Seleccion) -> void:
 		rotulo.visible = _fila.visible and _escuadras.visible
 	_cancelar.visible = not edificio.cola.is_empty()
 	_formar(edificio)
+	_lado_mejoras.visible = edificio.terminado() and not _casillas_mejora.is_empty()
+	for i in _casillas_mejora.size():
+		_pintar_mejora(_casillas_mejora[i], simulacion, edificio, i)
+	if _desmontar:
+		_desmontar.visible = simulacion.impedimento_desmontar(edificio) == Simulacion.Impedimento.NINGUNO
 	for i in _botones.size():
 		_botones[i].modulate = Color.WHITE if simulacion.impedimento_recluta(edificio, _cuales[i]) \
 			== Simulacion.Impedimento.NINGUNO else Estilo.COLOR_IMPEDIDO
+
+
+static func _pintar_mejora(casilla: Casilla, simulacion: Simulacion, edificio: Edificio, cual: int) -> void:
+	casilla.activa = edificio.mejora == cual
+	casilla.nota = "Lista" if edificio.mejoras.has(cual) \
+		else "%d s" % ceili((1.0 - edificio.avance_mejora) * edificio.datos.mejoras[cual].duracion) if casilla.activa else ""
+	casilla.modulate = Color.WHITE if casilla.nota or simulacion.impedimento_mejora(edificio, cual) == Simulacion.Impedimento.NINGUNO \
+		else Estilo.COLOR_IMPEDIDO
 
 
 static func descripcion(edificio: Edificio) -> String:
@@ -165,7 +194,24 @@ func _poner_botones(datos: DatosEdificio) -> void:
 		var suyo := datos.recluta[i]
 		_botones.append(Casilla.de(suyo.icono, suyo.nombre, suyo.costo, "", reclutar.emit.bind(i)))
 		_fila.add_child(_botones[-1])
-	_oferta.vertical = _botones.size() + datos.escuadras.size() > POR_FILA + 1
+	_oferta.vertical = _botones.size() + datos.escuadras.size() + datos.mejoras.size() > POR_FILA + 1
+	for vieja in _casillas_mejora:
+		vieja.queue_free()
+	_casillas_mejora.clear()
+	for i in datos.mejoras.size():
+		var suya := datos.mejoras[i]
+		_casillas_mejora.append(Casilla.de(suya.icono, suya.nombre, suya.costo,
+			"%s\nTarda %d s. Otro clic mientras se prepara: cancelar." % [suya.descripcion, suya.duracion], mejorar.emit.bind(i)))
+		_mejoras.add_child(_casillas_mejora[i])
+	if _desmontar:
+		_desmontar.queue_free()
+		_desmontar = null
+	if not datos.es_nucleo:
+		_desmontar = Estilo.boton_seguro("Desmontar", "¿Seguro?", desmontar.emit)
+		_desmontar.tooltip_text = "Se quita y recuperas la mitad de lo que costó, menos lo que tenga dañado"
+		_desmontar.custom_minimum_size.y = 30
+		_desmontar.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		_retrato.get_parent().add_child(_desmontar)
 	for i in datos.escuadras.size():
 		var suya := datos.escuadras[i]
 		var casilla := Casilla.de(suya.miembros[0].icono, suya.nombre, suya.costo(), "%s\n%s" % [de_quienes(suya), suya.descripcion],

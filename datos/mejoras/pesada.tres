@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="DatosMejora" format=3]
+
+[ext_resource type="Script" path="res://datos/mejoras/datos_mejora.gd" id="1"]
+[ext_resource type="Texture2D" path="res://arte/iconos/retratos/mejora_pesada.png" id="2"]
+[ext_resource type="Resource" path="res://datos/armas/ametralladora_pesada.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Arma pesada"
+descripcion = "Pega más fuerte y daña vehículos ligeros. Un fortín solo lleva un puesto especial."
+icono = ExtResource("2")
+pieza = "pesada"
+costo = 110
+duracion = 15.0
+arma = ExtResource("3")
+exclusiva = true

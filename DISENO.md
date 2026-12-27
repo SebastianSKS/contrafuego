@@ -79,7 +79,8 @@ Los números son los de la Guardia del Litoral y viven en Resources. Los del Man
 | Cuartel | Recluta los tres soldados, al médico, al tirador, al operador de dron, al ingeniero y al mortero | 150 |
 | Taller | Produce los seis vehículos y repara | 250 |
 | Hospital | Cura a los soldados cercanos que lleven 6 s sin recibir fuego y completa su pelotón | 200 |
-| Base avanzada (11b) | Junto a un punto propio, lejos de la base. Recluta fusileros, médicos e ingenieros. Solo una | 200 |
+| Base avanzada (11b) | Junto a un punto propio, lejos de la base. Recluta fusileros, médicos e ingenieros, y le llega su propio camión. Hasta tres (24) | 200, 240 y 280 |
+| Torre (24) | Ve a 50 m a la redonda. Junto a la base o cerca de un punto propio | 60 |
 
 ## 6. Combate
 
@@ -120,6 +121,38 @@ Los números son los de la Guardia del Litoral y viven en Resources. Los del Man
 - Romper algo solo abre camino. Lo único que lo cierra es un puente, y solo para vehículos: así ninguna partida se queda sin final.
 - **Queda fuera:** contenedores que se rompan, incendios, y puentes dañados que aguanten a unos vehículos y a otros no.
 
+### Camiones que llegan solos (Entrega 24)
+
+- El Puesto de Mando y cada base avanzada reciben un camión **sin pagarlo**. Entra por la orilla del mapa que queda detrás del Puesto, descarga en su base y regresa por más. El primero ya viene cargado.
+- Trae más cuanto más lejos esté la base de la orilla, y se arriesga más. Con esto el Puesto cobra por su cuenta la mitad que antes (30 por minuto): lo demás lo trae el camión.
+- **Si lo destruyen**, otro tarda un minuto. Quien lo destruye cargado se queda la mitad, como con cualquier camión. **Si cae la base**, el suyo trabaja como los comprados.
+- No cuenta entre las 50 tropas. Obedece órdenes: al terminarlas vuelve a lo suyo.
+- El número de arriba, "+N/min", ya los incluye. Con la base elegida, un aro señala por dónde entran.
+- Los del Taller siguen igual: esos van a los puntos.
+- En el modo por zonas el enemigo no los tiene. Las partidas guardadas de antes siguen sin ellos.
+
+### Mejoras de los edificios (Entrega 24)
+
+Con un edificio elegido, una fila de mejoras. Se prepara una a la vez, aparte de la cola de reclutas, y se ve junto al edificio.
+
+| Edificio | Mejoras (costo) |
+|---|---|
+| Puesto de Mando | Camión extra (130), radio que ve a 45 m (90), muros dobles, 40 % menos daño (100) |
+| Cuartel | Turno de noche, 30 % más rápido (120); campo de tiro, salen con un rango más (150); chalecos, 15 % menos daño (150) |
+| Taller | Doble turno, 30 % más rápido (150); chapas soldadas, 15 % menos daño (200); grúa, repara al doble y más lejos (110) |
+| Hospital | Quirófano, cura 75 % más rápido (120); camilleros, llega 60 % más lejos (90); muros dobles (100) |
+| Base avanzada | Camión extra (130); ametralladora que dispara sola (130); interferencia 60 % más lejos y ve a 35 m (90) |
+| Fortín, solo una | Observador que ve a 50 m (60), mortero (130), enfermería (90), arma pesada (110) |
+| Torre | Tirador que dispara solo (120) |
+
+- **Dos iguales trabajan más rápido:** cada Cuartel o Taller de más apura a los otros 25 %, hasta el doble.
+- **Desmontar:** devuelve la mitad de lo que costó, menos lo dañado, y entero lo que estaba en cola. No se puede con el Puesto ni bajo fuego.
+- **La computadora** compra mejoras con 14 soldados o más y 150 de sobra. No construye torres.
+
+### Ritmo (Entrega 24)
+
+Lento (50 %), normal (75 %), rápido (100 %) y muy rápido (150 %). De fábrica va en normal: a tres cuartos de como iba antes, porque se sentía muy aprisa. Solo cambia qué tan rápido pasa todo; los segundos que se leen son los del juego. Se recuerda.
+
 ### Transporte de tropas y base avanzada (Entrega 11b)
 
 - **Subir:** clic derecho en un transporte propio con soldados elegidos. Caben 8 de cualquier tipo, a pie; suben los más próximos y el resto espera junto a él. Si el vehículo se mueve, lo siguen hasta donde se detenga.
@@ -127,8 +160,8 @@ Los números son los de la Guardia del Litoral y viven en Resources. Los del Man
 - **A bordo** no ven, no disparan y nadie les tira. **Si destruyen el vehículo, mueren todos**, sin heridos que salvar: un médico ya no puede hacer nada.
 - Siguen contando entre las 50 tropas. Un operador que sube suelta su dron. Un grupo con número responde por medio de su transporte.
 - El del Mando Interior es más barato y aguanta menos: 155 y 400 de vida.
-- **Base avanzada:** se construye a 22 m o menos de un punto de suministro propio, aunque el resto de la base esté lejos. Solo una en pie. Recluta cerca del frente y a su lado se puede construir lo demás. Perderla no hace perder la partida; perder el punto tampoco la quita.
-- **La computadora** compra un transporte con 8 soldados o más, sube hasta 8 de los que van al asalto y los baja al cruzar el paso, o antes si ve a un enemigo a menos de 40 m. Levanta su base avanzada con 11 tropas y 2 puntos, junto al más adelantado que nadie amenace.
+- **Base avanzada:** se construye a 22 m o menos de un punto de suministro propio, aunque el resto de la base esté lejos. Hasta tres en pie (una sola hasta la Entrega 24), y cada una encarece 20 % a la siguiente. Recluta cerca del frente y a su lado se puede construir lo demás. Perderla no hace perder la partida; perder el punto tampoco la quita.
+- **La computadora** compra un transporte con 8 soldados o más, sube hasta 8 de los que van al asalto y los baja al cruzar el paso, o antes si ve a un enemigo a menos de 40 m. Levanta su primera base avanzada con 11 tropas y 2 puntos, junto al más adelantado que nadie amenace; la segunda, con 20, y la tercera, con 28, a 40 m o más de las otras.
 - **Encima de un tanque** (Entrega 19c): caben 4, a la vista, con las mismas órdenes. En cuanto le tiran saltan solos y el tanque sigue con lo suyo. Si lo destruyen antes de que salten, se pierden. No disparan mientras viajan. La computadora no los lleva así.
 - **Queda fuera:** disparar desde dentro, llevar heridos o vehículos, y elegir quién baja.
 
@@ -250,7 +283,7 @@ Pedido del usuario el 2026-12-26: dejarlos patrullando y que registren edificio 
 | Costales | 4 m | 15 | 6 s | Cobertura baja por los dos lados. Se saltan a la mitad de velocidad. Caen con unos 250 de daño de explosivos |
 | Alambre | 5 m | 15 | 6 s | Se cruza a la cuarta parte de la velocidad. Cae con 120 de daño de explosivos |
 | Minas | 5 m, 3 cargas | 45 | 9 s | Hasta 90 a un soldado y 260 a un blindado. Solo estallan con el rival, que no las ve |
-| Trinchera | 5 m | gratis | 24 s | Quien está dentro tiene 65 % de protección por todos lados y la mitad del daño de los drones |
+| Trinchera | 5 m | gratis | 24 s | Quien está dentro tiene 65 % de protección por todos lados y la mitad del daño de los drones. Los vehículos la cruzan a la mitad de velocidad. Los obuses la derrumban por partes |
 | Erizos (19b) | 4 m | 25 | 8 s | Cualquier vehículo, también un tanque, pasa a 8 % de su velocidad o los rodea. A pie se cruza igual. Caen con 260 de daño de explosivos |
 | Red (19b) | 4 m, y cubre 1 m a cada lado | 20 | 7 s | Atrapa al primer dron que se lance contra quien esté debajo, a pie o en vehículo, y se rompe. Cabe sobre una trinchera |
 | Refugio (19b) | 3 m | 40 | 12 s | Solo sobre una trinchera propia terminada. A los de abajo les llega 15 % de lo que cae de arriba, en vez de 50 % |
@@ -260,7 +293,8 @@ Pedido del usuario el 2026-12-26: dejarlos patrullando y que registren edificio 
 - Los blindados aplastan costales y alambre del rival. A camionetas y camiones, el alambre los frena.
 - **Contra las minas:** un ingeniero las descubre a 10 m y las quita. Si una estalla, las demás de esa línea quedan a la vista.
 - **Por su cuenta**, sin órdenes y sin enemigos cerca, el ingeniero termina obras propias, quita minas descubiertas a 12 m o menos y vuelve a su lugar. Si está quieto junto a un vehículo propio, lo repara (6 de vida por segundo).
-- Cada bando tiene hasta 30 defensas.
+- Cada bando tiene hasta 30 defensas, y aparte 60 tramos de trinchera.
+- **Meterse en ella** (Entrega 24): un clic a 3 m o menos de una trinchera propia mete a todos los que quepan; antes había que atinarle y varios quedaban afuera. Las zanjas se cruzan y se unen, topan con un muro sin cancelarse, y se puede construir sobre una propia.
 - **Trazar una línea** (Entrega 19a): arrastrando salen hasta 12 tramos seguidos, 60 m de trinchera. En diagonal va escalonada. Antes de soltar se ve en verde lo que cabe y en rojo lo que no, contando el dinero. Con varios ingenieros, cada uno empieza por un tramo distinto. Las trincheras que se tocan se unen.
 - **Atrincherarse** (Entrega 19a): coma o su botón. Cualquier soldado a pie cava un pozo donde está, gratis y en 12 s, y queda cubierto como en una trinchera. Si lo atacan tira mientras cava, más lento. Hay hasta 40 pozos por bando, aparte de las 30 defensas: al pasarse se tapa el más viejo que esté vacío. Los del enemigo que cuidan una bandera también cavan.
 - El enemigo lleva 1 o 2 ingenieros y fortifica sus puntos y su Puesto de Mando del lado por donde llegarías.
@@ -514,7 +548,7 @@ Quienes probaron el juego pidieron que la tropa no saliera de uno en uno. El Pue
 
 ### Fortín (Entrega 14d)
 
-- **Construirlo:** F2 y clic a 20 m o menos de un apoyo: tu base avanzada terminada, u otro fortín ya unido y con gente. Cuesta 130 y tarda 20 s. Cuatro por bando como mucho (eran dos hasta la Entrega 23).
+- **Construirlo:** F2 y clic a 20 m o menos de un apoyo: tu base avanzada terminada, u otro fortín ya unido y con gente. Cuesta 130 y tarda 20 s. Seis por bando como mucho.
 - **Su gente:** tres soldados fijos que disparan solos con ametralladora hacia todos lados. No cuentan para el máximo de tropas ni se mueven.
 - **Trinchera:** al terminarlo se cava sola la que lo une con su apoyo. Unido a la cadena llega un relevo cada 12 s; aislado, cada 30. Bajo fuego no llega nadie.
 - **Cadena** (Entrega 23): los fortines se cuelgan uno de otro desde la base avanzada, y cada uno unido empuja la línea del frente. Si uno queda vacío, cae o lo toman, los de adelante quedan aislados: el relevo les tarda más y desde ellos no se construye otro. Se vuelve a unir ocupándolo o con uno nuevo en medio. Un fortín tomado al rival se suma a tu cadena si le alcanza.
@@ -522,7 +556,8 @@ Quienes probaron el juego pidieron que la tropa no saliera de uno en uno. El Pue
 - **Silenciarlo:** la obra para tres cuartas partes de las balas y menos de los cohetes y explosiones. A balas, 6 fusileros lo callan en unos 37 s, 8 en 28 y 12 en 16. Humo, morteros y tanque lo hacen más barato.
 - **Vacío es de quien llegue:** un soldado a pie junto a él 3 s, sin rivales al lado. Con el fortín cambia de dueño su trinchera. También se puede derrumbar.
 - **La computadora** también los construye, hasta el minuto 15: uno con 11 soldados, otro con 18 y otro con 26, cada uno por delante del anterior. No sigue si ve enemigos ahí ni a menos de 45 m del Puesto rival.
-- **Queda fuera:** escoger su arma y meter soldados propios.
+- **Puesto especial** (Entrega 24): uno por fortín, a escoger entre observador, mortero, enfermería y arma pesada.
+- **Queda fuera:** meter soldados propios.
 
 ### Casas por dentro (Entrega 14c)
 
@@ -611,7 +646,10 @@ Reglas que se comprueban con pruebas automáticas:
 | Quitar una defensa enemiga o terminar una propia | Clic derecho sobre ella con un ingeniero |
 | Quitar una defensa propia | Ctrl + clic derecho con un ingeniero |
 | Dar su ruta a un camión | Clic derecho en un punto tuyo |
-| Construir Cuartel / Taller / Hospital / Base avanzada / Fortín | C / T / M / K / F2, o su botón, y clic |
+| Construir Cuartel / Taller / Hospital / Base avanzada / Fortín / Torre | C / T / M / K / F2 / F1, o su botón, y clic |
+| Mejorar un edificio | Clic en él y en la mejora; otro clic mientras se prepara, cancelarla |
+| Desmontar un edificio | Clic en él y dos veces en Desmontar |
+| Más despacio / más rápido | − / +, o sus botones arriba a la derecha |
 | Reclutar | Clic en el edificio y Z, X, V, B, N, G, F o J, o su botón |
 | Reclutar una pareja de vehículos | Con el Taller elegido, Mayús + la tecla, o su botón |
 | Curar y completar un pelotón | Llevarlo junto a un Hospital |

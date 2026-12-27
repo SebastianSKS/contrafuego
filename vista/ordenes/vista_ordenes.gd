@@ -198,7 +198,7 @@ func actualizar(simulacion: Simulacion, elegidas: Seleccion, fraccion: float, de
 	if vuela:
 		for emisor: Variant in Vuelo.emisores(simulacion, 0, true):
 			if emisor is Edificio:
-				_contorno(emisor, emisor.datos.interferencia, COLOR_INTERFERENCIA)
+				_contorno(emisor, emisor.interferencia(), COLOR_INTERFERENCIA)
 			else:
 				_circulo(VistaUnidades.lugar_visible(emisor, fraccion), emisor.datos.interferencia, ANCHO_MARCO, COLOR_INTERFERENCIA)
 	for id in alcances:
@@ -257,6 +257,8 @@ func _senalar_ruta(simulacion: Simulacion, camion: Unidad, fraccion: float) -> v
 	for punto in camion.ruta:
 		_franja(anterior, punto, COLOR_CAMINO)
 		anterior = punto
+	if camion.base and simulacion.edificio(camion.base):
+		_marco(Rect2(simulacion.edificio(camion.base).zona).grow(0.8), COLOR_CAMINO)
 	if camion.punto != -1:
 		_circulo(simulacion.economia.puntos[camion.punto].lugar, Acarreo.RADIO_CARGA, ANCHO_MARCO)
 
@@ -319,10 +321,13 @@ func _marco(marco: Rect2, color: Color) -> void:
 ## Un marco alrededor y, si lo tiene, el camino a su punto de reunión.
 func _senalar_edificio(edificio: Edificio) -> void:
 	_marco(Rect2(edificio.zona).grow(0.5), Color(COLOR_ORDEN, 0.9))
-	if edificio.datos.cura and edificio.terminado():
-		_contorno(edificio, Economia.RADIO_HOSPITAL, COLOR_CAMINO)
-	if edificio.datos.interferencia > 0.0 and edificio.terminado():
-		_contorno(edificio, edificio.datos.interferencia, COLOR_INTERFERENCIA)
+	if edificio.cura() and edificio.terminado():
+		_contorno(edificio, Economia.radio_de(edificio), COLOR_CAMINO)
+	if edificio.interferencia() > 0.0 and edificio.terminado():
+		_contorno(edificio, edificio.interferencia(), COLOR_INTERFERENCIA)
+	if edificio.entrada != Vector2.INF:
+		# Por aquí entran sus camiones.
+		_aro(edificio.entrada, RADIO_REUNION, COLOR_CAMINO)
 	if edificio.reunion != Vector2.INF:
 		_franja(edificio.fachada(edificio.reunion), edificio.reunion, COLOR_CAMINO)
 		_aro(edificio.reunion, RADIO_REUNION, COLOR_ORDEN)

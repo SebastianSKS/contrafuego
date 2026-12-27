@@ -29,6 +29,7 @@ const TECLAS: Dictionary[StringName, Key] = {
 	&"construir_3": KEY_M,
 	&"construir_4": KEY_K,
 	&"construir_5": KEY_F2,
+	&"construir_6": KEY_F1,
 	&"reclutar_1": KEY_Z,
 	&"reclutar_2": KEY_X,
 	&"reclutar_3": KEY_V,
@@ -46,6 +47,9 @@ const TECLAS: Dictionary[StringName, Key] = {
 	&"volar_dron": KEY_F8,
 	&"ver_panel": KEY_F3,
 	&"ver_decisiones": KEY_F4,
+	# En un teclado en español son − y +.
+	&"ritmo_menos": KEY_SLASH,
+	&"ritmo_mas": KEY_BRACKETRIGHT,
 	&"guardar": KEY_F5,
 	&"cargar": KEY_F9,
 	&"volumen": KEY_F10,
@@ -68,7 +72,7 @@ const NOMBRES: Dictionary[String, Dictionary] = {
 	},
 	"Construir": {
 		&"construir_1": "Cuartel", &"construir_2": "Taller", &"construir_3": "Hospital",
-		&"construir_4": "Base avanzada", &"construir_5": "Fortín", &"girar_defensa": "Girar una defensa",
+		&"construir_4": "Base avanzada", &"construir_5": "Fortín", &"construir_6": "Torre", &"girar_defensa": "Girar una defensa",
 	},
 	"Reclutar y fortificar": {
 		&"reclutar_1": "Opción 1", &"reclutar_2": "Opción 2", &"reclutar_3": "Opción 3",
@@ -82,7 +86,7 @@ const NOMBRES: Dictionary[String, Dictionary] = {
 		&"camara_base_enemiga": "Ir a la base enemiga",
 	},
 	"Partida": {
-		&"pausa": "Pausa", &"guardar": "Guardado rápido", &"cargar": "Cargar el guardado rápido",
+		&"pausa": "Pausa", &"ritmo_menos": "Más despacio", &"ritmo_mas": "Más rápido", &"guardar": "Guardado rápido", &"cargar": "Cargar el guardado rápido",
 		&"volumen": "Cambiar el volumen", &"pantalla_completa": "Pantalla completa",
 		&"ver_panel": "Lista de controles", &"ver_decisiones": "Por qué se mueve cada soldado",
 	},
@@ -158,6 +162,8 @@ static func letrero(accion: StringName) -> String:
 		return EN_ESPANOL[cual]
 	if DisplayServer.get_name() != "headless":
 		cual = DisplayServer.keyboard_get_label_from_physical(cual)
+		if cual == KEY_MINUS or cual == KEY_PLUS:
+			return String.chr(cual)
 	return OS.get_keycode_string(cual)
 
 

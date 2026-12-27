@@ -3,6 +3,7 @@ extends SceneTree
 ## Los deja en arte/iconos/retratos/, uno por bando, con fondo transparente.
 ##
 ## Uso, desde la raíz:  godot --path . -s herramientas/iconos/retratar.gd
+## Con  -- nombre  solo saca los que lo llevan en el suyo, por ejemplo  -- mejora_
 ## Hace falta ventana: sin gráficos no hay qué retratar.
 
 const DESTINO := "res://arte/iconos/retratos/"
@@ -18,6 +19,8 @@ const DE_LEJOS: Dictionary[String, float] = {"morterista": 1.5, "tirador": 1.3, 
 
 ## Hacia dónde mira quien se tapa la cara con lo que carga.
 const GIROS: Dictionary[String, float] = {"antiblindaje_interior": 150.0, "medico": 168.0}
+## Las mejoras son iguales en los dos bandos.
+const COLOR_MEJORAS := Color(0.62, 0.55, 0.32)
 ## De frente, el médico se confunde con los demás.
 const CON_CRUZ := ["medico", "medico_interior"]
 
@@ -58,6 +61,12 @@ func _todos() -> void:
 			if archivo.ends_with(".tres"):
 				await _defensa(load("res://datos/defensas/" + archivo), faccion.color, archivo.get_basename() + sufijo)
 				cuantos += 1
+	for pieza: String in _piezas(ModeloEdificio.MEJORAS).map(func(m: MeshInstance3D) -> String: return m.name):
+		var suelta := MeshInstance3D.new()
+		suelta.mesh = Figuras.malla(ModeloEdificio.MEJORAS, pieza, COLOR_MEJORAS)
+		suelta.material_override = Figuras.material()
+		await _retratar(suelta, "mejora_" + pieza, 24.0, 208.0)
+		cuantos += 1
 	print("%d retratos" % cuantos)
 	quit()
 
@@ -169,7 +178,10 @@ func _retratar(modelo: Node3D, nombre: String, altura: float, giro: float) -> vo
 		_puesto.add_child(modelo)
 	modelo.rotation_degrees.y = giro
 	var caja := AABB()
-	for malla: MeshInstance3D in modelo.find_children("*", "MeshInstance3D", true, false):
+	var mallas := modelo.find_children("*", "MeshInstance3D", true, false)
+	if modelo is MeshInstance3D:
+		mallas.append(modelo)
+	for malla: MeshInstance3D in mallas:
 		if malla.mesh and malla.is_visible_in_tree():
 			var suya := malla.global_transform * malla.mesh.get_aabb()
 			caja = suya if caja.size == Vector3.ZERO else caja.merge(suya)
@@ -187,6 +199,9 @@ func _apuntar(centro: Vector3, alto: float, altura: float) -> void:
 
 
 func _tomar(nombre: String, ajustar: bool) -> void:
+	var piden := OS.get_cmdline_user_args()
+	if not piden.is_empty() and not nombre.contains(piden[0]):
+		return
 	for i in 3:
 		await process_frame
 	await RenderingServer.frame_post_draw

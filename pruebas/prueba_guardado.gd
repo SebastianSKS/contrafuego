@@ -36,6 +36,7 @@ func _partida(semilla: int) -> Array:
 	sim.crear_edificio(PUESTO, 0, mapa.puesto_jugador)
 	sim.crear_edificio(PUESTO, 1, mapa.puesto_enemigo)
 	sim.construibles = [FACCION.edificios, FACCION.edificios]
+	sim.economia.convoyes.activos = true
 	for lugar in MAPA.puntos_suministro:
 		var punto := PuntoSuministro.new()
 		punto.lugar = lugar

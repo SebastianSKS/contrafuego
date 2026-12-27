@@ -31,6 +31,16 @@ var disparos_restantes := 0
 ## Ticks que lleva alguien tomándolo, y de qué bando es.
 var toma := 0
 var lo_toma := -1
+## Lo que se le compró: lugares en DatosEdificio.mejoras. Y la que se prepara, o -1.
+var mejoras: PackedInt32Array = []
+var mejora := -1
+var avance_mejora := 0.0
+var mortero_listo_en := 0
+## --- Sus camiones de la retaguardia (los lleva Convoyes) ---
+## Por dónde entran, cuántos tenía y desde qué tick puede llegar otro.
+var entrada := Vector2.INF
+var camiones := 0
+var camion_en := 0
 
 
 ## Todos los que están por salir de aquí.
@@ -43,3 +53,54 @@ func por_salir() -> Array[DatosUnidad]:
 
 func terminado() -> bool:
 	return avance >= 1.0
+
+
+## Lo que valen juntas sus mejoras para eso: sumadas o multiplicadas. Ver DatosMejora.
+func suma(que: StringName) -> float:
+	var total := 0.0
+	for cual in mejoras:
+		total += datos.mejoras[cual].get(que)
+	return total
+
+
+func producto(que: StringName) -> float:
+	var total := 1.0
+	for cual in mejoras:
+		total *= datos.mejoras[cual].get(que)
+	return total
+
+
+## Con lo que dispara su gente, o null: lo que se le compró o lo que traía.
+func arma() -> DatosArma:
+	for cual in mejoras:
+		if datos.mejoras[cual].arma:
+			return datos.mejoras[cual].arma
+	return datos.arma
+
+
+func mortero() -> DatosArma:
+	for cual in mejoras:
+		if datos.mejoras[cual].mortero:
+			return datos.mejoras[cual].mortero
+	return null
+
+
+## Si alguien dispara desde aquí ahora. En un fortín hace falta que quede gente.
+func dispara() -> bool:
+	return vida > 0.0 and terminado() and (gente > 0.0 if datos.dotacion > 0 else arma() != null)
+
+
+func cura() -> bool:
+	return datos.cura or mejoras.has(datos.mejoras.find_custom(func(m: DatosMejora) -> bool: return m.cura))
+
+
+## Metros a los que ve y a los que corta la señal de los drones, sin contar a su gente.
+func vision() -> float:
+	var lejos := datos.vision
+	for cual in mejoras:
+		lejos = maxf(lejos, datos.mejoras[cual].vision)
+	return lejos if datos.dotacion == 0 or gente > 0.0 else 0.0
+
+
+func interferencia() -> float:
+	return datos.interferencia * producto(&"interferencia")

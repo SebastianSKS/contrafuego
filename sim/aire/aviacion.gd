@@ -292,7 +292,7 @@ func _danar_en(sim: Simulacion, fuego: Dictionary, dano: float, ya: Dictionary[i
 			suyo *= EN_CASA
 		elif sim.mapa.es_zanja(Vector2i(unidad.posicion.floor())):
 			suyo *= sim.ingenieria.en_zanja(Vector2i(unidad.posicion.floor()), EN_ZANJA)
-		unidad.vida -= suyo
+		unidad.vida -= suyo * unidad.refuerzo
 		unidad.supresion = minf(unidad.supresion + SUSTO, 1.0) if not unidad.datos.es_vehiculo else unidad.supresion
 		unidad.bajo_fuego_en = sim.tick
 		_apartar(sim, unidad, fuego)

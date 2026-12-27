@@ -69,6 +69,8 @@ var bajo_fuego_en := -1000
 var flanqueada_hasta := -1
 ## Hasta este tick el bando rival sabe dónde está.
 var visto_hasta := -1
+## Parte del daño que recibe, por lo que tenía de mejora el edificio de donde salió.
+var refuerzo := 1.0
 ## Último tick en que disparó.
 var disparo_en := -1000
 
@@ -141,6 +143,8 @@ var dron := 0
 var dron_listo_en := 0
 
 ## --- Camión (lo lleva Acarreo) ---
+## La base a la que le trae de la retaguardia, o 0 si acarrea de los puntos. Ver Convoyes.
+var base := 0
 ## Trabaja solo. Se apaga si le ordenan detenerse o ir a otro lado.
 var acarrea := true
 ## Lugar en Economia.puntos de donde trae su carga, o -1.

@@ -22,6 +22,7 @@ static func guardar(sim: Simulacion) -> Dictionary:
 		en_vuelo = sim.combate._en_vuelo,
 		humos = sim.humos,
 		suministros = sim.economia.suministros,
+		convoyes = sim.economia.convoyes.activos,
 		puntos = sim.economia.puntos.map(campos),
 		edificios = sim.edificios.map(campos),
 		casas = sim.casas.map(campos),
@@ -160,6 +161,8 @@ static func restaurar(datos: Dictionary, mapa: MapaSim) -> Simulacion:
 		poner_campos(punto, guardado)
 		sim.economia.puntos.append(punto)
 	sim.economia.suministros.assign(datos.suministros)
+	# Las anteriores a los camiones de la retaguardia siguen sin ellos.
+	sim.economia.convoyes.activos = datos.get("convoyes", false)
 	if datos.has("informe"):
 		poner_campos(sim.informe, datos.informe)
 		sim.economia.cuentas.assign(datos.cuentas)

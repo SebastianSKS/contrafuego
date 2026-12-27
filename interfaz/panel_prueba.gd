@@ -31,14 +31,18 @@ Derribar una casa o un puente: Ctrl + clic derecho
 Reparar un puente: clic derecho en él con un ingeniero
 # Base y suministros
 Capturar: mover fusileros a una bandera
-Construir: {construir_1}, {construir_2}, {construir_3}, {construir_4} o {construir_5} y clic
-Base avanzada: junto a un punto tuyo. Fortín: junto a ella o a otro fortín unido
+Construir: {construir_1}, {construir_2}, {construir_3}, {construir_4}, {construir_5} o {construir_6} y clic
+Base avanzada: junto a un punto tuyo. Hasta tres
+Fortín: junto a una base avanzada o a otro fortín unido
+Mejorar un edificio: clic en él y en la mejora
 Fortín vacío: acerca un soldado y es tuyo
 Reclutar: clic en el edificio y {reclutar_1}, {reclutar_2}, {reclutar_3}, {reclutar_4}...
 Curar y completar un pelotón: junto a un hospital
 Elegir a uno solo de su pelotón: Alt + clic
 Partir o juntar pelotones: elígelos y {orden_escuadra}
-Camión: trabaja solo. Clic derecho en un punto: su ruta
+Camiones: llegan solos a tu Puesto y a tus bases. Cuida su camino
+Camión comprado: clic derecho en un punto: su ruta
+Más despacio o más rápido: {ritmo_menos} y {ritmo_mas}
 Camión enemigo cargado: destrúyelo y te quedas la mitad
 # Ingeniero y heridos
 Fortificar: su botón y clic. Arrastrando se traza una línea

@@ -74,6 +74,11 @@ enum Tipo {
 	ATRINCHERARSE,
 	## Desde ahora son una sola escuadra, aparte de las que tenían. Uno solo queda suelto.
 	HACER_ESCUADRA,
+	## Comprarle al edificio "objetivo" la mejora de su lista que diga "destino.x". Si es la
+	## que ya prepara, la cancela y devuelve lo que costó.
+	MEJORAR,
+	## Quitar el edificio propio "objetivo" y recuperar parte de lo que costó.
+	DESMONTAR,
 }
 
 var tipo: Tipo
@@ -188,6 +193,14 @@ static func alto(de_bando: int, ids: PackedInt32Array) -> Orden:
 
 static func mantener(de_bando: int, ids: PackedInt32Array) -> Orden:
 	return _crear(Tipo.MANTENER, de_bando, ids, Vector2.ZERO, 0, false)
+
+
+static func mejorar(de_bando: int, edificio: int, cual: int) -> Orden:
+	return _crear(Tipo.MEJORAR, de_bando, [], Vector2(cual, 0), edificio, false)
+
+
+static func desmontar(de_bando: int, edificio: int) -> Orden:
+	return _crear(Tipo.DESMONTAR, de_bando, [], Vector2.ZERO, edificio, false)
 
 
 static func construir(de_bando: int, cual: int, esquina: Vector2i) -> Orden:

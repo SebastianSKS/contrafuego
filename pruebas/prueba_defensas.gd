@@ -168,7 +168,7 @@ func prueba_ninguna_defensa_cierra_el_paso() -> void:
 		var alambre := _cruzar(ALAMBRE, datos)
 		verificar(costales > libre + 0.1, "%s: los costales estorban (%.1f contra %.1f s)" % [datos.nombre, costales, libre])
 		verificar(alambre > costales + 0.2, "%s: el alambre, más (%.1f s)" % [datos.nombre, alambre])
-		verificar(_cruzar(TRINCHERA, datos) < libre + 0.6, "%s: la trinchera no" % datos.nombre)
+		verificar(_cruzar(TRINCHERA, datos) < libre + (2.0 if datos.es_vehiculo else 0.6), "%s: la trinchera casi no" % datos.nombre)
 
 
 func prueba_rodean_el_alambre_si_es_corto() -> void:
@@ -436,7 +436,7 @@ func prueba_se_atrincheran_cada_quien_en_lo_suyo() -> void:
 		verificar(sim.mapa.es_zanja(Vector2i(soldado.posicion.floor())), "y dentro de su pozo")
 		verificar(sim.mapa.proteccion(soldado.posicion, soldado.posicion + Vector2(0, 20)) > 0.6, "que lo cubre")
 	verificar_igual(usadas.size(), 4, "sin compartirlo")
-	verificar_igual(Ingenieria.cuantas(sim, 0), 0, "no quitan lugar a las del ingeniero")
+	verificar_igual(Ingenieria.cuantas(sim, 0, INGENIERO.defensas[COSTALES]), 0, "no quitan lugar a las del ingeniero")
 	sim.ordenar(Orden.atrincherarse(0, ids))
 	_segundos(sim, 1.0)
 	verificar_igual(sim.defensas.size(), 4, "si ya tiene, no cava otro")
@@ -565,3 +565,101 @@ func prueba_el_refugio_va_sobre_una_trinchera_y_cubre_de_arriba() -> void:
 			verificar_igual(copia.huella(), sim.huella(), "se guarda igual")
 			verificar(copia.ingenieria.techo_en(Vector2i(40, 40)) != null and copia.mapa.freno_de_vehiculos(Vector2i(50, 40)) < 1.0, "con su techo y sus erizos")
 	verificar(danos[1] < danos[0] * 0.5, "abajo llega mucho menos: %s" % [danos])
+
+
+func prueba_mandados_junto_a_una_trinchera_se_meten_en_ella() -> void:
+	for clic: Vector2 in [Vector2(40.5, 32.5), Vector2(42.0, 32.5), Vector2(37.5, 32.5)]:
+		var sim := _campo()
+		for i in 3:
+			_poner(sim, TRINCHERA, 0, Vector2(40.5, 27.5 + i * 5))
+		var ids: PackedInt32Array = []
+		for i in 9:
+			ids.append(sim.crear_unidad(FUSILERO, 0, Vector2(30 + i % 3 * 2, 30 + i / 3 * 2)).id)
+		sim.ordenar(Orden.mover(0, ids, clic))
+		_segundos(sim, 10)
+		for id in ids:
+			verificar(sim.mapa.es_zanja(Vector2i(sim.unidad(id).posicion.floor())), "%s: todos adentro" % clic)
+	var otro := _campo()
+	_poner(otro, TRINCHERA, 1, Vector2(40.5, 32.5))
+	var solo := otro.crear_unidad(FUSILERO, 0, Vector2(5, 5))
+	otro.ordenar(Orden.mover(0, [solo.id], Vector2(42.2, 32.5)))
+	otro.avanzar()
+	verificar(solo.destino_final().distance_to(Vector2(42.2, 32.5)) < 0.01, "una del rival que no ha visto no se delata")
+
+
+func prueba_dos_trincheras_se_cruzan_y_se_unen() -> void:
+	var sim := _campo()
+	var datos := INGENIERO.defensas[TRINCHERA]
+	var primera := _poner(sim, TRINCHERA, 0, Vector2(40.5, 32.5))
+	var zona := Rect2i(38, 32, 5, 1)
+	verificar_igual(sim.ingenieria.impedimento(sim, datos, 0, zona), Simulacion.Impedimento.NINGUNO, "se puede cruzar")
+	verificar_igual(sim.ingenieria.impedimento(sim, datos, 0, primera.zona), Simulacion.Impedimento.OCUPADO, "encima de la misma, no")
+	var ingeniero := sim.crear_unidad(INGENIERO, 0, Vector2(37, 34))
+	sim.ordenar(Orden.fortificar(0, [ingeniero.id], TRINCHERA, false, Rect2(zona).get_center()))
+	_segundos(sim, datos.duracion * 0.8 + 4.0)
+	for x in 5:
+		verificar(sim.mapa.es_zanja(Vector2i(38 + x, 32)), "cavada de lado a lado")
+	verificar(ingeniero.tarea == null, "tarda menos: una celda ya estaba")
+	sim.ingenieria.quitar(sim, primera)
+	verificar(sim.mapa.es_zanja(Vector2i(40, 32)), "al quitar una, el cruce es de la otra")
+	verificar(not sim.mapa.es_zanja(Vector2i(40, 30)), "y lo demás vuelve a ser suelo")
+
+
+func prueba_una_trinchera_topa_con_un_muro_y_sigue() -> void:
+	var sim := _campo()
+	sim.mapa.cambiar(Vector2i(40, 32), MapaSim.Celda.MURO_ALTO)
+	var defensa := _poner(sim, TRINCHERA, 0, Vector2(40.5, 32.5))
+	verificar_igual(defensa.celdas().size(), 4, "todo menos el muro")
+	verificar(sim.mapa.es_zanja(Vector2i(40, 31)) and not sim.mapa.es_zanja(Vector2i(40, 32)), "el muro sigue ahí")
+
+
+func prueba_se_construye_sobre_la_trinchera_propia() -> void:
+	var sim := _campo()
+	sim.crear_edificio(PUESTO, 0, Vector2i(24, 28))
+	var cuartel: DatosEdificio = load("res://datos/edificios/cuartel.tres")
+	for bando in 2:
+		var suya := _poner(sim, TRINCHERA, bando, Vector2(38.5, 32.5 + bando * 5))
+		suya.descubierta = true
+	verificar_igual(sim.impedimento(cuartel, 0, Vector2i(38, 27)), Simulacion.Impedimento.NINGUNO, "sobre la suya, sí")
+	verificar_igual(sim.impedimento(cuartel, 0, Vector2i(38, 34)), Simulacion.Impedimento.OCUPADO, "sobre la del rival, no")
+	var nuevo := sim.crear_edificio(cuartel, 0, Vector2i(38, 27))
+	var queda := sim.defensas[0]
+	verificar(queda.celdas().size() < 5 and not queda.celdas().is_empty(), "solo se tapa lo de abajo")
+	for celda in queda.celdas():
+		verificar(not nuevo.zona.has_point(celda) and sim.mapa.es_zanja(celda), "lo demás sirve")
+
+
+func prueba_los_obuses_derrumban_la_trinchera_por_partes() -> void:
+	var sim := _campo()
+	var defensa := _poner(sim, TRINCHERA, 0, Vector2(40.5, 32.5))
+	var golpes := 0
+	while defensa.celdas().size() == 5 and golpes < 100:
+		sim.ingenieria.golpear(sim, Vector2(40.5, 30.5), 168.0, 1.2)
+		golpes += 1
+	verificar_igual(golpes, 5, "cinco obuses en el mismo sitio")
+	verificar(not sim.mapa.es_zanja(Vector2i(40, 30)) and sim.mapa.es_zanja(Vector2i(40, 34)), "cae donde pegó")
+	verificar_igual(sim.ingenieria.impedimento(sim, defensa.datos, 0, defensa.zona), Simulacion.Impedimento.NINGUNO, "se vuelve a cavar encima")
+	var copia := EstadoPartida.restaurar(EstadoPartida.guardar(sim), _campo().mapa)
+	verificar_igual(copia.huella(), sim.huella(), "se guarda igual")
+	verificar(not copia.mapa.es_zanja(Vector2i(40, 30)) and copia.mapa.es_zanja(Vector2i(40, 34)), "con su hueco")
+
+
+func prueba_las_trincheras_no_quitan_lugar_y_frenan_vehiculos() -> void:
+	var sim := _campo()
+	for i in Ingenieria.MAXIMO:
+		_poner(sim, TRINCHERA, 0, Vector2(5.5 + i * 2, 20))
+	verificar_igual(sim.ingenieria.impedimento(sim, INGENIERO.defensas[COSTALES], 0, Rect2i(40, 50, 4, 1)),
+		Simulacion.Impedimento.NINGUNO, "los costales tienen su propio máximo")
+	var tarda := func(con: bool) -> int:
+		var campo := _campo()
+		if con:
+			for y in range(2, 78, 5):
+				_poner(campo, TRINCHERA, 1, Vector2(40.5, y + 0.5))
+		var tanque := campo.crear_unidad(_manso(TANQUE), 0, Vector2(30, 40))
+		campo.ordenar(Orden.mover(0, [tanque.id], Vector2(50, 40)))
+		var ticks := 0
+		while tanque.posicion.x < 45.0 and ticks < 1000:
+			campo.avanzar()
+			ticks += 1
+		return ticks
+	verificar(tarda.call(true) > tarda.call(false) + 6, "cruzarla cuesta tiempo")

@@ -24,10 +24,22 @@ extends Resource
 ## Terminado, devuelve vida a los soldados de su bando que estén cerca.
 @export var cura := false
 ## Se levanta junto a un punto de suministro propio, aunque el resto de la base esté
-## lejos. Solo se puede tener una a la vez.
+## lejos. Hay un máximo, y cada una cuesta más que la anterior: ver Simulacion.costo().
 @export var avanzada := false
 ## Metros desde sus muros en que corta la señal de los drones enemigos: ver Vuelo.
 @export var interferencia := 0.0
+## Metros a los que ve. Con 0, nada: solo ven los soldados.
+@export var vision := 0.0
+## Además de junto a la base, se puede levantar cerca de un punto propio.
+@export var junto_a_punto := false
+## Lo que se le puede comprar ya terminado.
+@export var mejoras: Array[DatosMejora]
+
+
+## Si junto a él, ya terminado, se pueden levantar otros. Con fortines y torres se llegaría
+## a la base enemiga de una en una.
+func deja_construir() -> bool:
+	return dotacion == 0 and not junto_a_punto
 ## Gente fija que dispara sola. Con más de 0 es un fortín: ver Fortines.
 @export var dotacion := 0
 ## Con qué disparan y la trinchera que cavan hasta la base avanzada.

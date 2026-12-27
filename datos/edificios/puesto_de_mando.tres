@@ -7,11 +7,15 @@
 [ext_resource type="Texture2D" path="res://arte/iconos/retratos/puesto_de_mando.png" id="icono"]
 [ext_resource type="Script" path="res://datos/edificios/datos_escuadra.gd" id="esc"]
 [ext_resource type="Resource" path="res://datos/escuadras/fusileros.tres" id="e_fusileros"]
+[ext_resource type="Script" path="res://datos/mejoras/datos_mejora.gd" id="mej"]
+[ext_resource type="Resource" path="res://datos/mejoras/segundo_camion.tres" id="m_segundo_camion"]
+[ext_resource type="Resource" path="res://datos/mejoras/radio.tres" id="m_radio"]
+[ext_resource type="Resource" path="res://datos/mejoras/muros.tres" id="m_muros"]
 
 [resource]
 script = ExtResource("1")
 nombre = "Puesto de Mando"
-descripcion = "Recluta fusileros. Si cae, pierdes. Corta la señal de los drones enemigos."
+descripcion = "Recluta fusileros. Si cae, pierdes. Le llegan camiones con suministros. Corta la señal de los drones enemigos."
 interferencia = 20.0
 vida = 2500.0
 tamano = Vector2i(5, 5)
@@ -21,3 +25,4 @@ modelo = ExtResource("2")
 recluta = Array[ExtResource("3")]([ExtResource("4")])
 icono = ExtResource("icono")
 escuadras = Array[ExtResource("esc")]([ExtResource("e_fusileros")])
+mejoras = Array[ExtResource("mej")]([ExtResource("m_segundo_camion"), ExtResource("m_radio"), ExtResource("m_muros")])

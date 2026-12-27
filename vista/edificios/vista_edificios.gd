@@ -42,6 +42,7 @@ func actualizar(simulacion: Simulacion, facciones: Array[DatosFaccion]) -> void:
 		modelo.visible = lo_conoce_el_jugador(edificio)
 		modelo.scale.y = lerpf(ALTURA_INICIAL, 1.0, edificio.avance)
 		modelo.danar(dano_de(edificio))
+		modelo.mejorar(edificio)
 		var fortin := modelo as ModeloFortin
 		if fortin:
 			var blanco := simulacion.unidad(edificio.objetivo)
@@ -93,8 +94,12 @@ func mostrar_silueta(simulacion: Simulacion, datos: DatosEdificio, esquina: Vect
 				centros.append(punto.lugar)
 	else:
 		for edificio in simulacion.edificios:
-			if edificio.bando == ControlOrdenes.BANDO and edificio.vida > 0.0 and edificio.terminado() and edificio.datos.dotacion == 0:
+			if edificio.bando == ControlOrdenes.BANDO and edificio.vida > 0.0 and edificio.terminado() and edificio.datos.deja_construir():
 				centros.append(edificio.centro())
+	if datos.junto_a_punto:
+		for punto in simulacion.economia.puntos:
+			if punto.bando == ControlOrdenes.BANDO:
+				centros.append(punto.lugar)
 	var radio := Fortines.RADIO if datos.dotacion > 0 else Simulacion.RADIO_AVANZADA if datos.avanzada else Simulacion.RADIO_OBRA + 2.0
 	for i in centros.size():
 		if i == _alcances.size():

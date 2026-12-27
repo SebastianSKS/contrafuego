@@ -11,11 +11,15 @@
 [ext_resource type="Resource" path="res://datos/escuadras/fusileros_interior.tres" id="e_fusileros"]
 [ext_resource type="Resource" path="res://datos/escuadras/asalto_interior.tres" id="e_asalto"]
 [ext_resource type="Resource" path="res://datos/escuadras/zapadores_interior.tres" id="e_zapadores"]
+[ext_resource type="Script" path="res://datos/mejoras/datos_mejora.gd" id="mej"]
+[ext_resource type="Resource" path="res://datos/mejoras/segundo_camion.tres" id="m_segundo_camion"]
+[ext_resource type="Resource" path="res://datos/mejoras/nido.tres" id="m_nido"]
+[ext_resource type="Resource" path="res://datos/mejoras/antena.tres" id="m_antena"]
 
 [resource]
 script = ExtResource("1")
 nombre = "Base avanzada"
-descripcion = "Va junto a un punto tuyo. Recluta cerca del frente y permite construir a su lado. Solo una. Corta la señal de los drones enemigos."
+descripcion = "Va junto a un punto tuyo. Recluta cerca del frente, permite construir a su lado y recibe su propio camión de suministros. Hasta tres: cada una cuesta más."
 interferencia = 16.0
 vida = 700.0
 tamano = Vector2i(5, 5)
@@ -27,3 +31,4 @@ modelo = ExtResource("2")
 recluta = Array[ExtResource("3")]([ExtResource("4"), ExtResource("5"), ExtResource("6")])
 icono = ExtResource("icono")
 escuadras = Array[ExtResource("esc")]([ExtResource("e_fusileros"), ExtResource("e_asalto"), ExtResource("e_zapadores")])
+mejoras = Array[ExtResource("mej")]([ExtResource("m_segundo_camion"), ExtResource("m_nido"), ExtResource("m_antena")])

@@ -14,6 +14,10 @@
 [ext_resource type="Script" path="res://datos/edificios/datos_escuadra.gd" id="esc"]
 [ext_resource type="Resource" path="res://datos/escuadras/patrulla.tres" id="e_patrulla"]
 [ext_resource type="Resource" path="res://datos/escuadras/acorazada.tres" id="e_acorazada"]
+[ext_resource type="Script" path="res://datos/mejoras/datos_mejora.gd" id="mej"]
+[ext_resource type="Resource" path="res://datos/mejoras/turno_del_taller.tres" id="m_turno_del_taller"]
+[ext_resource type="Resource" path="res://datos/mejoras/chapas.tres" id="m_chapas"]
+[ext_resource type="Resource" path="res://datos/mejoras/grua.tres" id="m_grua"]
 
 [resource]
 script = ExtResource("1")
@@ -29,3 +33,4 @@ recluta = Array[ExtResource("3")]([ExtResource("4"), ExtResource("5"), ExtResour
 modelo = ExtResource("2")
 icono = ExtResource("icono")
 escuadras = Array[ExtResource("esc")]([ExtResource("e_patrulla"), ExtResource("e_acorazada")])
+mejoras = Array[ExtResource("mej")]([ExtResource("m_turno_del_taller"), ExtResource("m_chapas"), ExtResource("m_grua")])

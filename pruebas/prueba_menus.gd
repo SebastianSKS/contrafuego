@@ -11,6 +11,7 @@ var _menu: MenuPausa
 
 func _abrir() -> void:
 	_juego = load("res://principal.tscn").instantiate()
+	Ritmo.valor = 1.0
 	arbol.root.add_child(_juego)
 	arbol.current_scene = _juego
 	_juego.get_node("Camara").bordes_activos = false

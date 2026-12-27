@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="DatosMejora" format=3]
+
+[ext_resource type="Script" path="res://datos/mejoras/datos_mejora.gd" id="1"]
+[ext_resource type="Texture2D" path="res://arte/iconos/retratos/mejora_carga.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Camión extra"
+descripcion = "Otro camión le trae suministros de la retaguardia."
+icono = ExtResource("2")
+pieza = "carga"
+costo = 130
+duracion = 20.0
+camiones = 1

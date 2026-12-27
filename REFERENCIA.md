@@ -225,6 +225,19 @@ De Java Genbu: [la guía general](https://youtu.be/MItlr0z1AMY), 86 min, y [cóm
 
 **Mejor no copiar:** munición por soldado y hombres como segundo recurso, por lo mismo de antes.
 
+## Bases, suministros y edificios a fondo (2026-12-27)
+
+Lo pidió el usuario tras probar la entrega 23. Son datos de guías de aficionados; donde no coinciden, se anota.
+
+- **Bases avanzadas:** el límite va por tamaño de mapa, 4 a 6 contando la principal: tres propias en el más chico. Cuestan 175 y 20 % más por cada una que ya se tiene. Si cae una, lo que está a su lado deja de funcionar.
+- **Suministros:** se empieza con 840. A cada base terminada le llega gratis un camión que viene de la retaguardia por el camino; se compran hasta dos más, a 135. Si los emboscan o cortan el camino, esa base se queda sin nada. Una guía calcula 130 por minuto y camión; no lo pudimos confirmar.
+- **Edificios:** puesto con seis especialistas a escoger (100), cuartel (170), fábrica (340), investigación (260), helipuerto (300), tienda médica (160), búnker sobre trinchera (72), búnker de concreto (480), torre (58), depósito (60), ametralladora fija (34), muros (8 a 11), zanja contra tanques (26), red (15).
+- **Repetidos:** cada cuartel o fábrica de más abarata 2 % y acelera 25 %, hasta el doble. Desmontar devuelve la mitad.
+- **Trincheras:** ocho formas de trazarlas y varios tipos: de tiro, de comunicación, de aproche, pozo y refugio. Los obuses pesados las derrumban. No cruzan caminos pavimentados.
+- **Ritmo:** no encontramos medida de su velocidad. Un pelotón de nueve tarda 40 a 58 s en salir y una partida en video duró 22 minutos.
+
+**Qué tomamos (entrega 24):** tres bases que encarecen, camiones que llegan solos, el puesto especial del fortín, la torre, las mejoras (propias), edificios repetidos más rápidos, desmontar y trincheras que se derrumban por partes. **Qué queda:** investigación que desbloquea unidades, helipuerto, búnker de concreto, zanja contra tanques, tipos de trinchera y humo automático de los vehículos.
+
 ## Propuesta del 2026-12-25 para nuestro juego
 
 El usuario pidió usarlo todo el 2026-12-25. El orden definitivo está en [PROGRESO.md](PROGRESO.md), entregas 10a a 10l.
@@ -255,3 +268,4 @@ El usuario pidió usarlo todo el 2026-12-25. El orden definitivo está en [PROGR
 - Partida en video: [Saboking Games, 18 de diciembre](https://www.youtube.com/watch?v=_WZBKSH_IO8)
 - Guías en video de Java Genbu: [guía general](https://youtu.be/MItlr0z1AMY) y [trincheras y búnkeres](https://youtu.be/GcR5v1c0ZDI)
 - [Reseñas de Steam](https://steamcommunity.com/app/5246700/reviews/?browsefilter=toprated)
+- Bases, suministros y edificios: [fortificaciones](https://defiladewiki.org/fortifications/), [cómo ganarle a la computadora](https://defiladewiki.org/how-to-beat-ai/), [líneas de suministro](https://defiladewiki.com/supply-lines/), [suministros y bases](https://defilade.app/guides/supply-and-fob/), [edificios](https://defilade.wikitactics.com/buildings/), [construir la base](https://thegameswiki.com/defilade/wiki/base-building), [base avanzada](https://wikily.gg/defilade/buildings/forward-base), [cómo se juega](https://defiladerts.wiki/guides/how-to-play/) y [actualización de Navidad](https://allthings.how/defilade-christmas-update/)

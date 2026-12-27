@@ -313,11 +313,17 @@ static func _ficha(simulacion: Simulacion, unidad: Unidad) -> String:
 static func _labor(simulacion: Simulacion, camion: Unidad) -> String:
 	var lleva := "Lleva %d suministros. " % camion.carga if camion.carga else ""
 	if not camion.acarrea:
-		return lleva + "Parado: clic derecho en un punto tuyo o en tu Puesto"
+		return lleva + ("Parado: con un clic derecho vuelve a trabajar" if camion.base
+			else "Parado: clic derecho en un punto tuyo o en tu Puesto")
 	if camion.tarea:
 		return lleva + "Cumple tu orden y luego sigue acarreando"
 	if camion.carga:
-		return lleva + ("Descargando" if camion.faena else "Va al Puesto de Mando")
+		var casa := Acarreo.casa_de(simulacion, camion)
+		return lleva + ("Descargando" if camion.faena else "Va a tu %s" % casa.datos.nombre if casa else "")
+	if camion.base:
+		var base := simulacion.edificio(camion.base)
+		return "Sin base" if base == null else "Cargando: %d %%" % (100 * camion.faena / Acarreo.TICKS_AL_CARGAR) if camion.faena \
+			else "Va a la retaguardia por %d suministros para tu %s" % [Convoyes.carga_de(base, camion.datos), base.datos.nombre]
 	if camion.punto == -1:
 		return "Sin trabajo: necesita un punto capturado sin otro camión"
 	var trae := Acarreo.carga_de(simulacion, camion.datos, camion.bando, camion.punto) \

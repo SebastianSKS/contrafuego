@@ -323,8 +323,10 @@ static func altura_de(volador: Volador, si_no: float) -> float:
 
 
 func _disparo_de_fortin(evento: Dictionary, simulacion: Simulacion) -> void:
-	var modelo := edificios.modelo_de(evento.id) as ModeloFortin
-	if modelo and modelo.visible:
+	var modelo := edificios.modelo_de(evento.id)
+	if modelo and modelo.visible and evento.has("llega"):
+		_tiro_curvo(evento, simulacion, modelo.global_position + Vector3.UP)
+	elif modelo and modelo.visible:
 		_bala_recta(modelo.disparar(_cuenta), evento, simulacion)
 
 

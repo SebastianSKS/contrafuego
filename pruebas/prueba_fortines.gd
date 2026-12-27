@@ -33,7 +33,7 @@ func _correr(sim: Simulacion, segundos: float) -> void:
 		sim.avanzar()
 
 
-func prueba_solo_junto_a_la_avanzada_y_hasta_cuatro() -> void:
+func prueba_solo_junto_a_la_avanzada_y_hasta_seis() -> void:
 	var sim := _campo()
 	sim.construibles = [FACCION.edificios, FACCION.edificios]
 	sim.economia.suministros[0] = 1000
@@ -48,9 +48,9 @@ func prueba_solo_junto_a_la_avanzada_y_hasta_cuatro() -> void:
 	verificar(not Fortines.esta_vacio(sim.edificios[1]), "ni se puede tomar")
 	_correr(sim, FORTIN.duracion + 1.0)
 	verificar_igual(Fortines.gente(sim.edificios[1]), 3, "terminado llegan tres")
-	for esquina: Vector2i in [Vector2i(18, 14), Vector2i(8, 26), Vector2i(18, 40)]:
+	for esquina: Vector2i in [Vector2i(18, 14), Vector2i(8, 26), Vector2i(18, 40), Vector2i(8, 14), Vector2i(8, 40)]:
 		sim.crear_edificio(FORTIN, 0, esquina)
-	verificar_igual(sim.impedimento(FORTIN, 0, Vector2i(32, 20)), Simulacion.Impedimento.MUCHOS_FORTINES, "cinco no")
+	verificar_igual(sim.impedimento(FORTIN, 0, Vector2i(32, 20)), Simulacion.Impedimento.MUCHOS_FORTINES, "siete no")
 
 
 func prueba_la_trinchera_llega_a_la_base() -> void:

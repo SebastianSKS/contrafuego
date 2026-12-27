@@ -376,6 +376,18 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 - Las partidas anteriores no traen la lista: cada pelotón se da por completo como está.
 - `Orden.hacer_escuadra` (19a) usa un número de `nuevo_id()`: el del primero podría ser el de la escuadra de la que se separa.
 
+## 4zg. Camiones de la retaguardia, mejoras y ritmo (24)
+
+- `Convoyes` (`sim/economia/convoyes.gd`) pone un camión por base y lo repone. `Unidad.base` dice de cuál es; el viaje lo hace `Acarreo` con el mismo código que los comprados. `activos` es falso en una `Simulacion` nueva: lo prende `principal.gd`, para que las pruebas que cuentan unidades no los encuentren.
+- Quien cuente tropas o camiones comprados debe saltarse los que tienen `base`.
+- Una mejora es un `DatosMejora` (`datos/mejoras/`) en `DatosEdificio.mejoras`. Agregar una es crear el `.tres` y su pieza en `herramientas/blender/mejoras.py`; solo un efecto nuevo toca la lógica. Lo que cambia se pregunta con `Edificio.suma()`, `producto()`, `arma()`, `vision()`, `interferencia()` y `cura()`, nunca leyendo `datos` directo.
+- `Orden.MEJORAR` y `Orden.DESMONTAR`. Desmontar anota un `DERRUMBE` con `desmontado`: así libera el terreno por el mismo camino.
+- `Simulacion.costo(datos, bando)` es lo que cuesta ahora un edificio. `DatosEdificio.costo` es solo el de lista.
+- `DatosEdificio.deja_construir()`: ni fortines ni torres extienden la base.
+- `Ritmo` (`interfaz/ritmo.gd`) multiplica el tiempo que entra a la simulación. Ella no se entera.
+- Retratos de las piezas: `godot --path . -s herramientas/iconos/retratar.gd -- mejora_`.
+- **Trincheras:** `Defensa.huecos` son las celdas que ya no tiene, por un cruce, un muro o un derrumbe. `Ingenieria.cambios` sube cada vez que alguna cambia; la vista redibuja con eso.
+
 ## 4zf. Mapa vivo
 
 - Todo es vista: nada entra a la simulación ni al guardado.
@@ -578,6 +590,9 @@ Los modelos cuestan cerca de un tercio de los FPS de media y bastante menos en e
 | Explosiones seguidas | 187 | 178 | |
 
 La simulación no cambió. El costo es de la tarjeta gráfica: texturas, árboles con hojas y mugre calculada en cada píxel.
+
+### Entrega 24 (bases, camiones, mejoras y ritmo)
+Las 553 pasaron. 50 contra 50 con blindados en Villa Salitre, vueltas alternadas: 153 y 155 FPS (el 1% peor, 71 y 70); la versión anterior, 161 y 162 (73 y 74). Difícil gana 3 de 3 y Fácil pierde 3 de 3. Por zonas, igual que antes: Fácil y Normal se terminan en 41 a 42 minutos.
 
 ### Entregas 19a a 19d (trincheras, obras, tanque y paracaidistas)
 Las 514 pasaron. 50 contra 50 con blindados en Villa Salitre, tres vueltas alternadas: 65, 86 y 64 FPS (el 1% peor, 31, 41 y 30); la versión anterior, 82, 83 y 58 (36, 36 y 28). Valle de Varn, 170 (88). La laptop rendía menos que en la medición de abajo, con las dos versiones.

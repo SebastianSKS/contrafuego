@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="DatosEdificio" format=3]
+
+[ext_resource type="Script" path="res://datos/edificios/datos_edificio.gd" id="1"]
+[ext_resource type="PackedScene" path="res://vista/edificios/torre.tscn" id="2"]
+[ext_resource type="Texture2D" path="res://arte/iconos/retratos/torre.png" id="icono"]
+[ext_resource type="Script" path="res://datos/mejoras/datos_mejora.gd" id="mej"]
+[ext_resource type="Resource" path="res://datos/mejoras/tirador.tres" id="m_tirador"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Torre"
+descripcion = "Ve a 50 m a la redonda. Va junto a tu base o cerca de un punto tuyo."
+vision = 50.0
+junto_a_punto = true
+vida = 260.0
+tamano = Vector2i(2, 2)
+altura = 6.4
+costo = 60
+duracion = 12.0
+modelo = ExtResource("2")
+icono = ExtResource("icono")
+mejoras = Array[ExtResource("mej")]([ExtResource("m_tirador")])

@@ -20,6 +20,9 @@ func _abrir(con_comandante := false) -> void:
 		ocho.append(load("res://datos/unidades/%s.tres" % nombre))
 	_juego.unidades_iniciales = ocho
 	arbol.root.add_child(_juego)
+	Ritmo.valor = 1.0
+	# Sin camiones que lleguen solos: casi todas cuentan unidades.
+	_juego.simulacion.economia.convoyes.activos = false
 	if not con_comandante:
 		_juego.comandante = null
 	_camara = _juego.get_node("Camara")
@@ -748,13 +751,13 @@ func prueba_el_panel_sigue_a_cada_edificio() -> void:
 			func(b: Button) -> bool: return b.is_visible_in_tree() and not b.is_queued_for_deletion()).size()
 	_juego.seleccion.elegir_edificio(cuartel.id)
 	_avanzar(0.1)
-	verificar_igual(visibles.call(), 7, "el cuartel ofrece siete pelotones y nadie suelto")
+	verificar_igual(visibles.call(), 7 + 3 + 1, "el cuartel ofrece siete pelotones, tres mejoras y desmontarlo; nadie suelto")
 	cuartel.avance = 0.5
 	_avanzar(0.1)
-	verificar_igual(visibles.call(), 0, "en obra no ofrece nada")
+	verificar_igual(visibles.call(), 1, "en obra solo se puede quitar")
 	_juego.seleccion.elegir_edificio(taller.id)
 	_avanzar(0.1)
-	verificar_igual(visibles.call(), 9, "el taller ofrece siete vehículos y dos escuadras")
+	verificar_igual(visibles.call(), 9 + 3 + 1, "el taller ofrece siete vehículos, dos escuadras y sus mejoras")
 	verificar("Repara" in panel._estado.text, "y explica lo que hace")
 	taller.vida = 0.0
 	sim.eventos.clear()
@@ -1821,4 +1824,60 @@ func prueba_un_clic_elige_a_toda_la_escuadra() -> void:
 		evento.alt_pressed = true
 		arbol.root.push_input(evento)
 	verificar_igual(_elegidas(), [3], "con Alt, solo él")
+	_juego.free()
+
+
+func prueba_mejorar_y_desmontar_desde_el_panel() -> void:
+	_abrir()
+	var sim: Simulacion = _juego.simulacion
+	sim.economia.suministros[0] = 1000
+	_juego.seleccion.elegir_edificio(-1)
+	await _avanzar(0.2)
+	var panel: Control = _juego._panel_edificio
+	verificar_igual(panel._casillas_mejora.size(), 3, "el Puesto ofrece tres mejoras")
+	verificar(panel._lado_mejoras.is_visible_in_tree() and panel._desmontar == null, "se ven, y el Puesto no se desmonta")
+	panel._casillas_mejora[1].pressed.emit()
+	await _avanzar(0.3)
+	verificar_igual(sim.edificios[0].mejora, 1, "un clic la empieza")
+	verificar(panel._casillas_mejora[1].activa and panel._casillas_mejora[1].nota.ends_with("s"), "y dice cuánto falta")
+	panel._casillas_mejora[1].pressed.emit()
+	await _avanzar(0.3)
+	verificar_igual([sim.edificios[0].mejora, sim.economia.suministros[0] >= 1000], [-1, true], "otro clic la cancela y devuelve todo")
+	panel._casillas_mejora[1].pressed.emit()
+	await _avanzar(sim.edificios[0].datos.mejoras[1].duracion + 1.0)
+	verificar_igual(panel._casillas_mejora[1].nota, "Lista", "terminada")
+	verificar_igual(_juego._vista_edificios.modelo_de(-1)._puestas.size(), 1, "y su antena se ve junto al edificio")
+	var cuartel: Edificio = sim.crear_edificio(sim.construibles[0][0], 0, Vector2i(sim.edificios[0].centro()) + Vector2i(8, 8))
+	if cuartel == null:
+		cuartel = sim.crear_edificio(sim.construibles[0][0], 0, Vector2i(sim.edificios[0].centro()) + Vector2i(-14, 8))
+	verificar(cuartel != null, "hay lugar para un cuartel")
+	_juego.seleccion.elegir_edificio(cuartel.id)
+	await _avanzar(0.2)
+	panel._desmontar.pressed.emit()
+	await _avanzar(0.1)
+	verificar(cuartel.vida > 0.0, "el primer clic solo pregunta")
+	panel._desmontar.pressed.emit()
+	await _avanzar(0.2)
+	verificar(cuartel.vida == 0.0 and _juego.seleccion.edificio == 0, "el segundo lo quita")
+	verificar(not _juego._avisos.get_children().any(func(n: Node) -> bool: return n is Label and n.text.begins_with("Destruyeron")), "sin decir que lo destruyeron")
+	_juego.free()
+
+
+func prueba_el_ritmo_se_cambia_en_plena_partida() -> void:
+	_abrir()
+	var antes: int = _juego.simulacion.tick
+	await _avanzar(2.0)
+	var normal: int = _juego.simulacion.tick - antes
+	await _tecla(KEY_SLASH)
+	await _tecla(KEY_SLASH)
+	verificar_igual(Ritmo.valor, 0.5, "con - va más lento")
+	antes = _juego.simulacion.tick
+	await _avanzar(2.0)
+	verificar(absi((_juego.simulacion.tick - antes) * 2 - normal) <= 3, "a la mitad: %d contra %d" % [_juego.simulacion.tick - antes, normal])
+	for i in 5:
+		_juego._panel_economia.ritmo.emit(1)
+	verificar_igual(Ritmo.valor, 1.5, "con + hasta el tope")
+	Ritmo.poner(1)
+	verificar_igual(Ritmo.valor, 0.75, "de fábrica va a tres cuartos")
+	Ritmo.valor = 1.0
 	_juego.free()

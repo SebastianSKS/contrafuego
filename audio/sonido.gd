@@ -314,6 +314,11 @@ func atender(evento: Dictionary, simulacion: Simulacion, unidades: VistaUnidades
 		Simulacion.Evento.LIBRE:
 			if mio:
 				tocar_interfaz(&"listo")
+		Simulacion.Evento.DERRUMBE when evento.has("desmontado"):
+			tocar_interfaz(&"listo")
+		Simulacion.Evento.MEJORA_LISTA:
+			if evento.bando == ControlOrdenes.BANDO:
+				tocar_interfaz(&"listo")
 		Simulacion.Evento.DERRUMBE:
 			var edificio: Edificio = simulacion.edificios[-evento.id - 1]
 			if VistaEdificios.lo_conoce_el_jugador(edificio):

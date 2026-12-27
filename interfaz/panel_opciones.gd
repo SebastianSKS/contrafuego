@@ -16,6 +16,7 @@ var esperando := &""
 var _aviso: Label
 var _teclas: Dictionary[StringName, Button] = {}
 var _pantalla: CheckButton
+var _ritmo := OptionButton.new()
 
 static var _aplicado := false
 
@@ -27,6 +28,7 @@ static func aplicar(ventana: Window) -> void:
 		return
 	_aplicado = true
 	Sonido.leer_volumenes()
+	Ritmo.leer()
 	CamaraRts.con_bordes = Ajustes.leer("camara", "bordes", true)
 	CamaraRts.rapidez = clampf(Ajustes.leer("camara", "rapidez", 1.0), 0.5, 2.0)
 	LetrerosMapa.con_frases = Ajustes.leer("pantalla", "frases", true)
@@ -60,6 +62,7 @@ func _al_mostrar() -> void:
 	_escribir_teclas()
 	_aviso.text = AYUDA
 	if is_visible_in_tree():
+		_ritmo.select(Ritmo.lugar())
 		_pantalla.set_pressed_no_signal(get_window().mode == Window.MODE_FULLSCREEN)
 
 
@@ -71,6 +74,9 @@ func _poner_generales(en: Control) -> void:
 	Estilo.seccion("Volumen", columna)
 	for bus in VOLUMENES:
 		_deslizador(columna, VOLUMENES[bus], 0.0, 1.0, Sonido.volumen(bus), Sonido.poner_volumen.bind(bus))
+	columna.add_child(HSeparator.new())
+	Estilo.seccion("Partida", columna)
+	_poner_ritmo(columna)
 	columna.add_child(HSeparator.new())
 	Estilo.seccion("Pantalla y cámara", columna)
 	_pantalla = _interruptor(columna, "Pantalla completa", get_window().mode == Window.MODE_FULLSCREEN,
@@ -84,6 +90,18 @@ func _poner_generales(en: Control) -> void:
 	_deslizador(columna, "Rapidez de la cámara", 0.5, 2.0, CamaraRts.rapidez, func(valor: float) -> void:
 		CamaraRts.rapidez = valor
 		Ajustes.poner("camara", "rapidez", valor))
+
+
+func _poner_ritmo(en: Control) -> void:
+	var fila := HBoxContainer.new()
+	en.add_child(fila)
+	Estilo.letrero("Ritmo del juego", 16, fila).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_ritmo.focus_mode = Control.FOCUS_NONE
+	for nombre in Ritmo.NOMBRES:
+		_ritmo.add_item(nombre)
+	_ritmo.select(Ritmo.lugar())
+	_ritmo.item_selected.connect(Ritmo.poner)
+	fila.add_child(_ritmo)
 
 
 func _deslizador(en: Control, texto: String, desde: float, hasta: float, valor: float, al_mover: Callable) -> void:

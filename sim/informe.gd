@@ -73,7 +73,7 @@ func avanzar(sim: Simulacion) -> void:
 					capturas[evento.bando] += 1
 			Simulacion.Evento.OBRA_TERMINADA:
 				levantados[sim.edificios[-evento.id - 1].bando] += 1
-			Simulacion.Evento.DERRUMBE:
+			Simulacion.Evento.DERRUMBE when not evento.has("desmontado"):
 				var caido := sim.edificios[-evento.id - 1]
 				derrumbados[caido.bando] += 1
 				momentos.append({tick = sim.tick, bando = caido.bando, edificio = caido.datos.nombre})

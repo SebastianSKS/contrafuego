@@ -10,6 +10,7 @@ descripcion = "Lo cava cualquier soldado para sí mismo. Cubre como una trincher
 largo = 1
 costo = 0
 duracion = 12.0
+vida = 400.0
 zanja = true
 pieza = "trinchera"
 icono = ExtResource("icono")
