@@ -60,6 +60,8 @@ class Malla:
         self.vertices = []
         self.caras = []
         self.colores = []
+        # Las caras que llevan un anuncio de la hoja: {cara: [(u, v) de cada esquina]}.
+        self.anuncios = {}
         self.huesos = []
         self.hueso = None
         self.marco = Matrix()
@@ -176,6 +178,31 @@ class Malla:
             self.colores.append(tinte)
         bpy.data.objects.remove(nodo)
 
+    def imagen(self, sitio, ancho, alto, lugar, parte=(0.0, 0.0, 1.0, 1.0)):
+        """Un anuncio de la hoja, plano y mirando hacia +Z. "parte" es qué pedazo, de 0 a 1 desde arriba a la izquierda."""
+        x, y, z = lugar
+        u0, v0, u1, v1 = sitio
+        a0, b0, a1, b1 = parte
+        inicio = len(self.vertices)
+        esquinas = []
+        for a, b in ((0, 0), (1, 0), (1, 1), (0, 1)):
+            self.vertices.append(self.marco @ Vector((x + (a - 0.5) * ancho, y + (b - 0.5) * alto, z)))
+            self.huesos.append(self.hueso)
+            u, v = a0 + (a1 - a0) * a, b1 + (b0 - b1) * b
+            esquinas.append((u0 + (u1 - u0) * u, v0 + (v1 - v0) * v))
+        self.anuncios[len(self.caras)] = esquinas
+        self.caras.append([inicio, inicio + 1, inicio + 2, inicio + 3])
+        self.colores.append((1.0, 1.0, 1.0))
+
+    def _poner_anuncios(self, malla):
+        """La u corrida en 2 le dice al juego que esa cara va con la hoja de anuncios."""
+        capa = malla.uv_layers.new(name="UV")
+        for cara in malla.polygons:
+            esquinas = self.anuncios.get(cara.index)
+            for k, esquina in enumerate(cara.loop_indices):
+                # En el archivo la v va al revés.
+                capa.data[esquina].uv = (esquinas[k][0] + 2.0, 1.0 - esquinas[k][1]) if esquinas else (0.0, 0.0)
+
     def _poner_camuflaje(self, malla):
         """La orilla izquierda de la textura es blanca: ahí va todo lo que no es tela."""
         capa = malla.uv_layers.new(name="UV")
@@ -271,6 +298,8 @@ class Malla:
         if self.ejercito is not None:
             self._poner_materia(malla)
             self._suavizar(malla)
+        elif self.anuncios:
+            self._poner_anuncios(malla)
         elif any(c[0] == 0.0 and c[1] == c[2] and c[1] > 0.5 for c in self.colores):
             self._poner_camuflaje(malla)
         malla.validate()

@@ -1,6 +1,6 @@
 # Progreso
 
-**Ahora:** la entrega 16, que el usuario pidió el 2026-12-26: menús, interfaz e iconos nuevos, y soldados y vehículos propios para cada ejército. Lista; falta que la apruebe.
+**Ahora:** las entregas 16 (menús, interfaz, iconos y modelos propios de cada ejército) y 17 (anuncios ilustrados). Listas; falta que el usuario las apruebe.
 **Sigue:** el modo de conquista por zonas (entregas 15), con su plan por aprobar. También falta aprobar la 8b, la 12c, la 10i-1, la 10i-2 y las siete de la lista del video (13c, 14a a 14e y 10j). Después: 8c-2 (tutorial) y 12d (Puerto Acero).
 
 ## Entregas
@@ -79,6 +79,7 @@ El usuario pidió el 2026-12-25 sumarlas antes de agrandar las ciudades.
 | 14d | Puesto avanzado con gente fija, unido por trinchera a la base avanzada | Aguanta más que la base sola y se puede tomar | Por aprobar |
 | 14e | Nieve en un mapa | Se ve y se siente distinta, y sigue siendo justa | Por aprobar |
 | 16 | Menús, interfaz e iconos nuevos, y modelos propios de cada ejército (la pidió el usuario el 2026-12-26) | Cada ejército se reconoce por su figura y no solo por su color, a más de 60 FPS | Por aprobar |
+| 17 | Anuncios con las ilustraciones del usuario en tiendas, espectaculares, bardas y carteles (la pidió el 2026-12-27) | Se leen desde la cámara del juego sin bajar los FPS | Por aprobar |
 
 El multijugador no está: el juego es de una persona contra la computadora.
 
@@ -99,6 +100,13 @@ El multijugador no está: el juego es de una persona contra la computadora.
 | Disco C: con 92 GB libres | Alcanza de sobra; el proyecto será pequeño |
 
 ## Bitácora
+
+### 2026-12-27: Entrega 17
+- Seis marcas ilustradas, cinco de ellas nuevas. En Villa Salitre van en espectaculares, azoteas, bardas, puestos de tacos y tiendas, con la cortina pintada y su mascota en el letrero.
+- Todas las tiendas de Villa Salitre ganaron una banderola de canto, que se ve a lo largo de la calle.
+- Carteles pegados en las paredes de todas las ciudades, también de los mapas generados.
+- El trazo de Villa Salitre y sus reglas no cambiaron: solo qué anuncio lleva cada espectacular.
+- 478 pruebas en 46 archivos, 0 fallas. 50 contra 50 con blindados en Villa Salitre: 126 a 135 FPS (el 1% peor, 62 a 67); antes, 134 a 136 (56 a 68).
 
 ### 2026-12-26: Entrega 16
 - **Ejércitos:** el Mando Interior tiene sus propios soldados, siete vehículos, avión, helicóptero y dron. Guardia: equipo de fábrica y camuflaje digital. Interior: ropa de calle, vehículos viejos y adaptados.

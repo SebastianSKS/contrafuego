@@ -136,6 +136,8 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 - **Humo** (`humo.gdshader`): planos que miran a la cámara, todos en un `MultiMesh`.
 - **Cráteres** (`Crateres`): hasta 256; el más nuevo reemplaza al más viejo. Son de la vista: no se guardan ni cambian la simulación.
 
+**Anuncios ilustrados.** Los originales están en `arte/anuncios/originales/`. `python herramientas/anuncios/preparar.py` los recorta y los junta en `hoja.png`, y anota en `hoja.json` dónde quedó cada uno. `marcas.py` los pega con `Malla.imagen()`, que corre la U en 2: así sabe `superficie.gdshader` que esa cara va con la hoja y no con color por vértice. No agrega materiales ni órdenes de dibujo. Una marca nueva: su imagen en `originales/`, su recorte en `preparar.py`, su renglón en `ILUSTRADAS` y el número en `VistaCasas.MARCAS`.
+
 ## 4j. Heridos y médicos
 
 - Lo lleva `Sanidad` (`sim/unidades/sanidad.gd`), después del combate en cada tick.
@@ -539,6 +541,9 @@ Los modelos cuestan cerca de un tercio de los FPS de media y bastante menos en e
 | Explosiones seguidas | 187 | 178 | |
 
 La simulación no cambió. El costo es de la tarjeta gráfica: texturas, árboles con hojas y mugre calculada en cada píxel.
+
+### Entrega 17 (anuncios ilustrados)
+50 contra 50 con blindados en Villa Salitre, tres corridas alternadas: 135, 126 y 126 FPS (el 1% peor: 67, 62 y 62). La versión anterior: 135, 134 y 136 (68, 56 y 67).
 
 ### Entrega 16 (menús y ejércitos propios)
 

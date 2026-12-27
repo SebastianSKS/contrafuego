@@ -77,6 +77,7 @@ static func nueva_superficie() -> ShaderMaterial:
 	var nuevo := ShaderMaterial.new()
 	nuevo.shader = preload("res://vista/mapa/superficie.gdshader")
 	nuevo.set_shader_parameter(&"desgaste", preload("res://arte/texturas/desgaste.png"))
+	nuevo.set_shader_parameter(&"anuncios", preload("res://arte/anuncios/hoja.png"))
 	return nuevo
 
 

@@ -124,6 +124,40 @@ func prueba_cada_familia_de_marcas_tiene_todas_sus_piezas() -> void:
 				verificar(Figuras.malla(PiezasMapa.FIGURAS, pieza) != null, "existe %s" % pieza)
 
 
+func prueba_los_anuncios_ilustrados_apuntan_a_su_dibujo_en_la_hoja() -> void:
+	var sitios: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://arte/anuncios/hoja.json"))
+	var de_quien := {3: "suspiro", 13: "rapida", 14: "si_te_vi", 15: "concha", 16: "tiroteo", 17: "cero"}
+	var piezas: Dictionary[String, String] = {}
+	for i: int in de_quien:
+		for pieza: String in ["anuncio_chusco_%d", "espectacular_chusco_%d", "barda_chusco_%d_3"]:
+			piezas[pieza % i] = "lona_" + de_quien[i]
+	for i in VistaCasas.AFICHES:
+		piezas["afiche_%d" % (i + 1)] = "afiche_" + ["suspiro", "tiroteo", "cero"][i]
+	for pieza in piezas:
+		var datos := Figuras.malla(PiezasMapa.FIGURAS, pieza).surface_get_arrays(0)
+		var esquinas: PackedVector2Array = datos[Mesh.ARRAY_TEX_UV]
+		var sitio: Array = sitios[piezas[pieza]]
+		var suyo := Rect2(sitio[0], sitio[1], sitio[2] - sitio[0], sitio[3] - sitio[1]).grow(0.001)
+		var ilustradas := 0
+		for uv in esquinas:
+			if uv.x > 1.5:
+				ilustradas += 1
+				verificar(suyo.has_point(uv - Vector2(2, 0)), "%s: %s se sale de su dibujo" % [pieza, uv])
+		verificar(ilustradas >= 4, "%s lleva dibujo" % pieza)
+
+
+func prueba_hay_carteles_en_todas_las_ciudades() -> void:
+	for datos in _ciudades():
+		var vista := VistaMapa.new()
+		vista.dibujar(MapaSim.desde_datos(datos), datos)
+		var cuantos := 0
+		for nodo in vista.casas.get_children():
+			if nodo is MultiMeshInstance3D and str(nodo.get_meta(&"pieza", "")).begins_with("afiche_"):
+				cuantos += nodo.multimesh.instance_count
+		verificar(cuantos >= 5, "%s: %d carteles" % [datos.nombre, cuantos])
+		vista.free()
+
+
 func prueba_las_bardas_llevan_su_anuncio_en_orden_y_se_rompen_por_metros() -> void:
 	var datos: DatosMapa = load("res://datos/mapas/villa_salitre.tres")
 	var mapa := MapaSim.desde_datos(datos)
@@ -144,7 +178,7 @@ func prueba_las_bardas_llevan_su_anuncio_en_orden_y_se_rompen_por_metros() -> vo
 			var lugar := sitio * Vector3(tramo, 0, 0)
 			var copia: Array = vista._rompibles.get(Vector2i(floori(lugar.x), floori(lugar.z)), [""])
 			verificar_igual(copia[0], "%s_%d" % [marca, tramo + 1], "tramo %d de la barda en %s" % [tramo + 1, celda])
-	verificar_igual(marcas.size(), VistaCasas.MARCAS.chusco, "las doce marcas tienen barda")
+	verificar_igual(marcas.size(), VistaCasas.MARCAS.chusco, "cada marca tiene barda")
 	var sim := Simulacion.new(mapa)
 	var antes := vista._rompibles.size()
 	sim.destrozos.golpear(sim, Vector2(primeras[0]) + Vector2(0.5, 0.5), 5000.0, 0.3, Vector2(primeras[0]) - Vector2(5, 5))

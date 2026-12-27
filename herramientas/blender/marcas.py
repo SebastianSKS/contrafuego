@@ -3,9 +3,11 @@
 Todas las marcas son inventadas por este proyecto: ver DISENO.md, secciones 6 y 9.
 Los anuncios llevan las dos caras pintadas, porque la ciudad se repite girada.
 """
+import json
 import math
+import os
 
-from comun import Malla, color, girar, mover, tono
+from comun import RAIZ, Malla, color, girar, mover, tono
 
 CORTINA = color("8d9699")
 ACERO = color("5d6266")
@@ -13,12 +15,15 @@ OSCURO = color("2a2d2e")
 CONCRETO = color("8c887d")
 BLANCO = color("f3eee0")
 LARGO_BARDA = 6
+with open(os.path.join(RAIZ, "arte", "anuncios", "hoja.json"), encoding="utf-8") as _archivo:
+    HOJA = json.load(_archivo)
+# Lo ancho de una lona ilustrada entre lo alto.
+PROPORCION = 636 / 312
 
 # Clave, letrero del comercio, nombre en el anuncio, lema, fondo, letra, color del dibujo y dibujo.
 CHUSCAS = (
     ("chusco_1", "DEPÓSITO/BURBUJÓN", "BURBUJÓN", "ERUCTA CON CONFIANZA", "5b3a86", "f4f1e6", "9fd34a", "botella"),
     ("chusco_2", "BOTANAS/DON BIGOTES", "DON BIGOTES", "MÁS AIRE QUE PAPA", "d9822b", "2b2320", "f3e2a8", "bolsa"),
-    ("chusco_3", "TACOS EL/ÚLTIMO SUSPIRO", "EL ÚLTIMO SUSPIRO", "CON TODO Y SIN REMORDIMIENTO", "f0dfae", "9c2f2a", "d9a441", "taco"),
     ("chusco_4", "FARMACIAS/MI SUEGRA", "EL REMEDIO DE MI SUEGRA", "PEOR NO TE VAS A PONER", "3f9a8a", "f7f3e6", "e8746a", "pastilla"),
     ("chusco_5", "BANCO/CASI SEGURO", "BANCO CASI SEGURO", "SU DINERO ESTABA AQUÍ", "24435e", "f1e3b4", "e0b040", "moneda"),
     ("chusco_6", "CELULARES/SIN SEÑAL", "CELULARES SIN SEÑAL", "¿BUENO? ¿BUENO?", "c9d957", "26323a", "4a5b66", "telefono"),
@@ -29,15 +34,61 @@ CHUSCAS = (
     ("chusco_11", "GIMNASIO/MAÑANA EMPIEZO", "MAÑANA EMPIEZO", "GIMNASIO DESDE 1998", "23282c", "f0813c", "c9ced0", "pesa"),
     ("chusco_12", "COLCHONES/QUINTO SUEÑO", "EL QUINTO SUEÑO", "LLEGUE TARDE CON JUSTIFICACIÓN", "2f4f8f", "f4f1e6", "f0d878", "luna"),
 )
+# Las que traen dibujo propio en la hoja de anuncios (arte/anuncios/): clave, letrero, fondo, letra,
+# nombre en la hoja y qué va pintado en la cortina.
+ILUSTRADAS = (
+    ("chusco_3", "EL ÚLTIMO/SUSPIRO", "b8402c", "f6e7c4", "suspiro", "afiche"),
+    ("chusco_13", "MUNICIONES/LA RÁPIDA", "56683f", "f0c659", "rapida", "mascota"),
+    ("chusco_14", "SEGUROS/SI TE VI", "2f5876", "f6e7c4", "si_te_vi", "mascota"),
+    ("chusco_15", "BLINDAJES/EL CONCHA", "4f7788", "f0c659", "concha", "mascota"),
+    ("chusco_16", "FERRETERÍA/EL TIROTEO", "23231f", "f0dfae", "tiroteo", "afiche"),
+    ("chusco_17", "CLÍNICA CERO/SUPERVIVIENTES", "e8d9b0", "3a2d20", "cero", "afiche"),
+)
+AFICHES = ("suspiro", "tiroteo", "cero")
 
 
-def comercio(clave, frase, fondo, letra, emblema, caben=99):
-    """Cortina metálica con su letrero. Si un renglón pasa de "caben" letras, se achica."""
+def _cortina_pintada(m, nombre, que):
+    """El dibujo sobre las tablillas de la cortina: cada una lleva su franja."""
+    # El cartel de pie va más abajo: arriba lo taparía el toldo.
+    ancho, tablas = (1.9, 10) if que == "mascota" else (1.3, 9)
+    for i in range(tablas):
+        hondo = 0.02 + (0.035 if i % 2 else 0.05) + 0.004
+        m.imagen(HOJA[que + "_" + nombre], ancho, 0.19, (0, 0.12 + i * 0.19, hondo), (0.0, (tablas - 1 - i) / tablas, 1.0, (tablas - i) / tablas))
+
+
+def banderola(m, fondo, pintar):
+    """Letrero de canto, para verlo a lo largo de la calle. "pintar" dibuja una cara mirando hacia +Z."""
+    x, y, z = 1.2, 1.78, 0.55
+    m.caja((0.1, 0.76, 0.76), (x, y, z), fondo)
+    for s in (-1, 1):
+        m.caja((0.14, 0.06, 0.82), (x, y + 0.38 * s, z), ACERO)
+    m.caja((0.05, 0.05, 0.95), (x, y + 0.43, 0.47), ACERO)
+    for giro in (math.pi / 2, -math.pi / 2):
+        m.marco = mover(x, y, z) @ girar(y=giro) @ mover(0, 0, 0.055)
+        pintar()
+    m.marco = mover(0, 0, 0)
+
+
+def comercio(clave, frase, fondo, letra, emblema, caben=99, dibujado=None, ilustrado=None):
+    """Cortina metálica con su letrero. Si un renglón pasa de "caben" letras, se achica.
+    Con "dibujado" (un dibujo de los de abajo) o "ilustrado" (nombre y tipo en la hoja) lleva además banderola."""
     m = Malla()
+    if dibujado:
+        def pintar():
+            m.marco = m.marco @ escala(0.4)
+            dibujo(m, dibujado, color(emblema), color(letra))
+        banderola(m, color(fondo), pintar)
+    if ilustrado:
+        nombre, que = ilustrado
+        banderola(m, color(fondo), lambda: m.imagen(HOJA["mascota_" + nombre], 0.72, 0.72, (0, 0, 0)))
+        _cortina_pintada(m, nombre, que)
     m.caja((2.36, 0.56, 0.12), (0, 2.42, 0.05), color(letra))
     m.caja((2.28, 0.48, 0.14), (0, 2.42, 0.05), color(fondo))
-    m.tubo((-0.9, 2.42, 0.1), (-0.9, 2.42, 0.14), 0.2, 0.2, color(letra), 12)
-    m.tubo((-0.9, 2.42, 0.12), (-0.9, 2.42, 0.16), 0.12, 0.12, color(emblema), 6)
+    if ilustrado:
+        m.imagen(HOJA["mascota_" + ilustrado[0]], 0.44, 0.44, (-0.9, 2.42, 0.126))
+    else:
+        m.tubo((-0.9, 2.42, 0.1), (-0.9, 2.42, 0.14), 0.2, 0.2, color(letra), 12)
+        m.tubo((-0.9, 2.42, 0.12), (-0.9, 2.42, 0.16), 0.12, 0.12, color(emblema), 6)
     renglones = frase.split("/")
     for k, renglon in enumerate(renglones):
         y = 2.42 + (0.11 - k * 0.22 if len(renglones) > 1 else 0.0)
@@ -131,6 +182,19 @@ def _lona(m, marca, ancho, alto, base):
     _pintar(m, marca, ancho, alto, base, 0.08)
 
 
+def _lona_ilustrada(m, nombre, alto, base):
+    ancho = alto * PROPORCION
+    m.caja((ancho, alto, 0.16), (0, base + alto / 2, 0), OSCURO)
+    for y in (base, base + alto):
+        m.caja((ancho + 0.16, 0.12, 0.24), (0, y, 0), ACERO)
+    for x in (-ancho / 2, ancho / 2):
+        m.caja((0.12, alto, 0.24), (x, base + alto / 2, 0), ACERO)
+    for giro in (0.0, math.pi):
+        m.marco = girar(y=giro)
+        m.imagen(HOJA["lona_" + nombre], ancho, alto, (0, base + alto / 2, 0.085))
+    m.marco = mover(0, 0, 0)
+
+
 def _pintar(m, marca, ancho, alto, base, hondo):
     """Dibujo, nombre y lema por las dos caras, a "hondo" metros del centro."""
     _, _, nombre, lema, _, letra, emblema, cual = marca
@@ -164,7 +228,7 @@ def escala(cuanto):
     return matriz
 
 
-def anuncio(marca):
+def anuncio(clave, poner):
     """De azotea: 7.4 x 2.5 m sobre una estructura de ángulo."""
     m = Malla()
     m.sombra = (0.0, 0.5, 0.8)
@@ -172,11 +236,11 @@ def anuncio(marca):
         m.caja((0.12, 1.0, 0.12), (x, 0.5, 0), ACERO)
         for s in (-1, 1):
             m.tubo((x, 1.6, 0), (x, 0.0, 0.9 * s), 0.05, 0.05, ACERO, 5)
-    _lona(m, marca, 7.4, 2.5, 0.9)
-    m.objeto("anuncio_" + marca[0])
+    poner(m, 7.4, 2.5, 0.9)
+    m.objeto("anuncio_" + clave)
 
 
-def espectacular(marca):
+def espectacular(clave, poner):
     """De calle: 9 x 3.6 m en un solo poste, a cinco metros de alto."""
     m = Malla()
     m.sombra = (0.0, 1.0, 0.7)
@@ -188,8 +252,8 @@ def espectacular(marca):
         for x in (-3, 0, 3):
             m.tubo((x, 5.1, 0.2 * s), (x, 4.95, 1.1 * s), 0.04, 0.04, OSCURO, 5)
             m.caja((0.4, 0.14, 0.22), (x, 4.98, 1.1 * s), OSCURO)
-    _lona(m, marca, 9.0, 3.6, 5.3)
-    m.objeto("espectacular_" + marca[0])
+    poner(m, 9.0, 3.6, 5.3)
+    m.objeto("espectacular_" + clave)
 
 
 def _recortar(puntos, x, signo):
@@ -234,13 +298,47 @@ def barda(marca):
         m.objeto("barda_%s_%d" % (marca[0], i + 1))
 
 
+def barda_ilustrada(clave, nombre, fondo):
+    """La lona pintada en los cuatro tramos de en medio, por las dos caras."""
+    alto = 4.0 / PROPORCION
+    for i in range(LARGO_BARDA):
+        m = Malla()
+        _tramo_de_barda(m, color(fondo))
+        if 1 <= i <= 4:
+            for giro, parte in ((0.0, i - 1), (math.pi, 4 - i)):
+                m.marco = girar(y=giro)
+                m.imagen(HOJA["lona_" + nombre], 1.0, alto, (0, 1.34, 0.255), (parte / 4.0, 0.0, (parte + 1) / 4.0, 1.0))
+            m.marco = mover(0, 0, 0)
+        m.objeto("barda_%s_%d" % (clave, i + 1))
+
+
+def afiche(nombre):
+    """Papel pegado en la pared, de 0.78 x 1.04 m. Centrado en su lugar y algo chueco."""
+    m = Malla()
+    m.marco = girar(z=0.035 if nombre != "tiroteo" else -0.03)
+    m.imagen(HOJA["afiche_" + nombre], 0.78, 1.04, (0, 0, 0.035))
+    m.objeto("afiche_%d" % (AFICHES.index(nombre) + 1))
+
+
 def crear():
     m = Malla()
     _tramo_de_barda(m, tono(BLANCO, 0.9))
     m.objeto("barda_encalada")
     for marca in CHUSCAS:
-        clave, letrero, _, _, fondo, letra, emblema, _ = marca
-        comercio(clave, letrero, fondo, letra, emblema, 14)
-        anuncio(marca)
-        espectacular(marca)
+        clave, letrero, _, _, fondo, letra, emblema, cual = marca
+
+        def poner(m, ancho, alto, base, marca=marca):
+            _lona(m, marca, ancho, alto, base)
+        comercio(clave, letrero, fondo, letra, emblema, 14, dibujado=cual)
+        anuncio(clave, poner)
+        espectacular(clave, poner)
         barda(marca)
+    for clave, letrero, fondo, letra, nombre, que in ILUSTRADAS:
+        def poner(m, ancho, alto, base, nombre=nombre):
+            _lona_ilustrada(m, nombre, alto * 1.12, base)
+        comercio(clave, letrero, fondo, letra, letra, 14, ilustrado=(nombre, que))
+        anuncio(clave, poner)
+        espectacular(clave, poner)
+        barda_ilustrada(clave, nombre, fondo)
+    for nombre in AFICHES:
+        afiche(nombre)

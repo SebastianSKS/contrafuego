@@ -30,6 +30,7 @@ Los originales no se guardan aquí. `herramientas/sonido/preparar.py` los recort
 | Tonos de aviso, radio de las órdenes, silbido, dron, fuego, ecos y granadas de mano | `herramientas/sonido/preparar.py`: calculados, sin grabaciones ajenas salvo los clics de la tabla de arriba |
 | Motores del avión y del helicóptero | `herramientas/sonido/aire.py`: calculados, sin grabaciones ajenas |
 | Retratos de unidades, edificios, aeronaves y defensas, y portadas del menú | `herramientas/iconos/retratar.gd` y `portada.gd`: fotos de nuestros propios modelos |
+| Ilustraciones de seis marcas (`arte/anuncios/originales/`) | Las dio el usuario el 2026-12-27. **Falta anotar con qué se hicieron y si su licencia permite vender el juego.** Una cruz roja se pintó de verde: es un emblema protegido |
 | Marcas de los letreros (Salud Litoral, Salud Interior, comercios) | Inventadas. **Falta buscarlas en el IMPI antes de vender el juego** |
 
 ## Fuentes permitidas (revisadas el 2026-12-25)

@@ -351,7 +351,12 @@ Se toma la forma del lugar, no sus nombres ni un calco: el trazado se repite gir
 |---|---|---|
 | Burbujón | Refresco | "Eructa con confianza" |
 | Don Bigotes | Botana | "Más aire que papa" |
-| Tacos El Último Suspiro | Taquería | "Con todo y sin remordimiento" |
+| El Último Suspiro * | Cantina y carnitas | "¡Comida que te mata antes que las balas!" |
+| Municiones La Rápida * | Municiones y recargas | "Rápida, dura y entra directo" |
+| Seguros "Si te vi" * | Seguros, funeraria y préstamos | "Si te vi... ¡no me acuerdo!" |
+| Blindajes "El Concha" * | Blindaje y chalecos | "¡Para que no te la perforen!" |
+| Ferretería El Tiroteo * | Ferretería | "Todo para arreglar tus problemas a balazos" |
+| Clínica y Seguros Cero Supervivientes * | Clínica y seguros | "Pagamos antes de que te enfríen" |
 | Farmacias El Remedio de mi Suegra | Farmacia | "Peor no te vas a poner" |
 | Banco Casi Seguro | Banco | "Su dinero estaba aquí" |
 | Celulares Sin Señal | Telefonía | "¿Bueno? ¿Bueno?" |
@@ -361,6 +366,8 @@ Se toma la forma del lugar, no sus nombres ni un calco: el trazado se repite gir
 | Abarrotes Hoy No Fío | Tienda | "Mañana tampoco" |
 | Gimnasio Mañana Empiezo | Gimnasio | "Desde 1998" |
 | Colchones El Quinto Sueño | Colchones | "Llegue tarde con justificación" |
+
+Las de asterisco llevan las ilustraciones que dio el usuario el 2026-12-27: van en espectaculares, azoteas, bardas, cortinas y banderolas. Tres de ellas tienen además un cartel que aparece pegado en las paredes de todas las ciudades.
 
 Son inventadas por este proyecto y no imitan el nombre, los colores ni la letra de una marca real. Antes de vender el juego hay que buscarlas en el IMPI.
 

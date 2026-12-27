@@ -15,7 +15,9 @@ const COLOR_LOSA := Color("6f6b62")
 ## Cada bando tiene sus marcas, y llenan el lado de la ciudad más cercano a su base.
 const MARCAS_DE_BANDO: Array[String] = ["litoral", "interior"]
 ## Familias de marcas y cuántas trae cada una. Las piezas son "comercio_<familia>_<número>".
-const MARCAS: Dictionary[String, int] = {"litoral": 4, "interior": 4, "chusco": 12}
+const MARCAS: Dictionary[String, int] = {"litoral": 4, "interior": 4, "chusco": 17}
+## Los carteles pegados en las paredes, en todas las ciudades: "afiche_<número>".
+const AFICHES := 3
 ## Las que además tienen "anuncio_...", para las azoteas de los departamentos, y
 ## "barda_..._<tramo>", para los muros altos.
 const CON_ANUNCIOS: Array[String] = ["chusco"]
@@ -485,7 +487,9 @@ func _fachadas(piezas: PiezasMapa, zona: Rect2i, pisos: int, variante: int, marc
 						piezas.poner("casa_reja", sitio)
 					elif suerte < 75:
 						piezas.poner("casa_postigos", sitio, postigo)
-				if suerte % 3 == 0 and i < huecos - 1 and not caido.has_area():
+				if piso == 0 and suerte % 7 == 1 and i < huecos - 1 and not caido.has_area():
+					piezas.poner("afiche_%d" % (suerte / 7 % AFICHES + 1), al_suelo.translated_local(Vector3(1.0, 1.45, 0.0)))
+				elif suerte % 3 == 0 and i < huecos - 1 and not caido.has_area():
 					piezas.poner("esquirlas", sitio.translated_local(Vector3(1.0, 0.5 - suerte % 7 * 0.15, 0.0)))
 
 

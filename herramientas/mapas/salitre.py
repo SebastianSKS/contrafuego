@@ -357,7 +357,8 @@ def junto_a_calle(x, y, w, h):
     return cerca and libre
 
 
-repartir(["espectacular_chusco_%d" % i for i in range(1, 13)], 14, (26, 6, 206, 500), (1, 1), ".,", 2, True, (90, 90, 0),
+# Primero las ilustradas, que son las que más lucen en grande.
+repartir(["espectacular_chusco_%d" % i for i in (3, 13, 14, 15, 16, 17, 1, 2, 4, 5, 7, 8, 10, 12)], 14, (26, 6, 206, 500), (1, 1), ".,", 2, True, (90, 90, 0),
          junto_a_calle, 46)
 
 # Estacionamientos: el tianguis en dos y coches en los demás.

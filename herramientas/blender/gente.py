@@ -6,7 +6,7 @@ import math
 import random
 
 from comun import Malla, color, girar, mover, tono
-from marcas import CHUSCAS, escala, dibujo
+from marcas import CHUSCAS, HOJA, escala, dibujo
 
 ACERO = color("6d7377")
 OXIDO = color("7d4a30")
@@ -62,8 +62,16 @@ def puesto_tacos():
             m.tubo((x, 0, z), (x, 2.5 if z < 0 else 2.25, z), 0.035, 0.035, ACERO, 6)
     for i in range(8):
         m.caja((0.38, 0.05, 2.3), (-1.33 + i * 0.38, 2.42, 0), ROJO if i % 2 else BLANCO, 0, girar(x=0.12))
-    m.caja((2.6, 0.45, 0.05), (0, 2.68, 0.75), color("f0dfae"))
-    m.texto("EL ÚLTIMO SUSPIRO", 0.28, (0, 2.68, 0.79), color("9c2f2a"))
+    # La lona arriba del toldo, por las dos caras, y el menú a un lado del carrito.
+    m.caja((2.3, 1.13, 0.05), (0, 3.02, 0.75), OSCURO)
+    for giro, z in ((0.0, 0.78), (math.pi, -0.70)):
+        m.marco = girar(y=giro)
+        m.imagen(HOJA["lona_suspiro"], 2.24, 1.1, (0, 3.02, z))
+    m.marco = mover(0, 0, 0)
+    m.caja((0.8, 1.06, 0.05), (1.85, 0.62, 0.75), MADERA, 0, girar(x=-0.18))
+    m.marco = mover(1.85, 0.62, 0.75) @ girar(x=-0.18)
+    m.imagen(HOJA["afiche_suspiro"], 0.74, 0.985, (0, 0, 0.03))
+    m.marco = mover(0, 0, 0)
     m.objeto("puesto_tacos")
 
 
@@ -359,7 +367,7 @@ def coches():
 def repartidores():
     """Camiones de reparto de 7 x 3 m, con la marca en la caja. El frente mira hacia +X."""
     for n in (1, 2, 12):
-        clave, _, nombre, lema, fondo, letra, emblema, cual = CHUSCAS[n - 1]
+        clave, _, nombre, lema, fondo, letra, emblema, cual = next(m for m in CHUSCAS if m[0] == "chusco_%d" % n)
         m = Malla()
         m.sombra = (0.0, 0.9, 0.72)
         for z in (-1.0, 1.0):

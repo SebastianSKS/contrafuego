@@ -3,3 +3,5 @@
 *.png binary
 *.glb binary
 *.blend binary
+*.webp binary
+*.ttf binary

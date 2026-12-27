@@ -3,8 +3,10 @@ render_mode cull_disabled;
 // Casas, muros, árboles y edificios: color por vértice más el desgaste de la guerra.
 // La textura se pone según el lugar en el mundo, así no se repite igual en cada pieza.
 // COLOR.a = 0 marca una pared encalada, que se descascara.
+// UV.x arriba de 2 marca un anuncio: va con la hoja de arte/anuncios/.
 
 uniform sampler2D desgaste : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D anuncios : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform vec4 tinte : source_color = vec4(1.0);
 // De 0 a 1: hollín y boquetes de un edificio golpeado.
 uniform float dano = 0.0;
@@ -36,6 +38,11 @@ void fragment() {
 	vec3 d = texture(desgaste, plano / 6.0).rgb;
 	float grano = texture(desgaste, plano / 1.7 + 0.37).r;
 	vec3 color = a_lineal(COLOR.rgb);
+	vec2 dx = dFdx(UV);
+	vec2 dy = dFdy(UV);
+	if (UV.x > 1.5) {
+		color = textureGrad(anuncios, UV - vec2(2.0, 0.0), dx, dy).rgb;
+	}
 	float bajo = pared * smoothstep(1.7, 0.0, lugar.y + (d.g - 0.5) * 1.6);
 
 	if (COLOR.a < 0.5 && pared > 0.5) {

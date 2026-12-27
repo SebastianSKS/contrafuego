@@ -563,4 +563,4 @@ def crear():
     marcas.crear()
     gente.crear()
     muebles.crear()
-    exportar("entorno/entorno.glb")
+    exportar("entorno/entorno.glb", camuflaje=True)
