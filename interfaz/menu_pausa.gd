@@ -33,8 +33,9 @@ func _ready() -> void:
 	columna.custom_minimum_size.x = ANCHO
 	columna.add_theme_constant_override(&"separation", 10)
 	_principal.add_child(columna)
-	Estilo.letrero("Pausa", 32, columna)
+	Estilo.titulo("PAUSA", 36, columna)
 	_donde = Estilo.letrero("", 15, columna)
+	_donde.add_theme_color_override(&"font_color", Estilo.SUAVE)
 	columna.add_child(Estilo.boton("Continuar   (Esc)", continuar.emit))
 	columna.add_child(Estilo.boton("Guardar partida", func() -> void: _ver(partidas, partidas.para_guardar.bind(_nombre))))
 	columna.add_child(Estilo.boton("Cargar partida", func() -> void: _ver(partidas, partidas.para_cargar)))

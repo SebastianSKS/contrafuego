@@ -5,6 +5,8 @@ extends Resource
 @export var nombre: String
 ## Para qué sirve, en una frase.
 @export var descripcion := ""
+## Su retrato en la interfaz. La simulación no lo usa.
+@export var icono: Texture2D
 @export var vida := 1000.0
 ## Celdas que ocupa.
 @export var tamano := Vector2i(5, 5)

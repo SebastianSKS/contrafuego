@@ -1,18 +1,12 @@
-"""Blindado ligero de ocho ruedas: casco, torreta y una rueda que el juego repite."""
+"""Blindado ligero de ocho ruedas del Litoral: casco, torreta y una rueda que el juego repite."""
 import math
 
-from comun import BANDO, BANDO_OSCURO, TELA, TELA_CLARA, TELA_OSCURA, Malla, color, exportar, girar, limpiar, marca, tono
+from comun import BANDO, BANDO_OSCURO, TELA, TELA_CLARA, TELA_OSCURA, color, exportar, girar, limpiar, marca, tono
+from ligeros import BAJOS, FARO, LONA, METAL, NEGRO, ROJO, VIDRIO, nueva, rueda
 
 CASCO = TELA
 CLARO = TELA_CLARA
 OSCURO = TELA_OSCURA
-BAJOS = color("34372f")
-GOMA = color("25272b")
-METAL = color("2c3033")
-VIDRIO = color("1b2a30")
-FARO = color("e8dcae")
-LONA = color("6b5f45")
-ROJO = color("a03a2a")
 
 TORRETA = (0, 1.66, 0.25)
 RADIO_RUEDA = 0.44
@@ -23,9 +17,7 @@ def contorno(bajo, medio, alto, y0, y1, y2):
 
 
 def casco():
-    m = Malla()
-    m.camuflaje = 2.2
-    m.sombra = (0.35, 1.3, 0.78)
+    m = nueva(2.2)
     m.tramos([(-1.75, contorno(0.55, 0.75, 0.7, 0.62, 0.8, 0.95)),
               (-1.3, contorno(0.72, 0.8, 0.78, 0.38, 0.8, 1.0)),
               (1.85, contorno(0.72, 0.8, 0.78, 0.38, 0.8, 1.0))], BAJOS)
@@ -55,10 +47,10 @@ def casco():
     m.anillos([(1.6, 0.24, 0.24), (1.67, 0.21, 0.21)], (-0.42, 0, -0.78), OSCURO)
     m.caja((0.3, 0.09, 0.12), (-0.42, 1.68, -1.0), VIDRIO, 0.01)
     # Motor atrás: rejilla oscura. Es su punto débil y se ve distinto.
-    m.caja((1.5, 0.5, 0.08), (0, 1.18, 1.97), GOMA, 0.01)
+    m.caja((1.5, 0.5, 0.08), (0, 1.18, 1.97), NEGRO, 0.01)
     for i in range(5):
         m.caja((1.4, 0.045, 0.1), (0, 0.99 + i * 0.095, 2.0), CLARO, 0, girar(x=0.5))
-    m.caja((0.8, 0.07, 0.5), (0.3, 1.66, 1.4), GOMA, 0.01)
+    m.caja((0.8, 0.07, 0.5), (0.3, 1.66, 1.4), NEGRO, 0.01)
     for i in range(4):
         m.caja((0.76, 0.04, 0.05), (0.3, 1.7, 1.22 + i * 0.12), CLARO)
     # Lona enrollada y bidón.
@@ -68,8 +60,7 @@ def casco():
 
 
 def torreta():
-    m = Malla()
-    m.camuflaje = 2.2
+    m = nueva(2.2)
     m.anillos([(-0.02, 0.6, 0.6), (0.06, 0.6, 0.6)], (0, 0, 0), METAL)
     m.tramos([(-0.78, contorno(0.36, 0.42, 0.3, 0.08, 0.2, 0.36)),
               (-0.3, contorno(0.6, 0.68, 0.5, 0.06, 0.22, 0.5)),
@@ -94,26 +85,10 @@ def torreta():
     return m
 
 
-def rueda():
-    m = Malla()
-    r = RADIO_RUEDA
-    m.tubo((-0.15, 0, 0), (0.15, 0, 0), r, r, GOMA, 14)
-    for lado in (-1, 1):
-        m.tubo((0.14 * lado, 0, 0), (0.18 * lado, 0, 0), r * 0.84, r * 0.76, tono(GOMA, 1.25), 14)
-        m.tubo((0.17 * lado, 0, 0), (0.195 * lado, 0, 0), r * 0.52, r * 0.46, color("55543f"), 8)
-        m.tubo((0.19 * lado, 0, 0), (0.23 * lado, 0, 0), r * 0.2, r * 0.16, METAL, 6)
-    # Tacos: sin ellos no se nota que gira.
-    for i in range(14):
-        a = i * math.tau / 14
-        m.caja((0.31, 0.05, 0.075), (0, math.sin(a) * r, math.cos(a) * r), tono(GOMA, 0.75), 0,
-               girar(x=math.pi / 2 - a))
-    return m
-
-
 def crear():
     limpiar()
     casco().objeto("casco")
     nodo = torreta().objeto("torreta", lugar=TORRETA)
     marca("boca", (0, 0.27, -2.06), nodo)
-    rueda().objeto("rueda")
+    rueda(RADIO_RUEDA, 0.32).objeto("rueda")
     exportar("unidades/blindado.glb", camuflaje=True)

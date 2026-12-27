@@ -14,6 +14,8 @@ Cada asset ajeno se anota aquí **antes** de entrar al proyecto.
 | 25 CC0 bang / firework SFX | rubberduck | [OpenGameArt](https://opengameart.org/content/25-cc0-bang-firework-sfx) | CC0 | Cañón, mortero, obús, cohete y explosiones | 2026-12-26 |
 | 75 CC0 breaking / falling / hit SFX | rubberduck | [OpenGameArt](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) | CC0 | Muros, árboles, balas que pegan, caídas, chatarra y cascajo | 2026-12-26 |
 | 100 CC0 SFX | rubberduck | [OpenGameArt](https://opengameart.org/content/100-cc0-sfx) | CC0 | Construcción, puertas y clics | 2026-12-26 |
+| Saira Stencil One y Saira Semi Condensed (letra) | Omnibus-Type | [Google Fonts](https://fonts.google.com/?query=Saira), [código](https://github.com/google/fonts) | SIL OFL 1.1, permite venderla dentro del juego; el texto va en `arte/letra/` | Títulos y toda la interfaz | 2026-12-26 |
+| Símbolos de órdenes, casa, bandera, suministros y tropas | Lorc, Delapouite, Skoll, Sbed y DarkZaitzev | [game-icons.net](https://game-icons.net) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), permite venderlos **si se da crédito también dentro del juego**: está en la portada | Botones de órdenes y contadores. Cambios: sin fondo, en blanco y uno tachado | 2026-12-26 |
 | 100 CC0 SFX #2 | rubberduck | [OpenGameArt](https://opengameart.org/content/100-cc0-sfx-2) | CC0 | Pasos, trueno de los derrumbes, suministros y viento | 2026-12-26 |
 | Engine sounds | pauliuw | [OpenGameArt](https://opengameart.org/content/engine-sounds2) | CC0 | Motores | 2026-12-26 |
 
@@ -27,7 +29,7 @@ Los originales no se guardan aquí. `herramientas/sonido/preparar.py` los recort
 | Texturas de suelo, desgaste, camuflaje, humo y cráter | `herramientas/blender/texturas.py`: ruido calculado, sin fotos ni imágenes ajenas |
 | Tonos de aviso, radio de las órdenes, silbido, dron, fuego, ecos y granadas de mano | `herramientas/sonido/preparar.py`: calculados, sin grabaciones ajenas salvo los clics de la tabla de arriba |
 | Motores del avión y del helicóptero | `herramientas/sonido/aire.py`: calculados, sin grabaciones ajenas |
-| Iconos de unidades y de órdenes | `herramientas/iconos/generar.py`: dibujados para este juego |
+| Retratos de unidades, edificios, aeronaves y defensas, y portadas del menú | `herramientas/iconos/retratar.gd` y `portada.gd`: fotos de nuestros propios modelos |
 | Marcas de los letreros (Salud Litoral, Salud Interior, comercios) | Inventadas. **Falta buscarlas en el IMPI antes de vender el juego** |
 
 ## Fuentes permitidas (revisadas el 2026-12-25)

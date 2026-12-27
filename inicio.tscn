@@ -24,53 +24,11 @@ ciudades = Array[ExtResource("2")]([ExtResource("villa_salitre"), ExtResource("3
 facciones = Array[ExtResource("5")]([ExtResource("6"), ExtResource("7")])
 dificultades = Array[ExtResource("8")]([ExtResource("9"), ExtResource("10"), ExtResource("11")])
 
-[node name="Fondo" type="ColorRect" parent="."]
+[node name="Fondo" type="TextureRect" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-color = Color(0.09, 0.11, 0.11, 1)
-
-[node name="Centro" type="CenterContainer" parent="."]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-
-[node name="Columna" type="VBoxContainer" parent="Centro"]
-layout_mode = 2
-theme_override_constants/separation = 16
-
-[node name="Titulo" type="Label" parent="Centro/Columna"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 52
-text = "CONTRAFUEGO"
-horizontal_alignment = 1
-
-[node name="Aviso" type="Label" parent="Centro/Columna"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 20
-text = "Elige en qué ciudad pelear"
-horizontal_alignment = 1
-
-[node name="Ciudades" type="HBoxContainer" parent="Centro/Columna"]
-layout_mode = 2
-theme_override_constants/separation = 24
-alignment = 1
-
-[node name="Botones" type="HBoxContainer" parent="Centro/Columna"]
-layout_mode = 2
-theme_override_constants/separation = 16
-alignment = 1
-
-[node name="Continuar" type="Button" parent="Centro/Columna/Botones"]
-custom_minimum_size = Vector2(200, 46)
-layout_mode = 2
-theme_override_font_sizes/font_size = 18
-text = "Continuar la última"
-
-[node name="Salir" type="Button" parent="Centro/Columna/Botones"]
-custom_minimum_size = Vector2(120, 46)
-layout_mode = 2
-theme_override_font_sizes/font_size = 18
-text = "Salir"
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 6

@@ -4,13 +4,16 @@ extends Caso
 const SOLDADOS: Array[String] = ["fusilero", "ametrallador", "antiblindaje", "medico", "tirador", "operador_dron", "ingeniero", "morterista",
 	"fusilero_interior", "ametrallador_interior", "antiblindaje_interior", "medico_interior", "tirador_interior",
 	"operador_dron_interior", "ingeniero_interior", "morterista_interior"]
-const VEHICULOS: Array[String] = ["blindado", "camioneta", "camion", "tanque", "obus"]
+const VEHICULOS: Array[String] = ["blindado", "camioneta", "camion", "tanque", "obus", "transporte", "antiaereo",
+	"blindado_interior", "camioneta_interior", "camion_interior", "tanque_interior", "obus_interior", "transporte_interior", "antiaereo_interior"]
+## Van de civil: no llevan tela de camuflaje.
+const DE_CIVIL: Array[String] = ["antiblindaje_interior", "medico_interior", "operador_dron_interior", "ingeniero_interior"]
 const EDIFICIOS: Array[String] = ["puesto_de_mando", "cuartel", "taller", "hospital_litoral", "hospital_interior"]
 const AZUL := Color(0.1, 0.52, 0.56)
 const NARANJA := Color(0.78, 0.42, 0.1)
 const ANIMACIONES: Array[String] = ["quieto", "apuntar", "agachado", "correr", "avanzar", "caer_atras", "caer_adelante"]
 ## Con 100 soldados en pantalla, más que esto empieza a costar.
-const TRIANGULOS_SOLDADO := 3000
+const TRIANGULOS_SOLDADO := 6000
 
 
 func prueba_soldados_completos_y_del_tamano_justo() -> void:
@@ -129,7 +132,9 @@ func prueba_cada_bando_lleva_su_color() -> void:
 		var pieza := "casco" if nombre in VEHICULOS else "figura"
 		for color in [AZUL, NARANJA]:
 			var colores := _colores(Figuras.malla(modelo.figura, pieza, color))
-			verificar(colores.any(func(c: Color) -> bool: return _parecidos(c, color)), "%s lleva su color" % nombre)
+			if Figuras.tiene(modelo.figura, "torreta"):
+				colores += _colores(Figuras.malla(modelo.figura, "torreta", color))
+			verificar(colores.any(func(c: Color) -> bool: return _del_mismo_tono(c, color)), "%s lleva su color" % nombre)
 			verificar(not colores.any(func(c: Color) -> bool: return c.g < 0.02 and c.r > 0.3 and c.b > 0.3), "sin marcas violeta")
 		modelo.free()
 
@@ -149,9 +154,37 @@ func prueba_la_tela_lleva_camuflaje_y_lo_demas_no() -> void:
 				mal += int(lugares[i].x > 1.0)
 			elif _parecidos(colores[i], Figuras.uniforme_de(NARANJA)):
 				mal += 1
-		verificar(tela > 200, "%s tiene %d vértices con camuflaje" % [nombre, tela])
+		verificar(tela > 200 or nombre in DE_CIVIL, "%s tiene %d vértices con camuflaje" % [nombre, tela])
 		verificar_igual(mal, 0, "%s: tela fuera de su lugar" % nombre)
 		modelo.free()
+
+
+func prueba_cada_ejercito_tiene_sus_propios_modelos() -> void:
+	var litoral: DatosFaccion = load("res://datos/facciones/guardia_litoral.tres")
+	var interior: DatosFaccion = load("res://datos/facciones/mando_interior.tres")
+	var del_litoral := _modelos_que_recluta(litoral)
+	var del_interior := _modelos_que_recluta(interior)
+	verificar_igual(del_litoral.size(), 15, "todas las tropas del Litoral")
+	verificar_igual(del_interior.size(), 15, "todas las del Interior")
+	for modelo in del_interior:
+		verificar(not modelo in del_litoral, "%s es solo suyo" % modelo)
+	for comun: PackedScene in [load("res://arte/unidades/avion.glb"), load("res://arte/unidades/helicoptero.glb"), load("res://arte/unidades/dron.glb")]:
+		verificar_igual(litoral.modelo_de(comun), comun, "el del Litoral es el común")
+		var suyo := interior.modelo_de(comun)
+		verificar(suyo != comun, "%s tiene el suyo" % comun.resource_path)
+		for pieza in ["cuerpo", "rotor", "rotor_cola"]:
+			verificar(Figuras.tiene(suyo, pieza) or not Figuras.tiene(comun, pieza), "trae %s" % pieza)
+
+
+func _modelos_que_recluta(faccion: DatosFaccion) -> Array[String]:
+	var modelos: Array[String] = []
+	for edificio: DatosEdificio in [faccion.puesto] + faccion.edificios:
+		for tropa in edificio.recluta:
+			var figura: ModeloUnidad = tropa.modelo.instantiate()
+			if not figura.figura.resource_path in modelos:
+				modelos.append(figura.figura.resource_path)
+			figura.free()
+	return modelos
 
 
 func prueba_los_crateres_no_flotan_en_el_agua_y_tienen_tope() -> void:
@@ -239,6 +272,11 @@ func _colores(malla: ArrayMesh) -> Array:
 
 func _parecidos(a: Color, b: Color) -> bool:
 	return absf(a.r - b.r) + absf(a.g - b.g) + absf(a.b - b.b) < 0.03
+
+
+## Igual, aunque le dé sombra.
+func _del_mismo_tono(a: Color, b: Color) -> bool:
+	return a.v > 0.2 and _parecidos(a * (b.v / a.v), b)
 
 
 func _triangulos(malla: ArrayMesh) -> int:

@@ -10,6 +10,7 @@
 [ext_resource type="Resource" path="res://datos/unidades/obus.tres" id="8"]
 [ext_resource type="Resource" path="res://datos/unidades/transporte.tres" id="9"]
 [ext_resource type="Resource" path="res://datos/unidades/antiaereo.tres" id="10"]
+[ext_resource type="Texture2D" path="res://arte/iconos/retratos/taller.png" id="icono"]
 
 [resource]
 script = ExtResource("1")
@@ -23,3 +24,4 @@ duracion = 30.0
 repara = true
 recluta = Array[ExtResource("3")]([ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8"), ExtResource("9"), ExtResource("10")])
 modelo = ExtResource("2")
+icono = ExtResource("icono")

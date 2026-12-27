@@ -6,6 +6,8 @@ extends Resource
 
 @export var nombre: String
 @export_multiline var descripcion: String
+## Su retrato en la interfaz.
+@export var icono: Texture2D
 ## Metros que mide de largo. De ancho, todas miden uno.
 @export var largo := 4
 @export var costo := 15

@@ -162,7 +162,7 @@ func prueba_las_teclas_se_cambian_y_se_recuerdan() -> void:
 	verificar(Acciones.tecla(&"orden_alto") == KEY_S and opciones.visible, "Esc la deja igual y no cierra")
 	_tecla(KEY_ESCAPE)
 	_tecla(KEY_ESCAPE)
-	verificar_igual(_juego.get_node("Interfaz/PanelSeleccion")._avanzar.text, "Avanzar (H)", "los botones lo enseñan")
+	verificar_igual(_juego.get_node("Interfaz/PanelSeleccion")._avanzar.tecla, "H", "los botones lo enseñan")
 	verificar("atacando: H y clic" in _juego.get_node("Interfaz/Panel")._controles, "y la lista de controles")
 	_tecla(KEY_H)
 	verificar_igual(_juego._control.modo(), &"orden_avanzar", "la tecla nueva funciona")
@@ -227,6 +227,7 @@ func prueba_se_juega_con_el_otro_bando_y_se_guarda() -> void:
 	var inicio: Control = load("res://inicio.tscn").instantiate()
 	arbol.root.add_child(inicio)
 	arbol.current_scene = inicio
+	_boton(inicio, "Nueva partida").pressed.emit()
 	_boton(inicio, INTERIOR.nombre).pressed.emit()
 	_boton(inicio, "Difícil").pressed.emit()
 	verificar_igual(inicio._del_bando.text, INTERIOR.descripcion, "se lee en qué se distingue")
@@ -256,6 +257,7 @@ func prueba_se_juega_con_el_otro_bando_y_se_guarda() -> void:
 	inicio = load("res://inicio.tscn").instantiate()
 	arbol.root.add_child(inicio)
 	arbol.current_scene = inicio
+	_boton(inicio, "Nueva partida").pressed.emit()
 	verificar(_boton(inicio, INTERIOR.nombre).button_pressed and _boton(inicio, "Difícil").button_pressed, "el inicio recuerda la última elección")
 	Ajustes.olvidar("partida")
 	_cerrar()

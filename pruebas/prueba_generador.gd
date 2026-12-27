@@ -65,13 +65,15 @@ func prueba_se_pide_se_juega_se_guarda_y_se_sigue() -> void:
 	var inicio: Control = load("res://inicio.tscn").instantiate()
 	arbol.root.add_child(inicio)
 	arbol.current_scene = inicio
-	var ficha := inicio.get_node("Centro/Columna/Ciudades/generado")
-	var boton: Button = ficha.find_child("Jugar", true, false)
+	inicio._portada.get_node("Nueva").pressed.emit()
+	verificar(not inicio._jugar.disabled, "con una ciudad ya hecha se juega enseguida")
+	inicio._lista.get_node("generado").pressed.emit()
+	var boton: Button = inicio._jugar
 	verificar(boton.disabled, "mientras se traza no se puede jugar")
 	await _esperar_mapa(inicio)
 	var primero: DatosMapa = inicio.generado
 	verificar(primero != null and not boton.disabled, "llega solo")
-	ficha.find_child("Otro", true, false).pressed.emit()
+	inicio._del_generado.get_node("Otro").pressed.emit()
 	await _esperar_mapa(inicio)
 	verificar(inicio.generado != null and inicio.generado.numero != primero.numero, "Otro mapa da otro")
 	inicio._numero.text = "hola"
@@ -81,7 +83,7 @@ func prueba_se_pide_se_juega_se_guarda_y_se_sigue() -> void:
 	inicio._numero.text_submitted.emit("777")
 	await _esperar_mapa(inicio)
 	verificar_igual(inicio.generado.numero, 777, "se puede pedir por número")
-	var caben := inicio.get_node("Centro/Columna").get_combined_minimum_size() as Vector2
+	var caben := inicio._nueva.get_combined_minimum_size() as Vector2
 	verificar(caben.x <= 1600 and caben.y <= 900, "todo cabe en la pantalla: %s" % caben)
 	boton.pressed.emit()
 	await esperar_cuadros(4)

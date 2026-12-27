@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" path="res://vista/edificios/fortin.tscn" id="2"]
 [ext_resource type="Resource" path="res://datos/armas/ametralladora.tres" id="3"]
 [ext_resource type="Resource" path="res://datos/defensas/trinchera.tres" id="4"]
+[ext_resource type="Texture2D" path="res://arte/iconos/retratos/fortin.png" id="icono"]
 
 [resource]
 script = ExtResource("1")
@@ -18,3 +19,4 @@ dotacion = 3
 arma = ExtResource("3")
 trinchera = ExtResource("4")
 modelo = ExtResource("2")
+icono = ExtResource("icono")

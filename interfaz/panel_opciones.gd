@@ -44,7 +44,7 @@ func _ready() -> void:
 	var todo := VBoxContainer.new()
 	todo.add_theme_constant_override(&"separation", 16)
 	add_child(todo)
-	Estilo.letrero("Opciones", 28, todo)
+	Estilo.titulo("OPCIONES", 34, todo)
 	var lados := HBoxContainer.new()
 	lados.add_theme_constant_override(&"separation", 48)
 	todo.add_child(lados)
@@ -68,11 +68,11 @@ func _poner_generales(en: Control) -> void:
 	columna.custom_minimum_size.x = 380
 	columna.add_theme_constant_override(&"separation", 10)
 	en.add_child(columna)
-	Estilo.letrero("Volumen", 20, columna)
+	Estilo.seccion("Volumen", columna)
 	for bus in VOLUMENES:
 		_deslizador(columna, VOLUMENES[bus], 0.0, 1.0, Sonido.volumen(bus), Sonido.poner_volumen.bind(bus))
 	columna.add_child(HSeparator.new())
-	Estilo.letrero("Pantalla y cámara", 20, columna)
+	Estilo.seccion("Pantalla y cámara", columna)
 	_pantalla = _interruptor(columna, "Pantalla completa", get_window().mode == Window.MODE_FULLSCREEN,
 		func(si: bool) -> void: poner_pantalla_completa(get_window(), si))
 	_interruptor(columna, "Mover la cámara con los bordes", CamaraRts.con_bordes, func(si: bool) -> void:
@@ -120,7 +120,7 @@ func _poner_teclas(en: Control) -> void:
 	var columna := VBoxContainer.new()
 	columna.add_theme_constant_override(&"separation", 10)
 	en.add_child(columna)
-	Estilo.letrero("Teclas", 20, columna)
+	Estilo.seccion("Teclas", columna)
 	_aviso = Estilo.letrero(AYUDA, 15, columna)
 	var marco := ScrollContainer.new()
 	marco.custom_minimum_size = Vector2(470, ALTO_TECLAS)
@@ -130,7 +130,7 @@ func _poner_teclas(en: Control) -> void:
 	lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	marco.add_child(lista)
 	for grupo in Acciones.NOMBRES:
-		Estilo.letrero(grupo, 16, lista).modulate = Color(0.55, 0.95, 0.75)
+		Estilo.seccion(grupo, lista)
 		for accion: StringName in Acciones.NOMBRES[grupo]:
 			var fila := HBoxContainer.new()
 			lista.add_child(fila)

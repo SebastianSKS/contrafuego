@@ -260,9 +260,14 @@ func prueba_se_elige_ciudad_se_juega_ahi_y_se_puede_cambiar() -> void:
 	if Guardado.existe():
 		DirAccess.remove_absolute(Guardado.ruta)
 	var inicio := _abrir_inicio()
-	verificar(not inicio.get_node("Centro/Columna/Botones/Continuar").visible, "sin partida guardada no ofrece seguirla")
-	verificar_igual(inicio.get_node("Centro/Columna/Ciudades").get_child_count(), inicio.ciudades.size() + 1, "una ficha por ciudad y la del mapa nuevo")
-	inicio.get_node("Centro/Columna/Ciudades/puerto_coral").find_child("Jugar", true, false).pressed.emit()
+	verificar(not inicio._continuar.visible, "sin partida guardada no ofrece seguirla")
+	verificar_igual(inicio._lista.get_child_count(), inicio.ciudades.size() + 1, "un renglón por ciudad y el del mapa nuevo")
+	verificar(inicio._portada.visible and not inicio._nueva.visible, "primero, la portada")
+	inicio._portada.get_node("Nueva").pressed.emit()
+	verificar(inicio._nueva.visible and not inicio._portada.visible, "de ahí se pasa a elegir")
+	inicio._lista.get_node("puerto_coral").pressed.emit()
+	verificar_igual(inicio._nombre.text, "Puerto Coral", "se enseña la que se señaló")
+	inicio._jugar.pressed.emit()
 	await esperar_cuadros(4)
 	var juego := arbol.current_scene
 	verificar_igual(juego.datos_mapa.nombre, "Puerto Coral", "se juega en la elegida")
@@ -273,10 +278,10 @@ func prueba_se_elige_ciudad_se_juega_ahi_y_se_puede_cambiar() -> void:
 	arbol.current_scene.get_node("Interfaz/Final/Columna/Botones/Ciudad").pressed.emit()
 	await esperar_cuadros(4)
 	inicio = arbol.current_scene
-	verificar_igual(inicio.name, &"Inicio", "Otra ciudad regresa a elegir")
+	verificar(inicio.name == &"Inicio" and inicio._nueva.visible, "Otra ciudad regresa a elegir")
 	# La guardada manda sobre lo último que se eligió.
 	Principal.ciudad = load(VARN)
-	var continuar: Button = inicio.get_node("Centro/Columna/Botones/Continuar")
+	var continuar: Button = inicio._continuar
 	verificar(continuar.visible, "ahora sí ofrece seguir la guardada")
 	continuar.pressed.emit()
 	await esperar_cuadros(4)
@@ -288,10 +293,10 @@ func prueba_se_elige_ciudad_se_juega_ahi_y_se_puede_cambiar() -> void:
 	dañada.store_string("no es una partida")
 	dañada.close()
 	inicio = _abrir_inicio()
-	inicio.get_node("Centro/Columna/Botones/Continuar").pressed.emit()
+	inicio._continuar.pressed.emit()
 	await esperar_cuadros(3)
 	verificar_igual(arbol.current_scene, inicio, "sigue en la pantalla de inicio")
-	verificar(inicio.get_node("Centro/Columna/Aviso").text != "Elige en qué ciudad pelear", "y dice qué pasó")
+	verificar(inicio._aviso_portada.text != "", "y dice qué pasó")
 	inicio.free()
 	Principal.ciudad = null
 	DirAccess.remove_absolute(Guardado.ruta)

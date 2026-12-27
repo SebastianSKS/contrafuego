@@ -711,11 +711,10 @@ func prueba_reclutar_con_clics_y_teclas() -> void:
 	_avanzar(0.1)
 	verificar_igual(puesto.cola.size(), 1, "Z recluta; X no existe en el Puesto")
 	await esperar_cuadros(2)
-	var botones := panel.find_children("", "Button", true, false)
-	_clic(botones[0].get_global_rect().get_center())
+	_clic(panel._botones[0].get_global_rect().get_center())
 	_avanzar(0.1)
 	verificar_igual(puesto.cola.size(), 2, "el botón también")
-	_clic(botones[1].get_global_rect().get_center())
+	_clic(panel._cancelar.get_global_rect().get_center())
 	_avanzar(0.1)
 	verificar_igual(puesto.cola.size(), 1, "y el otro cancela")
 	verificar_igual(_juego.seleccion.edificio, puesto.id, "pulsar botones no suelta el edificio")
@@ -1039,7 +1038,8 @@ func prueba_el_ingeniero_fortifica_con_tecla_y_clic() -> void:
 	_juego.seleccion.elegir([ingeniero.id])
 	_avanzar(0.1)
 	verificar_igual(panel._botones.size(), 4, "con el ingeniero salen las cuatro")
-	verificar(panel._fila.is_visible_in_tree() and "Costales: 15   (Z)" == panel._botones[0].text, panel._botones[0].text)
+	verificar(panel._fila.is_visible_in_tree(), "a la vista")
+	verificar_igual([panel._botones[0].nombre, panel._botones[0].costo, panel._botones[0].tecla], ["Costales", 15, "Z"], "con nombre, costo y tecla")
 	_tecla(KEY_Z)
 	_raton_a(_suelo(Vector2(30.5, 97.5)))
 	_avanzar(0.1)
@@ -1482,11 +1482,13 @@ func prueba_botones_de_ordenes() -> void:
 	panel._avanzar.pressed.emit()
 	_juego._process(0.0)
 	verificar_igual(_juego._control.modo(), &"orden_avanzar", "Avanzar espera el lugar")
-	verificar_igual(panel._avanzar.self_modulate, panel.COLOR_ESPERA, "y su botón se enciende")
+	verificar(panel._avanzar.activa, "y su botón se enciende")
 	_clic(destino)
 	_avanzar(0.1)
 	verificar(sim.unidad(1).tarea != null and sim.unidad(1).tarea.tipo == Orden.Tipo.AVANZAR, "el clic lo ordena")
 	verificar_igual(_juego._control.modo(), &"", "y se apaga")
+	_juego._process(0.0)
+	verificar(not panel._avanzar.activa, "también el botón")
 	panel._ordenes[&"orden_alto"].pressed.emit()
 	_avanzar(0.1)
 	verificar(sim.unidad(1).tarea == null and not sim.unidad(1).mantener, "Alto lo detiene")
@@ -1512,7 +1514,7 @@ func prueba_granada_y_humo_con_tecla_boton_y_minimapa() -> void:
 	var destino := sim.unidad(1).posicion + Vector2(9, -9)
 	_juego.seleccion.elegir([1, 2, 5])
 	_juego._process(0.0)
-	verificar("Granada: 2" in panel._lanzar[0].text and "(L)" in panel._lanzar[0].text, "cuántas hay: %s" % panel._lanzar[0].text)
+	verificar_igual([panel._lanzar[0].cantidad, panel._lanzar[0].tecla], [2, "L"], "cuántas hay y su tecla")
 	_tecla(KEY_L)
 	_juego._control._raton = _suelo(destino)
 	_juego._process(0.0)
@@ -1526,7 +1528,7 @@ func prueba_granada_y_humo_con_tecla_boton_y_minimapa() -> void:
 	_clic(_suelo(destino))
 	_avanzar(0.1)
 	verificar_igual(_juego._control.modo(), &"", "sin Mayús, ya no")
-	verificar("Granada: 0" in panel._lanzar[0].text, "se acabaron: %s" % panel._lanzar[0].text)
+	verificar_igual(panel._lanzar[0].cantidad, 0, "se acabaron")
 	_tecla(KEY_L)
 	verificar("Todavía no" in avisos.text and _juego._control.modo() == &"", "dice cuánto falta: %s" % avisos.text)
 	panel._lanzar[1].pressed.emit()
@@ -1554,7 +1556,7 @@ func prueba_alto_el_fuego_y_orientar_con_teclas() -> void:
 	_tecla(KEY_Y)
 	_avanzar(0.2)
 	verificar(sim.unidad(1).sin_fuego and sim.unidad(2).sin_fuego, "a medias, los calla a todos")
-	verificar("Fuego libre" in panel._callar.text, "el botón ofrece lo contrario")
+	verificar_igual(panel._callar.nombre, "Fuego libre", "el botón ofrece lo contrario")
 	verificar(panel.tarjetas.fichas.all(func(f: Dictionary) -> bool: return f.texto == "No dispara"), "sus tarjetas lo dicen")
 	_tecla(KEY_Y)
 	_avanzar(0.2)
@@ -1576,13 +1578,19 @@ func prueba_alto_el_fuego_y_orientar_con_teclas() -> void:
 
 func prueba_cada_unidad_y_orden_tiene_su_icono() -> void:
 	var vistos: Dictionary[String, bool] = {}
-	for archivo in ResourceLoader.list_directory("res://datos/unidades"):
-		if archivo.ends_with(".tres"):
-			var datos: DatosUnidad = load("res://datos/unidades/" + archivo)
-			verificar(datos.icono != null, "%s: icono" % archivo)
-			if datos.icono and not archivo.contains("_interior"):
-				verificar(not vistos.has(datos.icono.resource_path), "%s: es solo suyo" % archivo)
-				vistos[datos.icono.resource_path] = true
+	for carpeta: String in ["unidades", "edificios", "defensas", "aire"]:
+		for archivo in ResourceLoader.list_directory("res://datos/" + carpeta):
+			if archivo.ends_with(".tres"):
+				var icono: Texture2D = load("res://datos/%s/%s" % [carpeta, archivo]).icono
+				verificar(icono != null, "%s: icono" % archivo)
+				if icono:
+					verificar(not vistos.has(icono.resource_path), "%s: es solo suyo, también entre ejércitos" % archivo)
+					vistos[icono.resource_path] = true
+	# Lo que comparten los dos lleva el color de cada uno.
+	var interior: DatosFaccion = load("res://datos/facciones/mando_interior.tres")
+	for ruta: String in ["edificios/fortin", "defensas/costales", "defensas/alambre", "defensas/minas", "defensas/trinchera", "aire/avion", "aire/helicoptero"]:
+		var comun: Texture2D = load("res://datos/%s.tres" % ruta).icono
+		verificar(interior.retrato_de(comun) != comun, "%s: el Interior tiene el suyo" % ruta)
 
 
 ## Con un taller terminado y dinero de sobra.
@@ -1625,13 +1633,13 @@ func prueba_pedir_apoyo_aereo_con_teclas_botones_y_minimapa() -> void:
 	if sim.aviacion.naves.size() == 1:
 		verificar(sim.aviacion.naves[0].destino.distance_to(centro) < 0.2, "donde empezó el trazo")
 		verificar(sim.aviacion.naves[0].rumbo.dot(Vector2.DOWN) > 0.99, "y por donde se arrastró")
-	verificar("s" in panel._apoyos[0].text and "en 1" in panel._apoyos[0].text, "el botón cuenta la espera: " + panel._apoyos[0].text)
+	verificar(panel._apoyos[0].nota.begins_with("1") and panel._apoyos[0].nota.ends_with(" s"), "el botón cuenta la espera: " + panel._apoyos[0].nota)
 	_tecla(KEY_F7)
 	_clic(_suelo(centro))
 	_avanzar(0.1)
 	var heli := sim.aviacion.de(0, Aviacion.HELICOPTERO)
 	verificar(heli != null and heli.destino.distance_to(centro) < 0.2, "el helicóptero también")
-	verificar("moverlo" in panel._apoyos[1].text, "y se puede mover")
+	verificar_igual(panel._apoyos[1].nota, "Moverlo", "y se puede mover")
 	_tecla(KEY_F7)
 	verificar(_juego._control.pulsar_minimapa(Vector2(60, 60), false, false), "desde el minimapa")
 	_avanzar(0.1)

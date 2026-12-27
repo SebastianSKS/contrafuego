@@ -4,7 +4,7 @@
 [ext_resource type="PackedScene" path="res://vista/unidades/operador_dron.tscn" id="2"]
 [ext_resource type="Resource" path="res://datos/armas/pistola.tres" id="3"]
 [ext_resource type="Resource" path="res://datos/drones/dron_ligero.tres" id="4"]
-[ext_resource type="Texture2D" path="res://arte/iconos/unidad_operador_dron.svg" id="icono"]
+[ext_resource type="Texture2D" path="res://arte/iconos/retratos/operador_dron.png" id="icono"]
 
 [resource]
 script = ExtResource("1")

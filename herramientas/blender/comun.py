@@ -10,6 +10,7 @@ import os
 import bmesh
 import bpy
 from mathutils import Matrix, Vector
+from mathutils.bvhtree import BVHTree
 
 RAIZ = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 BANDO = (1.0, 0.0, 1.0)
@@ -19,6 +20,15 @@ TELA = (0.0, 1.0, 1.0)
 TELA_OSCURA = (0.0, 0.78, 0.78)
 TELA_CLARA = (0.0, 0.9, 0.9)
 OCTAGONO = [(1, 0.5), (0.6, 1), (-0.6, 1), (-1, 0.5), (-1, -0.5), (-0.6, -1), (0.6, -1), (1, -0.5)]
+# El mismo contorno, más redondo: lo usan las unidades, que se ven de cerca.
+REDONDO = [(math.copysign(abs(math.cos(a)) ** 0.82, math.cos(a)), math.copysign(abs(math.sin(a)) ** 0.82, math.sin(a)))
+           for a in (math.tau * (i + 0.5) / 12 for i in range(12))]
+LITORAL, INTERIOR = 0, 1
+# Renglón de la orilla izquierda de arte/texturas/superficie.png según de qué es la pieza.
+RENGLON_MATE, RENGLON_METAL, RENGLON_VIDRIO = 0.5, 0.15, 0.85
+# Hacia dónde se busca qué tapa la luz: repartido parejo en media esfera.
+RAYOS = [Vector((math.sqrt(1 - h * h) * math.cos(i * 2.39996), math.sqrt(1 - h * h) * math.sin(i * 2.39996), h))
+         for i, h in ((i, (i + 0.5) / 40) for i in range(40))]
 # Del juego a Blender, que usa Z arriba.
 A_BLENDER = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
 
@@ -59,6 +69,22 @@ class Malla:
         self.pared = False
         # Metros a la redonda que abarca el camuflaje.
         self.camuflaje = 1.0
+        # De una unidad: de qué bando es su camuflaje. None para edificios y entorno.
+        self.ejercito = None
+        # Metros hasta donde una pieza le quita luz a otra. 0 no lo calcula.
+        self.rincones = 0.0
+        # Polvo pegado abajo: (altura donde es más, altura donde se acaba, cuánto).
+        self.polvo = None
+        # Huesos que no se dan sombra entre sí porque se mueven aparte. {hueso: grupo}
+        self.grupos = {}
+        self.metales = set()
+        self.vidrios = set()
+
+    def de_metal(self, *tintes):
+        self.metales.update(tintes)
+
+    def de_vidrio(self, *tintes):
+        self.vidrios.update(tintes)
 
     def pieza(self, puntos, caras, tinte, bisel=0.0):
         forma = bmesh.new()
@@ -90,9 +116,10 @@ class Malla:
         self.pieza(puntos, caras, tinte, bisel)
 
     def anillos(self, niveles, lugar, tinte, bisel=0.0):
-        """Octágonos horizontales apilados: (altura, medio ancho, medio fondo)."""
+        """Octágonos horizontales apilados: (altura, medio ancho, medio fondo). En las unidades, más redondos."""
         x, y, z = lugar
-        self._unir([[(x + a * px, y + h, z + f * pz) for px, pz in OCTAGONO]
+        contorno = OCTAGONO if self.ejercito is None else REDONDO
+        self._unir([[(x + a * px, y + h, z + f * pz) for px, pz in contorno]
                     for h, a, f in niveles], tinte, bisel)
 
     def tubo(self, desde, hasta, radio, radio_final, tinte, lados=8):
@@ -164,6 +191,71 @@ class Malla:
                 else:
                     capa.data[esquina].uv = (0.03, 0.5)
 
+    def _poner_materia(self, malla):
+        """Para las unidades: camuflaje de su bando, metal y vidrio en la primera capa; luz y polvo en la segunda."""
+        capa = malla.uv_layers.new(name="UV")
+        extra = malla.uv_layers.new(name="Luz")
+        a_blender = A_BLENDER.to_3x3()
+        luces = self._luz_de_rincones(malla) if self.rincones else {}
+        for cara in malla.polygons:
+            tinte = self.colores[cara.index][:3]
+            r, g, b = tinte
+            normal = a_blender.inverted() @ cara.normal
+            for esquina in cara.loop_indices:
+                punto = self.vertices[malla.loops[esquina].vertex_index]
+                x, y, z = (c / self.camuflaje for c in punto)
+                if r == 0.0 and g == b:
+                    nx, ny, nz = (abs(c) for c in normal)
+                    a, alto = (z, x + 0.7) if ny > max(nx, nz) else (z, y) if nx > nz else (x, y)
+                    # Media hoja para cada bando.
+                    v = min(max(0.04 + 0.42 * alto, 0.004), 0.996)
+                    capa.data[esquina].uv = (min(max(0.54 + 0.42 * a, 0.09), 0.995), (v + self.ejercito) / 2)
+                else:
+                    renglon = RENGLON_METAL if tinte in self.metales else RENGLON_VIDRIO if tinte in self.vidrios else RENGLON_MATE
+                    capa.data[esquina].uv = (0.03, renglon)
+                polvo = 0.0
+                # El color del bando va siempre limpio: es lo que lo identifica.
+                if self.polvo and tinte not in (BANDO[:3], BANDO_OSCURO[:3]):
+                    bajo, alto, cuanto = self.polvo
+                    polvo = cuanto * min(max((alto - punto.y) / (alto - bajo), 0.0), 1.0)
+                    if normal.y > 0.6:
+                        polvo = max(polvo, cuanto * 0.35)
+                extra.data[esquina].uv = (luces.get(esquina, 1.0), polvo)
+
+    def _luz_de_rincones(self, malla):
+        """Cuánta luz llega a cada esquina: los huecos y las uniones quedan oscuros."""
+        def grupo(hueso):
+            return self.grupos.get(hueso, 0)
+        de_cara = [grupo(self.huesos[c[0]]) for c in self.caras]
+        arboles = {}
+        for cual in set(de_cara):
+            arboles[cual] = BVHTree.FromPolygons([v.co for v in malla.vertices],
+                                                 [c for c, g in zip(self.caras, de_cara) if g == cual])
+        hechos, luces = {}, {}
+        for cara in malla.polygons:
+            n = cara.normal
+            lado = n.orthogonal().normalized()
+            base = Matrix((lado, n.cross(lado), n)).transposed()
+            for esquina in cara.loop_indices:
+                v = malla.loops[esquina].vertex_index
+                clave = (de_cara[cara.index], tuple(round(c, 3) for c in malla.vertices[v].co), tuple(round(c, 1) for c in n))
+                if clave not in hechos:
+                    # Un poco hacia el centro de la cara: justo en la orilla, la pieza vecina taparía todo.
+                    p = malla.vertices[v].co.lerp(cara.center, 0.12) + n * 0.004
+                    tapa = 0.0
+                    for rayo in RAYOS:
+                        choca = arboles[clave[0]].ray_cast(p, base @ rayo, self.rincones)
+                        if choca[0]:
+                            tapa += (1.0 - choca[3] / self.rincones) * rayo.z * 2.0
+                    hechos[clave] = max(1.0 - max(tapa / len(RAYOS) - 0.06, 0.0), 0.36)
+                luces[esquina] = hechos[clave]
+        return luces
+
+    def _suavizar(self, malla):
+        """Redondea lo curvo y deja vivas las aristas."""
+        malla.polygons.foreach_set("use_smooth", [True] * len(malla.polygons))
+        malla.set_sharp_from_angle(angle=math.radians(47))
+
     def objeto(self, nombre, padre=None, lugar=(0, 0, 0)):
         malla = bpy.data.meshes.new(nombre)
         malla.from_pydata([A_BLENDER @ v for v in self.vertices], [], self.caras)
@@ -176,7 +268,10 @@ class Malla:
                     y = self.vertices[malla.loops[esquina].vertex_index].y
                     factor = minimo + (1.0 - minimo) * min(max((y - bajo) / (alto - bajo), 0.0), 1.0)
                 capa.data[esquina].color = (*tono(self.colores[cara.index], factor), 0.0 if self.pared else 1.0)
-        if any(c[0] == 0.0 and c[1] == c[2] and c[1] > 0.5 for c in self.colores):
+        if self.ejercito is not None:
+            self._poner_materia(malla)
+            self._suavizar(malla)
+        elif any(c[0] == 0.0 and c[1] == c[2] and c[1] > 0.5 for c in self.colores):
             self._poner_camuflaje(malla)
         malla.validate()
         nodo = bpy.data.objects.new(nombre, malla)
@@ -189,6 +284,14 @@ class Malla:
         triangulos = sum(len(c) - 2 for c in self.caras)
         print("MODELO %s: %d triángulos" % (nombre, triangulos))
         return nodo
+
+
+def de_vehiculo(ejercito, camuflaje=2.4):
+    """Malla lista para una pieza de vehículo."""
+    m = Malla()
+    m.ejercito, m.camuflaje, m.rincones = ejercito, camuflaje, 0.55
+    m.polvo = (0.15, 1.15, 0.75 if ejercito == INTERIOR else 0.5)
+    return m
 
 
 def marca(nombre, lugar, padre=None):

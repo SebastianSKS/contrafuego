@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://datos/unidades/datos_unidad.gd" id="1"]
 [ext_resource type="PackedScene" path="res://vista/unidades/blindado.tscn" id="2"]
 [ext_resource type="Resource" path="res://datos/armas/ametralladora_pesada.tres" id="3"]
-[ext_resource type="Texture2D" path="res://arte/iconos/unidad_blindado.svg" id="icono"]
+[ext_resource type="Texture2D" path="res://arte/iconos/retratos/blindado.png" id="icono"]
 
 [resource]
 script = ExtResource("1")

@@ -1,15 +1,10 @@
 """Tanque de orugas: casco bajo, faldones, torreta en cuña y un cañón que se ve desde lejos."""
 import math
 
-from comun import BANDO, BANDO_OSCURO, TELA, TELA_CLARA, TELA_OSCURA, Malla, color, exportar, girar, limpiar, marca, tono
+from comun import BANDO, BANDO_OSCURO, TELA, TELA_CLARA, TELA_OSCURA, color, exportar, girar, limpiar, marca, tono
+from ligeros import BAJOS, FARO, GOMA, LONA, METAL, VIDRIO, nueva
 
-BAJOS = color("2f312c")
-GOMA = color("25272b")
-METAL = color("2c3033")
-ACERO = color("55584f")
-VIDRIO = color("1b2a30")
-FARO = color("e8dcae")
-LONA = color("6b5f45")
+ACERO = color("4d5552")
 COSTAL = color("9a8660")
 
 TORRETA = (0, 1.34, 0.12)
@@ -35,9 +30,7 @@ def oruga(m, lado):
 
 
 def casco():
-    m = Malla()
-    m.camuflaje = 2.4
-    m.sombra = (0.1, 0.76, 0.7)
+    m = nueva(2.4)
     m.caja((1.72, 0.6, 3.9), (0, 0.68, 0.0), BAJOS, 0.03)
     for lado in (-1, 1):
         oruga(m, lado)
@@ -69,8 +62,7 @@ def casco():
 
 
 def torreta():
-    m = Malla()
-    m.camuflaje = 2.4
+    m = nueva(2.4)
     m.anillos([(-0.04, 0.82, 0.82), (0.05, 0.82, 0.82)], (0, 0, 0), METAL)
 
     def corte(ancho, alto):
@@ -110,7 +102,8 @@ def torreta():
 
 
 def rueda():
-    m = Malla()
+    m = nueva()
+    m.rincones = 0.0
     r = RADIO_RUEDA
     m.tubo((-0.13, 0, 0), (0.13, 0, 0), r, r, GOMA, 12)
     for lado in (-1, 1):

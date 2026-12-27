@@ -4,7 +4,6 @@ extends Control
 
 const TAMANO := Vector2(560, 56)
 const ALTO_BARRA := 12.0
-const COLOR_FONDO := Color(0.03, 0.04, 0.04, 0.9)
 ## Con menos de estos segundos para que gane el rival, se avisa.
 const APURO := 60.0
 
@@ -13,6 +12,7 @@ var _colores: Array[Color] = []
 var _tanteo: PackedInt32Array = [0, 0]
 var _ritmo: PackedInt32Array = [0, 0]
 var _meta := 1
+var _fondo := Estilo.placa(Estilo.COLOR_PANEL, Estilo.COLOR_BORDE)
 
 
 func preparar(facciones: Array[DatosFaccion]) -> void:
@@ -50,7 +50,7 @@ static func reloj(segundos: float) -> String:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, TAMANO), COLOR_FONDO)
+	draw_style_box(_fondo, Rect2(Vector2.ZERO, TAMANO))
 	var medio := TAMANO.x / 2.0
 	var largo := medio - 14.0
 	for bando in 2:
@@ -60,6 +60,6 @@ func _draw() -> void:
 		draw_rect(Rect2(desde, 34.0, largo, ALTO_BARRA), Color(1, 1, 1, 0.12))
 		draw_rect(Rect2(desde if bando == 0 else desde + largo * (1.0 - parte), 34.0, largo * parte, ALTO_BARRA), _colores[bando])
 	var letra := get_theme_default_font()
-	draw_string(letra, Vector2(10, 24), "%d   +%d" % [_tanteo[0], _ritmo[0]], HORIZONTAL_ALIGNMENT_LEFT, 150, 17, _colores[0])
-	draw_string(letra, Vector2(TAMANO.x - 160, 24), "+%d   %d" % [_ritmo[1], _tanteo[1]], HORIZONTAL_ALIGNMENT_RIGHT, 150, 17, _colores[1])
-	draw_string(letra, Vector2(110, 24), "%s   (meta %d)" % [texto, _meta], HORIZONTAL_ALIGNMENT_CENTER, TAMANO.x - 220, 15, Color.WHITE)
+	draw_string(Estilo.NEGRITA, Vector2(12, 25), "%d   +%d" % [_tanteo[0], _ritmo[0]], HORIZONTAL_ALIGNMENT_LEFT, 150, 19, _colores[0])
+	draw_string(Estilo.NEGRITA, Vector2(TAMANO.x - 162, 25), "+%d   %d" % [_ritmo[1], _tanteo[1]], HORIZONTAL_ALIGNMENT_RIGHT, 150, 19, _colores[1])
+	draw_string(letra, Vector2(110, 24), "%s   (meta %d)" % [texto, _meta], HORIZONTAL_ALIGNMENT_CENTER, TAMANO.x - 220, 15, Estilo.HUESO)

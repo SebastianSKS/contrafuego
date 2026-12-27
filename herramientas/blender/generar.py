@@ -19,10 +19,11 @@ import soldado  # noqa: E402
 import tanque  # noqa: E402
 import texturas  # noqa: E402
 import transporte  # noqa: E402
+import vehiculos_interior  # noqa: E402
 
 PARTES = {"soldado": soldado.crear_todos, "interior": soldado.crear_interior,
           "blindado": blindado.crear, "dron": dron.crear, "aire": aire.crear, "ligeros": ligeros.crear,
-          "tanque": tanque.crear, "obus": obus.crear, "transporte": transporte.crear,
+          "tanque": tanque.crear, "obus": obus.crear, "transporte": transporte.crear, "vehiculos_interior": vehiculos_interior.crear,
           "edificios": edificios.crear, "entorno": entorno.crear, "texturas": texturas.crear}
 
 pedidas = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []

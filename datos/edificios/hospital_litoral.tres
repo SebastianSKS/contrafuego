@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://datos/edificios/datos_edificio.gd" id="1"]
 [ext_resource type="PackedScene" path="res://vista/edificios/hospital_litoral.tscn" id="2"]
+[ext_resource type="Texture2D" path="res://arte/iconos/retratos/hospital.png" id="icono"]
 
 [resource]
 script = ExtResource("1")
@@ -14,3 +15,4 @@ costo = 200
 duracion = 25.0
 cura = true
 modelo = ExtResource("2")
+icono = ExtResource("icono")

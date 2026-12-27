@@ -6,6 +6,7 @@
 [ext_resource type="Resource" path="res://datos/unidades/fusilero.tres" id="4"]
 [ext_resource type="Resource" path="res://datos/unidades/medico.tres" id="5"]
 [ext_resource type="Resource" path="res://datos/unidades/ingeniero.tres" id="6"]
+[ext_resource type="Texture2D" path="res://arte/iconos/retratos/base_avanzada.png" id="icono"]
 
 [resource]
 script = ExtResource("1")
@@ -19,3 +20,4 @@ duracion = 25.0
 avanzada = true
 modelo = ExtResource("2")
 recluta = Array[ExtResource("3")]([ExtResource("4"), ExtResource("5"), ExtResource("6")])
+icono = ExtResource("icono")

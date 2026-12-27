@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="DatosDefensa" format=3]
 
 [ext_resource type="Script" path="res://datos/defensas/datos_defensa.gd" id="1"]
+[ext_resource type="Texture2D" path="res://arte/iconos/retratos/minas.png" id="icono"]
 
 [resource]
 script = ExtResource("1")
@@ -13,3 +14,4 @@ dano = 90.0
 dano_a_blindado = 260.0
 adelanto = 13.0
 pieza = "mina"
+icono = ExtResource("icono")

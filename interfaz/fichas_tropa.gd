@@ -10,14 +10,12 @@ signal quitar(ids: PackedInt32Array)
 ## Clic derecho: llevar la cámara con ellos.
 signal centrar(ids: PackedInt32Array)
 
-const TAMANO := Vector2(86.0, 62.0)
+const TAMANO := Vector2(84.0, 74.0)
 const HUECO := 6.0
-const POR_FILA := 8
+const POR_FILA := 9
 ## Con más elegidos que esto se juntan por tipo.
 const SUELTAS := 16
-const LADO_ICONO := 36.0
-const COLOR_FICHA := Color(0.13, 0.17, 0.18, 0.95)
-const COLOR_SENALADA := Color(0.2, 0.27, 0.29, 0.95)
+const LADO_ICONO := 48.0
 const COLOR_GALON := Color(1.0, 0.82, 0.3)
 ## Segundos entre una revisión y otra.
 const INTERVALO := 0.1
@@ -27,12 +25,15 @@ const MAL := 0.6
 ## De cada tarjeta: {ids, icono, vida, texto, color, rango, cuantos, ayuda}.
 var fichas: Array[Dictionary] = []
 var _senalada := -1
+## El de siempre y el de la señalada.
+var _fondos: Array[StyleBoxFlat] = [Estilo.placa(Estilo.COLOR_CASILLA, Estilo.COLOR_BORDE, 7), Estilo.placa(Estilo.COLOR_CASILLA.lightened(0.12), Estilo.HUESO, 7)]
 ## Segundos para volver a mirar cómo están, si siguen elegidos los mismos.
 var _falta := 0.0
 var _de_quienes: PackedInt32Array = []
 
 
 func _ready() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	mouse_exited.connect(func() -> void: _senalar(-1))
 
 
@@ -140,17 +141,19 @@ func _draw() -> void:
 	for i in fichas.size():
 		var ficha := fichas[i]
 		var lugar := lugar_de(i)
-		draw_rect(lugar, COLOR_SENALADA if i == _senalada else COLOR_FICHA)
-		if ficha.icono:
-			draw_texture_rect(ficha.icono, Rect2(lugar.position + Vector2(6.0, 2.0), Vector2.ONE * LADO_ICONO), false)
+		draw_style_box(_fondos[int(i == _senalada)], lugar)
+		draw_rect(Rect2(lugar.position + Vector2(1.0, 8.0), Vector2(TAMANO.x - 2.0, LADO_ICONO - 5.0)), Color(Estilo.acento, 0.18))
+		draw_texture_rect(ficha.icono, Rect2(lugar.position + Vector2((TAMANO.x - LADO_ICONO) / 2.0, 3.0), Vector2.ONE * LADO_ICONO), false)
 		if ficha.cuantos:
-			draw_string(letra, lugar.position + Vector2(46.0, 27.0), str(ficha.cuantos), HORIZONTAL_ALIGNMENT_LEFT, -1, 20)
+			var donde := lugar.position + Vector2(8.0, 22.0)
+			draw_string_outline(Estilo.NEGRITA, donde, str(ficha.cuantos), HORIZONTAL_ALIGNMENT_LEFT, -1, 21, 6, Color(0.03, 0.04, 0.045))
+			draw_string(Estilo.NEGRITA, donde, str(ficha.cuantos), HORIZONTAL_ALIGNMENT_LEFT, -1, 21, Estilo.AMARILLO)
 		for galon in ficha.rango:
-			var pico := lugar.position + Vector2(66.0, 9.0 + 6.0 * galon)
+			var pico := lugar.position + Vector2(72.0, 8.0 + 6.0 * galon)
 			draw_polyline([pico + Vector2(-7.0, 5.0), pico, pico + Vector2(7.0, 5.0)], COLOR_GALON, 2.2, true)
-		barra(self, Rect2(lugar.position + Vector2(5.0, 39.0), Vector2(TAMANO.x - 10.0, 5.0)), ficha.vida)
-		draw_string(letra, lugar.position + Vector2(5.0, 57.0), ficha.texto, HORIZONTAL_ALIGNMENT_LEFT,
-			TAMANO.x - 8.0, 12, ficha.color)
+		barra(self, Rect2(lugar.position + Vector2(5.0, 52.0), Vector2(TAMANO.x - 10.0, 5.0)), ficha.vida)
+		draw_string(letra, lugar.position + Vector2(4.0, 69.0), ficha.texto, HORIZONTAL_ALIGNMENT_CENTER,
+			TAMANO.x - 8.0, 13, ficha.color)
 
 
 static func barra(lienzo: Control, lugar: Rect2, llena: float) -> void:

@@ -5,6 +5,8 @@ extends Resource
 
 @export var nombre: String
 @export var descripcion := ""
+## Su retrato en la interfaz.
+@export var icono: Texture2D
 @export var costo := 200
 ## Segundos entre un pedido y otro.
 @export var espera := 150.0

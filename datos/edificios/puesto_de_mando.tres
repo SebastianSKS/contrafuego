@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" path="res://vista/edificios/puesto_de_mando.tscn" id="2"]
 [ext_resource type="Script" path="res://datos/unidades/datos_unidad.gd" id="3"]
 [ext_resource type="Resource" path="res://datos/unidades/fusilero.tres" id="4"]
+[ext_resource type="Texture2D" path="res://arte/iconos/retratos/puesto_de_mando.png" id="icono"]
 
 [resource]
 script = ExtResource("1")
@@ -15,3 +16,4 @@ altura = 3.4
 es_nucleo = true
 modelo = ExtResource("2")
 recluta = Array[ExtResource("3")]([ExtResource("4")])
+icono = ExtResource("icono")

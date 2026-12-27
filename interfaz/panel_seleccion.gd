@@ -22,35 +22,38 @@ const ICONOS: Dictionary[StringName, Texture2D] = {
 }
 ## Con más tipos que estos, el renglón solo dice cuántos son: el resto está en las tarjetas.
 const TIPOS_EN_TEXTO := 3
-## Botón cuya orden espera un clic en el mapa.
-const COLOR_ESPERA := Color(0.55, 1.0, 0.75)
 
 var tarjetas := FichasTropa.new()
 
 var _texto := Label.new()
 var _quienes := BoxContainer.new()
 var _fila := HBoxContainer.new()
-var _botones: Array[Button] = []
-var _casa: Button
+var _botones: Array[Casilla] = []
+var _casa: Casilla
 var _espera := &""
-var _avanzar: Button
-var _dron: Button
-var _volar: Button
-var _fuego: Button
-var _bajar: Button
-var _patrullar: Button
-var _callar: Button
-var _orientar: Button
+var _avanzar: Casilla
+var _dron: Casilla
+var _volar: Casilla
+var _fuego: Casilla
+var _bajar: Casilla
+var _patrullar: Casilla
+var _callar: Casilla
+var _orientar: Casilla
 ## En el orden de Granadas: la que estalla y la de humo.
-var _lanzar: Array[Button] = []
-var _ordenes: Dictionary[StringName, Button] = {}
+var _lanzar: Array[Casilla] = []
+var _ordenes: Dictionary[StringName, Casilla] = {}
 ## De quién son los botones que se ven.
 var _datos: DatosUnidad
+var _faccion: DatosFaccion
+
+
+func preparar(faccion: DatosFaccion) -> void:
+	_faccion = faccion
 
 
 func _ready() -> void:
 	add_theme_stylebox_override(&"panel", Estilo.fondo_panel())
-	_texto.add_theme_font_size_override(&"font_size", 18)
+	_texto.add_theme_font_size_override(&"font_size", 17)
 	var columna := VBoxContainer.new()
 	columna.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	columna.add_theme_constant_override(&"separation", 8)
@@ -63,9 +66,13 @@ func _ready() -> void:
 	_quienes.add_child(tarjetas)
 	tarjetas.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	columna.add_child(_quienes)
-	# Arriba, a dónde y cómo se mueven. Abajo, cómo pelean.
-	var ordenes := _renglon(columna)
-	var de_combate := _renglon(columna)
+	# Primero, a dónde y cómo se mueven. Luego, cómo pelean.
+	var renglon := HBoxContainer.new()
+	renglon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	renglon.add_theme_constant_override(&"separation", 16)
+	columna.add_child(renglon)
+	var ordenes := _renglon(renglon)
+	var de_combate := _renglon(renglon)
 	columna.add_child(_fila)
 	_avanzar = _boton(ordenes, &"orden_avanzar", "Avanzar", "Van hacia donde hagas clic y se detienen a pelear con quien encuentren")
 	_boton(ordenes, &"orden_alto", "Alto", "Se detienen donde están. Si hace falta, se cubren solos")
@@ -86,33 +93,21 @@ func _ready() -> void:
 func _renglon(en: Control) -> HBoxContainer:
 	var renglon := HBoxContainer.new()
 	renglon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	renglon.add_theme_constant_override(&"separation", 6)
+	renglon.add_theme_constant_override(&"separation", 5)
 	en.add_child(renglon)
 	return renglon
 
 
-## Cambia lo que dice un botón, sin su tecla. Leer la tecla cuesta: solo si cambió.
-func _nombrar(cual: StringName, texto: String) -> void:
-	var boton := _ordenes[cual]
-	if boton.get_meta(&"nombre") != texto:
-		boton.set_meta(&"nombre", texto)
-		boton.text = "%s (%s)" % [texto, Estilo.tecla(cual)]
-
-
 func poner_teclas() -> void:
 	for cual in _ordenes:
-		_ordenes[cual].text = "%s (%s)" % [_ordenes[cual].get_meta(&"nombre"), Estilo.tecla(cual)]
+		_ordenes[cual].tecla = Estilo.tecla(cual)
 	# Los de fortificar se vuelven a hacer.
 	_datos = null
 
 
-func _boton(en: Control, cual: StringName, texto: String, ayuda: String) -> Button:
-	var boton := Estilo.boton("%s (%s)" % [texto, Estilo.tecla(cual)], func() -> void: ordenar.emit(cual))
-	boton.set_meta(&"nombre", texto)
-	boton.icon = ICONOS[cual]
-	boton.add_theme_constant_override(&"icon_max_width", 20)
-	boton.add_theme_font_size_override(&"font_size", 15)
-	boton.tooltip_text = ayuda
+func _boton(en: Control, cual: StringName, texto: String, ayuda: String) -> Casilla:
+	var boton := Casilla.de_orden(ICONOS[cual], texto, ayuda, ordenar.emit.bind(cual))
+	boton.tecla = Estilo.tecla(cual)
 	en.add_child(boton)
 	_ordenes[cual] = boton
 	return boton
@@ -131,7 +126,7 @@ func actualizar(simulacion: Simulacion, seleccion: Seleccion, espera: StringName
 			_quienes.vertical = varios
 			_quienes.move_child(tarjetas, int(varios))
 		for cual in _ordenes:
-			_ordenes[cual].self_modulate = COLOR_ESPERA if cual == espera else Color.WHITE
+			_ordenes[cual].activa = cual == espera
 		_avanzar.visible = Array(seleccion.ids()).any(func(id: int) -> bool:
 			return not Acarreo.es_camion(simulacion.unidad(id).datos))
 		_poner_de_combate(simulacion, seleccion)
@@ -162,12 +157,10 @@ func _poner_de_combate(simulacion: Simulacion, seleccion: Seleccion) -> void:
 			listas[cual] += int(Granadas.lista(simulacion, unidad, cual))
 	for cual in 2:
 		_lanzar[cual].visible = llevan[cual] > 0
-		_nombrar([&"orden_granada", &"orden_humo"][cual], "%s: %d" % [["Granada", "Humo"][cual], listas[cual]])
-		if listas[cual] == 0:
-			_lanzar[cual].self_modulate = Estilo.COLOR_IMPEDIDO
-	_nombrar(&"orden_alto_el_fuego", "Fuego libre" if callados else "Alto el fuego")
-	if callados:
-		_callar.self_modulate = COLOR_ESPERA
+		_lanzar[cual].cantidad = listas[cual]
+		_lanzar[cual].self_modulate = Color.WHITE if listas[cual] else Estilo.COLOR_IMPEDIDO
+	_callar.nombre = "Fuego libre" if callados else "Alto el fuego"
+	_callar.activa = callados
 
 
 func _poner_botones(simulacion: Simulacion, seleccion: Seleccion) -> void:
@@ -187,16 +180,18 @@ func _poner_botones(simulacion: Simulacion, seleccion: Seleccion) -> void:
 			_casa.queue_free()
 		for i in datos.defensas.size():
 			var defensa := datos.defensas[i]
-			var boton := Estilo.boton("%s: %s   (%s)" % [defensa.nombre, defensa.costo if defensa.costo else "gratis",
-				Estilo.tecla(ControlOrdenes.TECLAS_RECLUTAR[i])], func() -> void: fortificar.emit(i))
-			boton.tooltip_text = defensa.descripcion
+			var boton := Casilla.de(_faccion.retrato_de(defensa.icono), defensa.nombre, defensa.costo, defensa.descripcion, fortificar.emit.bind(i))
+			boton.tecla = Estilo.tecla(ControlOrdenes.TECLAS_RECLUTAR[i])
 			_fila.add_child(boton)
 			_botones.append(boton)
-		_casa = Estilo.boton("Casa: %d   (%s)" % [Casa.COSTO_OBRA, Estilo.tecla(ControlOrdenes.TECLA_CASA)],
-			func() -> void: ordenar.emit(ControlOrdenes.TECLA_CASA))
-		_casa.tooltip_text = "Llena de costales la casa en la que hagas clic: aguanta más y protege más a quien esté dentro, sea de quien sea"
+		_casa = Casilla.de_orden(preload("res://arte/iconos/casa.svg"), "Casa",
+			"Llena de costales la casa en la que hagas clic: aguanta más y protege más a quien esté dentro, sea de quien sea",
+			ordenar.emit.bind(ControlOrdenes.TECLA_CASA))
+		_casa.costo = Casa.COSTO_OBRA
+		_casa.custom_minimum_size = Casilla.RETRATO
+		_casa.tecla = Estilo.tecla(ControlOrdenes.TECLA_CASA)
 		_fila.add_child(_casa)
-	_casa.self_modulate = COLOR_ESPERA if _espera == ControlOrdenes.TECLA_CASA else Color.WHITE
+	_casa.activa = _espera == ControlOrdenes.TECLA_CASA
 	_casa.modulate = Color.WHITE if simulacion.economia.suministros[ControlOrdenes.BANDO] >= Casa.COSTO_OBRA else Estilo.COLOR_IMPEDIDO
 	for i in _botones.size():
 		_botones[i].modulate = Color.WHITE \

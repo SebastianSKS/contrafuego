@@ -8,9 +8,43 @@
 [ext_resource type="Resource" path="res://datos/edificios/puesto_de_mando_interior.tres" id="6"]
 [ext_resource type="Resource" path="res://datos/edificios/base_avanzada_interior.tres" id="7"]
 [ext_resource type="Resource" path="res://datos/edificios/fortin.tres" id="fortin"]
+[ext_resource type="PackedScene" path="res://arte/unidades/avion.glb" id="avion"]
+[ext_resource type="PackedScene" path="res://arte/unidades/avion_interior.glb" id="avion_interior"]
+[ext_resource type="PackedScene" path="res://arte/unidades/helicoptero.glb" id="helicoptero"]
+[ext_resource type="PackedScene" path="res://arte/unidades/helicoptero_interior.glb" id="helicoptero_interior"]
+[ext_resource type="PackedScene" path="res://arte/unidades/dron.glb" id="dron"]
+[ext_resource type="PackedScene" path="res://arte/unidades/dron_interior.glb" id="dron_interior"]
+[ext_resource type="Texture2D" path="res://arte/iconos/retratos/avion.png" id="r_avion"]
+[ext_resource type="Texture2D" path="res://arte/iconos/retratos/avion_interior.png" id="r_avion_interior"]
+[ext_resource type="Texture2D" path="res://arte/iconos/retratos/helicoptero.png" id="r_helicoptero"]
+[ext_resource type="Texture2D" path="res://arte/iconos/retratos/helicoptero_interior.png" id="r_helicoptero_interior"]
+[ext_resource type="Texture2D" path="res://arte/iconos/retratos/fortin.png" id="r_fortin"]
+[ext_resource type="Texture2D" path="res://arte/iconos/retratos/fortin_interior.png" id="r_fortin_interior"]
+[ext_resource type="Texture2D" path="res://arte/iconos/retratos/alambre.png" id="r_alambre"]
+[ext_resource type="Texture2D" path="res://arte/iconos/retratos/alambre_interior.png" id="r_alambre_interior"]
+[ext_resource type="Texture2D" path="res://arte/iconos/retratos/costales.png" id="r_costales"]
+[ext_resource type="Texture2D" path="res://arte/iconos/retratos/costales_interior.png" id="r_costales_interior"]
+[ext_resource type="Texture2D" path="res://arte/iconos/retratos/minas.png" id="r_minas"]
+[ext_resource type="Texture2D" path="res://arte/iconos/retratos/minas_interior.png" id="r_minas_interior"]
+[ext_resource type="Texture2D" path="res://arte/iconos/retratos/trinchera.png" id="r_trinchera"]
+[ext_resource type="Texture2D" path="res://arte/iconos/retratos/trinchera_interior.png" id="r_trinchera_interior"]
 
 [resource]
 script = ExtResource("1")
+modelos_propios = Dictionary[PackedScene, PackedScene]({
+ExtResource("avion"): ExtResource("avion_interior"),
+ExtResource("helicoptero"): ExtResource("helicoptero_interior"),
+ExtResource("dron"): ExtResource("dron_interior")
+})
+retratos_propios = Dictionary[Texture2D, Texture2D]({
+ExtResource("r_avion"): ExtResource("r_avion_interior"),
+ExtResource("r_helicoptero"): ExtResource("r_helicoptero_interior"),
+ExtResource("r_fortin"): ExtResource("r_fortin_interior"),
+ExtResource("r_alambre"): ExtResource("r_alambre_interior"),
+ExtResource("r_costales"): ExtResource("r_costales_interior"),
+ExtResource("r_minas"): ExtResource("r_minas_interior"),
+ExtResource("r_trinchera"): ExtResource("r_trinchera_interior")
+})
 edificios = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("7"), ExtResource("fortin")])
 nombre = "Mando Interior"
 color = Color(0.78, 0.42, 0.1, 1)

@@ -98,8 +98,15 @@ var _invierno: Invierno
 @onready var _menu: MenuPausa = $Interfaz/Menu
 
 
+## El inicio abre directo en la lista de ciudades: se viene de terminar una partida.
+static var otra_ciudad := false
+
+
 func _enter_tree() -> void:
 	PanelOpciones.aplicar(get_window())
+	# Antes de que se armen los paneles: llevan el color de tu ejército.
+	var mia: DatosFaccion = facciones[lado] if por_continuar.is_empty() else EstadoPartida.recurso(por_continuar.facciones[0])
+	Estilo.acento = mia.color
 
 
 func _ready() -> void:
@@ -141,7 +148,10 @@ func _ready() -> void:
 	_vista_mapa.casas.actualizar(simulacion.casas, false)
 	_vista_mapa.destrozos.actualizar(simulacion, false)
 	_vista_puntos.preparar(simulacion.economia.puntos)
-	_panel_economia.preparar(facciones[ControlOrdenes.BANDO].edificios)
+	_panel_economia.preparar(facciones[ControlOrdenes.BANDO])
+	_panel_economia.ayuda.connect($Interfaz/Panel.alternar)
+	_panel_seleccion.preparar(facciones[ControlOrdenes.BANDO])
+	_panel_edificio.preparar(facciones[ControlOrdenes.BANDO])
 	_panel_economia.construir.connect(_control.colocar)
 	_panel_seleccion.fortificar.connect(_control.fortificar)
 	_panel_seleccion.ordenar.connect(_control.pedir)
@@ -167,6 +177,7 @@ func _ready() -> void:
 	_vista_combate.aire = _vista_aire
 	$Interfaz.add_child(piloto)
 	_avisos.move_to_front()
+	$Interfaz/Panel.move_to_front()
 	_menu.move_to_front()
 	piloto.aviso.connect(_avisos.decir)
 	piloto.termino.connect(_dejar_de_pilotar)

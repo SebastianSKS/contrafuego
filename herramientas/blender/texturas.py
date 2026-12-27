@@ -1,6 +1,6 @@
 """Texturas propias, hechas con ruido: suelo, desgaste, camuflaje, humo y cráter.
 
-No usa ninguna imagen ajena. Todas se repiten sin costura, salvo el humo y el cráter.
+No usa ninguna imagen ajena. Todas se repiten sin costura, salvo el humo, el cráter y el camuflaje.
 El relieve del suelo ya trae la sombra puesta: en el juego el sol no se mueve.
 """
 import os
@@ -118,15 +118,52 @@ def desgaste():
 
 
 def camuflaje():
-    """Cuatro tonos que multiplican el color de la tela. La orilla izquierda es blanca: lo que no es tela."""
+    """La tela y la lámina de los dos bandos: la mitad de abajo es del Litoral y la de arriba, del Interior.
+    La orilla izquierda es blanca: lo que no lleva camuflaje. superficie.png dice qué tanto brilla cada parte."""
     azar = np.random.default_rng(3)
-    lado = 512
-    tela = np.ones((lado, lado))
-    for desde, hasta, corte, valor in ((6, 26, 0.55, 0.78), (7, 30, 0.66, 0.6), (10, 40, 0.87, 0.44)):
-        tela[parejo(ruido(azar, desde, hasta, 0.8, lado, (0.7, 1.0))) > corte] = valor
-    tela *= 0.93 + parejo(ruido(azar, 60, 250, 0.1, lado)) * 0.07
-    tela[:, :40] = 1.0
-    guardar("camuflaje", tela, tela, tela)
+    lado = 1024
+
+    def pintar(base, capas):
+        hoja = np.ones((lado, lado, 3)) * np.array(base)
+        for mascara, tinte in capas:
+            hoja += (np.array(tinte) - hoja) * mascara[..., None]
+        return hoja
+
+    def cuadros(desde, hasta, corte, tamano):
+        """Manchas de píxeles grandes, como las de un camuflaje digital."""
+        r = parejo(ruido(azar, desde, hasta, 0.75, lado // tamano, (0.6, 1.0)))
+        return np.kron((r > corte).astype(float), np.ones((tamano, tamano)))
+
+    # Litoral: gris de mar, en cuadros.
+    litoral = pintar((0.50, 0.57, 0.55), [(cuadros(4, 22, 0.55, 16), (0.36, 0.43, 0.43)), (cuadros(5, 40, 0.78, 8), (0.63, 0.68, 0.64)),
+                                          (cuadros(4, 26, 0.84, 16), (0.22, 0.28, 0.31)), (cuadros(12, 60, 0.95, 8), (0.22, 0.28, 0.31))])
+    # Interior: ocre de tierra con brochazos dados a mano.
+    brocha = parejo(ruido(azar, 30, 200, 0.4, lado, (0.12, 1.0)))
+
+    def brochazo(desde, hasta, corte):
+        r = parejo(ruido(azar, desde, hasta, 1.0, lado, (1.0, 2.1)))
+        return np.clip((r - corte + (brocha - 0.5) * 0.10) * 22, 0, 1)
+    interior = pintar((0.68, 0.56, 0.37), [(brochazo(4, 16, 0.56), (0.40, 0.27, 0.16)), (brochazo(5, 18, 0.72), (0.36, 0.37, 0.22)),
+                                           (brochazo(8, 34, 0.9), (0.83, 0.74, 0.55))])
+    trama = 0.92 + parejo(ruido(azar, 90, 480, 0.1, lado)) * 0.08
+    mugre = 0.86 + parejo(ruido(azar, 2, 60, 1.2, lado)) * 0.14
+    raspon = np.clip((parejo(ruido(azar, 14, 300, 0.75, lado, (0.35, 1.0))) - 0.985) * 90, 0, 1)
+    hojas = []
+    for hoja, oxido in ((litoral, (0.72, 0.73, 0.70)), (interior, (0.42, 0.23, 0.14))):
+        hoja = hoja * (trama * mugre)[..., None]
+        hoja += (np.array(oxido) - hoja) * raspon[..., None] * 0.8
+        hoja[:, :80] = 1.0
+        hojas.append(hoja)
+    # La v de la textura sube y las filas bajan: la primera mitad de la v va al final.
+    todo = np.vstack((hojas[1], hojas[0]))
+    guardar("camuflaje", todo[..., 0], todo[..., 1], todo[..., 2])
+    # G, qué tan áspero; B, qué tan metálico.
+    alto = 64
+    aspero, metal = np.full((alto, alto), 0.82), np.zeros((alto, alto))
+    for desde, hasta, a, me in ((0.08, 0.24, 0.36, 0.65), (0.76, 0.94, 0.12, 0.35)):
+        filas = slice(int((1 - hasta) * alto), int((1 - desde) * alto))
+        aspero[filas, :5], metal[filas, :5] = a, me
+    guardar("superficie", np.ones((alto, alto)), aspero, metal)
 
 
 def humo():

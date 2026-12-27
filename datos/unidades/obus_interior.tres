@@ -1,9 +1,9 @@
 [gd_resource type="Resource" script_class="DatosUnidad" format=3]
 
 [ext_resource type="Script" path="res://datos/unidades/datos_unidad.gd" id="1"]
-[ext_resource type="PackedScene" path="res://vista/unidades/obus.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://vista/unidades/obus_interior.tscn" id="2"]
 [ext_resource type="Resource" path="res://datos/armas/obus_interior.tres" id="3"]
-[ext_resource type="Texture2D" path="res://arte/iconos/unidad_obus.svg" id="icono"]
+[ext_resource type="Texture2D" path="res://arte/iconos/retratos/obus_interior.png" id="icono"]
 
 [resource]
 script = ExtResource("1")

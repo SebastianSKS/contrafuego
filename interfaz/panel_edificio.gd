@@ -4,17 +4,24 @@ extends PanelContainer
 signal reclutar(cual: int)
 signal cancelar
 
-## Botones por renglón: los ocho soldados del Cuartel no caben en uno.
-const POR_FILA := 4
+const POR_FILA := 8
+const LADO_RETRATO := 84.0
+const LADO_COLA := 34.0
 
-var _titulo := Label.new()
-var _estado := Label.new()
+var _retrato: TextureRect
+var _titulo: Label
+var _vida := ProgressBar.new()
+var _estado: Label
 var _avance := ProgressBar.new()
+var _espera := HBoxContainer.new()
+var _cola := HBoxContainer.new()
 var _fila := GridContainer.new()
 var _cancelar: Button
-var _botones: Array[Button] = []
+var _botones: Array[Casilla] = []
 ## De qué tipo de edificio son los botones que se ven.
 var _datos: DatosEdificio
+var _en_cola: Array[int] = []
+var _faccion: DatosFaccion
 
 
 func _ready() -> void:
@@ -22,25 +29,50 @@ func _ready() -> void:
 	var columna := VBoxContainer.new()
 	columna.add_theme_constant_override(&"separation", 8)
 	add_child(columna)
-	_titulo.add_theme_font_size_override(&"font_size", 20)
-	_estado.add_theme_font_size_override(&"font_size", 15)
-	_avance.custom_minimum_size.y = 10
-	_avance.max_value = 1.0
-	_avance.step = 0.001
-	_avance.show_percentage = false
-	_fila.columns = POR_FILA
-	_fila.add_theme_constant_override(&"h_separation", 8)
-	_fila.add_theme_constant_override(&"v_separation", 8)
+	var arriba := HBoxContainer.new()
+	arriba.add_theme_constant_override(&"separation", 14)
+	columna.add_child(arriba)
+	_retrato = Estilo.simbolo(null, LADO_RETRATO, Color.WHITE, arriba)
+	var textos := VBoxContainer.new()
+	textos.custom_minimum_size.x = 420
+	textos.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	textos.add_theme_constant_override(&"separation", 3)
+	arriba.add_child(textos)
+	_titulo = Estilo.letrero("", 20, textos)
+	_titulo.add_theme_font_override(&"font", Estilo.NEGRITA)
+	textos.add_child(_vida)
+	_estado = Estilo.letrero("", 15, textos)
+	_estado.add_theme_color_override(&"font_color", Estilo.SUAVE)
+	_espera.add_theme_constant_override(&"separation", 8)
+	textos.add_child(_espera)
+	_cola.add_theme_constant_override(&"separation", 3)
+	_espera.add_child(_cola)
+	_avance.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_avance.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_espera.add_child(_avance)
 	_cancelar = Estilo.boton("Cancelar el último", func() -> void: cancelar.emit())
-	for parte: Control in [_titulo, _estado, _avance, _fila]:
-		columna.add_child(parte)
+	_cancelar.custom_minimum_size.y = 30
+	_espera.add_child(_cancelar)
+	for barra: ProgressBar in [_vida, _avance]:
+		barra.custom_minimum_size.y = 7
+		barra.max_value = 1.0
+		barra.step = 0.001
+		barra.show_percentage = false
+	_fila.columns = POR_FILA
+	_fila.add_theme_constant_override(&"h_separation", 6)
+	_fila.add_theme_constant_override(&"v_separation", 6)
+	columna.add_child(_fila)
 	add_to_group(Acciones.GRUPO)
 	hide()
 
 
-## Los botones se vuelven a hacer la próxima vez que se dibuje.
+func preparar(faccion: DatosFaccion) -> void:
+	_faccion = faccion
+
+
 func poner_teclas() -> void:
-	_datos = null
+	for i in _botones.size():
+		_botones[i].tecla = Estilo.tecla(ControlOrdenes.TECLAS_RECLUTAR[i])
 
 
 func actualizar(simulacion: Simulacion, seleccion: Seleccion) -> void:
@@ -50,15 +82,17 @@ func actualizar(simulacion: Simulacion, seleccion: Seleccion) -> void:
 		return
 	if edificio.datos != _datos:
 		_poner_botones(edificio.datos)
-	_titulo.text = "%s     Vida: %d de %d" % [
-		edificio.datos.nombre, ceili(edificio.vida), edificio.datos.vida]
+	_titulo.text = "%s   %d/%d" % [edificio.datos.nombre, ceili(edificio.vida), edificio.datos.vida]
 	if Fortines.es_fortin(edificio) and edificio.terminado():
 		_titulo.text += "     Gente: %d de %d" % [Fortines.gente(edificio), edificio.datos.dotacion]
+	_vida.value = edificio.vida / edificio.datos.vida
+	_vida.modulate = EstadoTropa.color_de_vida(_vida.value) / Estilo.AMARILLO
 	_estado.text = descripcion(edificio)
-	_avance.visible = not edificio.terminado() or not edificio.cola.is_empty()
+	_espera.visible = not edificio.terminado() or not edificio.cola.is_empty()
 	_avance.value = edificio.avance_recluta if edificio.terminado() else edificio.avance
 	_fila.visible = edificio.terminado() and not _botones.is_empty()
 	_cancelar.visible = not edificio.cola.is_empty()
+	_formar(edificio)
 	for i in _botones.size():
 		_botones[i].modulate = Color.WHITE if simulacion.impedimento_recluta(edificio, i) \
 			== Simulacion.Impedimento.NINGUNO else Estilo.COLOR_IMPEDIDO
@@ -71,28 +105,29 @@ static func descripcion(edificio: Edificio) -> String:
 		if edificio.datos.recluta.is_empty():
 			return edificio.datos.descripcion
 		return edificio.datos.descripcion + " Clic derecho en el suelo: a dónde irán."
-	var nombres: PackedStringArray = []
-	for cual in edificio.cola:
-		nombres.append(edificio.datos.recluta[cual].nombre)
-	return "Preparando: " + ", ".join(nombres)
+	return "Preparando: %s" % edificio.datos.recluta[edificio.cola[0]].nombre
+
+
+## Los que esperan turno, del primero al último.
+func _formar(edificio: Edificio) -> void:
+	if _en_cola == Array(edificio.cola):
+		return
+	_en_cola.assign(edificio.cola)
+	for viejo in _cola.get_children():
+		viejo.queue_free()
+	for cual in _en_cola:
+		Estilo.simbolo(edificio.datos.recluta[cual].icono, LADO_COLA, Color.WHITE, _cola)
 
 
 func _poner_botones(datos: DatosEdificio) -> void:
 	_datos = datos
-	if _cancelar.get_parent():
-		_fila.remove_child(_cancelar)
+	_en_cola.clear()
+	_retrato.texture = _faccion.retrato_de(datos.icono)
 	for boton in _botones:
 		boton.queue_free()
 	_botones.clear()
 	for i in datos.recluta.size():
-		var boton := Estilo.boton("%s: %d   (%s)" % [datos.recluta[i].nombre, datos.recluta[i].costo,
-			Estilo.tecla(ControlOrdenes.TECLAS_RECLUTAR[i])], func() -> void: reclutar.emit(i))
-		_fila.add_child(boton)
-		_botones.append(boton)
-	_fila.add_child(_cancelar)
-
-
-func _exit_tree() -> void:
-	# Sin edificio elegido no está en ninguna parte y nadie más lo liberaría.
-	if not _cancelar.get_parent():
-		_cancelar.free()
+		var suyo := datos.recluta[i]
+		_botones.append(Casilla.de(suyo.icono, suyo.nombre, suyo.costo, "", reclutar.emit.bind(i)))
+		_fila.add_child(_botones[i])
+	poner_teclas()

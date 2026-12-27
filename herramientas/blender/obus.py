@@ -1,8 +1,8 @@
 """Obús montado en un camión: cabina adelante y un cañón largo que apunta al cielo."""
 import math
 
-from comun import BANDO, BANDO_OSCURO, TELA, TELA_CLARA, TELA_OSCURA, Malla, color, exportar, girar, limpiar, marca, mover, tono
-from ligeros import BAJOS, FARO, METAL, PIEL, ROJO, VIDRIO, guardabarros, rueda
+from comun import BANDO, BANDO_OSCURO, TELA, TELA_CLARA, TELA_OSCURA, color, exportar, girar, limpiar, marca, mover, tono
+from ligeros import BAJOS, FARO, METAL, ROJO, VIDRIO, guardabarros, guardia, nueva, rueda
 
 LATON = color("a5823f")
 GRANADA = color("4f5638")
@@ -13,9 +13,7 @@ LARGO = 3.3
 
 
 def casco():
-    m = Malla()
-    m.camuflaje = 2.4
-    m.sombra = (0.3, 1.2, 0.75)
+    m = nueva(2.4)
     for lado in (-1, 1):
         m.caja((0.13, 0.2, 4.5), (0.34 * lado, 0.66, 0.0), BAJOS)
         guardabarros(m, 0.86 * lado, -1.6, 0.44, 0.2)
@@ -58,8 +56,7 @@ def boca():
 
 
 def torreta():
-    m = Malla()
-    m.camuflaje = 2.4
+    m = nueva(2.4)
     m.anillos([(-0.03, 0.62, 0.62), (0.08, 0.58, 0.58)], (0, 0, 0), METAL)
     for lado in (-1, 1):
         # Muñones que sostienen el cañón.
@@ -78,14 +75,10 @@ def torreta():
     m.marco = guardado
     # Quien lo maneja, sentado a la izquierda.
     m.caja((0.3, 0.12, 0.34), (-0.6, 0.34, 0.42), METAL, 0.02)
-    m.caja((0.36, 0.46, 0.24), (-0.6, 0.64, 0.46), TELA, 0.05)
-    m.caja((0.38, 0.3, 0.29), (-0.6, 0.66, 0.46), BANDO_OSCURO, 0.04)
-    m.caja((0.18, 0.2, 0.2), (-0.6, 0.98, 0.43), PIEL, 0.05)
-    m.anillos([(1.0, 0.15, 0.17), (1.09, 0.14, 0.16), (1.15, 0.07, 0.09)], (-0.6, 0, 0.44), TELA)
+    guardia(m, -0.6, 0.62, 0.46)
     for dx in (-0.1, 0.1):
-        m.tubo((-0.6 + dx, 0.4, 0.4), (-0.6 + dx, 0.36, 0.04), 0.085, 0.075, TELA_OSCURA)
-        m.tubo((-0.6 + dx, 0.36, 0.06), (-0.6 + dx, 0.06, 0.02), 0.07, 0.06, TELA_OSCURA)
-        m.tubo((-0.6 + dx * 1.9, 0.78, 0.44), (-0.44 + dx, 0.6, 0.1), 0.055, 0.045, TELA)
+        m.tubo((-0.6 + dx, 0.44, 0.4), (-0.6 + dx, 0.4, 0.04), 0.09, 0.075, TELA_OSCURA, 10)
+        m.tubo((-0.6 + dx, 0.4, 0.06), (-0.6 + dx, 0.06, 0.02), 0.07, 0.06, TELA_OSCURA, 10)
     m.anillos([(0.56, 0.12, 0.12), (0.59, 0.12, 0.12)], (-0.44, 0, 0.06), tono(METAL, 1.3))
     return m
 

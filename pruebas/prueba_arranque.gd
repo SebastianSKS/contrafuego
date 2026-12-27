@@ -16,7 +16,7 @@ func prueba_f3_oculta_y_muestra_el_panel() -> void:
 	arbol.root.add_child(juego)
 	await esperar_cuadros(1)
 	var panel: Control = juego.get_node("Interfaz/Panel")
-	for esperado: bool in [false, true]:
+	for esperado: bool in [true, false]:
 		var evento := InputEventKey.new()
 		evento.physical_keycode = KEY_F3
 		evento.pressed = true

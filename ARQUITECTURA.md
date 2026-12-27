@@ -196,6 +196,7 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 
 - `DatosFaccion` reúne lo de un bando: nombre, color, descripción, `puesto`, `edificios` y las cuotas de camionetas de su comandante. Lo que recluta cada edificio está en el edificio, así que cada bando tiene sus propios `.tres` de Cuartel, Taller y Puesto. Otro bando se agrega solo con datos.
 - Los del Mando Interior terminan en `_interior.tres` y sus modelos, en `_interior.glb`. Los hace `soldado.py` con las mismas animaciones y otra ropa (`generar.py -- interior`).
+- Lo que los dos comparten en datos (aeronaves, defensas, fortín) cambia de cara con `modelos_propios` y `retratos_propios`, dos diccionarios de "lo común" a "lo mío". Se leen con `modelo_de()` y `retrato_de()`.
 - La simulación no sabe de facciones: solo ve `construibles` y los Resources de cada unidad.
 - `Comandante._lugar_para` busca sitio con el rival siempre "adelante", para que las dos bases construyan en espejo. Antes una ponía el Cuartel hacia el frente y la otra, detrás. Una prueba lo revisa.
 
@@ -348,6 +349,8 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 
 ## 4zd. Menús, teclas y dificultad
 
+- **Aspecto:** colores, letras y placas salen de `Estilo`. `herramientas/interfaz/tema.gd` los vuelca en `interfaz/tema.tres`, que usa todo el juego: tras cambiar `Estilo` hay que correrlo. `Estilo.acento` es el color del ejército y se fija antes de crear los paneles.
+- **Inicio:** `inicio.gd` arma la portada y "Nueva partida". Una ciudad más en `ciudades` sale sola en la lista. Las portadas las toma `herramientas/iconos/portada.gd` en una calle de Villa Salitre.
 - `MenuPausa` es el último nodo de `Interfaz`: recibe las teclas primero y, abierto, no deja pasar ninguna. `PanelPartidas` y `PanelOpciones` se usan también en el inicio.
 - **Teclas:** `Acciones.TECLAS` trae las originales y `Acciones.tecla()`, la actual. Ningún texto debe escribir una tecla a mano: se usa `{accion}` con `Acciones.con_teclas()`, o el grupo `con_teclas` y su función `poner_teclas()`. Una acción nueva va también en `NOMBRES`, o no pasa las pruebas.
 - `Estilo.boton_seguro` es para todo lo que borra o abandona algo: el primer clic pregunta.
@@ -366,7 +369,9 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 - `EstadoTropa` traduce una `Unidad` a dos palabras y un color. Un estado nuevo se agrega ahí, en el orden de lo que más urge.
 - `FichasTropa` (tarjetas) y `BarraGrupos` arman una lista de diccionarios 10 veces por segundo, o al instante si cambian los elegidos, y solo se redibujan si cambió. En cada cuadro costaban 0.9 ms con 44 elegidos. Las dos avisan con señales; quien decide es `ControlOrdenes`.
 - Botón y tecla pasan por la misma función de `ControlOrdenes`: `pedir(orden)` recibe el nombre de la tecla en `Acciones`. `modo()` dice cuál espera un clic.
-- Iconos: `python herramientas/iconos/generar.py` escribe los SVG blancos en `arte/iconos/`. El de cada unidad va en `DatosUnidad.icono`; una nueva sin icono no pasa las pruebas.
+- **Retratos:** `godot --path . -s herramientas/iconos/retratar.gd` fotografía los modelos y los deja en `arte/iconos/retratos/`. Hay que correrlo otra vez, y luego `--import`, si cambia un modelo. Va en el campo `icono` de cada unidad, edificio, defensa y aeronave; sin él, o repetido, no pasan las pruebas.
+- **Símbolos:** `python herramientas/iconos/generar.py <carpeta>` prepara los de game-icons.net en `arte/iconos/`.
+- **Botones:** `Casilla` (`interfaz/`) es el de retrato o símbolo, con nombre, tecla, costo, cantidad y nota. Su `text` queda vacío: las pruebas leen esas propiedades.
 - El panel queda 72 píxeles arriba del borde para que la barra de grupos nunca se mueva.
 
 ## 4zb. Sonido y daño visible
@@ -534,6 +539,10 @@ Los modelos cuestan cerca de un tercio de los FPS de media y bastante menos en e
 | Explosiones seguidas | 187 | 178 | |
 
 La simulación no cambió. El costo es de la tarjeta gráfica: texturas, árboles con hojas y mugre calculada en cada píxel.
+
+### Entrega 16 (menús y ejércitos propios)
+
+Las 476 pasaron. 50 contra 50 con blindados, tres vueltas alternadas: antes, 145 a 155 FPS de media y 71 a 78 en el peor 1 %; después, 145 a 157 y 73 a 76. Difícil gana 3 de 3, Fácil pierde 3 de 3 y por puntos queda 6 a 6.
 
 ### Entrega 10j (aire)
 

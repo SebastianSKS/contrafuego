@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://datos/aire/datos_aereo.gd" id="1"]
 [ext_resource type="PackedScene" path="res://arte/unidades/avion.glb" id="2"]
+[ext_resource type="Texture2D" path="res://arte/iconos/retratos/avion.png" id="icono"]
 
 [resource]
 script = ExtResource("1")
@@ -15,3 +16,4 @@ altura = 17.0
 bombas = 7
 golpe = 15.0
 modelo = ExtResource("2")
+icono = ExtResource("icono")

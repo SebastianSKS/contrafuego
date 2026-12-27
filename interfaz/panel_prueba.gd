@@ -1,83 +1,129 @@
 extends PanelContainer
-## Panel con los FPS y los controles disponibles. Su tecla lo muestra u oculta.
+## Todos los controles, por temas, y los FPS. Su tecla lo muestra u oculta.
 
-const CONTROLES := """Elegir: clic o arrastrar una caja
+## Cada tema empieza con "# ". Las llaves son la tecla de esa acción.
+const CONTROLES := """# Elegir y mover
+Elegir: clic o arrastrar una caja
 Todos los del mismo tipo: doble clic
 Sumar o quitar: Mayús + clic, también en su tarjeta
+Crear grupo: Ctrl + 1 a 9. Llamarlo: 1 a 9
 Mover: clic derecho en el suelo
+Encadenar órdenes: Mayús + clic derecho
+Alto: {orden_alto}. Mantener posición: {orden_mantener}
+Cuidar un lado: {orden_orientar} y clic, o arrastrar
+Registrar casa por casa: {orden_patrullar} y arrastrar
+# Pelear
 Atacar: clic derecho en un enemigo o su base
 Avanzar atacando: {orden_avanzar} y clic
-Registrar una zona casa por casa: {orden_patrullar} y arrastrar
-Entrar a una casa: clic derecho en ella. Salir: clic derecho afuera
-Elegir a los de adentro: clic en la casa. Azotea: clic derecho en su casa
+Granada: {orden_granada} y clic. Humo: {orden_humo} y clic
+Dejar de disparar, o volver a hacerlo: {orden_alto_el_fuego}
+Bombardear con mortero u obús: {orden_bombardear} y clic
+Hasta dónde tiran y ven: mantener Ctrl
+Por qué no le tiran: cursor sobre el enemigo
+Blindado y tanque: cohetes por un lado o por detrás
+Tirador: quieto y callado no lo ven
+Anillo o franja roja: ahí va a caer fuego. Muévete
+# Casas y puentes
+Entrar: clic derecho en la casa. Salir: clic derecho afuera
+Elegir a los de adentro: clic en la casa
+Subir a la azotea: clic derecho en su casa
 Derribar una casa o un puente: Ctrl + clic derecho
+Reparar un puente: clic derecho en él con un ingeniero
+# Base y suministros
 Capturar: mover fusileros a una bandera
 Construir: {construir_1}, {construir_2}, {construir_3}, {construir_4} o {construir_5} y clic
-Base avanzada: {construir_4}, junto a un punto tuyo. Fortín: {construir_5}, junto a ella
+Base avanzada: junto a un punto tuyo. Fortín: junto a ella
 Fortín vacío: acerca un soldado y es tuyo
-Reclutar: clic en el edificio y {reclutar_1}, {reclutar_2}, {reclutar_3}, {reclutar_4}, {reclutar_5}, {reclutar_6}, {reclutar_7} o {reclutar_8}
-Fortificar: elige un ingeniero, {reclutar_1}, {reclutar_2}, {reclutar_3} o {reclutar_4} y clic. Girar: {girar_defensa}. Una casa: {reclutar_5}
+Reclutar: clic en el edificio y {reclutar_1}, {reclutar_2}, {reclutar_3}, {reclutar_4}...
+Camión: trabaja solo. Clic derecho en un punto: su ruta
+Camión enemigo cargado: destrúyelo y te quedas la mitad
+# Ingeniero y heridos
+Fortificar: {reclutar_1}, {reclutar_2}, {reclutar_3} o {reclutar_4} y clic. Girar: {girar_defensa}
+Fortificar una casa: {reclutar_5} y clic
+Quitar defensas: clic derecho. Las tuyas: + Ctrl
 Herido: clic derecho con un médico, o con otro para llevarlo
 Bandera blanca: se rindió. Acércale un soldado a pie
-Mandar un dron a vigilar: {orden_dron} y clic
-Estrellarlo: clic derecho en un enemigo. Volarlo tú: {volar_dron}
-Ataque aéreo: {apoyo_avion} y arrastrar por dónde cruza. Helicóptero: {apoyo_helicoptero} y clic. Piden un taller
-Franja roja: ahí va a caer fuego. Lo que vuela se tira con antiaéreas
-Quitar defensas: clic derecho con un ingeniero. Tuyas: + Ctrl
-Reparar un puente: clic derecho en él con un ingeniero
-Tirador: quieto y callado no lo ven
-Galones amarillos: rango. Clic para ver su ficha
-Escudo: a cubierto. Rojo: lo flanquean
-Barra amarilla: suprimido
-Hasta dónde tiran y ven los elegidos: mantener Ctrl
-Por qué no le tiran: cursor sobre el enemigo
-Granada: {orden_granada} y clic. Humo: {orden_humo} y clic. Con Mayús, varias
-El humo tapa la vista y los tiros de los dos bandos
-Granada a una casa: clic en ella. Alcanza a todos los de adentro
-Dejar de disparar, o volver a hacerlo: {orden_alto_el_fuego}
-Cuidar un lado: {orden_orientar} y clic, o arrastrar, hacia allá
-Bombardear un lugar: elige mortero u obús, {orden_bombardear} y clic
-Anillo rojo en el suelo: ahí va a caer. Muévete
-Blindado y tanque: cohetes por un lado o por detrás
-Subir a un transporte: clic derecho en él
-Bajar: elige el transporte y {orden_bajar}. Con Mayús, al llegar
+# Vehículos y aire
+Subir a un transporte: clic derecho en él. Bajar: {orden_bajar}
 Tanque: atraviesa muros, costales y árboles
-Camión: trabaja solo. Clic derecho en un punto tuyo: esa es su ruta
-Camión enemigo cargado: destrúyelo y te quedas con la mitad
-Encadenar órdenes: Mayús + clic derecho
-Alto: {orden_alto}     Pausa: {pausa}     Menú: Esc
-Mantener posición, sin hacer nada por su cuenta: {orden_mantener}
-Crear grupo: Ctrl + 1 a 9, o el botón +     Llamarlo: 1 a 9
+Dron que vigila: {orden_dron} y clic. Volarlo tú: {volar_dron}
+Estrellar el dron: clic derecho en un enemigo
+Ataque aéreo: {apoyo_avion} y arrastrar por dónde cruza
+Helicóptero: {apoyo_helicoptero} y clic. Los dos piden un taller
+# Lo que se ve
+Galones amarillos: rango. Escudo: a cubierto
+Rojo: lo flanquean. Barra amarilla: suprimido
+Por qué se mueve cada soldado: {ver_decisiones}
+# Cámara y partida
+Mover: flechas, bordes de la pantalla o botón central
+Acercar: rueda. Girar: {camara_girar_izquierda} y {camara_girar_derecha}
+Bases: la tuya, {camara_inicio}. La suya, {camara_base_enemiga}
+Minimapa: clic para ir. Clic derecho para mandarlos
+Pausa: {pausa}. Menú: Esc. Volumen: {volumen}
+Guardar: {guardar}. Cargar: {cargar}
+Pantalla completa: {pantalla_completa}"""
+const COLUMNAS := 3
+## Un tema gasta además lo de su título.
+const RENGLONES_TITULO := 2
 
-Cámara: flechas, bordes de la pantalla o botón central
-Minimapa: clic para ir. Clic derecho para mandar a los elegidos
-Acercar: rueda     Girar: {camara_girar_izquierda} / {camara_girar_derecha}     Bases: {camara_inicio} / {camara_base_enemiga}
-Guardar: {guardar}     Cargar: {cargar}     Volumen: {volumen}
-Pantalla completa: {pantalla_completa}     Ocultar esto: {ver_panel}
-Ver por qué se mueve cada soldado: {ver_decisiones}"""
-
-var _texto := Label.new()
+var _fps: Label
+var _cierre: Label
+var _lados := HBoxContainer.new()
 var _controles: String
 
 
 func _ready() -> void:
-	add_theme_stylebox_override(&"panel", Estilo.fondo_panel())
-	_texto.add_theme_font_size_override(&"font_size", 15)
-	_texto.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_texto)
+	add_theme_stylebox_override(&"panel", Estilo.fondo_menu())
+	var columna := VBoxContainer.new()
+	columna.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	columna.add_theme_constant_override(&"separation", 14)
+	add_child(columna)
+	var arriba := HBoxContainer.new()
+	columna.add_child(arriba)
+	Estilo.titulo("CONTROLES", 30, arriba).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_fps = Estilo.letrero("", 15, arriba)
+	_fps.add_theme_color_override(&"font_color", Estilo.SUAVE)
+	_lados.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_lados.add_theme_constant_override(&"separation", 34)
+	columna.add_child(_lados)
+	_cierre = Estilo.letrero("", 15, columna)
+	_cierre.add_theme_color_override(&"font_color", Estilo.SUAVE)
 	add_to_group(Acciones.GRUPO)
 	poner_teclas()
 
 
+func alternar() -> void:
+	visible = not visible
+
+
 func poner_teclas() -> void:
 	_controles = Acciones.con_teclas(CONTROLES)
+	_cierre.text = Acciones.con_teclas("{ver_panel}: cerrar. Las teclas se cambian en Menú, Opciones.")
+	for vieja in _lados.get_children():
+		_lados.remove_child(vieja)
+		vieja.queue_free()
+	var temas := _controles.trim_prefix("# ").split("\n# ")
+	var por_columna := ceilf(float(_controles.count("\n") + 1 + temas.size()) / COLUMNAS)
+	var llevan := por_columna
+	var columna: VBoxContainer
+	for tema in temas:
+		if llevan >= por_columna - RENGLONES_TITULO:
+			columna = VBoxContainer.new()
+			columna.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			columna.add_theme_constant_override(&"separation", 2)
+			_lados.add_child(columna)
+			llevan = 0
+		var titulo := tema.get_slice("\n", 0)
+		Estilo.seccion(titulo, columna)
+		Estilo.letrero(tema.substr(titulo.length() + 1) + "\n", 15, columna)
+		llevan += tema.count("\n") + RENGLONES_TITULO
 
 
 func _process(_delta: float) -> void:
 	if visible:
-		_texto.text = "%d FPS\n%s" % [Engine.get_frames_per_second(), _controles]
+		_fps.text = "%d FPS" % Engine.get_frames_per_second()
 
 
 func _unhandled_input(evento: InputEvent) -> void:
 	if evento.is_action_pressed(&"ver_panel"):
-		visible = not visible
+		alternar()

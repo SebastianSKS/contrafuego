@@ -27,13 +27,13 @@ var _tropas: VBoxContainer
 
 
 func _ready() -> void:
-	var fondo := StyleBoxFlat.new()
-	fondo.bg_color = Color(0.05, 0.07, 0.08, 0.96)
-	fondo.set_corner_radius_all(6)
-	fondo.set_content_margin_all(24)
-	add_theme_stylebox_override(&"panel", fondo)
+	add_theme_stylebox_override(&"panel", Estilo.fondo_menu())
+	_titulo.add_theme_font_override(&"font", Estilo.TITULAR)
+	_titulo.add_theme_font_size_override(&"font_size", 60)
 	$Columna/Botones/Otra.pressed.connect(func() -> void: get_tree().reload_current_scene())
-	$Columna/Botones/Ciudad.pressed.connect(func() -> void: get_tree().change_scene_to_file("res://inicio.tscn"))
+	$Columna/Botones/Ciudad.pressed.connect(func() -> void:
+		(load("res://principal.gd") as GDScript).set(&"otra_ciudad", true)
+		get_tree().change_scene_to_file("res://inicio.tscn"))
 	$Columna/Botones/Salir.pressed.connect(func() -> void: get_tree().quit())
 
 
@@ -183,7 +183,9 @@ func _columna(ancho: float) -> VBoxContainer:
 
 func _encabezado(en: Container, texto: String) -> void:
 	var titulo := _texto(en, texto)
-	titulo.add_theme_font_size_override(&"font_size", 20)
+	titulo.add_theme_font_size_override(&"font_size", 18)
+	titulo.add_theme_font_override(&"font", Estilo.NEGRITA)
+	titulo.add_theme_color_override(&"font_color", Estilo.AMARILLO)
 	titulo.custom_minimum_size.y = 34
 	titulo.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 

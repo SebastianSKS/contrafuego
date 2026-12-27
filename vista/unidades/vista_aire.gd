@@ -8,12 +8,15 @@ const GIRO_COLA := 40.0
 const ROTOR := Vector3(0.0, 1.66, 0.0)
 const ROTOR_COLA := Vector3(0.2, 1.3, 5.5)
 const BOCA := Vector3(0.0, -0.8, -3.4)
+## La del avión que la tenga, en la nariz.
+const HELICE := Vector3(0.0, 0.0, -4.75)
+const GIRO_HELICE := 34.0
 const CAIDA := 1.5
 ## Metros que avanza mientras cae.
 const AVANCE_AL_CAER := {true: 22.0, false: 4.0}
 const RESTOS := 9.0
 
-## {modelo, rotores}
+## {modelo, rotores, helice}
 var _naves: Dictionary[int, Dictionary] = {}
 var _reloj := 0.0
 
@@ -25,7 +28,7 @@ func actualizar(simulacion: Simulacion, facciones: Array[DatosFaccion], fraccion
 			quitar(id)
 	for nave in simulacion.aviacion.naves:
 		if not _naves.has(nave.id):
-			_crear(nave, facciones[nave.bando].color)
+			_crear(nave, facciones[nave.bando])
 		var piezas := _naves[nave.id]
 		var modelo: Node3D = piezas.modelo
 		var lugar := nave.posicion_anterior.lerp(nave.posicion, fraccion)
@@ -33,6 +36,8 @@ func actualizar(simulacion: Simulacion, facciones: Array[DatosFaccion], fraccion
 		modelo.position = Vector3(lugar.x, nave.datos.altura, lugar.y)
 		var antes := modelo.rotation.y
 		modelo.rotation.y = lerp_angle(antes, atan2(-nave.rumbo.x, -nave.rumbo.y), 1.0 if delta == 0.0 else 1.0 - exp(-8.0 * delta))
+		if piezas.helice:
+			piezas.helice.rotation.z += GIRO_HELICE * delta
 		if nave.datos.bombas == 0:
 			# Se inclina hacia donde avanza y nunca está del todo quieto.
 			var paso := (nave.posicion - nave.posicion_anterior) * Simulacion.TICKS_POR_SEGUNDO
@@ -87,8 +92,9 @@ func quitar(id: int) -> void:
 		_naves.erase(id)
 
 
-func _crear(nave: Aeronave, color: Color) -> void:
-	var escena := nave.datos.modelo
+func _crear(nave: Aeronave, faccion: DatosFaccion) -> void:
+	var escena := faccion.modelo_de(nave.datos.modelo)
+	var color := faccion.color
 	var modelo := Node3D.new()
 	_pieza(modelo, escena, "cuerpo", color)
 	var rotores: Array[Node3D] = []
@@ -97,9 +103,13 @@ func _crear(nave: Aeronave, color: Color) -> void:
 		rotores[0].position = ROTOR
 		rotores[1].position = ROTOR_COLA
 		rotores[1].rotation.z = PI / 2.0
+	var helice: MeshInstance3D = null
+	if Figuras.tiene(escena, "helice"):
+		helice = _pieza(modelo, escena, "helice", color)
+		helice.position = HELICE
 	modelo.rotation.y = atan2(-nave.rumbo.x, -nave.rumbo.y)
 	add_child(modelo)
-	_naves[nave.id] = {modelo = modelo, rotores = rotores}
+	_naves[nave.id] = {modelo = modelo, rotores = rotores, helice = helice}
 
 
 func _pieza(modelo: Node3D, escena: PackedScene, cual: String, color: Color) -> MeshInstance3D:

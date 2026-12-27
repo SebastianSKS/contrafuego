@@ -1,7 +1,7 @@
 extends ModeloUnidad
 ## Vehículo de ruedas. El casco sigue el camino. La torreta, si la tiene, apunta por
 ## su cuenta, y la carga, si la lleva, se ve cuando va lleno. Las piezas salen de
-## herramientas/blender/blindado.py y ligeros.py.
+## herramientas/blender/(uno por vehículo; los del Interior, en vehiculos_interior.py).
 
 const COLOR_QUEMADO := Color(0.28, 0.26, 0.24)
 const RAPIDEZ_TORRETA := 6.0

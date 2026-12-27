@@ -1,0 +1,108 @@
+class_name Casilla
+extends Button
+## Un botón con imagen: el retrato de lo que se pide o el símbolo de una orden, con su
+## nombre, lo que cuesta, cuántos hay y la tecla que hace lo mismo.
+
+const RETRATO := Vector2(86.0, 82.0)
+const ORDEN := Vector2(70.0, 56.0)
+const LETRA := 12
+const CAJA := preload("res://arte/iconos/suministros.svg")
+
+var imagen: Texture2D
+var nombre := "":
+	set(valor):
+		if nombre != valor:
+			nombre = valor
+			queue_redraw()
+var tecla := "":
+	set(valor):
+		if tecla != valor:
+			tecla = valor
+			queue_redraw()
+## Lo que cuesta. Con -1 no se dice.
+var costo := -1
+## Cuántos hay listos. Con -1 no se dice.
+var cantidad := -1:
+	set(valor):
+		if cantidad != valor:
+			cantidad = valor
+			queue_redraw()
+## Tapa el retrato: por qué hay que esperar.
+var nota := "":
+	set(valor):
+		if nota != valor:
+			nota = valor
+			queue_redraw()
+## Es lo que se está haciendo o lo que espera un clic en el mapa.
+var activa := false:
+	set(valor):
+		if activa == valor:
+			return
+		activa = valor
+		if activa:
+			add_theme_stylebox_override(&"normal", Estilo.fondo_boton(&"pressed"))
+			add_theme_stylebox_override(&"hover", Estilo.fondo_boton(&"hover_pressed"))
+		else:
+			remove_theme_stylebox_override(&"normal")
+			remove_theme_stylebox_override(&"hover")
+var _es_orden := false
+
+
+## El retrato de algo que se recluta o se construye.
+static func de(cual: Texture2D, como: String, cuanto: int, ayuda: String, al_pulsar: Callable) -> Casilla:
+	return _nueva(cual, como, cuanto, ayuda, al_pulsar, RETRATO)
+
+
+static func de_orden(cual: Texture2D, como: String, ayuda: String, al_pulsar: Callable) -> Casilla:
+	var nueva := _nueva(cual, como, -1, ayuda, al_pulsar, ORDEN)
+	nueva._es_orden = true
+	return nueva
+
+
+static func _nueva(cual: Texture2D, como: String, cuanto: int, ayuda: String, al_pulsar: Callable, tamano: Vector2) -> Casilla:
+	var nueva := Casilla.new()
+	nueva.imagen = cual
+	nueva.nombre = como
+	nueva.costo = cuanto
+	nueva.tooltip_text = "%s\n%s" % [como, ayuda] if ayuda else como
+	nueva.custom_minimum_size = tamano
+	nueva.focus_mode = Control.FOCUS_NONE
+	nueva.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	nueva.clip_contents = true
+	nueva.pressed.connect(al_pulsar)
+	return nueva
+
+
+func _draw() -> void:
+	var letra := get_theme_default_font()
+	var pie := size.y - 18.0
+	if _es_orden:
+		var lado := minf(pie - 8.0, 40.0)
+		draw_texture_rect(imagen, Rect2((size.x - lado) / 2.0, 5.0, lado, lado), false, Estilo.AMARILLO if activa else Estilo.HUESO)
+	else:
+		# Se asienta en el renglón del nombre, como en un aparador.
+		draw_rect(Rect2(1.0, 3.0, size.x - 2.0, pie - 3.0), Color(Estilo.acento, 0.16))
+		draw_texture_rect(imagen, Rect2((size.x - pie + 2.0) / 2.0, 2.0, pie - 2.0, pie - 2.0), false)
+		draw_rect(Rect2(1.0, pie, size.x - 8.0, 17.0), Color(0.05, 0.065, 0.07, 0.9))
+	# Un nombre largo se aprieta antes que cortarse.
+	var tamano := LETRA if letra.get_string_size(nombre, HORIZONTAL_ALIGNMENT_LEFT, -1, LETRA).x <= size.x - 6.0 else LETRA - 2
+	draw_string(letra, Vector2(3.0, size.y - 5.0), nombre, HORIZONTAL_ALIGNMENT_CENTER, size.x - 6.0, tamano, Estilo.HUESO)
+	if nota:
+		draw_rect(Rect2(1.0, 3.0, size.x - 2.0, pie - 3.0), Color(0.05, 0.065, 0.07, 0.72))
+		draw_string(Estilo.NEGRITA, Vector2(0.0, pie / 2.0 + 7.0), nota, HORIZONTAL_ALIGNMENT_CENTER, size.x, 15, Estilo.AMARILLO)
+	elif costo >= 0:
+		var texto := str(costo) if costo else "gratis"
+		var ancho := Estilo.NEGRITA.get_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+		var desde := size.x - ancho - 5.0
+		_sombreado(texto, Vector2(desde, pie - 4.0), 14, Estilo.AMARILLO)
+		if costo:
+			draw_texture_rect(CAJA, Rect2(desde - 14.0, pie - 15.0, 12.0, 12.0), false, Estilo.AMARILLO)
+	if tecla:
+		_sombreado(tecla, Vector2(8.0, 16.0), 13, Estilo.HUESO if _es_orden else Color.WHITE)
+	if cantidad >= 0:
+		_sombreado(str(cantidad), Vector2(size.x - 16.0, 17.0), 15, Estilo.AMARILLO if cantidad else Estilo.SUAVE)
+
+
+func _sombreado(texto: String, donde: Vector2, tamano: int, color: Color) -> void:
+	draw_string_outline(Estilo.NEGRITA, donde, texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tamano, 5, Color(0.03, 0.04, 0.045))
+	draw_string(Estilo.NEGRITA, donde, texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tamano, color)

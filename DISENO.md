@@ -549,7 +549,16 @@ La cámara no usa WASD porque A y S son órdenes. La pausa con órdenes ayuda a 
 
 Guerra sucia y creíble con modelos sencillos (cambiado en la 10a a pedido del usuario; antes era de colores planos). Tierra seca, polvo, pintura descascarada, humo negro y cráteres, con luz baja y sombras largas. Se comparte el tono del género, no el arte de nadie: modelos y texturas son propios.
 
-Los soldados tienen proporciones de adulto y camuflaje. Cada tipo conserva una silueta distinta. El color de bando va en la banda del casco, los brazaletes y la mochila, y el uniforme tira un poco a ese color.
+Los soldados tienen proporciones de adulto. Cada tipo conserva una silueta distinta. **Cada ejército tiene sus propios soldados, vehículos y aeronaves** (decisión del usuario, 2026-12-26): no son el mismo modelo con otro color.
+
+| | Guardia del Litoral | Mando Interior |
+|---|---|---|
+| Quiénes son | Ejército regular, equipo parejo | Milicia numerosa, cada quien con lo suyo |
+| Ropa | Camuflaje digital gris azulado, casco, chaleco y rodilleras | Mezclilla, caqui y camuflaje de manchas; gorras, sombreros y paliacates |
+| Vehículos | De fábrica, angulosos, con blindaje a medida | Viejos o adaptados: placas soldadas, jaulas contra drones, tambos |
+| Color | Turquesa en banda, brazaletes y paneles | Naranja en paliacates, brazaletes y paneles |
+
+**Interfaz** (2026-12-26). Placas oscuras de esquina cortada, con el borde del color de tu ejército. Amarillo solo para lo elegido y los encabezados. Títulos en letra de plantilla, como la pintada en cajas y blindados. Unidades y edificios se piden por su retrato, tomado de su modelo 3D; las órdenes, por un símbolo. Nombre, costo y tecla siempre a la vista.
 
 **Ciudad mexicana en guerra** (decisión del usuario, 2026-12-25). Las casas son de pueblo y ciudad de México: azotea con tinaco y varillas, fachadas de color con guardapolvo, herrería, cortinas metálicas y letreros pintados. Encima llevan las marcas de una guerra actual: boquetes, hollín, ventanas tapiadas o con cinta, sacos, azoteas reventadas y escombro.
 

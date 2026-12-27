@@ -25,7 +25,7 @@ func actualizar(simulacion: Simulacion, facciones: Array[DatosFaccion], fraccion
 			quitar(id)
 	for dron in simulacion.drones:
 		if not _drones.has(dron.id):
-			_crear(simulacion, dron, facciones[dron.bando].color)
+			_crear(simulacion, dron, facciones[dron.bando])
 		var piezas := _drones[dron.id]
 		var modelo: Node3D = piezas.modelo
 		modelo.visible = lo_ve_el_jugador(simulacion, dron)
@@ -88,8 +88,9 @@ func _altura(simulacion: Simulacion, dron: Dron) -> float:
 	return lerpf(ALTURA_FINAL, ALTURA, clampf(dron.posicion.distance_to(hacia) / DISTANCIA_PICADA, 0.0, 1.0))
 
 
-func _crear(simulacion: Simulacion, dron: Dron, color: Color) -> void:
-	var escena := dron.datos.modelo
+func _crear(simulacion: Simulacion, dron: Dron, faccion: DatosFaccion) -> void:
+	var escena := faccion.modelo_de(dron.datos.modelo)
+	var color := faccion.color
 	var modelo := Node3D.new()
 	var cuerpo := MeshInstance3D.new()
 	cuerpo.mesh = Figuras.malla(escena, "cuerpo", color)

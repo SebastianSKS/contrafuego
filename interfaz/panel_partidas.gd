@@ -26,7 +26,7 @@ func _ready() -> void:
 	var columna := VBoxContainer.new()
 	columna.add_theme_constant_override(&"separation", 14)
 	add_child(columna)
-	_titulo = Estilo.letrero("", 28, columna)
+	_titulo = Estilo.titulo("", 34, columna)
 	_aviso = Estilo.letrero("", 16, columna)
 	_nueva = HBoxContainer.new()
 	_nueva.add_theme_constant_override(&"separation", 8)
@@ -51,7 +51,7 @@ func _ready() -> void:
 
 func para_cargar() -> void:
 	_guardando = false
-	_titulo.text = "Cargar partida"
+	_titulo.text = "CARGAR PARTIDA"
 	_nueva.hide()
 	_listar()
 	show()
@@ -59,7 +59,7 @@ func para_cargar() -> void:
 
 func para_guardar(nombre: String) -> void:
 	_guardando = true
-	_titulo.text = "Guardar partida"
+	_titulo.text = "GUARDAR PARTIDA"
 	_nombre.text = nombre
 	_nueva.show()
 	_listar()
@@ -91,7 +91,7 @@ func _listar() -> void:
 
 func _fila(partida: Dictionary) -> Control:
 	var marco := PanelContainer.new()
-	marco.add_theme_stylebox_override(&"panel", Estilo.fondo_panel())
+	marco.add_theme_stylebox_override(&"panel", Estilo.placa(Estilo.COLOR_CASILLA, Estilo.COLOR_BORDE))
 	var fila := HBoxContainer.new()
 	fila.add_theme_constant_override(&"separation", 8)
 	marco.add_child(fila)

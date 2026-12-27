@@ -1,14 +1,13 @@
 """Transporte blindado de tropas: caja alta con rampa atrás y una ametralladora pequeña."""
-from blindado import BAJOS, CLARO, FARO, LONA, METAL, OSCURO, ROJO, VIDRIO, CASCO, contorno, rueda
-from comun import BANDO, BANDO_OSCURO, Malla, exportar, girar, limpiar, marca, tono
+from blindado import CASCO, CLARO, OSCURO, RADIO_RUEDA, contorno
+from comun import BANDO, BANDO_OSCURO, exportar, girar, limpiar, marca, tono
+from ligeros import BAJOS, FARO, LONA, METAL, ROJO, VIDRIO, nueva, rueda
 
 TORRETA = (0.3, 1.98, -0.55)
 
 
 def casco():
-    m = Malla()
-    m.camuflaje = 2.2
-    m.sombra = (0.35, 1.3, 0.78)
+    m = nueva(2.2)
     m.tramos([(-1.75, contorno(0.55, 0.75, 0.7, 0.62, 0.8, 0.95)),
               (-1.3, contorno(0.72, 0.8, 0.78, 0.38, 0.8, 1.0)),
               (1.95, contorno(0.72, 0.8, 0.78, 0.38, 0.8, 1.0))], BAJOS)
@@ -49,8 +48,7 @@ def casco():
 
 
 def torreta():
-    m = Malla()
-    m.camuflaje = 2.2
+    m = nueva(2.2)
     m.anillos([(0.0, 0.36, 0.36), (0.09, 0.33, 0.33)], (0, 0, 0), METAL)
     # Escudo abierto alrededor de la ametralladora.
     m.caja((0.68, 0.34, 0.05), (0, 0.3, -0.36), CASCO, 0.015, girar(x=-0.2))
@@ -70,5 +68,5 @@ def crear():
     casco().objeto("casco")
     nodo = torreta().objeto("torreta", lugar=TORRETA)
     marca("boca", (0, 0.35, -1.12), nodo)
-    rueda().objeto("rueda")
+    rueda(RADIO_RUEDA, 0.32).objeto("rueda")
     exportar("unidades/transporte.glb", camuflaje=True)

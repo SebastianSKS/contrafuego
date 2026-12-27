@@ -163,9 +163,10 @@ func _draw() -> void:
 	var esquinas: PackedVector2Array = []
 	for esquina: Vector2 in [Vector2.ZERO, Vector2(_tamano.x, 0), _tamano, Vector2(0, _tamano.y), Vector2.ZERO]:
 		esquinas.append(en_plano(esquina))
-	draw_polyline(esquinas, COLOR_BORDE, 4.0)
+	draw_polyline(esquinas, COLOR_BORDE, 9.0, true)
+	draw_polyline(esquinas, Estilo.acento.lerp(Estilo.COLOR_BORDE, 0.25), 2.5, true)
 	var vista := _camara.a_la_vista() * _escala
-	draw_rect(Rect2(en_plano(_camara.foco()) - vista / 2.0, vista), Color(1, 1, 1, 0.85), false, 1.5)
+	draw_rect(Rect2(en_plano(_camara.foco()) - vista / 2.0, vista), Color(Estilo.HUESO, 0.9), false, 1.5)
 
 
 func _dibujar_tropas() -> void:

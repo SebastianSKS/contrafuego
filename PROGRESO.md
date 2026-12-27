@@ -1,7 +1,7 @@
 # Progreso
 
-**Ahora:** la lista del video, seis entregas seguidas que el usuario pidió el 2026-12-26 sin parar a aprobar entre una y otra: 13c, 14a, 14b, 14c, 14d, 14e y 10j. Listas las siete; falta que las apruebe.
-**Sigue:** el modo de conquista por zonas, que el usuario pidió el 2026-12-26: su plan está por aprobar. Falta aprobar la 8b, la 12c, la 10i-1 y la 10i-2. Después: 8c-2 (tutorial) y 12d (Puerto Acero).
+**Ahora:** la entrega 16, que el usuario pidió el 2026-12-26: menús, interfaz e iconos nuevos, y soldados y vehículos propios para cada ejército. Lista; falta que la apruebe.
+**Sigue:** el modo de conquista por zonas (entregas 15), con su plan por aprobar. También falta aprobar la 8b, la 12c, la 10i-1, la 10i-2 y las siete de la lista del video (13c, 14a a 14e y 10j). Después: 8c-2 (tutorial) y 12d (Puerto Acero).
 
 ## Entregas
 
@@ -78,6 +78,7 @@ El usuario pidió el 2026-12-25 sumarlas antes de agrandar las ciudades.
 | 14c | Ver el interior de las casas | Se ve quién está adentro sin bajar de 60 FPS | Por aprobar |
 | 14d | Puesto avanzado con gente fija, unido por trinchera a la base avanzada | Aguanta más que la base sola y se puede tomar | Por aprobar |
 | 14e | Nieve en un mapa | Se ve y se siente distinta, y sigue siendo justa | Por aprobar |
+| 16 | Menús, interfaz e iconos nuevos, y modelos propios de cada ejército (la pidió el usuario el 2026-12-26) | Cada ejército se reconoce por su figura y no solo por su color, a más de 60 FPS | Por aprobar |
 
 El multijugador no está: el juego es de una persona contra la computadora.
 
@@ -98,6 +99,15 @@ El multijugador no está: el juego es de una persona contra la computadora.
 | Disco C: con 92 GB libres | Alcanza de sobra; el proyecto será pequeño |
 
 ## Bitácora
+
+### 2026-12-26: Entrega 16
+- **Ejércitos:** el Mando Interior tiene sus propios soldados, siete vehículos, avión, helicóptero y dron. Guardia: equipo de fábrica y camuflaje digital. Interior: ropa de calle, vehículos viejos y adaptados.
+- **Retratos:** 54 fotos de nuestros propios modelos en lugar de los iconos planos. Las órdenes usan símbolos de game-icons.net (CC BY 3.0, con crédito en la portada).
+- **Menús:** portada con las tropas del ejército elegido, y "Nueva partida" con ejército, dificultad, modo, ciudad y plano grande. La lista de ciudades crece sola.
+- **En la partida:** botones con retrato, nombre, costo y tecla; panel de edificio con su cola en retratos; ayuda por temas con F3, que ahora empieza cerrada.
+- Las reglas, los costos y las partidas guardadas no cambiaron.
+- 476 pruebas sin fallas. 50 contra 50 con blindados: 149 FPS de media y 75 en el peor 1 %, igual que antes de los modelos nuevos.
+- **Límite:** las casas, el fortín y las defensas siguen siendo los mismos modelos para los dos, con el color de cada uno.
 
 ### 2026-12-26: Entrega 10j
 - **Ataque aéreo:** F6 y arrastrar. El avión quema una franja; los dos bandos la ven venir y se le puede derribar antes.
