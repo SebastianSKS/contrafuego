@@ -90,6 +90,9 @@ El multijugador no está: el juego es de una persona contra la computadora.
 
 ## Bitácora
 
+### 2026-12-26: Investigación de la interfaz de Defilade
+- Pedida por el usuario. Comparación y propuesta de cinco pasos en [REFERENCIA.md](REFERENCIA.md); ninguno está aprobado. No cambió el juego.
+
 ### 2026-12-26: Entrega 8b
 - 68 sonidos: cada arma con el suyo, explosiones en tres tamaños, derrumbes, muros y árboles, balas que pegan, motores, drones, construcción, órdenes, avisos, alarma del Puesto y final. Salen de grabaciones CC0 (CREDITOS.md) con `herramientas/sonido/preparar.py`.
 - Quien no se ve no se oye. Una granada se oye venir 1.3 s antes de caer.

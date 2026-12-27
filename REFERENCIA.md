@@ -1,4 +1,4 @@
-# Investigación de Defilade (2026-12-25)
+# Investigación de Defilade (2026-12-25, ampliada el 2026-12-26)
 
 Sirve para entender el género, no para copiarlo. No hemos jugado Defilade.
 
@@ -75,7 +75,7 @@ Se compran por escuadra [G]:
 
 ## Modos
 
-Escaramuza, Frontlines (una guerra larga por pueblos, con moral) y Defend (oleadas) se pueden jugar. También anunció Squads y Search and Destroy. No hay campaña ni editor de mapas; el autor los planea para la versión final, en unos ocho meses.
+Escaramuza, Frontlines (una guerra larga por pueblos, con moral) y Defend (oleadas) se pueden jugar. También anunció Squads, Search and Destroy y un modo de infantería [O]. No hay campaña ni editor de mapas; el autor los planea para la versión final, en unos ocho meses.
 
 ## Qué dice la gente
 
@@ -83,7 +83,76 @@ Escaramuza, Frontlines (una guerra larga por pueblos, con moral) y Defend (olead
 - **Gusta:** soldados con vida propia, sonido, explosiones, trincheras y el informe tras la batalla.
 - **Molesta:** soldados que se quedan atrás, no saber a quién tienes elegido ni si está herido, lentitud en batallas grandes, cargas largas y textos hechos con IA.
 
-## Propuesta para nuestro juego
+## Interfaz (2026-12-26)
+
+Vista en capturas de guías y en las notas del autor hasta la versión 0.1.277. No lo hemos jugado.
+
+**En pantalla durante la partida**
+
+| Zona | Qué hay |
+|---|---|
+| Arriba a la izquierda | Menú, consejos, señal y pausa. Debajo, un icono por escuadra y vehículo con su número, cuántos quedan de pie y una raya de estado: naranja al 60 %, roja al 30 % [O] |
+| Arriba al centro | Reloj, quién tiene el pueblo y la tarea del tutorial [G] |
+| Arriba a la derecha | Suministros con su ingreso por minuto, hombres disponibles y banderas. Debajo, el minimapa y cuatro pestañas de compra (base, defensas, infantería, vehículos) con dibujo y precio [G] |
+| Abajo a la izquierda | Tarjeta de la escuadra: una barra por soldado con su función, munición, postura y órdenes. En otra vista, la lista de nombres con su estado: a cubierto, bajo fuego, clavado o yendo por un herido [G] |
+| Abajo al centro | Humo, granada y cohete con cuántos quedan, y una fila de maniobras de asalto con una automática [G] |
+| Sobre cada unidad | El mismo icono de la lista, así se reconoce en el mapa [G] |
+
+**Qué explica el juego**
+- Al señalar algo sale un cuadro de ayuda; se puede apagar [O].
+- Si una unidad no puede disparar, dice por qué junto al cursor: lejos, sin línea de tiro o no le hace daño [O].
+- Si algo no se puede construir ahí, también dice por qué [O].
+- Con Ctrl se ve lo que alcanza a ver la unidad elegida [O].
+- Una enciclopedia en el menú, con una página por unidad y edificio [O].
+
+**Seleccionar y mandar**
+- Un clic elige a un soldado; doble clic, o su icono, a toda la escuadra [O]. Pulsar dos veces el número lleva la cámara [G].
+- Arrastrar con el botón derecho marca hacia dónde mirar o la línea que cubrir [G].
+- Se manda durante la pausa. Todas las teclas se cambian [O].
+- Control directo: apuntar el cañón del tanque o volar un dron [O].
+- Al alejarse del todo, los grupos se juntan en una marca con número y el suelo se pinta según quién lo tiene [O].
+
+**Menús:** un jugador, multijugador, tutorial de 22 pasos que se pueden saltar, partidas guardadas en varias ranuras, enciclopedia y opciones (idioma, teclas, resolución, velocidad de cámara) [O]. No hay niveles de dificultad: se elige al general rival y cuánto suministro recibe [G].
+
+**De qué se queja la gente**
+- Reseña de Game8: no siempre se distingue quién está suprimido, herido o muerto, y los subtítulos del tutorial desaparecen.
+- Reseñas en español en Steam: piden traducción al español una y otra vez, y un tutorial más detallado.
+
+## Qué le falta al nuestro
+
+Comparado con nuestro código y con capturas de la partida el 2026-12-26.
+
+| Tema | Defilade | Nosotros | Prioridad |
+|---|---|---|---|
+| Ver a quién tienes elegido | Tarjeta con barra y estado por soldado | Una línea: "4 Fusileros" | **Alta** |
+| Lista de tropas y grupos | Iconos siempre visibles | Ctrl + 1 a 9 funciona, pero no se ve | **Alta** |
+| Botones de órdenes | Todas en pantalla | Alto, mantener y avanzar solo con tecla | **Alta** |
+| Menú de pausa y opciones | Sí, con teclas y resolución | No hay | **Alta** |
+| Tutorial | 22 pasos | Una lista de más de 40 renglones (F3) que tapa un cuarto de la pantalla | **Alta** |
+| Partidas guardadas | Varias, con copia de respaldo | Una sola | Media |
+| Dificultad y bando | Rival y suministro a elegir; tres bandos | Fijos: siempre la Guardia contra el Interior | Media |
+| Humo, granadas y alto el fuego | Sí | No hay | Media |
+| Avisos de "no puedo disparar" | Junto al cursor | Al dar la orden y arriba al centro; nada si la unidad se queda sin tirar después | Media |
+| Ver alcance y visión | Con Ctrl | No hay | Media |
+| Terreno de cada bando | Pintado al alejarse | Solo banderas en el minimapa | Media |
+| Orientar tropas y tanques | Arrastrando | No hay | Media |
+| Voces | Sí | No hay voces ni música | Baja |
+| Munición, posturas y maniobras | Manuales o automáticas | Se agachan y flanquean solos; sin munición | Baja: más botones, menos claridad |
+| Helicópteros, modos, túneles | Sí | Entregas 10j, 10k y 10l | Ya en la lista |
+| Control directo | Tanque, dron y tirador | No hay | Baja |
+
+**En qué ya vamos bien:** todo en español, minimapa a color desde el inicio (el suyo pide Investigación en el tutorial), avisos claros al dar una orden imposible y órdenes que siempre ganan sobre la IA. Iguales a él: registrar casas, pausa con órdenes, grupos que se guardan e informe final.
+
+**Propuesta, sin aprobar todavía**
+1. **Panel de mando:** tarjeta por soldado con vida y estado, barra de grupos con iconos propios, botones de órdenes y ayuda al señalar.
+2. **Menú de pausa y opciones:** teclas, volumen, varias partidas guardadas, bando y dificultad (primera mitad de la 8c).
+3. **Tutorial jugable** (segunda mitad de la 8c); la lista F3 deja de abrirse sola.
+4. **Órdenes de combate:** humo, granada, alto el fuego y orientar arrastrando.
+5. **Lectura del mapa:** terreno por bando, alcance de la unidad y avisos de por qué no dispara.
+
+La disposición, los iconos y los textos serán propios.
+
+## Propuesta del 2026-12-25 para nuestro juego
 
 El usuario pidió usarlo todo el 2026-12-25. El orden definitivo está en [PROGRESO.md](PROGRESO.md), entregas 10a a 10l.
 
@@ -108,3 +177,6 @@ El usuario pidió usarlo todo el 2026-12-25. El orden definitivo está en [PROGR
 - [Generador de mapas](https://defiladewalkthrough.com/modes/maps-generator/)
 - [NamuWiki](https://en.namu.wiki/w/Defilade) (edificios y escuadras)
 - [Reseña de Game8](https://game8.co/reviews/defilade/defilade-review-early-access), [avance de GamesCheck](https://gamefo.cz/en/2026/12/06/defilade-rts-preview/) y [datos de Steam](https://defiladeguide.wiki/defilade-review/)
+- Interfaz: notas del autor [de lanzamiento](https://store.steampowered.com/news/app/5246700/view/686398872497424707), [0.1.249](https://store.steampowered.com/news/app/5246700/view/268690734545109372), [0.1.250](https://store.steampowered.com/news/app/5246700/view/268690734545109560), [0.1.256](https://store.steampowered.com/news/app/5246700/view/268690734545109778), [0.1.261](https://store.steampowered.com/news/app/5246700/view/268690734545110348), [Navidad](https://store.steampowered.com/news/app/5246700/view/268690734545111640) y [0.1.277](https://store.steampowered.com/news/app/5246700/view/268690734545111850)
+- Interfaz, guías: [tutorial](https://allthings.how/defilade-tutorial/), [primeros pasos](https://allthings.how/defilade-beginner-tips/), [teclas](https://defilade-rts.wiki/mechanics/controls-hotkeys/), [cámara y selección](https://thegameswiki.com/defilade/wiki/camera-and-selection-controls) y [escuadras](https://thegameswiki.com/defilade/wiki/squads-and-orders)
+- [Reseñas de Steam](https://steamcommunity.com/app/5246700/reviews/?browsefilter=toprated)
