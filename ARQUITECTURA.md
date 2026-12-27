@@ -333,6 +333,7 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 
 - Un edificio con `DatosEdificio.dotacion` es un fortín: otro con más gente u otra arma es otro `.tres`. `Fortines` (`sim/edificios/`) lleva la gente, los relevos, la toma y la trinchera; los disparos los resuelve `Combate`.
 - Su gente es un número, `Edificio.gente` (100 por soldado; negativo, aún sin llegar), no unidades: no se eligen ni cuentan en el máximo.
+- **Cadena (23):** `Fortines._enlazar()` numera cada tick `Edificio.eslabon` desde las bases avanzadas (0, aislado). `apoyo_de()` dice de qué se cuelga un lugar; lo usan el permiso de obra, la trinchera, la vista y el comandante. Al soltarse alguno se anota `Evento.CADENA_CORTADA`.
 - **Un fortín cambia de bando.** Quien guarde a qué bando pertenece un edificio debe escuchar `Evento.FORTIN_TOMADO`.
 
 ## 4zi. Casas por dentro

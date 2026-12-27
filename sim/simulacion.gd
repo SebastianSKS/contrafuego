@@ -32,7 +32,9 @@ enum Evento { DISPARO, IMPACTO, BAJA, DERRUMBE, CAPTURA, OBRA, OBRA_TERMINADA, D
 	## Cayó el último de una oleada.
 	OLEADA_CAE,
 	## La interferencia enemiga hizo volver a un dron.
-	DRON_SIN_SENAL }
+	DRON_SIN_SENAL,
+	## Unos fortines con gente quedaron aislados de su base avanzada.
+	CADENA_CORTADA }
 ## Por qué no se puede construir en un lugar o reclutar en un edificio.
 enum Impedimento { NINGUNO, SIN_SUMINISTROS, OCUPADO, LEJOS, HAY_SOLDADOS, EN_PUNTO,
 	SIN_TERMINAR, COLA_LLENA, MUCHAS_TROPAS, CIERRA_PASO, SIN_SALIDA,
@@ -212,7 +214,7 @@ func impedimento(datos: DatosEdificio, bando: int, esquina: Vector2i) -> Impedim
 	elif datos.dotacion > 0:
 		if Fortines.cuantos(self, bando) >= Fortines.MAXIMO:
 			return Impedimento.MUCHOS_FORTINES
-		if Fortines.base_de(self, bando, centro) == null:
+		if Fortines.apoyo_de(self, bando, centro) == null:
 			return Impedimento.SIN_AVANZADA
 	elif not edificios.any(func(e: Edificio) -> bool: return e.bando == bando and e.vida > 0.0 and e.datos.dotacion == 0 \
 			and e.terminado() and e.fachada(centro).distance_to(centro) <= RADIO_OBRA):
@@ -714,7 +716,7 @@ func huella() -> int:
 	for actual in edificios:
 		estado.append_array([actual.id, actual.bando, actual.vida, actual.zona, actual.atacado_en,
 			actual.avance, actual.descubierto, actual.cola, actual.avance_recluta, actual.reunion, actual.repone, actual.repone_cual, actual.repone_pagado,
-			actual.gente, actual.objetivo, actual.listo_en, actual.disparos_restantes, actual.toma, actual.lo_toma])
+			actual.gente, actual.objetivo, actual.listo_en, actual.disparos_restantes, actual.toma, actual.lo_toma, actual.eslabon])
 	for actual in casas:
 		estado.append_array([actual.vida, actual.atacado_en, actual.obra])
 	estado.append_array(destrozos.estado())

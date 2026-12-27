@@ -32,7 +32,7 @@ Reparar un puente: clic derecho en él con un ingeniero
 # Base y suministros
 Capturar: mover fusileros a una bandera
 Construir: {construir_1}, {construir_2}, {construir_3}, {construir_4} o {construir_5} y clic
-Base avanzada: junto a un punto tuyo. Fortín: junto a ella
+Base avanzada: junto a un punto tuyo. Fortín: junto a ella o a otro fortín unido
 Fortín vacío: acerca un soldado y es tuyo
 Reclutar: clic en el edificio y {reclutar_1}, {reclutar_2}, {reclutar_3}, {reclutar_4}...
 Curar y completar un pelotón: junto a un hospital

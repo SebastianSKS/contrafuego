@@ -218,6 +218,9 @@ func _anotar_fortin(edificio: Edificio, facciones: Array[DatosFaccion], camara: 
 	var centro := edificio.centro()
 	var texto := "Fortín: %d de %d" % [Fortines.gente(edificio), edificio.datos.dotacion]
 	var color := facciones[edificio.bando].color.lightened(0.4)
+	if edificio.bando == ControlOrdenes.BANDO and edificio.eslabon == 0:
+		texto += ", aislado"
+		color = COLOR_DISPUTA
 	if Fortines.esta_vacio(edificio):
 		texto = "Fortín vacío"
 		color = COLOR_DISPUTA

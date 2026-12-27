@@ -359,6 +359,9 @@ func atender(evento: Dictionary, simulacion: Simulacion, unidades: VistaUnidades
 			var vacio := simulacion.edificio(evento.id)
 			if vacio and VistaEdificios.lo_conoce_el_jugador(vacio):
 				tocar_interfaz(&"perdido" if mio else &"listo")
+		Simulacion.Evento.CADENA_CORTADA:
+			if mio:
+				tocar_interfaz(&"perdido")
 		Simulacion.Evento.FORTIN_TOMADO:
 			tocar_interfaz(&"captura" if mio else &"perdido")
 		Simulacion.Evento.ENTREGA:

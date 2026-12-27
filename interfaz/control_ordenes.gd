@@ -44,8 +44,8 @@ const MOTIVOS: Dictionary[Simulacion.Impedimento, String] = {
 	Simulacion.Impedimento.SIN_CAMINO: "El ingeniero no puede llegar ahí.",
 	Simulacion.Impedimento.SIN_PUNTO: "Va junto a un punto de suministro tuyo.",
 	Simulacion.Impedimento.YA_HAY: "Ya tienes una base avanzada: solo puede haber una.",
-	Simulacion.Impedimento.SIN_AVANZADA: "Va cerca de tu base avanzada ya terminada.",
-	Simulacion.Impedimento.MUCHOS_FORTINES: "Ya tienes el máximo de fortines.",
+	Simulacion.Impedimento.SIN_AVANZADA: "Va a 20 m de tu base avanzada o de un fortín unido a ella y con gente.",
+	Simulacion.Impedimento.MUCHOS_FORTINES: "Ya tienes el máximo de fortines: cuatro.",
 	Simulacion.Impedimento.SIN_TALLER: "Primero termina un taller: desde ahí se pide el apoyo aéreo.",
 	Simulacion.Impedimento.JUNTO_AL_RIVAL: "Muy cerca del Puesto enemigo: nadie salta ahí.",
 	Simulacion.Impedimento.SIN_ZANJA: "Va encima de una trinchera tuya ya terminada.",
@@ -172,9 +172,12 @@ func actualizar(fraccion: float) -> void:
 	_vista_ordenes.senalar_cobertura(_simulacion.mapa,
 		BuscadorRutas.NINGUNA if _seleccion.esta_vacia() or _es_caja
 		else Vector2i(_camara.punto_en_suelo(_raton).floor()))
+	_vista_ordenes.fortin_previo = Vector2.INF
 	if _colocando != -1:
 		var datos := _por_colocar()
 		var esquina := _esquina_en(_raton)
+		if datos.dotacion > 0:
+			_vista_ordenes.fortin_previo = Vector2(esquina) + Vector2(datos.tamano) / 2.0
 		_vista_edificios.mostrar_silueta(_simulacion, datos, esquina,
 			_simulacion.impedimento(datos, BANDO, esquina) == Simulacion.Impedimento.NINGUNO)
 	if _fortificando != -1:

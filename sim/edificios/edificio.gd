@@ -22,6 +22,8 @@ var repone_pagado := 0
 var reunion := Vector2.INF
 ## Vida que suma la gente de un fortín. -1: aún no llega. 0: está vacío.
 var gente := -1.0
+## Lugar de un fortín en la cadena: 1, junto a la base avanzada; 2, junto a ese; 0, aislado.
+var eslabon := 0
 ## A quién le tira esa gente, y desde qué tick puede volver a hacerlo.
 var objetivo := 0
 var listo_en := 0

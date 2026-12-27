@@ -514,12 +514,14 @@ Quienes probaron el juego pidieron que la tropa no saliera de uno en uno. El Pue
 
 ### Fortín (Entrega 14d)
 
-- **Construirlo:** F2 y clic a 20 m o menos de tu base avanzada terminada. Cuesta 130 y tarda 20 s. Dos por bando como mucho.
+- **Construirlo:** F2 y clic a 20 m o menos de un apoyo: tu base avanzada terminada, u otro fortín ya unido y con gente. Cuesta 130 y tarda 20 s. Cuatro por bando como mucho (eran dos hasta la Entrega 23).
 - **Su gente:** tres soldados fijos que disparan solos con ametralladora hacia todos lados. No cuentan para el máximo de tropas ni se mueven.
-- **Trinchera:** al terminarlo se cava sola la que lo une con la base avanzada. Con la base en pie llega un relevo cada 12 s; sin ella, cada 30. Bajo fuego no llega nadie.
+- **Trinchera:** al terminarlo se cava sola la que lo une con su apoyo. Unido a la cadena llega un relevo cada 12 s; aislado, cada 30. Bajo fuego no llega nadie.
+- **Cadena** (Entrega 23): los fortines se cuelgan uno de otro desde la base avanzada, y cada uno unido empuja la línea del frente. Si uno queda vacío, cae o lo toman, los de adelante quedan aislados: el relevo les tarda más y desde ellos no se construye otro. Se vuelve a unir ocupándolo o con uno nuevo en medio. Un fortín tomado al rival se suma a tu cadena si le alcanza.
+- **Se ve:** con un fortín o la base avanzada elegidos, o al ir a poner uno, una línea verde une la cadena y un marco rojo señala al aislado.
 - **Silenciarlo:** la obra para tres cuartas partes de las balas y menos de los cohetes y explosiones. A balas, 6 fusileros lo callan en unos 37 s, 8 en 28 y 12 en 16. Humo, morteros y tanque lo hacen más barato.
 - **Vacío es de quien llegue:** un soldado a pie junto a él 3 s, sin rivales al lado. Con el fortín cambia de dueño su trinchera. También se puede derrumbar.
-- **La computadora** también los construye, hasta el minuto 15.
+- **La computadora** también los construye, hasta el minuto 15: uno con 11 soldados, otro con 18 y otro con 26, cada uno por delante del anterior. No sigue si ve enemigos ahí ni a menos de 45 m del Puesto rival.
 - **Queda fuera:** escoger su arma y meter soldados propios.
 
 ### Casas por dentro (Entrega 14c)

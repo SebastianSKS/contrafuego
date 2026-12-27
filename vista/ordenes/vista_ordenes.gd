@@ -32,6 +32,9 @@ const COLOR_REGISTRADA := Color(0.45, 1.0, 0.6, 0.75)
 
 ## Hasta dónde se corta la señal de los drones.
 const COLOR_INTERFERENCIA := Color(0.62, 0.12, 1.0, 0.95)
+## Lo que une a los fortines, y el tramo que se cortó.
+const COLOR_CADENA := Color(0.05, 0.9, 0.3, 0.95)
+const COLOR_CADENA_ROTA := Color(1.0, 0.08, 0.04, 0.95)
 const COLOR_CAIDA := Color(0.95, 0.08, 0.04)
 const COLOR_CAIDA_PROPIA := Color(0.9, 0.6, 0.12)
 
@@ -57,6 +60,8 @@ var aire_previo := {}
 
 var _marcas: Array[Dictionary] = []
 ## Granadas en el aire: {lugar, radio, sale, llega, color, ancho}. Los dos tiempos, en ticks.
+## Dónde se está por poner un fortín, o INF.
+var fortin_previo := Vector2.INF
 var _caidas: Array[Dictionary] = []
 var _franjas: MultiMesh
 var _aros: MultiMesh
@@ -217,6 +222,13 @@ func actualizar(simulacion: Simulacion, elegidas: Seleccion, fraccion: float, de
 	var edificio := simulacion.edificio(elegidas.edificio)
 	if edificio:
 		_senalar_edificio(edificio)
+		if edificio.bando == 0 and (edificio.datos.avanzada or Fortines.es_fortin(edificio)):
+			_senalar_cadena(simulacion)
+	if fortin_previo != Vector2.INF:
+		_senalar_cadena(simulacion)
+		var apoyo := Fortines.apoyo_de(simulacion, 0, fortin_previo)
+		if apoyo:
+			_franja(apoyo.fachada(fortin_previo), fortin_previo, COLOR_CADENA)
 	for marca in _marcas:
 		marca.edad += delta
 	_marcas = _marcas.filter(func(m: Dictionary) -> bool: return m.edad < DURACION)
@@ -226,6 +238,17 @@ func actualizar(simulacion: Simulacion, elegidas: Seleccion, fraccion: float, de
 			Color(marca.color, 1.0 - avance * avance))
 	_volcar(_franjas, _lista_franjas)
 	_volcar(_aros, _lista_aros)
+
+
+## Une cada fortín propio con el que lo apoya. Uno aislado lleva un marco rojo.
+func _senalar_cadena(simulacion: Simulacion) -> void:
+	for fortin in simulacion.edificios:
+		if fortin.bando != 0 or not Fortines.es_fortin(fortin) or fortin.vida <= 0.0 or not fortin.terminado():
+			continue
+		var apoyo := Fortines.apoyo_de(simulacion, 0, fortin.centro(), fortin) if fortin.eslabon else null
+		if apoyo:
+			_franja(apoyo.fachada(fortin.centro()), fortin.fachada(apoyo.centro()), COLOR_CADENA, 0.3)
+		_marco(Rect2(fortin.zona).grow(0.8), COLOR_CADENA if apoyo else COLOR_CADENA_ROTA)
 
 
 ## Por dónde va un camión que trabaja solo, y el punto que atiende.

@@ -1,7 +1,7 @@
 # Progreso
 
-**Ahora:** entrega 22, interferencia contra drones y camiones que pagan más lejos. Lista; falta que el usuario la apruebe.
-**Sigue:** aprobar la 20, la 21, la 22, las 19, las 18, 15a a 15c, 16 y 17. También falta aprobar la 8b, la 12c, la 10i-1, la 10i-2 y las siete de la lista del video (13c, 14a a 14e y 10j). Después: 8c-2 (tutorial) y 12d (Puerto Acero).
+**Ahora:** entrega 23, fortines en cadena. Lista; falta que el usuario la apruebe.
+**Sigue:** aprobar la 20, la 21, la 22, la 23, las 19, las 18, 15a a 15c, 16 y 17. También falta aprobar la 8b, la 12c, la 10i-1, la 10i-2 y las siete de la lista del video (13c, 14a a 14e y 10j). Después: 8c-2 (tutorial) y 12d (Puerto Acero).
 
 ## Entregas
 
@@ -95,6 +95,7 @@ El usuario pidió el 2026-12-25 sumarlas antes de agrandar las ciudades.
 | 20 | Reclutar solo por pelotones; el hospital los cura y los repone (la pidió el usuario) | Nadie se pide suelto, y un pelotón incompleto vuelve a estar completo sin tocar nada | Por aprobar |
 | 21 | Oleadas que no se enciman y primera zona a la medida de lo que tienes (la pidió el usuario) | Ninguna oleada llega con la anterior en pie, y la primera zona se toma con lo del arranque | Por aprobar |
 | 22 | Interferencia contra drones junto a bases y camiones, y camiones que rinden más lejos (la pidió el usuario) | El dron se pierde o regresa y se sabe por qué; por minuto, lejos conviene | Por aprobar |
+| 23 | Fortines en cadena desde la base avanzada (la pidió el usuario) | Uno sostiene al siguiente; si cae uno, los de adelante quedan aislados y se ve | Por aprobar |
 
 El multijugador no está: el juego es de una persona contra la computadora.
 
@@ -115,6 +116,14 @@ El multijugador no está: el juego es de una persona contra la computadora.
 | Disco C: con 92 GB libres | Alcanza de sobra; el proyecto será pequeño |
 
 ## Bitácora
+
+### 2026-12-27: Entrega 23, fortines en cadena
+- Un fortín se apoya en la base avanzada o en otro ya unido y con gente, a 20 m. Hasta cuatro por bando; antes, dos y solo junto a la base.
+- Si uno se vacía, cae o lo toman, los de adelante quedan aislados: relevo cada 30 s en vez de 12, y desde ellos no se construye. Se avisa y el frente retrocede.
+- Línea verde de la cadena y marco rojo del aislado, con un fortín o la base elegidos y al colocar uno.
+- **La computadora:** en 4 partidas medidas en Villa Salitre encadena hasta tres en las cuatro. En Paso de Varn no hizo ningún fortín en otras 4: su base avanzada casi nunca se mantiene en pie, igual que antes de esta entrega.
+- 527 pruebas, todas pasan. Las 42 partidas entre dos IA terminan; la más larga, 35.2 min.
+- 50 contra 50 con blindados en Villa Salitre: 168 FPS; la versión anterior, 166.
 
 ### 2026-12-27: Entrega 22, interferencia y camiones
 - **Interferencia:** Puesto de Mando, base avanzada y camión cortan la señal de los drones enemigos. El que vigila regresa; el que ataca cae a los 6 m. Línea morada para verla, y aviso con el motivo.

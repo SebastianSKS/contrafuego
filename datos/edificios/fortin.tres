@@ -9,7 +9,7 @@
 [resource]
 script = ExtResource("1")
 nombre = "Fortín"
-descripcion = "Va junto a tu base avanzada. Tres soldados fijos disparan solos. Si queda vacío, es de quien llegue primero."
+descripcion = "Va junto a tu base avanzada o a otro fortín unido a ella: así avanza el frente. Tres soldados fijos disparan solos. Si queda vacío, es de quien llegue primero."
 vida = 800.0
 tamano = Vector2i(4, 4)
 altura = 2.4

@@ -126,6 +126,11 @@ const DEJA_DE_FORTIFICAR := 15 * 60 * Simulacion.TICKS_POR_SEGUNDO
 ## alguien a ocupar uno vacío.
 const DELANTE_DE_LA_AVANZADA := 11.0
 const LEJOS_DEL_FORTIN := 35.0
+## Lo mismo para los que siguen en la cadena, con cuántos soldados quiere el segundo y el
+## tercero, y a cuánto del Puesto rival deja de avanzarla.
+const DELANTE_DE_OTRO_FORTIN := 14.0
+const TROPAS_PARA_ENCADENAR := [18, 26]
+const CADENA_LEJOS_DEL_RIVAL := 45.0
 ## Un camión por cada punto que domine, hasta este número.
 const CAMIONES_MAXIMOS := 2
 ## Con menos de esta parte de su vida, una camioneta vuelve al taller; con la otra, sale.
@@ -494,6 +499,12 @@ func _edificio_que_falta(sim: Simulacion, cuantas_tropas: int) -> int:
 			quiere = int(cuantas_tropas >= TROPAS_PARA_HOSPITAL)
 		elif datos.dotacion > 0:
 			quiere = int(cuantas_tropas >= TROPAS_PARA_AVANZADA and _avanzada(sim) != null and sim.tick <= DEJA_DE_FORTIFICAR)
+			if quiere:
+				quiere += TROPAS_PARA_ENCADENAR.filter(func(n: int) -> bool: return cuantas_tropas >= n).size()
+				# De uno en uno: el siguiente se cuelga del anterior ya terminado.
+				if sim.edificios.any(func(e: Edificio) -> bool: return e.bando == bando and e.vida > 0.0 \
+						and Fortines.es_fortin(e) and e.gente < 0.0):
+					quiere = 0
 		elif datos.avanzada:
 			quiere = int(cuantas_tropas >= TROPAS_PARA_AVANZADA and sim.economia.puntos_de(bando) >= PUNTOS_PARA_AVANZADA
 				and _punto_para_avanzada(sim) != Vector2.INF)
@@ -552,13 +563,31 @@ func _ocupar_fortines(sim: Simulacion, tropas: Array[Unidad]) -> void:
 			sim.ordenar(Orden.mover(bando, [elegido.id], pared + fortin.centro().direction_to(pared)))
 
 
+## Por delante de lo más adelantado de su cadena, del lado del rival. INF si ahí es peligroso.
+func _punto_para_fortin(sim: Simulacion) -> Vector2:
+	var meta := sim.nucleo(1 - bando).centro()
+	var punta: Edificio = null
+	for edificio in sim.edificios:
+		if edificio.bando == bando and Fortines.es_apoyo(edificio) \
+				and (punta == null or edificio.centro().distance_squared_to(meta) < punta.centro().distance_squared_to(meta)):
+			punta = edificio
+	if punta == null:
+		return Vector2.INF
+	var hacia := punta.centro().direction_to(meta)
+	if punta.datos.avanzada:
+		return punta.centro() + hacia * DELANTE_DE_LA_AVANZADA
+	var lugar := punta.centro() + hacia * DELANTE_DE_OTRO_FORTIN
+	if lugar.distance_to(meta) < CADENA_LEJOS_DEL_RIVAL or sim.unidades.any(func(u: Unidad) -> bool:
+			return u.bando != bando and sim.es_visible(u) and u.posicion.distance_to(lugar) < OBRA_SEGURA):
+		return Vector2.INF
+	return lugar
+
+
 ## El sitio permitido más cercano a ese punto; a igual distancia, el que da a su Puesto.
 func _lugar_para_avanzada(sim: Simulacion, datos: DatosEdificio, casa: Edificio) -> Vector2i:
 	var punto := _punto_para_avanzada(sim)
 	if datos.dotacion > 0:
-		# El fortín va por delante de su base, del lado del rival.
-		var base := _avanzada(sim)
-		punto = base.centro() + base.centro().direction_to(sim.nucleo(1 - bando).centro()) * DELANTE_DE_LA_AVANZADA if base else Vector2.INF
+		punto = _punto_para_fortin(sim)
 	if punto == Vector2.INF:
 		return SIN_LUGAR
 	var sitios: Array[Vector2i] = []

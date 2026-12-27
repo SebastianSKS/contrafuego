@@ -430,6 +430,12 @@ func _atender_eventos() -> void:
 				if vacio and VistaEdificios.lo_conoce_el_jugador(vacio):
 					_avisos.decir("Tu fortín quedó vacío. Mete a un soldado antes que ellos." if evento.bando == ControlOrdenes.BANDO
 						else "Fortín enemigo vacío. Acerca un soldado a pie y es tuyo.")
+			Simulacion.Evento.CADENA_CORTADA:
+				if evento.bando == ControlOrdenes.BANDO:
+					_avisos.decir("Te cortaron la cadena: %s. Sus relevos tardarán más." % ("un fortín quedó aislado"
+						if evento.ids.size() == 1 else "%d fortines quedaron aislados" % evento.ids.size()))
+				elif evento.ids.any(func(id: int) -> bool: return VistaEdificios.lo_conoce_el_jugador(simulacion.edificio(id))):
+					_avisos.decir("Les cortaste la cadena: su fortín quedó aislado.")
 			Simulacion.Evento.FORTIN_TOMADO:
 				seleccion.olvidar(evento.id)
 				_avisos.decir("Tomaste un fortín." if evento.bando == ControlOrdenes.BANDO else "El enemigo tomó un fortín.")

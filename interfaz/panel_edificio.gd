@@ -119,6 +119,9 @@ func actualizar(simulacion: Simulacion, seleccion: Seleccion) -> void:
 static func descripcion(edificio: Edificio) -> String:
 	if not edificio.terminado():
 		return "En construcción"
+	if Fortines.es_fortin(edificio):
+		return "Lugar %d en la cadena: llega un relevo cada 12 s, y puedes poner otro fortín más adelante." % edificio.eslabon \
+			if edificio.eslabon else "Aislado: los relevos tardan 30 s. Recupera el fortín que lo une a tu base avanzada, o construye otro en medio."
 	if edificio.repone:
 		return "Prepara a uno que le falta al pelotón de afuera"
 	if edificio.cola.is_empty():

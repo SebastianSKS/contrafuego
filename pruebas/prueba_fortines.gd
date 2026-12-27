@@ -33,7 +33,7 @@ func _correr(sim: Simulacion, segundos: float) -> void:
 		sim.avanzar()
 
 
-func prueba_solo_junto_a_la_avanzada_y_hasta_dos() -> void:
+func prueba_solo_junto_a_la_avanzada_y_hasta_cuatro() -> void:
 	var sim := _campo()
 	sim.construibles = [FACCION.edificios, FACCION.edificios]
 	sim.economia.suministros[0] = 1000
@@ -48,8 +48,9 @@ func prueba_solo_junto_a_la_avanzada_y_hasta_dos() -> void:
 	verificar(not Fortines.esta_vacio(sim.edificios[1]), "ni se puede tomar")
 	_correr(sim, FORTIN.duracion + 1.0)
 	verificar_igual(Fortines.gente(sim.edificios[1]), 3, "terminado llegan tres")
-	sim.crear_edificio(FORTIN, 0, Vector2i(18, 14))
-	verificar_igual(sim.impedimento(FORTIN, 0, Vector2i(32, 20)), Simulacion.Impedimento.MUCHOS_FORTINES, "tres no")
+	for esquina: Vector2i in [Vector2i(18, 14), Vector2i(8, 26), Vector2i(18, 40)]:
+		sim.crear_edificio(FORTIN, 0, esquina)
+	verificar_igual(sim.impedimento(FORTIN, 0, Vector2i(32, 20)), Simulacion.Impedimento.MUCHOS_FORTINES, "cinco no")
 
 
 func prueba_la_trinchera_llega_a_la_base() -> void:
@@ -114,6 +115,86 @@ func prueba_vacio_es_de_quien_llegue() -> void:
 	verificar_igual(fortin.bando, 1, "se fue el mío: es suyo")
 	verificar(fortin.gente >= 100.0 and fortin.gente < 110.0, "con uno adentro")
 	verificar(sim.defensas.all(func(d: Defensa) -> bool: return d.bando == 1), "y la trinchera")
+
+
+## Base avanzada y tres fortines hacia la derecha, a 14 m uno de otro.
+func _con_cadena() -> Array:
+	var sim := _campo()
+	var base := sim.crear_edificio(AVANZADA, 0, Vector2i(10, 26))
+	var cadena: Array[Edificio] = []
+	for x: int in [26, 40, 54]:
+		cadena.append(sim.crear_edificio(FORTIN, 0, Vector2i(x, 27)))
+	sim.avanzar()
+	return [sim, base, cadena]
+
+
+func _eslabones(cadena: Array[Edificio]) -> Array:
+	return cadena.map(func(e: Edificio) -> int: return e.eslabon)
+
+
+func prueba_un_fortin_sostiene_al_siguiente() -> void:
+	var sim := _campo()
+	sim.construibles = [FACCION.edificios, FACCION.edificios]
+	sim.economia.suministros[0] = 1000
+	sim.crear_edificio(AVANZADA, 0, Vector2i(10, 26))
+	var lejos := Vector2i(40, 27)
+	verificar_igual(sim.impedimento(FORTIN, 0, lejos), Simulacion.Impedimento.SIN_AVANZADA, "a 30 m de la base, solo, no")
+	sim.ordenar(Orden.construir(0, FACCION.edificios.find(FORTIN), Vector2i(26, 27)))
+	sim.avanzar()
+	verificar_igual(sim.impedimento(FORTIN, 0, lejos), Simulacion.Impedimento.SIN_AVANZADA, "con el primero en obra, tampoco")
+	_correr(sim, FORTIN.duracion + 1.0)
+	verificar_igual(sim.impedimento(FORTIN, 0, lejos), Simulacion.Impedimento.NINGUNO, "terminado, sí")
+	verificar_igual(sim.impedimento(FORTIN, 1, lejos), Simulacion.Impedimento.SIN_AVANZADA, "al rival no le sirve")
+	sim.ordenar(Orden.construir(0, FACCION.edificios.find(FORTIN), lejos))
+	_correr(sim, FORTIN.duracion + 60.0)
+	verificar_igual(sim.edificios[2].eslabon, 2, "es el segundo")
+	var suyas := sim.defensas.filter(func(d: Defensa) -> bool: return d.autor == sim.edificios[2].id)
+	verificar(not suyas.is_empty() and suyas.all(func(d: Defensa) -> bool: return d.centro().x > 28.0 and d.centro().x < 42.0),
+		"su trinchera va al primero")
+
+
+func prueba_si_cae_uno_los_de_adelante_quedan_aislados() -> void:
+	var partes := _con_cadena()
+	var sim: Simulacion = partes[0]
+	var cadena: Array[Edificio] = partes[2]
+	verificar_igual(_eslabones(cadena), [1, 2, 3], "tres eslabones")
+	sim.fortines.herir(sim, cadena[0], 1000.0)
+	sim.eventos.clear()
+	sim.avanzar()
+	verificar_igual(_eslabones(cadena), [1, 0, 0], "vacío el primero, los otros quedan solos")
+	var cortes := sim.eventos.filter(func(e: Dictionary) -> bool: return e.tipo == Simulacion.Evento.CADENA_CORTADA)
+	verificar_igual(cortes.size(), 1, "se avisa una vez")
+	verificar_igual(cortes[0].ids.size() if cortes else 0, 2, "por los dos")
+	sim.fortines.herir(sim, cadena[2], 200.0)
+	_correr(sim, 32.0)
+	verificar_igual(Fortines.gente(cadena[2]), 2, "aislado, el relevo tarda 30 s")
+	sim.crear_unidad(FUSILERO, 0, cadena[0].centro() + Vector2(0, 3.0))
+	_correr(sim, 5.0)
+	verificar_igual(_eslabones(cadena), [1, 2, 3], "al ocuparlo se vuelve a unir")
+	partes[1].vida = 0.0
+	sim.avanzar()
+	verificar_igual(_eslabones(cadena), [0, 0, 0], "sin base no hay cadena")
+
+
+func prueba_un_fortin_tomado_se_une_a_la_cadena_de_quien_lo_toma() -> void:
+	var partes := _con_cadena()
+	var sim: Simulacion = partes[0]
+	var cadena: Array[Edificio] = partes[2]
+	sim.crear_edificio(AVANZADA, 1, Vector2i(66, 40))
+	partes[1].vida = 0.0
+	cadena[1].vida = 0.0
+	sim.fortines.herir(sim, cadena[2], 1000.0)
+	sim.crear_unidad(FUSILERO, 1, cadena[2].centro() + Vector2(0, 3.0))
+	_correr(sim, 5.0)
+	verificar_igual([cadena[2].bando, cadena[2].eslabon], [1, 1], "ahora es del rival y cuelga de su base")
+
+
+func prueba_la_cadena_se_guarda() -> void:
+	var partes := _con_cadena()
+	var sim: Simulacion = partes[0]
+	var copia := EstadoPartida.restaurar(EstadoPartida.guardar(sim), _llano())
+	verificar_igual(copia.edificios.map(func(e: Edificio) -> int: return e.eslabon), [0, 1, 2, 3], "mismos eslabones")
+	verificar_igual(copia.huella(), sim.huella(), "misma huella")
 
 
 func prueba_los_relevos() -> void:
@@ -181,6 +262,31 @@ func prueba_la_computadora_lo_construye_y_ocupa_los_vacios() -> void:
 		verificar(Fortines.gente(suyo) > 0, "lo vuelve a ocupar")
 
 
+func prueba_la_computadora_alarga_su_cadena() -> void:
+	var datos := DatosMapa.new()
+	for y in 60:
+		datos.filas.append(".".repeat(170))
+	var sim := Simulacion.new(MapaSim.desde_datos(datos), 3)
+	sim.construibles = [FACCION.edificios, FACCION.edificios]
+	sim.crear_edificio(FACCION.puesto, 0, Vector2i(2, 26))
+	sim.crear_edificio(FACCION.puesto, 1, Vector2i(160, 26))
+	sim.crear_edificio(AVANZADA, 1, Vector2i(110, 26))
+	for i in FACCION.edificios.size() - 2:
+		sim.crear_edificio(FACCION.edificios[i], 1, Vector2i(146 + i % 2 * 7, 6 + i / 2 * 8))
+	for i in 30:
+		sim.crear_unidad(FUSILERO, 1, Vector2(125 + i % 6, 40 + i / 6))
+	var rival := Comandante.new(1, sim.mapa, 1)
+	for i in 100 * Simulacion.TICKS_POR_SEGUNDO:
+		# Mientras espera a que termine uno, gasta en tropa.
+		sim.economia.suministros[1] = 400
+		rival.avanzar(sim)
+		sim.avanzar()
+	var suyos := sim.edificios.filter(func(e: Edificio) -> bool: return Fortines.es_fortin(e) and e.terminado())
+	verificar_igual(_eslabones(Array(suyos, TYPE_OBJECT, &"RefCounted", Edificio)), [1, 2, 3], "tres, uno tras otro")
+	verificar(suyos.size() == 3 and suyos[2].centro().x < suyos[1].centro().x and suyos[1].centro().x < suyos[0].centro().x,
+		"cada uno más cerca del rival")
+
+
 func prueba_se_ve_y_cambia_de_color() -> void:
 	arbol.root.size = Vector2i(1600, 900)
 	var juego: Node3D = load("res://principal.tscn").instantiate()
@@ -198,7 +304,7 @@ func prueba_se_ve_y_cambia_de_color() -> void:
 	juego._process(0.06)
 	var modelo: ModeloFortin = juego._vista_edificios.modelo_de(fortin.id)
 	verificar_igual(modelo.a_la_vista(), 3, "se ven los tres")
-	verificar(juego._barras.fortines_rotulados().has("Fortín: 3 de 3"), "y su letrero")
+	verificar(juego._barras.fortines_rotulados().has("Fortín: 3 de 3, aislado"), "y su letrero")
 	fortin.gente = 0.0
 	fortin.bando = 1
 	fortin.descubierto = true

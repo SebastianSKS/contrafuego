@@ -3,12 +3,13 @@ extends RefCounted
 ## Fortines (DISENO.md, "Fortín"): edificios con gente fija que dispara sola.
 ##
 ## Los disparos los resuelve Combate; aquí van la gente, sus relevos, quién se queda
-## con uno vacío y la trinchera que lo une a la base avanzada.
+## con uno vacío, la trinchera que lo une a su apoyo y la cadena que forman desde la
+## base avanzada.
 
 const VIDA_DE_CADA_UNO := 100.0
-## Metros hasta la base avanzada a los que se construye.
+## Metros hasta su apoyo: la base avanzada u otro fortín ya unido y con gente.
 const RADIO := 20.0
-const MAXIMO := 2
+const MAXIMO := 4
 ## Parte del daño que les llega a los de adentro: de una bala, de un cohete y de lo
 ## que estalla encima o al lado.
 const DE_BALA := 0.25
@@ -19,7 +20,7 @@ const OBRA_A_BALAS := 0.25
 ## Un fortín vacío es de quien se quede junto a él este tiempo, sin rivales al lado.
 const CERCA := 2.5
 const TICKS_TOMA := 3 * Simulacion.TICKS_POR_SEGUNDO
-## Lo que tarda en llegar cada relevo, con la base avanzada unida y sin ella.
+## Lo que tarda en llegar cada relevo, unido a la cadena y aislado.
 const TICKS_RELEVO := 12 * Simulacion.TICKS_POR_SEGUNDO
 const TICKS_RELEVO_SOLO := 30 * Simulacion.TICKS_POR_SEGUNDO
 ## Bajo fuego no llega nadie.
@@ -42,13 +43,26 @@ static func esta_vacio(edificio: Edificio) -> bool:
 	return es_fortin(edificio) and edificio.vida > 0.0 and edificio.terminado() and edificio.gente == 0.0
 
 
-## La base avanzada de su bando que lo surte, o null.
-static func base_de(sim: Simulacion, bando: int, lugar: Vector2) -> Edificio:
+## De aquí se puede colgar otro fortín: la base avanzada, o un fortín unido y con gente.
+static func es_apoyo(edificio: Edificio) -> bool:
+	return edificio.vida > 0.0 and edificio.terminado() \
+		and (edificio.datos.avanzada or (es_fortin(edificio) and edificio.eslabon > 0 and edificio.gente > 0.0))
+
+
+## El apoyo de ese bando para algo en ese lugar, o null: el más cercano a la base
+## avanzada contando eslabones y, entre iguales, el más próximo.
+static func apoyo_de(sim: Simulacion, bando: int, lugar: Vector2, menos: Edificio = null) -> Edificio:
+	var elegido: Edificio = null
+	var cerca := INF
 	for edificio in sim.edificios:
-		if edificio.bando == bando and edificio.datos.avanzada and edificio.vida > 0.0 and edificio.terminado() \
-				and edificio.centro().distance_to(lugar) <= RADIO:
-			return edificio
-	return null
+		if edificio.bando != bando or edificio == menos or not es_apoyo(edificio):
+			continue
+		var lejos := edificio.centro().distance_to(lugar)
+		var orden := edificio.eslabon * RADIO * 2.0 + lejos
+		if lejos <= RADIO and orden < cerca:
+			cerca = orden
+			elegido = edificio
+	return elegido
 
 
 static func cuantos(sim: Simulacion, bando: int) -> int:
@@ -57,19 +71,53 @@ static func cuantos(sim: Simulacion, bando: int) -> int:
 
 
 func avanzar(sim: Simulacion) -> void:
+	var listos: Array[Edificio] = []
+	var nuevos: Array[Edificio] = []
 	for edificio in sim.edificios:
-		if not es_fortin(edificio) or edificio.vida <= 0.0 or not edificio.terminado():
-			continue
-		if edificio.gente < 0.0:
-			# Recién terminado.
-			edificio.gente = edificio.datos.dotacion * VIDA_DE_CADA_UNO
-			_trazar_trinchera(sim, edificio)
+		if es_fortin(edificio) and edificio.vida > 0.0 and edificio.terminado():
+			listos.append(edificio)
+			if edificio.gente < 0.0:
+				edificio.gente = edificio.datos.dotacion * VIDA_DE_CADA_UNO
+				nuevos.append(edificio)
+	if listos.is_empty():
+		return
+	_enlazar(sim, listos)
+	for edificio in nuevos:
+		_trazar_trinchera(sim, edificio)
+	for edificio in listos:
 		_cavar(sim, edificio)
 		if edificio.gente == 0.0:
 			_disputar(sim, edificio)
 		elif sim.tick - edificio.atacado_en >= TICKS_SIN_FUEGO:
-			var tarda := TICKS_RELEVO if base_de(sim, edificio.bando, edificio.centro()) else TICKS_RELEVO_SOLO
+			var tarda := TICKS_RELEVO if edificio.eslabon > 0 else TICKS_RELEVO_SOLO
 			edificio.gente = minf(edificio.gente + VIDA_DE_CADA_UNO / tarda, edificio.datos.dotacion * VIDA_DE_CADA_UNO)
+
+
+## Numera la cadena desde cada base avanzada. Uno vacío llega a unirse, pero no une a otros.
+func _enlazar(sim: Simulacion, listos: Array[Edificio]) -> void:
+	var antes: Dictionary[int, int] = {}
+	var desde: Array[Edificio] = []
+	for edificio in listos:
+		antes[edificio.id] = edificio.eslabon
+		edificio.eslabon = 0
+	for edificio in sim.edificios:
+		if edificio.datos.avanzada and es_apoyo(edificio):
+			desde.append(edificio)
+	while not desde.is_empty():
+		var apoyo: Edificio = desde.pop_front()
+		for edificio in listos:
+			if edificio.eslabon == 0 and edificio.bando == apoyo.bando \
+					and edificio.centro().distance_to(apoyo.centro()) <= RADIO:
+				edificio.eslabon = apoyo.eslabon + 1
+				if edificio.gente > 0.0:
+					desde.append(edificio)
+	for bando in 2:
+		var sueltos: Array[int] = []
+		for edificio in listos:
+			if edificio.bando == bando and edificio.eslabon == 0 and antes[edificio.id] > 0 and edificio.gente > 0.0:
+				sueltos.append(edificio.id)
+		if sueltos:
+			sim.anotar({tipo = Simulacion.Evento.CADENA_CORTADA, id = sueltos[0], ids = sueltos, bando = bando})
 
 
 func herir(sim: Simulacion, edificio: Edificio, dano: float) -> void:
@@ -103,6 +151,7 @@ func _disputar(sim: Simulacion, edificio: Edificio) -> void:
 	if edificio.bando == quien:
 		return
 	edificio.bando = quien
+	edificio.eslabon = 0
 	edificio.descubierto = true
 	for defensa in sim.defensas:
 		if defensa.autor == edificio.id:
@@ -113,11 +162,11 @@ func _disputar(sim: Simulacion, edificio: Edificio) -> void:
 
 ## En escuadra, por el lado donde haya más suelo libre. Donde hay algo queda un hueco.
 func _trazar_trinchera(sim: Simulacion, edificio: Edificio) -> void:
-	var base := base_de(sim, edificio.bando, edificio.centro())
-	if base == null or edificio.datos.trinchera == null:
+	var apoyo := apoyo_de(sim, edificio.bando, edificio.centro(), edificio)
+	if apoyo == null or edificio.datos.trinchera == null:
 		return
 	var desde := Vector2i(edificio.centro().floor())
-	var hasta := Vector2i(base.centro().floor())
+	var hasta := Vector2i(apoyo.centro().floor())
 	var mejor: Array[Rect2i] = []
 	var mas_celdas := 0
 	for esquina: Vector2i in [Vector2i(hasta.x, desde.y), Vector2i(desde.x, hasta.y)]:

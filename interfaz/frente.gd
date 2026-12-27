@@ -39,7 +39,7 @@ func actualizar(simulacion: Simulacion, delta: float) -> bool:
 	for punto in simulacion.economia.puntos:
 		ahora.append([punto.lugar, punto.bando])
 	for edificio in simulacion.edificios:
-		if edificio.vida > 0.0 and (edificio.datos.es_nucleo or edificio.datos.avanzada) \
+		if edificio.vida > 0.0 and (edificio.datos.es_nucleo or edificio.datos.avanzada or Fortines.es_fortin(edificio) and Fortines.es_apoyo(edificio)) \
 				and VistaEdificios.lo_conoce_el_jugador(edificio):
 			ahora.append([edificio.centro(), edificio.bando])
 	if ahora == _duenos:
