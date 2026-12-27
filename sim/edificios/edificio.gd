@@ -10,7 +10,7 @@ var datos: DatosEdificio
 var avance := 1.0
 ## El rival ya lo vio alguna vez. Desde entonces sabe dónde está.
 var descubierto := false
-## Lo que falta reclutar, ya pagado: lugares en datos.recluta. Va primero el 0.
+## Lo que falta reclutar, ya pagado: ver DatosEdificio.miembros_de(). Va primero el 0.
 var cola: PackedInt32Array = []
 ## Parte lista del primero de la cola, de 0 a 1.
 var avance_recluta := 0.0
@@ -25,6 +25,14 @@ var disparos_restantes := 0
 ## Ticks que lleva alguien tomándolo, y de qué bando es.
 var toma := 0
 var lo_toma := -1
+
+
+## Todos los que están por salir de aquí.
+func por_salir() -> Array[DatosUnidad]:
+	var salen: Array[DatosUnidad] = []
+	for cual in cola:
+		salen.append_array(datos.miembros_de(cual))
+	return salen
 
 
 func terminado() -> bool:

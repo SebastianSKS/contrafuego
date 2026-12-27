@@ -373,6 +373,7 @@ func _tomar(sim: Simulacion, i: int, mios: int, suyos: int) -> void:
 		var vivos := _vivos(sim, zona.defensores)
 		if vivos.is_empty():
 			zona.limpia = true
+			_dar_tregua(zona)
 			sim.anotar({tipo = Simulacion.Evento.ZONA_SIN_DEFENSORES, zona = i})
 		elif vivos.size() <= datos.ultimos_defensores and not zona.rematan:
 			# Que nadie tenga que buscar casa por casa al último.
@@ -382,17 +383,37 @@ func _tomar(sim: Simulacion, i: int, mios: int, suyos: int) -> void:
 	if mios > 0:
 		zona.sola = 0
 		if suyos == 0:
-			zona.avance += TICKS_POR_REVISION
+			if zona.tregua > 0:
+				zona.tregua = maxi(zona.tregua - TICKS_POR_REVISION, 0)
+				# Mientras se acomodan tampoco avanza el contraataque: si no, la tregua
+				# solo le daría más tiempo.
+				contraataque_en += TICKS_POR_REVISION
+				if contraataque:
+					contraataque.llega += TICKS_POR_REVISION
+			else:
+				zona.avance += TICKS_POR_REVISION
 	elif zona.avance > 0:
 		zona.sola += TICKS_POR_REVISION
 		if zona.sola >= datos.segundos_de_gracia * Simulacion.TICKS_POR_SEGUNDO:
 			_reiniciar(zona)
 			_replegar(sim, i)
+			_dar_tregua(zona)
 			sim.anotar({tipo = Simulacion.Evento.ZONA_REINICIA, zona = i})
 	if zona.estado == Zona.Estado.ATACADA:
 		_mandar_oleadas(sim, i)
 	if zona.avance >= hace_falta(zona):
 		_conquistar(sim, i)
+
+
+func _dar_tregua(zona: Zona) -> void:
+	if zona.estado == Zona.Estado.ATACADA:
+		zona.tregua = datos.segundos_para_acomodarse * Simulacion.TICKS_POR_SEGUNDO
+
+
+## El jugador ya está listo: que empiece el contador.
+func acabar_tregua() -> void:
+	if activa and atacada != -1 and lista[atacada].limpia:
+		lista[atacada].tregua = 0
 
 
 ## Echaron al jugador: los que llegaron se van y el siguiente intento empieza de cero. Si se

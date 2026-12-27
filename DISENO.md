@@ -311,7 +311,9 @@ Cambia cómo decide el rival. **En ninguna cobra más ni ve de más.**
 | | Fácil | Normal | Difícil |
 |---|---|---|---|
 | Puntos que busca | 1 | Todos | Todos, y va antes por los lejanos |
-| Primer asalto, desde | 4:00 | 2:30 | 2:30 |
+| Primer asalto, desde | 6:00 | 4:30 | 3:00 |
+| Descanso entre asaltos, al menos | 90 s | 60 s | 40 s |
+| Espera antes de ir por una bandera recién tomada | 90 s | 60 s | 30 s |
 | Tropas para el primer asalto | 8 | 8 | 11 |
 | Tropas que junta como máximo | 24 | 24 | 30 |
 | Revisa la batalla cada | 4 s | 2 s | 1 s |
@@ -327,7 +329,8 @@ Se elige al abrir el juego. Cambian el terreno, no las reglas.
 | Puerto Coral (10i-1) | Canal con tres puentes, dos muelles con barco y grúas, seis bodegas, contenedores y barrios con palmeras | Los puentes deciden. Los contenedores tapan la vista y obligan a pelear de cerca; las avenidas son largas y las aprovechan tiradores y ametralladoras |
 
 - **Las bodegas** se derrumban como las casas. Los contenedores, las grúas y los tanques de combustible no se rompen: son cobertura fija.
-- **Tamaño:** hoy miden 128 m por lado. Las dos ciudades principales medirán 512.
+- **Tamaño** (2026-12-27): Villa Salitre mide 512 m; el Valle de Varn, el Valle nevado y los mapas generados, 256; Paso de Varn, Puerto Coral y Varn en invierno, 128, y quedan como mapas cortos. La lista lo dice en cada uno.
+- **Nada suelto a media nada** (Entrega 18d): las casas dan a una calle y siguen su línea, las bardas cierran un terreno o unen dos casas, los árboles van en huerta, en cerca o en monte, y la ropa, los juguetes y los coches van junto a una casa.
 - **Queda fuera:** barcos que naveguen, grúas que se muevan y tanques de combustible que exploten.
 
 ### Las dos ciudades principales (Entregas 12a a 12d)
@@ -381,10 +384,11 @@ Son inventadas por este proyecto y no imitan el nombre, los colores ni la letra 
 
 ### Mapas generados (Entrega 11f)
 
-La tercera ficha de la pantalla de inicio trae un mapa nuevo cada vez que se abre el juego.
+La última ciudad de la lista, "Mapa nuevo", trae uno cada vez que se abre el juego.
 
 - **Otro mapa** traza uno distinto. Cada uno tiene su **número**, del 1 al 999999: quien escriba el mismo recibe el mismo mapa.
-- Miden 128 m por lado, con cuatro puntos de suministro. Dos de cada tres, más o menos, tienen un río con tres puentes; los demás son campo abierto.
+- Miden 256 m por lado, con seis puntos de suministro. Dos de cada tres, más o menos, tienen un río con cinco puentes; los demás son campo abierto.
+- Traen pueblos con sus calles, parcelas cercadas, huertas y monte.
 - Cambian las bases, los caminos, los puntos, las casas y bodegas, los muros, los árboles y el nombre.
 - **Son justos por construcción:** la mitad de un bando es la del otro, girada 180 grados.
 - "Jugar otra vez" repite el mismo mapa, y una partida guardada abre siempre en el suyo.
@@ -406,6 +410,26 @@ Al terminar, además del resultado:
 
 - Todas las teclas se cambian, menos Esc, los números de los grupos y Mayús, Ctrl y Alt. Si la tecla ya se usaba, las dos se intercambian y se avisa.
 - Volumen general, del combate y de los avisos; pantalla completa; mover la cámara con los bordes y su rapidez.
+
+### Escuadras (Entrega 18b)
+
+Quienes probaron el juego pidieron que la tropa no saliera de uno en uno. El Puesto, el Cuartel, el Taller y la base avanzada ofrecen grupos completos, y también uno por uno.
+
+| Escuadra | Quiénes |
+|---|---|
+| Fusileros | 4 fusileros |
+| Asalto | 3 fusileros, ametrallador y médico |
+| Cazatanques | 2 antiblindaje y un fusilero |
+| Morteros | 3 morteristas y un fusilero que los cuida |
+| Tiradores | 2 tiradores |
+| Zapadores | 2 ingenieros y un fusilero |
+| Patrulla | 2 camionetas |
+| Acorazada | Tanque y blindado |
+
+- Cuestan 10 % menos que sus integrantes por separado, tardan la mitad y **salen todos juntos**. Cuentan completos para el tope de 50.
+- Mayús y la tecla del edificio pide la escuadra; la tecla sola, a uno.
+- Clic en uno elige a toda su escuadra. Alt y clic, solo a él. Cada quien sigue cubriéndose y muriendo por su cuenta.
+- El rival también las compra.
 
 ### Panel de mando (Entrega 13a)
 
@@ -442,6 +466,7 @@ Al terminar, además del resultado:
 - El mapa tiene 6 zonas. Empiezas con la de tu base; las demás tienen niebla y nadie entra, ni a pie, ni en vehículo, ni construyendo.
 - **Preparación:** sin límite de tiempo y sin ataques. Se construye, recluta y acomoda. Cada preparación produce hasta 400 suministros.
 - **Desbloquear siguiente zona:** solo las pegadas a una tuya. Si hay varias, eliges, la cámara te la enseña y confirmas.
+- **Tregua** (Entrega 18a): al llegar al punto ya sin defensores hay 75 s para acomodarse, con la cuenta en pantalla. Corre solo mientras alguien tuyo esté ahí. Mientras corre tampoco avanza el contraataque. Quien no la necesite pulsa "Estamos listos: que vengan". Si pierdes el punto, la siguiente vez vuelve a haberla.
 - **Ataque:** elimina a los defensores y aguanta 2 minutos en el círculo de la bandera. A los 15, 55 y 95 s llegan 3 oleadas, cada una mayor, avisadas 10 s antes con una flecha roja en la pantalla y en el minimapa.
 - **El contador** se detiene con un enemigo dentro del círculo. Si te quedas sin nadie ahí 5 s, vuelve a empezar y la oleada se repliega.
 - **Premio:** 200 suministros por la primera zona y 50 más por cada una siguiente.
@@ -524,6 +549,7 @@ Reglas que se comprueban con pruebas automáticas:
 |---|---|
 | Seleccionar / arrastrar caja | Clic izquierdo |
 | Todos los de un tipo en pantalla | Doble clic |
+| Elegir a uno solo de su escuadra | Alt + clic |
 | Quedarse con uno / quitarlo / ir con él | En su tarjeta: clic / Mayús + clic / clic derecho |
 | Orden según contexto (mover, atacar, capturar) | Clic derecho |
 | Encadenar órdenes | Mayús + clic derecho |
@@ -553,6 +579,7 @@ Reglas que se comprueban con pruebas automáticas:
 | Dar su ruta a un camión | Clic derecho en un punto tuyo |
 | Construir Cuartel / Taller / Hospital / Base avanzada / Fortín | C / T / M / K / F2, o su botón, y clic |
 | Reclutar | Clic en el edificio y Z, X, V, B, N, G, F o J, o su botón |
+| Reclutar la escuadra completa | Con el edificio elegido, Mayús + la tecla, o su botón |
 | Punto de reunión | Clic derecho con el edificio elegido |
 | Menú de pausa | Esc, o su botón. Con una orden a medias, primero la cancela |
 | Guardar / cargar rápido | F5 / F9 |
@@ -578,7 +605,11 @@ Los soldados tienen proporciones de adulto. Cada tipo conserva una silueta disti
 | Vehículos | De fábrica, angulosos, con blindaje a medida | Viejos o adaptados: placas soldadas, jaulas contra drones, tambos |
 | Color | Turquesa en banda, brazaletes y paneles | Naranja en paliacates, brazaletes y paneles |
 
-**Interfaz** (2026-12-26). Placas oscuras de esquina cortada, con el borde del color de tu ejército. Amarillo solo para lo elegido y los encabezados. Títulos en letra de plantilla, como la pintada en cajas y blindados. Unidades y edificios se piden por su retrato, tomado de su modelo 3D; las órdenes, por un símbolo. Nombre, costo y tecla siempre a la vista.
+**Interfaz** (2026-12-26). En la partida, placas oscuras de esquina cortada, con el borde del color de tu ejército. Amarillo solo para lo elegido y los encabezados. Títulos en letra de plantilla, como la pintada en cajas y blindados. Unidades y edificios se piden por su retrato, tomado de su modelo 3D; las órdenes, por un símbolo. Nombre, costo y tecla siempre a la vista.
+
+**Menús** (2026-12-27, porque los anteriores parecían hechos por una IA). La portada es una barda encalada y baleada con el nombre pintado como rótulo, las opciones a brocha y carteles pegados. Lo demás es papel sobre esa barda: tinta, sello rojo y recortes de orilla rota. Nada de placas brillantes ni bordes de neón.
+
+**Campañas políticas** (ilustraciones del usuario, 2026-12-27). Tres partidos inventados con su mascota: El Dinosaurio, El Rabioso y El Águila. Se pintan en una de cada cinco bardas largas; otra de cada cuatro solo está encalada y las demás llevan marcas. No llevan siglas de partidos reales, el sello de la autoridad electoral ni alusiones a víctimas.
 
 **Ciudad mexicana en guerra** (decisión del usuario, 2026-12-25). Las casas son de pueblo y ciudad de México: azotea con tinaco y varillas, fachadas de color con guardapolvo, herrería, cortinas metálicas y letreros pintados. Encima llevan las marcas de una guerra actual: boquetes, hollín, ventanas tapiadas o con cinta, sacos, azoteas reventadas y escombro.
 

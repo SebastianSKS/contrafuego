@@ -1,10 +1,10 @@
 extends Control
 ## Tropas de cada bando a lo largo de la partida. Al pasar el cursor dice cuántas había.
 
-const TEXTO := Color(1.0, 1.0, 1.0, 0.95)
-const TEXTO_SUAVE := Color(1.0, 1.0, 1.0, 0.62)
-const REJILLA := Color(1.0, 1.0, 1.0, 0.1)
-const FONDO := Color(0.05, 0.07, 0.08)
+const TEXTO := Estilo.TINTA
+const TEXTO_SUAVE := Estilo.TINTA_SUAVE
+const REJILLA := Color(Estilo.TINTA, 0.16)
+const FONDO := Color(0.93, 0.89, 0.79)
 const LETRA := 14
 ## Hueco para los números de la izquierda, el nombre de cada línea y los minutos.
 const MARGENES := {izquierda = 32.0, arriba = 18.0, derecha = 78.0, abajo = 24.0}
@@ -141,7 +141,7 @@ func _dibujar_senal(fuente: Font, marco: Rect2) -> void:
 	var caja := Rect2(x + 10, marco.position.y, ancho + 16, lineas.size() * 19 + 10)
 	if caja.end.x > size.x:
 		caja.position.x = x - 10 - caja.size.x
-	draw_rect(caja, Color(FONDO.lightened(0.12), 0.97))
+	draw_rect(caja, Color(FONDO, 0.97))
 	for i in lineas.size():
 		draw_string(fuente, caja.position + Vector2(8, 19 + i * 19), lineas[i],
 			HORIZONTAL_ALIGNMENT_LEFT, -1, LETRA, TEXTO)

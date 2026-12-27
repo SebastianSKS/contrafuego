@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="DatosEscuadra" format=3]
+
+[ext_resource type="Script" path="res://datos/edificios/datos_escuadra.gd" id="1"]
+[ext_resource type="Script" path="res://datos/unidades/datos_unidad.gd" id="2"]
+[ext_resource type="Resource" path="res://datos/unidades/fusilero_interior.tres" id="fusilero"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Fusileros"
+descripcion = "Toman banderas y casas. La base de todo."
+miembros = Array[ExtResource("2")]([ExtResource("fusilero"), ExtResource("fusilero"), ExtResource("fusilero"), ExtResource("fusilero")])

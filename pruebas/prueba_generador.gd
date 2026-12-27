@@ -42,10 +42,10 @@ func _revisar_mapa(datos: DatosMapa) -> String:
 			if mapa.tipo(Vector2i(x, y)) != mapa.tipo(esquina - Vector2i(x, y)):
 				return "no es igual para los dos en %d, %d" % [x, y]
 	var sim := Simulacion.new(mapa)
-	if sim.casas.size() < 10:
+	if sim.casas.size() < 24:
 		return "solo tiene %d casas" % sim.casas.size()
 	var con_rio := "~" in "".join(datos.filas)
-	if sim.puentes.size() != (3 if con_rio else 0):
+	if sim.puentes.size() != (5 if con_rio else 0):
 		return "tiene %d puentes" % sim.puentes.size()
 	if sim.crear_edificio(PUESTO, 0, datos.puesto_jugador) == null or sim.crear_edificio(PUESTO, 1, datos.puesto_enemigo) == null:
 		return "no caben los Puestos"

@@ -46,6 +46,8 @@ var activa := false:
 			remove_theme_stylebox_override(&"normal")
 			remove_theme_stylebox_override(&"hover")
 var _es_orden := false
+## Los demás de una escuadra: se asoman detrás del primero.
+var detras: Array[Texture2D] = []
 
 
 ## El retrato de algo que se recluta o se construye.
@@ -82,6 +84,9 @@ func _draw() -> void:
 	else:
 		# Se asienta en el renglón del nombre, como en un aparador.
 		draw_rect(Rect2(1.0, 3.0, size.x - 2.0, pie - 3.0), Color(Estilo.acento, 0.16))
+		for i in mini(detras.size(), 2):
+			var lado := (pie - 2.0) * 0.86
+			draw_texture_rect(detras[i], Rect2((size.x - lado) / 2.0 + (19.0 if i else -19.0), pie - lado, lado, lado), false, Color(0.72, 0.78, 0.8))
 		draw_texture_rect(imagen, Rect2((size.x - pie + 2.0) / 2.0, 2.0, pie - 2.0, pie - 2.0), false)
 		draw_rect(Rect2(1.0, pie, size.x - 8.0, 17.0), Color(0.05, 0.065, 0.07, 0.9))
 	# Un nombre largo se aprieta antes que cortarse.

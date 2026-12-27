@@ -12,6 +12,13 @@
 [ext_resource type="Resource" path="res://datos/unidades/ingeniero_interior.tres" id="10"]
 [ext_resource type="Resource" path="res://datos/unidades/morterista_interior.tres" id="11"]
 [ext_resource type="Texture2D" path="res://arte/iconos/retratos/cuartel_interior.png" id="icono"]
+[ext_resource type="Script" path="res://datos/edificios/datos_escuadra.gd" id="esc"]
+[ext_resource type="Resource" path="res://datos/escuadras/fusileros_interior.tres" id="e_fusileros"]
+[ext_resource type="Resource" path="res://datos/escuadras/asalto_interior.tres" id="e_asalto"]
+[ext_resource type="Resource" path="res://datos/escuadras/antiblindaje_interior.tres" id="e_antiblindaje"]
+[ext_resource type="Resource" path="res://datos/escuadras/morteros_interior.tres" id="e_morteros"]
+[ext_resource type="Resource" path="res://datos/escuadras/tiradores_interior.tres" id="e_tiradores"]
+[ext_resource type="Resource" path="res://datos/escuadras/zapadores_interior.tres" id="e_zapadores"]
 
 [resource]
 script = ExtResource("1")
@@ -25,3 +32,4 @@ duracion = 20.0
 modelo = ExtResource("2")
 recluta = Array[ExtResource("3")]([ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8"), ExtResource("9"), ExtResource("10"), ExtResource("11")])
 icono = ExtResource("icono")
+escuadras = Array[ExtResource("esc")]([ExtResource("e_fusileros"), ExtResource("e_asalto"), ExtResource("e_antiblindaje"), ExtResource("e_morteros"), ExtResource("e_tiradores"), ExtResource("e_zapadores")])

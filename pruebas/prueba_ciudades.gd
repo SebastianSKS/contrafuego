@@ -133,6 +133,8 @@ func prueba_los_anuncios_ilustrados_apuntan_a_su_dibujo_en_la_hoja() -> void:
 			piezas[pieza % i] = "lona_" + de_quien[i]
 	for i in VistaCasas.AFICHES:
 		piezas["afiche_%d" % (i + 1)] = "afiche_" + ["suspiro", "tiroteo", "cero"][i]
+	for i in VistaMapa.CAMPANAS:
+		piezas["barda_campana_%d_2" % (i + 1)] = "campana_" + ["dinosaurio", "rabioso", "aguila"][i]
 	for pieza in piezas:
 		var datos := Figuras.malla(PiezasMapa.FIGURAS, pieza).surface_get_arrays(0)
 		var esquinas: PackedVector2Array = datos[Mesh.ARRAY_TEX_UV]
@@ -158,6 +160,28 @@ func prueba_hay_carteles_en_todas_las_ciudades() -> void:
 		vista.free()
 
 
+func prueba_solo_algunas_bardas_son_de_campana() -> void:
+	var de_quien: Dictionary[String, int] = {}
+	for datos in _ciudades():
+		var vista := VistaMapa.new()
+		vista.dibujar(MapaSim.desde_datos(datos), datos)
+		var pintadas := 0
+		var largas := 0
+		for zona in MapaSim.desde_datos(datos).rectangulos(MapaSim.Celda.MURO_ALTO):
+			largas += int(mini(zona.size.x, zona.size.y) == 1 and maxi(zona.size.x, zona.size.y) >= VistaMapa.LARGO_BARDA)
+		for celda in vista._rompibles:
+			var pieza: String = vista._rompibles[celda][0]
+			if pieza.begins_with("barda_campana_") and pieza.ends_with("_1"):
+				pintadas += 1
+				de_quien[pieza] = 1
+		verificar(pintadas <= ceili(largas * 0.4) + 1, "%s: %d de %d" % [datos.nombre, pintadas, largas])
+		if vista._imagen.get_width() > 500:
+			verificar(pintadas >= 5, "%s: se topa uno con ellas: %d" % [datos.nombre, pintadas])
+		print("	%s: %d de %d" % [datos.nombre, pintadas, largas])
+		vista.free()
+	verificar_igual(de_quien.size(), VistaMapa.CAMPANAS, "los tres candidatos")
+
+
 func prueba_las_bardas_llevan_su_anuncio_en_orden_y_se_rompen_por_metros() -> void:
 	var datos: DatosMapa = load("res://datos/mapas/villa_salitre.tres")
 	var mapa := MapaSim.desde_datos(datos)
@@ -178,7 +202,7 @@ func prueba_las_bardas_llevan_su_anuncio_en_orden_y_se_rompen_por_metros() -> vo
 			var lugar := sitio * Vector3(tramo, 0, 0)
 			var copia: Array = vista._rompibles.get(Vector2i(floori(lugar.x), floori(lugar.z)), [""])
 			verificar_igual(copia[0], "%s_%d" % [marca, tramo + 1], "tramo %d de la barda en %s" % [tramo + 1, celda])
-	verificar_igual(marcas.size(), VistaCasas.MARCAS.chusco, "cada marca tiene barda")
+	verificar(marcas.size() >= 10, "hay muchas marcas en las bardas: %d" % marcas.size())
 	var sim := Simulacion.new(mapa)
 	var antes := vista._rompibles.size()
 	sim.destrozos.golpear(sim, Vector2(primeras[0]) + Vector2(0.5, 0.5), 5000.0, 0.3, Vector2(primeras[0]) - Vector2(5, 5))

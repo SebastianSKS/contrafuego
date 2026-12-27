@@ -671,7 +671,7 @@ func _mandar_ingenieros(ids: PackedInt32Array, defensa: Defensa, encadenar: bool
 ## Recluta en el edificio elegido. Sin edificio, o si no tiene ese soldado, no hace nada.
 func reclutar(cual: int) -> void:
 	var edificio := _simulacion.edificio(_seleccion.edificio)
-	if edificio == null or cual >= edificio.datos.recluta.size():
+	if edificio == null or cual >= edificio.datos.opciones():
 		return
 	var motivo := _simulacion.impedimento_recluta(edificio, cual)
 	if motivo != Simulacion.Impedimento.NINGUNO:
@@ -860,7 +860,9 @@ func _unhandled_input(evento: InputEvent) -> void:
 		# Las mismas teclas: en un edificio reclutan y con un ingeniero, fortifican.
 		var cual := TECLAS_RECLUTAR.find_custom(func(accion: StringName) -> bool: return evento.is_action_pressed(accion))
 		if _seleccion.edificio:
-			reclutar(cual)
+			# Con Mayús, la escuadra de ese lugar.
+			var suyo := _simulacion.edificio(_seleccion.edificio)
+			reclutar(cual + suyo.datos.recluta.size() if suyo and tecla and tecla.shift_pressed else cual)
 		else:
 			if TECLAS_RECLUTAR[cual] == TECLA_CASA:
 				pedir_casa()
@@ -930,7 +932,7 @@ func _empezar(boton: InputEventMouseButton) -> void:
 func _terminar(boton: InputEventMouseButton) -> void:
 	_raton = boton.position
 	if _es_caja:
-		var dentro := unidades_en(_caja())
+		var dentro := con_su_escuadra(unidades_en(_caja()))
 		if boton.shift_pressed:
 			_seleccion.sumar(dentro)
 		else:
@@ -939,9 +941,9 @@ func _terminar(boton: InputEventMouseButton) -> void:
 		var id := unidad_en(boton.position)
 		if boton.shift_pressed:
 			if id:
-				_seleccion.alternar(id)
+				_seleccion.alternar_juntas([id] if boton.alt_pressed else con_su_escuadra([id]))
 		elif id:
-			_seleccion.elegir([id])
+			_seleccion.elegir([id] if boton.alt_pressed else con_su_escuadra([id]))
 		else:
 			var edificio := edificio_en(boton.position, BANDO)
 			_seleccion.elegir_edificio(edificio.id if edificio else 0)
@@ -949,6 +951,21 @@ func _terminar(boton: InputEventMouseButton) -> void:
 				# Clic en una casa: los que están dentro.
 				_seleccion.elegir(_ocupantes_en(boton.position))
 	_cancelar_caja()
+
+
+## Esos y los demás de sus escuadras. Con Alt se elige a uno solo.
+func con_su_escuadra(ids: PackedInt32Array) -> PackedInt32Array:
+	var escuadras: Dictionary[int, bool] = {}
+	for id in ids:
+		var unidad := _simulacion.unidad(id)
+		if unidad and unidad.escuadra:
+			escuadras[unidad.escuadra] = true
+	var salen := ids.duplicate()
+	if escuadras:
+		for unidad in _simulacion.unidades:
+			if unidad.bando == BANDO and escuadras.has(unidad.escuadra) and not salen.has(unidad.id):
+				salen.append(unidad.id)
+	return salen
 
 
 ## Se abrió el menú: lo que se arrastraba se suelta.

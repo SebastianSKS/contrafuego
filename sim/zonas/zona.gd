@@ -32,6 +32,8 @@ var limpia := false
 var rematan := false
 ## Ticks aguantados en el punto, y los que lleva solo.
 var avance := 0
+## Ticks que quedan para acomodarse antes de que cuente.
+var tregua := 0
 var sola := 0
 ## Hay de los dos bandos en el punto: el contador espera.
 var en_disputa := false
@@ -48,4 +50,4 @@ func es_del_rival() -> bool:
 
 
 func resumen() -> Array:
-	return [estado, defensores, atacantes, se_van, limpia, rematan, avance, sola, en_disputa, oleada, viene, vino, asedio]
+	return [estado, defensores, atacantes, se_van, limpia, rematan, avance, tregua, sola, en_disputa, oleada, viene, vino, asedio]

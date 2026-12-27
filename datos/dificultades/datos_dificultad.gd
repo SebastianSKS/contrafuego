@@ -10,9 +10,11 @@ extends Resource
 ## Cada cuánto revisa la batalla y da órdenes.
 @export var segundos_entre_decisiones := 2
 ## Tiempo para que el jugador se acomode antes del primer asalto.
-@export var segundos_primer_asalto := 150
+@export var segundos_primer_asalto := 270
 ## Lo que descansa entre un asalto y otro.
-@export var segundos_de_descanso := 25
+@export var segundos_de_descanso := 60
+## Lo que tarda en ir por una bandera que el jugador acaba de tomar.
+@export var segundos_de_respiro := 60
 ## Soldados que quiere tener antes de atacar: más en cada asalto, hasta un tope.
 @export var tropas_primer_asalto := 8
 @export var tropas_para_asaltar := 24

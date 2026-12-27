@@ -17,6 +17,8 @@ extends Resource
 @export var duracion := 20.0
 ## Soldados que recluta, en el orden en que se muestran.
 @export var recluta: Array[DatosUnidad]
+## Escuadras enteras. En la cola van después de los anteriores: la primera es recluta.size().
+@export var escuadras: Array[DatosEscuadra]
 ## Terminado, devuelve vida a los demás edificios de su bando y a sí mismo.
 @export var repara := false
 ## Terminado, devuelve vida a los soldados de su bando que estén cerca.
@@ -33,3 +35,31 @@ extends Resource
 @export var es_nucleo := false
 ## Escena que lo representa. Su raíz hereda de ModeloEdificio. La simulación no la usa.
 @export var modelo: PackedScene
+
+
+## Cuántas cosas distintas se le pueden pedir.
+func opciones() -> int:
+	return recluta.size() + escuadras.size()
+
+
+## La escuadra que ocupa ese lugar, o null si es un soldado solo.
+func escuadra(cual: int) -> DatosEscuadra:
+	return escuadras[cual - recluta.size()] if cual >= recluta.size() else null
+
+
+func miembros_de(cual: int) -> Array[DatosUnidad]:
+	if cual >= recluta.size():
+		return escuadra(cual).miembros
+	return [recluta[cual]]
+
+
+func costo_de(cual: int) -> int:
+	return escuadra(cual).costo() if cual >= recluta.size() else recluta[cual].costo
+
+
+func duracion_de(cual: int) -> float:
+	return escuadra(cual).duracion() if cual >= recluta.size() else recluta[cual].duracion
+
+
+func nombre_de(cual: int) -> String:
+	return escuadra(cual).nombre if cual >= recluta.size() else recluta[cual].nombre

@@ -44,6 +44,7 @@ ILUSTRADAS = (
     ("chusco_16", "FERRETERÍA/EL TIROTEO", "23231f", "f0dfae", "tiroteo", "afiche"),
     ("chusco_17", "CLÍNICA CERO/SUPERVIVIENTES", "e8d9b0", "3a2d20", "cero", "afiche"),
 )
+CAMPANAS = ("dinosaurio", "rabioso", "aguila")
 AFICHES = ("suspiro", "tiroteo", "cero")
 
 
@@ -312,6 +313,18 @@ def barda_ilustrada(clave, nombre, fondo):
         m.objeto("barda_%s_%d" % (clave, i + 1))
 
 
+def barda_de_campana(clave, nombre):
+    """Propaganda pintada a todo lo largo, por las dos caras."""
+    for i in range(LARGO_BARDA):
+        m = Malla()
+        _tramo_de_barda(m, tono(BLANCO, 0.9))
+        for giro, parte in ((0.0, i), (math.pi, LARGO_BARDA - 1 - i)):
+            m.marco = girar(y=giro)
+            m.imagen(HOJA["campana_" + nombre], 1.0, 1.9, (0, 1.34, 0.255), (parte / LARGO_BARDA, 0.0, (parte + 1) / LARGO_BARDA, 1.0))
+        m.marco = mover(0, 0, 0)
+        m.objeto("barda_campana_%d_%d" % (clave, i + 1))
+
+
 def afiche(nombre):
     """Papel pegado en la pared, de 0.78 x 1.04 m. Centrado en su lugar y algo chueco."""
     m = Malla()
@@ -340,5 +353,7 @@ def crear():
         anuncio(clave, poner)
         espectacular(clave, poner)
         barda_ilustrada(clave, nombre, fondo)
+    for i, nombre in enumerate(CAMPANAS):
+        barda_de_campana(i + 1, nombre)
     for nombre in AFICHES:
         afiche(nombre)

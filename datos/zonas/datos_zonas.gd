@@ -6,6 +6,9 @@ extends Resource
 
 @export_group("Punto de control")
 ## Lo que hay que aguantar en el punto para tomar la zona.
+## Limpia la zona y con alguien en el punto, lo que hay para acomodarse antes de que el
+## contador y las oleadas empiecen. El jugador puede adelantarlo.
+@export var segundos_para_acomodarse := 75
 @export var segundos_de_dominio := 120
 ## Lo que puede quedarse solo el punto antes de que el contador vuelva a empezar.
 @export var segundos_de_gracia := 5

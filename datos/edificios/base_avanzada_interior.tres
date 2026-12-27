@@ -7,6 +7,8 @@
 [ext_resource type="Resource" path="res://datos/unidades/medico_interior.tres" id="5"]
 [ext_resource type="Resource" path="res://datos/unidades/ingeniero_interior.tres" id="6"]
 [ext_resource type="Texture2D" path="res://arte/iconos/retratos/base_avanzada_interior.png" id="icono"]
+[ext_resource type="Script" path="res://datos/edificios/datos_escuadra.gd" id="esc"]
+[ext_resource type="Resource" path="res://datos/escuadras/fusileros_interior.tres" id="e_fusileros"]
 
 [resource]
 script = ExtResource("1")
@@ -21,3 +23,4 @@ avanzada = true
 modelo = ExtResource("2")
 recluta = Array[ExtResource("3")]([ExtResource("4"), ExtResource("5"), ExtResource("6")])
 icono = ExtResource("icono")
+escuadras = Array[ExtResource("esc")]([ExtResource("e_fusileros")])

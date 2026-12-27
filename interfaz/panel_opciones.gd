@@ -40,7 +40,7 @@ static func poner_pantalla_completa(ventana: Window, si: bool) -> void:
 
 
 func _ready() -> void:
-	add_theme_stylebox_override(&"panel", Estilo.fondo_menu())
+	Estilo.de_papel(self)
 	var todo := VBoxContainer.new()
 	todo.add_theme_constant_override(&"separation", 16)
 	add_child(todo)

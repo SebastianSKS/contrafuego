@@ -35,6 +35,8 @@ Construir: {construir_1}, {construir_2}, {construir_3}, {construir_4} o {constru
 Base avanzada: junto a un punto tuyo. Fortín: junto a ella
 Fortín vacío: acerca un soldado y es tuyo
 Reclutar: clic en el edificio y {reclutar_1}, {reclutar_2}, {reclutar_3}, {reclutar_4}...
+Reclutar la escuadra completa: Mayús + su tecla
+Elegir a uno solo de su escuadra: Alt + clic
 Camión: trabaja solo. Clic derecho en un punto: su ruta
 Camión enemigo cargado: destrúyelo y te quedas la mitad
 # Ingeniero y heridos
@@ -73,7 +75,7 @@ var _controles: String
 
 
 func _ready() -> void:
-	add_theme_stylebox_override(&"panel", Estilo.fondo_menu())
+	Estilo.de_papel(self)
 	var columna := VBoxContainer.new()
 	columna.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	columna.add_theme_constant_override(&"separation", 14)
@@ -81,13 +83,11 @@ func _ready() -> void:
 	var arriba := HBoxContainer.new()
 	columna.add_child(arriba)
 	Estilo.titulo("CONTROLES", 30, arriba).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_fps = Estilo.letrero("", 15, arriba)
-	_fps.add_theme_color_override(&"font_color", Estilo.SUAVE)
+	_fps = Estilo.nota("", 15, arriba)
 	_lados.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_lados.add_theme_constant_override(&"separation", 34)
 	columna.add_child(_lados)
-	_cierre = Estilo.letrero("", 15, columna)
-	_cierre.add_theme_color_override(&"font_color", Estilo.SUAVE)
+	_cierre = Estilo.nota("", 15, columna)
 	add_to_group(Acciones.GRUPO)
 	poner_teclas()
 

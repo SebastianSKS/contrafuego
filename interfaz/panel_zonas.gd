@@ -6,6 +6,7 @@ extends PanelContainer
 
 signal desbloquear(cual: int)
 signal ver(lugar: Vector2)
+signal empezar
 
 const ANCHO := 560.0
 const COLOR_CERRADA := Color(0.36, 0.4, 0.42)
@@ -159,7 +160,7 @@ func _mostrar_ataque(zona: Zona) -> void:
 	var perdida := zona.estado == Zona.Estado.PERDIDA
 	_titulo.text = ("RECUPERA: %s" if perdida else "ATAQUE: %s") % zona.nombre
 	var falta := zonas.hace_falta(zona) - zona.avance
-	_reloj.text = Marcador.reloj(ceilf(float(falta) / Simulacion.TICKS_POR_SEGUNDO))
+	_reloj.text = Marcador.reloj(ceilf(float(zona.tregua if zona.tregua else falta) / Simulacion.TICKS_POR_SEGUNDO))
 	_barra.show()
 	_barra.value = float(zona.avance) / zonas.hace_falta(zona)
 	_relleno.bg_color = COLOR_ATAQUE if zona.en_disputa else _colores[ControlOrdenes.BANDO]
@@ -169,6 +170,11 @@ func _mostrar_ataque(zona: Zona) -> void:
 		_detalle.text = "Elimina a los defensores: quedan %d." % quedan if quedan != 1 else "Elimina al último defensor."
 	elif zona.en_disputa:
 		_detalle.text = "En pausa: hay enemigos en el punto. Sácalos."
+	elif zona.tregua > 0:
+		_titulo.text = "ACOMÓDATE: %s" % zona.nombre
+		_barra.value = 1.0 - float(zona.tregua) / (zonas.datos.segundos_para_acomodarse * Simulacion.TICKS_POR_SEGUNDO)
+		_relleno.bg_color = Estilo.AMARILLO
+		_detalle.text = "Todavía no vienen. Cubre las calles y deja a alguien en la bandera: sin nadie ahí, el tiempo no corre."
 	elif zona.avance == 0:
 		_detalle.text = "Mete tropas al círculo de la bandera y aguanta %d s." % (zonas.hace_falta(zona) / Simulacion.TICKS_POR_SEGUNDO)
 	elif zona.sola > 0:
@@ -208,14 +214,18 @@ func _armar_botones() -> void:
 	if abren.is_empty():
 		_pedida = -1
 		elegida = -1
-	var ahora: Array = [abren, elegida, _pedida]
+	var atacada := _simulacion.zonas.atacada
+	var espera := atacada != -1 and _simulacion.zonas.lista[atacada].tregua > 0
+	var ahora: Array = [abren, elegida, _pedida, espera]
 	if ahora == _armados:
 		return
 	_armados = ahora
 	for viejo in _botones.get_children():
 		_botones.remove_child(viejo)
 		viejo.queue_free()
-	_botones.visible = not abren.is_empty()
+	_botones.visible = not abren.is_empty() or espera
+	if espera:
+		_boton("Estamos listos: que vengan", empezar.emit, true)
 	if abren.is_empty():
 		return
 	if _pedida != -1:

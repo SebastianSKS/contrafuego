@@ -36,7 +36,7 @@ func _tecla(cual: Key) -> void:
 
 func _boton(en: Node, texto: String) -> Button:
 	for boton: Button in en.find_children("*", "Button", true, false):
-		if boton.text.begins_with(texto) and boton.is_visible_in_tree():
+		if boton.text.to_lower().begins_with(texto.to_lower()) and boton.is_visible_in_tree():
 			return boton
 	verificar(false, "falta el botón %s" % texto)
 	return Button.new()

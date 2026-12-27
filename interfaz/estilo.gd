@@ -1,11 +1,16 @@
 class_name Estilo
-## Aspecto común de los paneles y botones del juego: placas oscuras con dos esquinas
-## cortadas, letra de estarcido en los títulos y el color del ejército que diriges.
-## Lo que no cambia con el bando está en tema.tres, que sale de herramientas/interfaz/tema.gd.
+## Aspecto común de los paneles y botones. En la partida: placas oscuras con dos esquinas
+## cortadas y el color del ejército que diriges. En los menús: papel, tinta y sello, sobre la
+## barda de la portada. Los dos temas (tema.tres y papel.tres) salen de
+## herramientas/interfaz/tema.gd, y las texturas, de herramientas/interfaz/papel.py.
 
 const TITULAR := preload("res://arte/letra/SairaStencilOne-Regular.ttf")
 const NEGRITA := preload("res://arte/letra/SairaSemiCondensed-Bold.ttf")
 
+const TEMA_PAPEL := "res://interfaz/papel.tres"
+const TINTA := Color(0.15, 0.13, 0.12)
+const TINTA_SUAVE := Color(0.36, 0.31, 0.26)
+const SELLO := Color(0.6, 0.12, 0.1)
 const COLOR_PANEL := Color(0.066, 0.082, 0.086, 0.93)
 const COLOR_CASILLA := Color(0.135, 0.162, 0.166)
 const COLOR_BORDE := Color(0.27, 0.32, 0.32)
@@ -51,14 +56,22 @@ static func fondo_panel() -> StyleBoxFlat:
 	return fondo
 
 
-## Fondo de los menús: tapa del todo lo que hay detrás.
-static func fondo_menu() -> StyleBoxFlat:
-	var fondo := fondo_panel()
-	fondo.bg_color = Color(COLOR_PANEL, 1.0)
-	fondo.corner_radius_top_left = 18
-	fondo.corner_radius_bottom_right = 18
-	fondo.set_content_margin_all(26)
-	return fondo
+## Vuelve de papel ese panel y todo lo que lleva dentro.
+static func de_papel(panel: Control) -> void:
+	panel.theme = load(TEMA_PAPEL)
+
+
+## Un recorte de papel que crece sin deformar la orilla: "normal", "encima", "elegido"...
+static func ficha(cual: String) -> StyleBoxTexture:
+	var nueva := StyleBoxTexture.new()
+	nueva.texture = load("res://arte/interfaz/ficha_%s.png" % cual)
+	nueva.set_texture_margin_all(12)
+	nueva.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE_FIT
+	nueva.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE_FIT
+	nueva.set_content_margin_all(6)
+	nueva.content_margin_left = 14
+	nueva.content_margin_right = 14
+	return nueva
 
 
 static func fondo_boton(estado: StringName) -> StyleBoxFlat:
@@ -131,8 +144,15 @@ static func titulo(texto: String, tamano: int, en: Node) -> Label:
 static func seccion(texto: String, en: Node) -> Label:
 	var nuevo := letrero(texto, 17, en)
 	nuevo.add_theme_font_override(&"font", NEGRITA)
-	nuevo.add_theme_color_override(&"font_color", AMARILLO)
+	nuevo.theme_type_variation = &"Seccion"
 	return nuevo
+
+
+## Lo que acompaña y no urge leer.
+static func nota(texto: String, tamano: int, en: Node) -> Label:
+	var nueva := letrero(texto, tamano, en)
+	nueva.theme_type_variation = &"Nota"
+	return nueva
 
 
 ## Un símbolo del tamaño de la letra.

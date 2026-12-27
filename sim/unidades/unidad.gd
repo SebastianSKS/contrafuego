@@ -16,6 +16,8 @@ const VISION_EN_ALTO := 1.25
 var id: int
 var bando: int
 var datos: DatosUnidad
+## Con quiénes salió: el id del primero de su escuadra, o 0 si salió solo.
+var escuadra := 0
 var vida: float
 
 ## --- Movimiento ---

@@ -16,6 +16,8 @@ var bando := NADIE
 var dominio := 0.0
 ## Hay soldados de los dos bandos: nadie avanza.
 var disputado := false
+## Tick en que cambió de dueño por última vez.
+var tomado_en := -1000000
 
 
 func contiene(punto: Vector2) -> bool:

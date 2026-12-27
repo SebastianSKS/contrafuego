@@ -1,7 +1,10 @@
 [gd_scene format=3]
 
 [ext_resource type="Resource" path="res://datos/mapas/varn_invierno.tres" id="varn_invierno"]
+[ext_resource type="Resource" path="res://datos/mapas/valle_de_varn.tres" id="valle_de_varn"]
+[ext_resource type="Resource" path="res://datos/mapas/valle_nevado.tres" id="valle_nevado"]
 [ext_resource type="Script" path="res://inicio.gd" id="1"]
+[ext_resource type="Texture2D" path="res://arte/interfaz/barda.webp" id="barda"]
 [ext_resource type="Script" path="res://datos/mapas/datos_mapa.gd" id="2"]
 [ext_resource type="Resource" path="res://datos/mapas/paso_de_varn.tres" id="3"]
 [ext_resource type="Resource" path="res://datos/mapas/puerto_coral.tres" id="4"]
@@ -20,7 +23,7 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 script = ExtResource("1")
-ciudades = Array[ExtResource("2")]([ExtResource("villa_salitre"), ExtResource("3"), ExtResource("4"), ExtResource("varn_invierno")])
+ciudades = Array[ExtResource("2")]([ExtResource("villa_salitre"), ExtResource("valle_de_varn"), ExtResource("valle_nevado"), ExtResource("3"), ExtResource("4"), ExtResource("varn_invierno")])
 facciones = Array[ExtResource("5")]([ExtResource("6"), ExtResource("7")])
 dificultades = Array[ExtResource("8")]([ExtResource("9"), ExtResource("10"), ExtResource("11")])
 
@@ -30,5 +33,6 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
+texture = ExtResource("barda")
 expand_mode = 1
 stretch_mode = 6

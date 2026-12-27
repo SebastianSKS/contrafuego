@@ -1,10 +1,12 @@
 extends PanelContainer
 ## Resultado de la partida e informe de lo que pasó, con lo necesario para jugar otra o salir.
 
-const COLOR_VICTORIA := Color(0.5, 0.95, 0.65)
-const COLOR_DERROTA := Color(1.0, 0.45, 0.35)
-const COLOR_EMPATE := Color(1.0, 0.85, 0.45)
-const SUAVE := Color(1.0, 1.0, 1.0, 0.62)
+const COLOR_VICTORIA := Color(0.13, 0.36, 0.2)
+const COLOR_DERROTA := Estilo.SELLO
+const COLOR_EMPATE := Estilo.TINTA
+const SUAVE := Color(1.0, 1.0, 1.0, 0.68)
+## Los colores de los bandos se eligieron para fondo oscuro: en papel van más cargados.
+const OSCURO := 0.3
 const LETRA := 16
 const Grafica := preload("res://interfaz/grafica_tropas.gd")
 ## Concepto de Economia.cuentas y cómo se dice. "antes" solo sale en partidas viejas.
@@ -27,7 +29,7 @@ var _tropas: VBoxContainer
 
 
 func _ready() -> void:
-	add_theme_stylebox_override(&"panel", Estilo.fondo_menu())
+	Estilo.de_papel(self)
 	_titulo.add_theme_font_override(&"font", Estilo.TITULAR)
 	_titulo.add_theme_font_size_override(&"font_size", 60)
 	$Columna/Botones/Otra.pressed.connect(func() -> void: get_tree().reload_current_scene())
@@ -42,15 +44,15 @@ func mostrar(simulacion: Simulacion, facciones: Array[DatosFaccion], dificultad:
 	var final := simulacion.desenlace
 	if final.ganador == Simulacion.EMPATE:
 		_titulo.text = "EMPATE"
-		_titulo.modulate = COLOR_EMPATE
+		_titulo.add_theme_color_override(&"font_color", COLOR_EMPATE)
 		_motivo.text = "Cayeron los dos Puestos de Mando."
 	elif final.ganador == ControlOrdenes.BANDO:
 		_titulo.text = "VICTORIA"
-		_titulo.modulate = COLOR_VICTORIA
+		_titulo.add_theme_color_override(&"font_color", COLOR_VICTORIA)
 		_motivo.text = "Destruiste el Puesto de Mando enemigo."
 	else:
 		_titulo.text = "DERROTA"
-		_titulo.modulate = COLOR_DERROTA
+		_titulo.add_theme_color_override(&"font_color", COLOR_DERROTA)
 		_motivo.text = "El enemigo destruyó tu Puesto de Mando."
 	if final.get("por_puntos", false):
 		_motivo.text = "Llegaron juntos a la meta." if final.ganador == Simulacion.EMPATE \
@@ -106,7 +108,7 @@ func _poner_momentos(facciones: Array[DatosFaccion]) -> void:
 	grafica = Grafica.new()
 	grafica.custom_minimum_size = Vector2(480, 210)
 	columna.add_child(grafica)
-	var colores: Array[Color] = [facciones[0].color_grafica, facciones[1].color_grafica]
+	var colores: Array[Color] = [facciones[0].color_grafica.darkened(OSCURO), facciones[1].color_grafica.darkened(OSCURO)]
 	grafica.preparar(informe, colores)
 	if informe.momentos.any(func(m: Dictionary) -> bool: return m.edificio != ""):
 		_texto(columna, "Triángulo: edificio perdido, del color de su dueño", SUAVE).add_theme_font_size_override(&"font_size", 14)
@@ -190,7 +192,7 @@ func _encabezado(en: Container, texto: String) -> void:
 	var titulo := _texto(en, texto)
 	titulo.add_theme_font_size_override(&"font_size", 18)
 	titulo.add_theme_font_override(&"font", Estilo.NEGRITA)
-	titulo.add_theme_color_override(&"font_color", Estilo.AMARILLO)
+	titulo.add_theme_color_override(&"font_color", Estilo.SELLO)
 	titulo.custom_minimum_size.y = 34
 	titulo.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 

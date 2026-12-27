@@ -76,9 +76,10 @@ def barda(x, y, ancho, alto, simbolo="+"):
 
 
 def barrio(c, r):
-    """Casas con patio: cuatro al frente y cuatro atrás, y bardas a medias entre los patios."""
+    """Casas con patio: cuatro al frente y cuatro atrás. Las bardas siguen la calle y los linderos."""
     x0, y0, alto = equis(c, r), Y[r], ALTO[r]
     lote = 11
+    filas = ([], [])
     for i in range(4):
         for atras in (0, 1):
             if m.azar.random() < 0.12:
@@ -93,15 +94,22 @@ def barrio(c, r):
             for otra in (x, x + 2, x - 2, x + 4, x - 4):
                 if all(m.en(a, b) == "." for a in range(otra - 1, otra + w + 1) for b in range(y, y + h)):
                     casa(otra, y, w, h)
+                    filas[atras].append((otra, y, w, h))
                     break
-        if i:
-            largo = m.azar.randrange(5, 10)
-            y = y0 + 13 + m.azar.randrange(0, alto - 26 - largo + 1)
-            barda(x0 + i * lote, y, 1, largo, m.azar.choice("+++#"))
-    for x in (x0 + 5, x0 + 26):
-        if m.azar.random() < 0.75:
-            barda(x, y0 + alto // 2, m.azar.randrange(5, 9), 1)
-    m.sembrar("T", 9, x0 + 2, y0 + 13, ANCHO - 4, alto - 26, ".")
+    for atras, casas in enumerate(filas):
+        for k, (x, y, w, h) in enumerate(casas):
+            # La de la calle cierra el patio hasta la casa de junto, si no queda un portón.
+            if k + 1 < len(casas):
+                hueco = casas[k + 1][0] - x - w
+                if m.azar.random() < (0.45 if hueco < 6 else 0.8):
+                    barda(x + w, y if not atras else y + h - 1, hueco, 1, "#")
+            # La del lindero sale de la esquina de atrás.
+            if m.azar.random() < 0.5:
+                largo = m.azar.randrange(3, 7)
+                barda(x if k % 2 else x + w - 1, y + h if not atras else y - largo, 1, largo, m.azar.choice("+##"))
+    # Al fondo de los patios, los árboles; en medio pasa el callejón.
+    for y in (y0 + 13, y0 + alto - 17):
+        m.sembrar("T", 5, x0 + 2, y, ANCHO - 4, 4, ".")
 
 
 def centro(c, r, forma, ancho=ANCHO):
@@ -323,6 +331,11 @@ def dejar(pieza, x, y, ancho, alto, giro, estorba):
     puestos.append((x, y, ancho, alto))
 
 
+def junto_a_casa(x, y, w, h):
+    """A tres pasos de una pared: la ropa, los juguetes y los coches son de alguien."""
+    return any(m.en(min(max(i, 0), LADO - 1), min(max(j, 0), LADO - 1)) == "B" for j in range(y - 3, y + h + 3) for i in range(x - 3, x + w + 3))
+
+
 def repartir(piezas, cuantas, zona, medida, sobre, aire=0, estorba=False, giros=(0, 90, 180, 270), vale=None, lejos=0):
     """Busca lugar al azar en la zona. "medida" es ancho y fondo sin girar."""
     x0, y0, ancho, alto = zona
@@ -394,9 +407,9 @@ for n, (c, r) in enumerate(((3, 1), (1, 2), (2, 2), (1, 3), (2, 3), (2, 5), (1, 
     if n % 2 == 0:
         repartir(["columpios"], 1, zona, (5, 2), ".", 0, False)
         repartir(["resbaladilla"], 1, zona, (2, 4), ".", 0, False, (0, 180))
-    repartir(["tendedero"], 4, zona, (5, 1), ".", 0, False)
-    repartir(["juguetes", "bicicleta", "maletas"], 5, zona, (3, 3), ".", 0, False)
-    repartir(COCHES, 2, zona, (4, 2), ".", 2, True)
+    repartir(["tendedero"], 4, zona, (5, 1), ".", 0, False, vale=junto_a_casa)
+    repartir(["juguetes", "bicicleta", "maletas"], 5, zona, (3, 3), ".", 0, False, vale=junto_a_casa)
+    repartir(COCHES, 2, zona, (4, 2), ".", 1, True, vale=junto_a_casa)
 
 # El centro: paradas de camión, carteles, y mesas afuera de los comercios.
 for c, r in ((3, 2), (3, 3), (3, 4), (3, 5), (3, 6), (3, 7), (2, 4), (4, 2), (4, 3), (4, 6), (4, 7), (4, 8)):
@@ -453,10 +466,12 @@ print("coches", repartir(COCHES, 30, OESTE, (4, 2), ":", 0, True, (0, 90, 180, 2
 gente = random.Random(5)
 for zona in ((26, 100, 46, 120), (76, 100, 46, 100), (76, 210, 46, 140), (130, 370, 90, 120)):
     x0, y0, ancho, alto = zona
-    for _ in range(4000):
+    for _ in range(9000):
         w, h = gente.choice(((6, 1), (1, 6)))
         x, y = gente.randrange(x0, x0 + ancho - w), gente.randrange(y0, y0 + alto - h)
-        if cabe(x, y, w, h, ".,", 3) and orilla_de_calle(x, y, w, h) and a_la_vista(x, y, w, h) \
+        # Sale de la esquina de una casa.
+        puntas = ((x - 1, y), (x + w, y)) if w > h else ((x, y - 1), (x, y + h))
+        if cabe(x, y, w, h, ".,", 0) and any(m.en(*p) == "B" for p in puntas) and orilla_de_calle(x, y, w, h) \
                 and lejos_de_las_vides(x, y, w, h):
             m.rellenar("#", x, y, w, h)
             puestos.append((x, y, w, h))

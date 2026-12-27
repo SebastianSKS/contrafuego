@@ -68,6 +68,8 @@ enum Tipo {
 	AEREO,
 	## Abrir la zona "objetivo" y empezar a atacarla. Solo en el modo por zonas.
 	DESBLOQUEAR,
+	## Que empiecen ya el contador y las oleadas. Solo en el modo por zonas.
+	EMPEZAR_OLEADAS,
 }
 
 var tipo: Tipo
@@ -89,6 +91,10 @@ static func aereo(de_bando: int, cual: int, a: Vector2, rumbo := 0.0) -> Orden:
 
 static func desbloquear(de_bando: int, zona: int) -> Orden:
 	return _crear(Tipo.DESBLOQUEAR, de_bando, [], Vector2.ZERO, zona, false)
+
+
+static func empezar_oleadas(de_bando: int) -> Orden:
+	return _crear(Tipo.EMPEZAR_OLEADAS, de_bando, [], Vector2.ZERO, 0, false)
 
 
 static func avanzar(de_bando: int, ids: PackedInt32Array, a: Vector2, encadenada := false) -> Orden:

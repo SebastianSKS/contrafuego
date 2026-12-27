@@ -1,5 +1,5 @@
 extends Control
-## Lo primero que se ve: la portada con el menú y, al pedir una partida nueva, las
+## Lo primero que se ve: la portada, pintada en una barda, y, al pedir una partida nueva, las
 ## elecciones de ejército, reglas y ciudad.
 
 const JUEGO := "res://principal.tscn"
@@ -8,6 +8,9 @@ const LADO_VISTA := 330
 const LADO_MINIATURA := 52
 ## Por bando, la portada del menú.
 const PORTADAS: Array[Texture2D] = [preload("res://arte/portada/litoral.webp"), preload("res://arte/portada/interior.webp")]
+## Lo que dice su cartel de leva.
+const LEVAS: PackedStringArray = ["EL LITORAL TE LLAMA", "EL INTERIOR NO SE RINDE"]
+const PORTADA_EN := Vector2(84, 96)
 ## La parte de la portada que sale en la tarjeta de cada ejército.
 const RECORTE := Rect2(560, 465, 1240, 318)
 const ANCHO_COLUMNA := 430
@@ -29,6 +32,11 @@ var _partidas := PanelPartidas.new()
 var _opciones := PanelOpciones.new()
 var _portada := VBoxContainer.new()
 var _nueva := PanelContainer.new()
+var _carteles := Control.new()
+var _credito: Label
+## Del cartel de leva: su foto y lo que dice.
+var _retrato: TextureRect
+var _leva: Label
 var _aviso_portada: Label
 var _aviso: Label
 var _continuar: Button
@@ -54,8 +62,6 @@ var _con_generado := false
 var _trazando := -1
 var _trazado: Array[DatosMapa] = [null]
 
-@onready var _fondo: TextureRect = $Fondo
-
 
 func _ready() -> void:
 	PanelOpciones.aplicar(get_window())
@@ -66,7 +72,7 @@ func _ready() -> void:
 	Principal.por_puntos = Ajustes.leer("partida", "conquista", false)
 	Principal.por_zonas = Ajustes.leer("partida", "zonas", false)
 	Estilo.acento = facciones[Principal.lado].color
-	_oscurecer()
+	_pegar_carteles()
 	_poner_portada()
 	_poner_nueva(cual)
 	var centro := CenterContainer.new()
@@ -109,7 +115,8 @@ func _unhandled_input(evento: InputEvent) -> void:
 
 
 func _ver(panel: Control, preparar: Callable) -> void:
-	_portada.hide()
+	for cosa: Control in [_portada, _carteles, _credito]:
+		cosa.hide()
 	preparar.call()
 	panel.show()
 
@@ -118,63 +125,93 @@ func _volver() -> void:
 	for panel: Control in [_nueva, _partidas, _opciones]:
 		panel.hide()
 	_continuar.visible = not Guardado.lista().is_empty()
-	_portada.show()
+	for cosa: Control in [_portada, _carteles, _credito]:
+		cosa.show()
 
 
-## Más oscuro a la izquierda, donde va el menú.
-func _oscurecer() -> void:
-	var tono := Gradient.new()
-	tono.offsets = PackedFloat32Array([0.0, 0.3, 0.62])
-	tono.colors = PackedColorArray([Color(0.035, 0.045, 0.05, 0.95), Color(0.035, 0.045, 0.05, 0.72), Color(0.035, 0.045, 0.05, 0.0)])
-	var textura := GradientTexture2D.new()
-	textura.gradient = tono
-	var sombra := TextureRect.new()
-	sombra.texture = textura
-	sombra.set_anchors_preset(Control.PRESET_FULL_RECT)
-	sombra.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	sombra.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(sombra)
+## A la derecha de la barda, pegados: el cartel del ejército elegido y los de siempre.
+func _pegar_carteles() -> void:
+	_carteles.name = "Carteles"
+	_carteles.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_carteles.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	add_child(_carteles)
+	var otros := Estilo.simbolo(preload("res://arte/interfaz/carteles.webp"), 0.0, Color.WHITE, _carteles)
+	otros.size = Vector2(800, 457)
+	otros.position = Vector2(-812, -462)
+	var cartel := PanelContainer.new()
+	cartel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	Estilo.de_papel(cartel)
+	cartel.position = Vector2(-664, -862)
+	cartel.rotation_degrees = 1.6
+	_carteles.add_child(cartel)
+	var hoja := VBoxContainer.new()
+	hoja.add_theme_constant_override(&"separation", -4)
+	cartel.add_child(hoja)
+	_retrato = Estilo.simbolo(null, 0.0, Color.WHITE, hoja)
+	_retrato.custom_minimum_size = Vector2(530, 240)
+	_retrato.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_leva = Estilo.titulo("", 40, hoja)
+	_leva.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_leva.add_theme_color_override(&"font_color", Estilo.SELLO)
 
 
 func _poner_portada() -> void:
 	_portada.name = "Portada"
-	_portada.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
-	_portada.grow_vertical = Control.GROW_DIRECTION_BOTH
-	_portada.offset_left = 96
-	_portada.add_theme_constant_override(&"separation", 10)
+	_portada.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	_portada.add_theme_constant_override(&"separation", 2)
+	Estilo.de_papel(_portada)
 	add_child(_portada)
-	var credito := Estilo.letrero(CREDITO, 13, self)
-	credito.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	credito.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	credito.position += Vector2(96, -18)
-	credito.add_theme_color_override(&"font_color", Color(Estilo.SUAVE, 0.75))
-	var titulo := VBoxContainer.new()
-	titulo.add_theme_constant_override(&"separation", -26)
-	_portada.add_child(titulo)
-	Estilo.titulo("CONTRAFUEGO", 84, titulo)
-	var lema := Estilo.letrero("Guerra sucia, calle por calle", 22, titulo)
-	lema.add_theme_color_override(&"font_color", Estilo.AMARILLO)
+	_credito = Estilo.letrero(CREDITO, 13, self)
+	_credito.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	_credito.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_credito.position += Vector2(96, -14)
+	_credito.add_theme_color_override(&"font_color", Estilo.TINTA_SUAVE)
+	_medir_portada()
+	resized.connect(_medir_portada)
+	var rotulo := Estilo.simbolo(preload("res://arte/interfaz/rotulo.png"), 0.0, Color.WHITE, _portada)
+	rotulo.custom_minimum_size = Vector2(780, 146)
+	rotulo.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	var lema := Estilo.letrero("  Guerra sucia, calle por calle", 25, _portada)
+	lema.add_theme_font_override(&"font", Estilo.NEGRITA)
 	var aire := Control.new()
-	aire.custom_minimum_size.y = 34
+	aire.custom_minimum_size.y = 38
 	_portada.add_child(aire)
-	_continuar = _boton_grande("Continuar", func() -> void: _seguir(Guardado.lista()[0].ruta))
-	_boton_grande("Nueva partida", func() -> void: _ver(_nueva, _nueva.show))
-	_boton_grande("Partidas guardadas", func() -> void: _ver(_partidas, _partidas.para_cargar))
-	_boton_grande("Opciones", func() -> void: _ver(_opciones, _opciones.show))
-	_boton_grande("Salir", func() -> void: get_tree().quit())
+	_continuar = _pinta("Continuar", func() -> void: _seguir(Guardado.lista()[0].ruta))
+	_pinta("Nueva partida", func() -> void: _ver(_nueva, _nueva.show))
+	_pinta("Partidas guardadas", func() -> void: _ver(_partidas, _partidas.para_cargar))
+	_pinta("Opciones", func() -> void: _ver(_opciones, _opciones.show))
+	_pinta("Salir", func() -> void: get_tree().quit())
 	_aviso_portada = Estilo.letrero("", 17, _portada)
 	_aviso_portada.custom_minimum_size.x = 420
 	_aviso_portada.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 
-func _boton_grande(texto: String, al_pulsar: Callable) -> Button:
-	var boton := Estilo.boton(texto, al_pulsar)
+## La portada se pensó en 1600 x 900: en otra pantalla crece o encoge completa.
+func _medir_portada() -> void:
+	var cuanto := minf(size.x / 1600.0, size.y / 900.0)
+	_portada.scale = Vector2.ONE * cuanto
+	_portada.position = PORTADA_EN * cuanto
+	_carteles.scale = Vector2.ONE * cuanto
+	_credito.add_theme_font_size_override(&"font_size", maxi(roundi(13.0 * cuanto), 10))
+
+
+## Una opción pintada en la barda. Al señalarla, le cae un brochazo detrás.
+func _pinta(texto: String, al_pulsar: Callable) -> Button:
+	var boton := Estilo.boton(texto.to_upper(), al_pulsar)
 	boton.name = texto.get_slice(" ", 0)
-	boton.custom_minimum_size = Vector2(330, 52)
+	boton.custom_minimum_size = Vector2(400, 60)
 	boton.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	boton.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	boton.add_theme_font_override(&"font", Estilo.NEGRITA)
-	boton.add_theme_font_size_override(&"font_size", 21)
+	boton.add_theme_font_size_override(&"font_size", 33)
+	var brochazo := StyleBoxTexture.new()
+	brochazo.texture = preload("res://arte/interfaz/brochazo.png")
+	var nada := StyleBoxEmpty.new()
+	for caja: StyleBox in [brochazo, nada]:
+		caja.content_margin_left = 22
+	for estado: StringName in [&"normal", &"hover", &"pressed"]:
+		boton.add_theme_stylebox_override(estado, nada if estado == &"normal" else brochazo)
+	boton.add_theme_color_override(&"font_hover_color", Estilo.HUESO)
 	_portada.add_child(boton)
 	return boton
 
@@ -182,6 +219,7 @@ func _boton_grande(texto: String, al_pulsar: Callable) -> Button:
 ## Tres columnas: con quién y con qué reglas, en qué ciudad, y cómo es la elegida.
 func _poner_nueva(nivel: int) -> void:
 	_nueva.name = "Nueva"
+	Estilo.de_papel(_nueva)
 	var todo := VBoxContainer.new()
 	todo.add_theme_constant_override(&"separation", 16)
 	_nueva.add_child(todo)
@@ -251,7 +289,7 @@ func _explicacion(en: Control) -> Label:
 	# Siempre dos renglones: al cambiar de opción nada se mueve de su sitio.
 	texto.custom_minimum_size = Vector2(ANCHO_COLUMNA, 44)
 	texto.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	texto.add_theme_color_override(&"font_color", Estilo.SUAVE)
+	texto.theme_type_variation = &"Nota"
 	return texto
 
 
@@ -268,7 +306,7 @@ func _poner_ciudades(columna: VBoxContainer) -> void:
 	for ciudad in ciudades:
 		_planos[ciudad] = _renglon(ciudad.resource_path.get_file().get_basename(), ciudad.nombre, _de_que_tamano(ciudad), elegir_ciudad.bind(ciudad))
 		_planos[ciudad].texture = ImageTexture.create_from_image(plano_de(ciudad))
-	_miniatura = _renglon("generado", "Mapa nuevo", "Cada vez, uno distinto", elegir_generado)
+	_miniatura = _renglon("generado", "Mapa nuevo", "Grande: cada vez, uno distinto", elegir_generado)
 
 
 ## Un renglón de la lista. Devuelve dónde va su miniatura.
@@ -278,6 +316,9 @@ func _renglon(cual: String, titulo: String, detalle: String, al_elegir: Callable
 	boton.toggle_mode = true
 	boton.button_group = _grupo
 	boton.custom_minimum_size.y = LADO_MINIATURA + 16
+	# Lleva sus letreros encima: marcado, sigue claro y solo cambia la orilla.
+	for estado: StringName in [&"pressed", &"hover_pressed"]:
+		boton.add_theme_stylebox_override(estado, Estilo.ficha("encima"))
 	_lista.add_child(boton)
 	var fila := HBoxContainer.new()
 	fila.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -291,15 +332,14 @@ func _renglon(cual: String, titulo: String, detalle: String, al_elegir: Callable
 	textos.add_theme_constant_override(&"separation", -4)
 	fila.add_child(textos)
 	Estilo.letrero(titulo, 19, textos).add_theme_font_override(&"font", Estilo.NEGRITA)
-	Estilo.letrero(detalle, 14, textos).add_theme_color_override(&"font_color", Estilo.SUAVE)
+	Estilo.nota(detalle, 14, textos)
 	return miniatura
 
 
 func _poner_vista(columna: VBoxContainer) -> void:
 	_nombre = Estilo.letrero("", 26, columna)
 	_nombre.add_theme_font_override(&"font", Estilo.NEGRITA)
-	_medidas = Estilo.letrero("", 15, columna)
-	_medidas.add_theme_color_override(&"font_color", Estilo.SUAVE)
+	_medidas = Estilo.nota("", 15, columna)
 	_vista = Estilo.simbolo(null, LADO_VISTA, Color.WHITE, columna)
 	_texto = Estilo.letrero("", 16, columna)
 	_texto.custom_minimum_size = Vector2(LADO_VISTA + 40, 72)
@@ -317,28 +357,24 @@ func _poner_vista(columna: VBoxContainer) -> void:
 	otro.name = "Otro"
 	otro.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_del_generado.add_child(otro)
-	_aviso = Estilo.letrero(ELIGE, 15, columna)
-	_aviso.add_theme_color_override(&"font_color", Estilo.SUAVE)
+	_aviso = Estilo.nota(ELIGE, 15, columna)
 	_jugar = Estilo.boton("JUGAR", func() -> void: jugar(elegida))
 	_jugar.name = "Jugar"
 	_jugar.custom_minimum_size.y = 58
 	_jugar.add_theme_font_override(&"font", Estilo.TITULAR)
 	_jugar.add_theme_font_size_override(&"font_size", 26)
+	for estado: String in ["normal", "hover", "pressed", "disabled"]:
+		_jugar.add_theme_stylebox_override(estado, Estilo.ficha({normal = "sello", hover = "sello_encima", pressed = "elegido", disabled = "apagado"}[estado]))
+	for color: StringName in [&"font_color", &"font_hover_color", &"font_pressed_color"]:
+		_jugar.add_theme_color_override(color, Estilo.HUESO)
 	columna.add_child(_jugar)
 
 
-## El color del ejército elegido, en la portada, los paneles y el botón de jugar.
+## El ejército elegido, en el cartel de la barda.
 func _vestir() -> void:
-	var color := facciones[Principal.lado].color
-	Estilo.acento = color
-	_fondo.texture = PORTADAS[Principal.lado]
-	for panel: PanelContainer in [_nueva, _partidas, _opciones]:
-		panel.add_theme_stylebox_override(&"panel", Estilo.fondo_menu())
-	_jugar.add_theme_stylebox_override(&"normal", Estilo.placa(color.darkened(0.12), color.lightened(0.3)))
-	_jugar.add_theme_stylebox_override(&"hover", Estilo.placa(color.lightened(0.12), Estilo.HUESO))
-	_jugar.add_theme_stylebox_override(&"pressed", Estilo.placa(color.darkened(0.3), Estilo.HUESO))
-	_jugar.add_theme_color_override(&"font_color", Color.WHITE)
-	_jugar.add_theme_color_override(&"font_pressed_color", Color.WHITE)
+	Estilo.acento = facciones[Principal.lado].color
+	_retrato.texture = PORTADAS[Principal.lado]
+	_leva.text = LEVAS[Principal.lado]
 
 
 func elegir_bando(cual: int) -> void:
@@ -367,7 +403,7 @@ func elegir_como(cual: int) -> void:
 
 
 func _describir() -> void:
-	_de_como.text = "Abres el mapa zona por zona: elimina a los defensores y aguanta dos minutos contra las oleadas." if Principal.por_zonas \
+	_de_como.text = "Zona por zona: elimina a los defensores, acomoda a tu gente y aguanta dos minutos de oleadas." if Principal.por_zonas \
 		else "Las banderas suman puntos y la central, el triple. Gana quien llegue primero a la meta." if Principal.por_puntos \
 		else "Gana quien destruya el Puesto de Mando del otro."
 	_del_bando.text = facciones[Principal.lado].descripcion
@@ -403,7 +439,8 @@ func _mostrar_elegida() -> void:
 
 
 static func _de_que_tamano(ciudad: DatosMapa) -> String:
-	return "%d x %d m, %d banderas" % [ciudad.filas[0].length(), ciudad.filas.size(), ciudad.puntos_suministro.size()]
+	var lado := ciudad.filas[0].length()
+	return "%s: %d x %d m, %d banderas" % ["Enorme" if lado > 400 else "Grande" if lado > 200 else "Chico", lado, ciudad.filas.size(), ciudad.puntos_suministro.size()]
 
 
 ## Empieza a trazar el mapa de ese número. Mientras tanto no se puede jugar ni pedir otro.

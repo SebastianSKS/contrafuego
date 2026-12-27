@@ -136,7 +136,7 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 - **Humo** (`humo.gdshader`): planos que miran a la cámara, todos en un `MultiMesh`.
 - **Cráteres** (`Crateres`): hasta 256; el más nuevo reemplaza al más viejo. Son de la vista: no se guardan ni cambian la simulación.
 
-**Anuncios ilustrados.** Los originales están en `arte/anuncios/originales/`. `python herramientas/anuncios/preparar.py` los recorta y los junta en `hoja.png`, y anota en `hoja.json` dónde quedó cada uno. `marcas.py` los pega con `Malla.imagen()`, que corre la U en 2: así sabe `superficie.gdshader` que esa cara va con la hoja y no con color por vértice. No agrega materiales ni órdenes de dibujo. Una marca nueva: su imagen en `originales/`, su recorte en `preparar.py`, su renglón en `ILUSTRADAS` y el número en `VistaCasas.MARCAS`.
+**Anuncios ilustrados.** Los originales están en `arte/anuncios/originales/`. `python herramientas/anuncios/preparar.py` los recorta y los junta en `hoja.png`, y anota en `hoja.json` dónde quedó cada uno. `marcas.py` los pega con `Malla.imagen()`, que corre la U en 2: así sabe `superficie.gdshader` que esa cara va con la hoja y no con color por vértice. No agrega materiales ni órdenes de dibujo. Los tres carteles políticos están aparte, en `arte/privado/politicos/`, que Git ignora: traen siglas reales. Sin ellos el juego funciona igual; solo no se puede rehacer la hoja. Una marca nueva: su imagen en `originales/`, su recorte en `preparar.py`, su renglón en `ILUSTRADAS` y el número en `VistaCasas.MARCAS`.
 
 ## 4j. Heridos y médicos
 
@@ -208,6 +208,7 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 - Símbolos: `.` suelo, `=` camino, `P` puente, `~` agua, `+` muro bajo, `#` muro alto, `B` casa, `T` árbol, `,` patio de concreto, `:` asfalto y `X` estorbo. Los tres últimos llegaron con el puerto. `X` no se cruza, tapa la vista y cubre; lo que se ve ahí es un adorno.
 - **Aspecto:** `DatosMapa` dice qué árboles salen, si el agua es de mar y qué adornos hay (grúas, barcos, tanques). Los adornos son solo dibujo.
 - **Marcas:** `DatosMapa.marcas` nombra la familia de letreros de toda la ciudad; vacía, cada lado lleva las de su bando. Las familias están en `VistaCasas.MARCAS` y las piezas en `herramientas/blender/marcas.py`. Agregar una marca es sumar un renglón ahí y subir su cuenta. Las que están en `CON_ANUNCIOS` también pintan los muros altos de 6 m o más: cada anuncio son seis piezas de 1 m, una por celda, para que se rompa junto con su pedazo de muro.
+- **Bardas de campaña:** `CAMPANAS` en `marcas.py` da las piezas y `VistaMapa._muros` escoge con la posición de la barda, sin azar: siempre las mismas en cada mapa.
 - **Huellas de la gente:** las piezas salen de `herramientas/blender/gente.py` y las reparte el final de `herramientas/mapas/salitre.py` con su propio azar, para no mover la ciudad. `cabe()` cuida la base, los puntos y lo ya puesto. Entre estorbos de un mismo grupo, 5 m: más juntos, el combate encarece el tick.
 - `VistaMapa` reconoce por la forma: un bloque de `#` de dos metros o más de ancho son contenedores, y una casa de 10 metros o más por lado es una bodega. Se derrumban con las reglas de cualquier casa.
 - **Agregar una ciudad:** crear su `.tres` y sumarlo a la lista `ciudades` de `inicio.tscn`. `prueba_ciudades.gd` la toma de ahí: revisa que sea justa, sin rincones encerrados, que lo que estorba se vea, que los grupos con vehículos la crucen y que las partidas terminen.
@@ -348,7 +349,14 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 - **Agregar o cambiar zonas:** `zonas` en el `.tres` del mapa (nombre y centro), y en su generador de `herramientas/mapas/`. Cada celda es de la zona cuyo centro le quede más cerca caminando. Si está vacío, `Zonas.de_mapa()` las saca de las bases y los puntos de suministro. Dos zonas son vecinas si, abiertas solo esas dos, un vehículo va de un centro al otro.
 - **Afinar:** `datos/zonas/ajustes.tres`. Las listas van por zonas ya tomadas y repiten la última. La dificultad multiplica con `tropas_de_zonas`; con qué tropa llega cada ejército está en su facción.
 - **Paso cerrado:** `MapaSim.zona_de` y `zonas_cerradas`. `es_transitable()`, `pisables()` y `rompibles()` ya las descuentan, así que las rutas no saben de zonas. Al abrir una se releen las tres mallas (`releer_rutas()`), dos de ellas a la vez en hilos.
+- **Tregua:** `Zona.tregua` cuenta los ticks que faltan para la primera oleada (`segundos_para_acomodarse` en los ajustes). La orden `EMPEZAR_OLEADAS` la acaba.
 - Se abre con la orden `DESBLOQUEAR`. La pantalla son `PanelZonas` y `SenalesZonas`; la niebla y el minimapa reciben una textura con lo cerrado.
+
+## 4zn. Escuadras
+
+- `DatosEscuadra` (`datos/escuadras/`) es una lista de unidades con nombre y descripción. `DatosEdificio.escuadras` dice cuáles ofrece cada edificio. Agregar una es crear su `.tres` y sumarla ahí, una por ejército.
+- La cola del edificio guarda un número: menor que `recluta.size()` es una unidad; de ahí en adelante, una escuadra. Así las partidas guardadas de antes siguen valiendo.
+- `Simulacion.desplegar()` saca a todos en el mismo tick y `agrupar()` les pone en `Unidad.escuadra` el número del primero. Solo sirve para elegirlos juntos: ninguna regla de combate la lee.
 
 ## 4zf. Mapa vivo
 
@@ -359,7 +367,9 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 
 ## 4zd. Menús, teclas y dificultad
 
-- **Aspecto:** colores, letras y placas salen de `Estilo`. `herramientas/interfaz/tema.gd` los vuelca en `interfaz/tema.tres`, que usa todo el juego: tras cambiar `Estilo` hay que correrlo. `Estilo.acento` es el color del ejército y se fija antes de crear los paneles.
+- **Aspecto:** colores, letras y placas salen de `Estilo`. `herramientas/interfaz/tema.gd` los vuelca en dos temas: `interfaz/tema.tres`, el de la partida, e `interfaz/papel.tres`, el de los menús. Tras cambiar `Estilo` hay que correrlo.
+- **Papel:** `Estilo.de_papel(panel)` cambia de tema un panel y todo lo que lleva dentro; `Estilo.ficha()` da un recorte. La barda, el rótulo, el papel y los carteles los pinta `python herramientas/interfaz/papel.py` en `arte/interfaz/`.
+- `Estilo.acento` es el color del ejército y se fija antes de crear los paneles.
 - **Inicio:** `inicio.gd` arma la portada y "Nueva partida". Una ciudad más en `ciudades` sale sola en la lista. Las portadas las toma `herramientas/iconos/portada.gd` en una calle de Villa Salitre.
 - `MenuPausa` es el último nodo de `Interfaz`: recibe las teclas primero y, abierto, no deja pasar ninguna. `PanelPartidas` y `PanelOpciones` se usan también en el inicio.
 - **Teclas:** `Acciones.TECLAS` trae las originales y `Acciones.tecla()`, la actual. Ningún texto debe escribir una tecla a mano: se usa `{accion}` con `Acciones.con_teclas()`, o el grupo `con_teclas` y su función `poner_teclas()`. Una acción nueva va también en `NOMBRES`, o no pasa las pruebas.
@@ -397,9 +407,10 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 ## 4z. Mapas generados
 
 - `GeneradorMapas.crear(numero)` (`sim/terreno/`) devuelve un `DatosMapa` común: el resto del juego no distingue uno generado de uno hecho a mano. No usa más azar que su número.
-- Orden: río, puntos, caminos (buscan ruta sobre lomas inventadas, para no salir rectos), casas junto a los caminos, muros y árboles. `_poner` escribe cada celda y su pareja girada 180 grados.
-- `GeneradorMapas.sirve` comprueba antes de entregarlo que soldados y vehículos lleguen a las bases y a los cuatro puntos. Si no, traza otro intento con el mismo número, y así el número sigue dando siempre el mismo mapa.
-- Tarda cerca de un segundo, casi todo en esa comprobación. `inicio.gd` lo hace en otro hilo.
+- Orden: río, puntos, caminos (buscan ruta sobre lomas inventadas, para no salir rectos), pueblos con calles y terrenos, parcelas y monte. `_poner` escribe cada celda y su pareja girada 180 grados.
+- `GeneradorMapas.sirve` comprueba antes de entregarlo que soldados y vehículos lleguen a las bases y a todos los puntos. Si no, traza otro intento con el mismo número, y así el número sigue dando siempre el mismo mapa.
+- `herramientas/mapas/valle.gd` guarda dos de ellos, uno con nieve, como el Valle de Varn y el Valle nevado, con sus zonas ya puestas.
+- Tarda unos segundos, casi todo en esa comprobación. `inicio.gd` lo hace en otro hilo.
 - **Guardado:** la partida guarda entero el mapa generado y no su número (`EstadoPartida.guardar_mapa`). Así sigue abriendo si el generador cambia. Las ciudades se siguen guardando por su ruta, y las partidas viejas cargan igual.
 - **Al cambiar el generador**, los números dan otros mapas; las partidas guardadas no se afectan.
 - `prueba_generador.gd` revisa 80 números, y `prueba_ciudades.gd` somete dos a lo mismo que a cualquier ciudad. `medir.gd` acepta un número en vez de una ciudad.
@@ -549,6 +560,9 @@ Los modelos cuestan cerca de un tercio de los FPS de media y bastante menos en e
 | Explosiones seguidas | 187 | 178 | |
 
 La simulación no cambió. El costo es de la tarjeta gráfica: texturas, árboles con hojas y mugre calculada en cada píxel.
+
+### Entregas 18a a 18e (oleadas, escuadras, bardas, mapas y menús)
+Las 499 pasaron. 50 contra 50 con blindados: Villa Salitre, 108 y 106 FPS (el 1% peor, 56 y 55), y la versión anterior en las mismas vueltas, 103 y 104 (47 y 56); Valle de Varn, 109 (67 a 75); Valle nevado, 108 (70). Difícil gana 3 de 3, Fácil pierde 3 de 3 y por puntos queda 10 a 14.
 
 ### Entrega 17 (anuncios ilustrados)
 50 contra 50 con blindados en Villa Salitre, tres corridas alternadas: 135, 126 y 126 FPS (el 1% peor: 67, 62 y 62). La versión anterior: 135, 134 y 136 (68, 56 y 67).

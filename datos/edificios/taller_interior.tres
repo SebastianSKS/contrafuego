@@ -11,6 +11,9 @@
 [ext_resource type="Resource" path="res://datos/unidades/transporte_interior.tres" id="9"]
 [ext_resource type="Resource" path="res://datos/unidades/antiaereo_interior.tres" id="10"]
 [ext_resource type="Texture2D" path="res://arte/iconos/retratos/taller_interior.png" id="icono"]
+[ext_resource type="Script" path="res://datos/edificios/datos_escuadra.gd" id="esc"]
+[ext_resource type="Resource" path="res://datos/escuadras/patrulla_interior.tres" id="e_patrulla"]
+[ext_resource type="Resource" path="res://datos/escuadras/acorazada_interior.tres" id="e_acorazada"]
 
 [resource]
 script = ExtResource("1")
@@ -25,3 +28,4 @@ repara = true
 recluta = Array[ExtResource("3")]([ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8"), ExtResource("9"), ExtResource("10")])
 modelo = ExtResource("2")
 icono = ExtResource("icono")
+escuadras = Array[ExtResource("esc")]([ExtResource("e_patrulla"), ExtResource("e_acorazada")])

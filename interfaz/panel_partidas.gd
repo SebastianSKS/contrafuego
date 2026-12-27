@@ -8,7 +8,6 @@ signal cerrar
 
 const ANCHO := 760
 const ALTO := 430
-const SUAVE := Color(1.0, 1.0, 1.0, 0.65)
 
 ## Si al abrir una se pierde la partida en curso: entonces se pregunta.
 var hay_partida := false
@@ -22,7 +21,7 @@ var _guardando := false
 
 
 func _ready() -> void:
-	add_theme_stylebox_override(&"panel", Estilo.fondo_menu())
+	Estilo.de_papel(self)
 	var columna := VBoxContainer.new()
 	columna.add_theme_constant_override(&"separation", 14)
 	add_child(columna)
@@ -91,7 +90,7 @@ func _listar() -> void:
 
 func _fila(partida: Dictionary) -> Control:
 	var marco := PanelContainer.new()
-	marco.add_theme_stylebox_override(&"panel", Estilo.placa(Estilo.COLOR_CASILLA, Estilo.COLOR_BORDE))
+	marco.add_theme_stylebox_override(&"panel", Estilo.ficha("hundido"))
 	var fila := HBoxContainer.new()
 	fila.add_theme_constant_override(&"separation", 8)
 	marco.add_child(fila)
@@ -100,7 +99,7 @@ func _fila(partida: Dictionary) -> Control:
 	fila.add_child(textos)
 	var titulo := Estilo.letrero(nombre_de(partida), 18, textos)
 	titulo.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	Estilo.letrero(detalle_de(partida), 14, textos).modulate = SUAVE
+	Estilo.nota(detalle_de(partida), 14, textos)
 	var ruta: String = partida.ruta
 	if _guardando:
 		fila.add_child(Estilo.boton_seguro("Reemplazar", "¿Seguro?", func() -> void:

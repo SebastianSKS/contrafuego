@@ -1,7 +1,7 @@
 # Progreso
 
-**Ahora:** las entregas 16 (menús, interfaz, iconos y modelos propios de cada ejército) y 17 (anuncios ilustrados). Listas; falta que el usuario las apruebe.
-**Sigue:** aprobar el modo por zonas (15a a 15c) y volver a los anuncios y menús (16 y 17). También falta aprobar la 8b, la 12c, la 10i-1, la 10i-2 y las siete de la lista del video (13c, 14a a 14e y 10j). Después: 8c-2 (tutorial) y 12d (Puerto Acero).
+**Ahora:** entregas 18a a 18e, con lo que dijeron quienes probaron el juego: tregua antes de las oleadas, escuadras, bardas de campaña, mapas más grandes y naturales, y menús nuevos. Listas; falta que el usuario las apruebe.
+**Sigue:** aprobar las 18, 15a a 15c, 16 y 17. También falta aprobar la 8b, la 12c, la 10i-1, la 10i-2 y las siete de la lista del video (13c, 14a a 14e y 10j). Después: 8c-2 (tutorial) y 12d (Puerto Acero).
 
 ## Entregas
 
@@ -83,6 +83,11 @@ El usuario pidió el 2026-12-25 sumarlas antes de agrandar las ciudades.
 | 15a | Zonas con niebla y paso cerrado, defensores, punto de 2 minutos y 3 oleadas con aviso | Nadie entra a una zona cerrada y siempre se llega a la nueva | Por aprobar |
 | 15b | Preparación sin límite de tiempo, recompensas y tope de producción | No hay ataques y esperar no da un ejército gratis | Por aprobar |
 | 15c | Contraataques con aviso, reconquista y equilibrio por dificultad | Una zona se pierde, se recupera y la partida guardada sigue igual | Por aprobar |
+| 18a | Tregua para acomodarse antes de las oleadas, y asaltos más tarde en los otros modos | Da tiempo de tomar el punto y colocar tropas | Por aprobar |
+| 18b | Reclutar por escuadras | Salen juntas y se eligen juntas; el rival también las usa | Por aprobar |
+| 18c | Mascotas políticas en algunas bardas | Se ven, pero no en todas | Por aprobar |
+| 18d | Mapas de 256 m, y lo puesto con lógica de pueblo | Justos, sin atorones y a más de 60 FPS | Por aprobar |
+| 18e | Menús de barda y papel | Todo se lee y cabe en pantalla | Por aprobar |
 
 El multijugador no está: el juego es de una persona contra la computadora.
 
@@ -103,6 +108,16 @@ El multijugador no está: el juego es de una persona contra la computadora.
 | Disco C: con 92 GB libres | Alcanza de sobra; el proyecto será pequeño |
 
 ## Bitácora
+
+### 2026-12-27: Entregas 18a a 18e, lo que pidieron quienes lo probaron
+- **Oleadas (18a):** 75 s de tregua al llegar al punto, con cuenta en pantalla y botón para adelantarlas; el contraataque también espera, y el primero llega 45 s más tarde que antes. Con el jugador automático torpe en Paso de Varn: Fácil 3 de 3, Normal 3 de 3 (antes perdía las 4) y Difícil 0 de 3. En los otros modos el primer asalto llega más tarde (Fácil 6:00, Normal 4:30, Difícil 3:00) y el rival espera antes de volver por una bandera recién tomada.
+- **Escuadras (18b):** ocho por ejército. Salen juntas, cuestan 10 % menos y un clic las elige completas.
+- **Bardas (18c):** tres mascotas, en una de cada cinco bardas largas.
+- **Mapas (18d):** Valle de Varn y Valle nevado, de 256 m, y los generados pasan de 128 a 256. En Villa Salitre las bardas siguen la línea de la calle. Los tres mapas de 128 m se quedan como cortos.
+- **Menús (18e):** portada pintada en una barda, y lo demás en papel: Nueva partida, opciones, partidas guardadas, pausa e informe final. Los paneles de la partida no cambian.
+- **La IA con escuadras:** al principio gastaba todo en fusileros y 2 de 48 partidas entre dos IA no se decidían en una hora. Ahora pide el grupo solo si le falta esa tropa y cuenta lo que ya encargó: en las mismas 24 de esas partidas, todas terminan (la más larga, 32 min).
+- 46 archivos, 499 pruebas, 0 fallidas (la de tiempo de `economia` se repitió sola: con todo corriendo a la vez a veces falla). 50 contra 50 con blindados: Villa Salitre, 106 a 108 FPS (antes, 103 y 104, medidos el mismo rato); Valle de Varn, 109; Valle nevado, 108.
+- **Límites:** en los mapas de 256 m, entre dos IA, el Interior gana cerca de 2 de cada 3 (16 de 24, cambiando los lados). El terreno es igual para ambos; es la ventaja de ser más barato. Emparejarlo es cambiar costos y lo decide el usuario. Faltan la licencia de las ilustraciones y que lo juegue una persona.
 
 ### 2026-12-27: Entregas 15a, 15b y 15c, el modo por zonas
 - Tercer modo, "Por zonas", en Nueva partida. Los otros dos no cambian. Reglas en DISENO.md, sección 6.

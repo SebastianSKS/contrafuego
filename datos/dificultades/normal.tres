@@ -6,6 +6,6 @@
 script = ExtResource("1")
 nombre = "Normal"
 descripcion = "Se expande y ataca cuando junta tropa.
-Primer asalto: desde el minuto 2:30."
+Primer asalto: desde el minuto 4:30."
 tropas_de_zonas = 0.85
 descripcion_de_zonas = "Defensas, oleadas y contraataques parejos: crecen con cada zona que tomas."

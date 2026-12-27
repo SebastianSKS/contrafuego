@@ -17,6 +17,11 @@ const VADO := Color(1, 0, 0, 0.3)
 const LARGO_CONTENEDOR := 6
 ## Metros que mide el anuncio de una barda pintada.
 const LARGO_BARDA := 6
+## Candidatos con barda pintada: "barda_campana_<número>_<tramo>". De los muros largos, uno
+## de cada cuántos es de campaña y uno de cada cuántos se queda solo con la cal.
+const CAMPANAS := 3
+const ENTRE_CAMPANAS := 5
+const ENTRE_ENCALADAS := 4
 const COLORES_CONTENEDOR: Array[Color] = [Color("8f3f31"), Color("3d6478"), Color("5d6b48"), Color("a07a35"),
 	Color("8b8f8e"), Color("6d4a3a"), Color("35525a")]
 ## Cada cuántos metros de muelle hay una bita para amarrar.
@@ -132,7 +137,8 @@ func _color_de(tipo: MapaSim.Celda) -> Color:
 
 ## Un tramo de un metro por celda, girado a lo largo del muro. Los que miden dos
 ## metros o más de ancho son contenedores.
-## Con una familia de marcas que traiga bardas, los muros largos llevan un anuncio.
+## Algunos muros largos llevan propaganda. Con una familia de marcas que traiga bardas,
+## de los demás casi todos llevan un anuncio.
 func _muros(zonas: Array[Rect2i], pieza: String, marcas := "") -> void:
 	var pintadas := 0
 	for zona in zonas:
@@ -140,7 +146,15 @@ func _muros(zonas: Array[Rect2i], pieza: String, marcas := "") -> void:
 			_contenedores(zona)
 			continue
 		var giro := PI / 2.0 if zona.size.y > zona.size.x else 0.0
-		if marcas in VistaCasas.CON_ANUNCIOS and maxi(zona.size.x, zona.size.y) >= LARGO_BARDA:
+		var suerte := VistaCasas.variante_de(zona.position) / 17
+		var larga := pieza == "muro" and maxi(zona.size.x, zona.size.y) >= LARGO_BARDA
+		if larga and suerte % ENTRE_CAMPANAS == 0:
+			_barda(zona, giro, "barda_campana_%d" % (suerte / ENTRE_CAMPANAS % CAMPANAS + 1))
+			continue
+		if larga and marcas in VistaCasas.CON_ANUNCIOS:
+			if suerte % ENTRE_ENCALADAS == 0:
+				_barda(zona, giro, "")
+				continue
 			_barda(zona, giro, "barda_%s_%d" % [marcas, pintadas % VistaCasas.MARCAS[marcas] + 1])
 			pintadas += 1
 			continue
@@ -157,7 +171,7 @@ func _barda(zona: Rect2i, giro: float, anuncio: String) -> void:
 		# Girada un cuarto de vuelta, la pieza avanza hacia -Z.
 		var celda := zona.position + (Vector2i(i, 0) if giro == 0.0 else Vector2i(0, largo - 1 - i))
 		var tramo := i - primero
-		_poner_rompible(celda, "%s_%d" % [anuncio, tramo + 1] if tramo >= 0 and tramo < LARGO_BARDA else "barda_encalada",
+		_poner_rompible(celda, "%s_%d" % [anuncio, tramo + 1] if anuncio and tramo >= 0 and tramo < LARGO_BARDA else "barda_encalada",
 			Transform3D(Basis(Vector3.UP, giro), Vector3(celda.x + 0.5, 0.0, celda.y + 0.5)))
 
 

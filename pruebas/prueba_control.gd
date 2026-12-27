@@ -745,13 +745,13 @@ func prueba_el_panel_sigue_a_cada_edificio() -> void:
 			func(b: Button) -> bool: return b.is_visible_in_tree() and not b.is_queued_for_deletion()).size()
 	_juego.seleccion.elegir_edificio(cuartel.id)
 	_avanzar(0.1)
-	verificar_igual(visibles.call(), 8, "el cuartel ofrece los ocho tipos de soldado")
+	verificar_igual(visibles.call(), 14, "el cuartel ofrece ocho soldados y seis escuadras")
 	cuartel.avance = 0.5
 	_avanzar(0.1)
 	verificar_igual(visibles.call(), 0, "en obra no ofrece nada")
 	_juego.seleccion.elegir_edificio(taller.id)
 	_avanzar(0.1)
-	verificar_igual(visibles.call(), 7, "el taller ofrece sus siete vehículos")
+	verificar_igual(visibles.call(), 9, "el taller ofrece siete vehículos y dos escuadras")
 	verificar("Repara" in panel._estado.text, "y explica lo que hace")
 	taller.vida = 0.0
 	sim.eventos.clear()
@@ -1717,4 +1717,25 @@ func prueba_volar_el_dron_con_su_camara() -> void:
 	verificar(not piloto.activo, "al estrellarse se sale solo")
 	verificar(arbol.root.get_camera_3d() == _camara, "vuelve la cámara de siempre")
 	verificar_igual(_juego.get_node("Interfaz/PanelEconomia").modulate.a, 1.0, "y los paneles")
+	_juego.free()
+
+
+func prueba_un_clic_elige_a_toda_la_escuadra() -> void:
+	_abrir()
+	var sim: Simulacion = _juego.simulacion
+	sim.agrupar([2, 3, 4])
+	_clic(_en_pantalla(3))
+	verificar_igual(_elegidas(), [2, 3, 4], "uno trae a los demás")
+	_clic(_en_pantalla(1), MOUSE_BUTTON_LEFT, true)
+	verificar_igual(_elegidas(), [1, 2, 3, 4], "Mayús suma")
+	_clic(_en_pantalla(2), MOUSE_BUTTON_LEFT, true)
+	verificar_igual(_elegidas(), [1], "y quita la escuadra entera")
+	for abajo: bool in [true, false]:
+		var evento := InputEventMouseButton.new()
+		evento.button_index = MOUSE_BUTTON_LEFT
+		evento.position = _en_pantalla(3)
+		evento.pressed = abajo
+		evento.alt_pressed = true
+		arbol.root.push_input(evento)
+	verificar_igual(_elegidas(), [3], "con Alt, solo él")
 	_juego.free()

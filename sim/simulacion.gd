@@ -237,11 +237,12 @@ func impedimento_recluta(en: Edificio, cual: int) -> Impedimento:
 		return Impedimento.SIN_TERMINAR
 	if en.cola.size() >= Edificio.COLA_MAXIMA:
 		return Impedimento.COLA_LLENA
-	if tropas(en.bando) >= TROPAS_MAXIMAS:
+	var miembros := en.datos.miembros_de(cual)
+	if tropas(en.bando) + miembros.size() > TROPAS_MAXIMAS:
 		return Impedimento.MUCHAS_TROPAS
-	if _salida(en.datos.recluta[cual], en.zona, en.centro()) == Vector2.INF:
+	if miembros.any(func(m: DatosUnidad) -> bool: return _salida(m, en.zona, en.centro()) == Vector2.INF):
 		return Impedimento.SIN_SALIDA
-	if economia.suministros[en.bando] < en.datos.recluta[cual].costo:
+	if economia.suministros[en.bando] < en.datos.costo_de(cual):
 		return Impedimento.SIN_SUMINISTROS
 	return Impedimento.NINGUNO
 
@@ -255,24 +256,40 @@ func tropas(bando: int) -> int:
 		suma += int(actual.bando == bando)
 	for actual in edificios:
 		if actual.bando == bando and actual.vida > 0.0:
-			suma += actual.cola.size()
+			suma += actual.por_salir().size()
 	return suma
 
 
-## Saca de ese edificio a un soldado nuevo, por el lado que da a su punto de
-## reunión. Devuelve si hubo lugar para él.
-func desplegar(datos: DatosUnidad, de: Edificio) -> bool:
+## Saca de ese edificio a los nuevos, por el lado que da a su punto de reunión. Una escuadra
+## sale completa y formada. Devuelve si hubo lugar.
+func desplegar(cuales: Array[DatosUnidad], de: Edificio) -> bool:
 	var con_reunion := de.reunion != Vector2.INF
 	var hacia := de.reunion if con_reunion else Vector2(mapa.ancho, mapa.alto) / 2.0
-	var salida := _salida(datos, de.zona, hacia)
-	var nuevo := crear_unidad(datos, de.bando, salida) if salida != Vector2.INF else null
-	if nuevo == null:
+	if cuales.any(func(d: DatosUnidad) -> bool: return _salida(d, de.zona, hacia) == Vector2.INF):
 		return false
-	nuevo.mirando = de.centro().direction_to(nuevo.posicion)
-	# El camión no espera en la reunión: sale a trabajar.
-	if con_reunion and not Acarreo.es_camion(datos):
-		_aplicar(Orden.mover(de.bando, [nuevo.id], de.reunion))
+	var ids: PackedInt32Array = []
+	for datos in cuales:
+		var nuevo := crear_unidad(datos, de.bando, _salida(datos, de.zona, hacia))
+		if nuevo == null:
+			# Ni un lugar libre en todo el mapa a donde llegar: solo falta si ya salió alguien.
+			if ids.is_empty():
+				return false
+			continue
+		nuevo.mirando = de.centro().direction_to(nuevo.posicion)
+		# El camión no espera en la reunión: sale a trabajar.
+		if not Acarreo.es_camion(datos):
+			ids.append(nuevo.id)
+	if cuales.size() > 1:
+		agrupar(ids)
+	if con_reunion and ids:
+		_aplicar(Orden.mover(de.bando, ids, de.reunion))
 	return true
+
+
+## Desde ahora son una escuadra.
+func agrupar(ids: PackedInt32Array) -> void:
+	for id in ids:
+		unidad(id).escuadra = ids[0]
 
 
 ## El lugar junto a esa zona, más cercano a "hacia", donde cabe la unidad. INF si no hay.
@@ -788,6 +805,9 @@ func _aplicar(orden: Orden) -> void:
 		Orden.Tipo.DESBLOQUEAR:
 			if orden.bando == Zonas.JUGADOR:
 				zonas.desbloquear(self, orden.objetivo)
+		Orden.Tipo.EMPEZAR_OLEADAS:
+			if orden.bando == Zonas.JUGADOR:
+				zonas.acabar_tregua()
 		Orden.Tipo.DRON:
 			vuelo.mandar(self, obedecen, orden.destino, orden.objetivo)
 		Orden.Tipo.AEREO:
@@ -927,14 +947,14 @@ func _atender_cola(en: Edificio, orden: Orden) -> void:
 	match orden.tipo:
 		Orden.Tipo.RECLUTAR:
 			var cual := int(orden.destino.x)
-			if cual >= 0 and cual < en.datos.recluta.size() \
+			if cual >= 0 and cual < en.datos.opciones() \
 					and impedimento_recluta(en, cual) == Impedimento.NINGUNO:
-				economia.mover(en.bando, "tropas", -en.datos.recluta[cual].costo)
+				economia.mover(en.bando, "tropas", -en.datos.costo_de(cual))
 				en.cola.append(cual)
 		Orden.Tipo.CANCELAR_RECLUTA:
 			if not en.cola.is_empty():
 				var ultimo := en.cola.size() - 1
-				economia.mover(en.bando, "tropas", en.datos.recluta[en.cola[ultimo]].costo)
+				economia.mover(en.bando, "tropas", en.datos.costo_de(en.cola[ultimo]))
 				en.cola.remove_at(ultimo)
 				if ultimo == 0:
 					en.avance_recluta = 0.0

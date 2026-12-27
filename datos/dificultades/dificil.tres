@@ -8,6 +8,9 @@ nombre = "Difícil"
 descripcion = "Reacciona el doble de rápido, sale antes por tus puntos y ataca con más gente y granadas.
 Cobra y ve lo mismo que tú: no hace trampa."
 segundos_entre_decisiones = 1
+segundos_primer_asalto = 180
+segundos_de_descanso = 40
+segundos_de_respiro = 30
 tropas_primer_asalto = 11
 tropas_para_asaltar = 30
 equipos_de_captura = 3

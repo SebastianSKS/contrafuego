@@ -53,6 +53,16 @@ func alternar(id: int) -> void:
 		_elegidas[id] = true
 
 
+## Si ya estaban todas, las quita; si no, las agrega.
+func alternar_juntas(cuales: PackedInt32Array) -> void:
+	if Array(cuales).all(func(id: int) -> bool: return _elegidas.has(id)):
+		edificio = 0
+		for id in cuales:
+			_elegidas.erase(id)
+	else:
+		sumar(cuales)
+
+
 ## La unidad murió o el edificio cayó: sale de la selección y de los grupos.
 func olvidar(id: int) -> void:
 	_elegidas.erase(id)

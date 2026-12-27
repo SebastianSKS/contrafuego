@@ -28,14 +28,13 @@ func _ready() -> void:
 	add_child(centro)
 	for panel: Control in [_principal, partidas, opciones]:
 		centro.add_child(panel)
-	_principal.add_theme_stylebox_override(&"panel", Estilo.fondo_menu())
+	Estilo.de_papel(_principal)
 	var columna := VBoxContainer.new()
 	columna.custom_minimum_size.x = ANCHO
 	columna.add_theme_constant_override(&"separation", 10)
 	_principal.add_child(columna)
 	Estilo.titulo("PAUSA", 36, columna)
-	_donde = Estilo.letrero("", 15, columna)
-	_donde.add_theme_color_override(&"font_color", Estilo.SUAVE)
+	_donde = Estilo.nota("", 15, columna)
 	columna.add_child(Estilo.boton("Continuar   (Esc)", continuar.emit))
 	columna.add_child(Estilo.boton("Guardar partida", func() -> void: _ver(partidas, partidas.para_guardar.bind(_nombre))))
 	columna.add_child(Estilo.boton("Cargar partida", func() -> void: _ver(partidas, partidas.para_cargar)))

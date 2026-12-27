@@ -16,6 +16,10 @@ var _avance := ProgressBar.new()
 var _espera := HBoxContainer.new()
 var _cola := HBoxContainer.new()
 var _fila := GridContainer.new()
+var _escuadras := GridContainer.new()
+var _rotulos: Array[Label] = []
+## Lado a lado si caben; si no, en dos renglones.
+var _oferta := BoxContainer.new()
 var _cancelar: Button
 var _botones: Array[Casilla] = []
 ## De qué tipo de edificio son los botones que se ven.
@@ -58,10 +62,19 @@ func _ready() -> void:
 		barra.max_value = 1.0
 		barra.step = 0.001
 		barra.show_percentage = false
-	_fila.columns = POR_FILA
-	_fila.add_theme_constant_override(&"h_separation", 6)
-	_fila.add_theme_constant_override(&"v_separation", 6)
-	columna.add_child(_fila)
+	_oferta.add_theme_constant_override(&"separation", 14)
+	columna.add_child(_oferta)
+	for par: Array in [["Escuadras (Mayús + tecla)", _escuadras], ["Uno por uno", _fila]]:
+		var parte := VBoxContainer.new()
+		_oferta.add_child(parte)
+		var rotulo := Estilo.letrero(par[0], 15, parte)
+		rotulo.add_theme_color_override(&"font_color", Estilo.AMARILLO)
+		_rotulos.append(rotulo)
+		var en: GridContainer = par[1]
+		en.columns = POR_FILA
+		en.add_theme_constant_override(&"h_separation", 6)
+		en.add_theme_constant_override(&"v_separation", 6)
+		parte.add_child(en)
 	add_to_group(Acciones.GRUPO)
 	hide()
 
@@ -72,7 +85,9 @@ func preparar(faccion: DatosFaccion) -> void:
 
 func poner_teclas() -> void:
 	for i in _botones.size():
-		_botones[i].tecla = Estilo.tecla(ControlOrdenes.TECLAS_RECLUTAR[i])
+		var solos := _datos.recluta.size()
+		_botones[i].tecla = Estilo.tecla(ControlOrdenes.TECLAS_RECLUTAR[i]) if i < solos \
+			else Estilo.tecla(ControlOrdenes.TECLAS_RECLUTAR[i - solos])
 
 
 func actualizar(simulacion: Simulacion, seleccion: Seleccion) -> void:
@@ -91,6 +106,9 @@ func actualizar(simulacion: Simulacion, seleccion: Seleccion) -> void:
 	_espera.visible = not edificio.terminado() or not edificio.cola.is_empty()
 	_avance.value = edificio.avance_recluta if edificio.terminado() else edificio.avance
 	_fila.visible = edificio.terminado() and not _botones.is_empty()
+	_escuadras.visible = edificio.terminado() and not edificio.datos.escuadras.is_empty()
+	for rotulo in _rotulos:
+		rotulo.visible = _escuadras.visible
 	_cancelar.visible = not edificio.cola.is_empty()
 	_formar(edificio)
 	for i in _botones.size():
@@ -105,7 +123,15 @@ static func descripcion(edificio: Edificio) -> String:
 		if edificio.datos.recluta.is_empty():
 			return edificio.datos.descripcion
 		return edificio.datos.descripcion + " Clic derecho en el suelo: a dónde irán."
-	return "Preparando: %s" % edificio.datos.recluta[edificio.cola[0]].nombre
+	return "Preparando: %s" % edificio.datos.nombre_de(edificio.cola[0])
+
+
+## "3 fusileros, 1 médico".
+static func de_quienes(escuadra: DatosEscuadra) -> String:
+	var cuantos: Dictionary[String, int] = {}
+	for miembro in escuadra.miembros:
+		cuantos[miembro.nombre] = cuantos.get(miembro.nombre, 0) + 1
+	return ", ".join(cuantos.keys().map(func(n: String) -> String: return "%d × %s" % [cuantos[n], n]))
 
 
 ## Los que esperan turno, del primero al último.
@@ -116,7 +142,7 @@ func _formar(edificio: Edificio) -> void:
 	for viejo in _cola.get_children():
 		viejo.queue_free()
 	for cual in _en_cola:
-		Estilo.simbolo(edificio.datos.recluta[cual].icono, LADO_COLA, Color.WHITE, _cola)
+		Estilo.simbolo(edificio.datos.miembros_de(cual)[0].icono, LADO_COLA, Color.WHITE, _cola)
 
 
 func _poner_botones(datos: DatosEdificio) -> void:
@@ -130,4 +156,14 @@ func _poner_botones(datos: DatosEdificio) -> void:
 		var suyo := datos.recluta[i]
 		_botones.append(Casilla.de(suyo.icono, suyo.nombre, suyo.costo, "", reclutar.emit.bind(i)))
 		_fila.add_child(_botones[i])
+	_oferta.vertical = datos.opciones() > POR_FILA + 1
+	for i in datos.escuadras.size():
+		var suya := datos.escuadras[i]
+		var casilla := Casilla.de(suya.miembros[0].icono, suya.nombre, suya.costo(), "%s\n%s" % [de_quienes(suya), suya.descripcion],
+			reclutar.emit.bind(datos.recluta.size() + i))
+		casilla.cantidad = suya.miembros.size()
+		for miembro in suya.miembros.slice(-2 if suya.miembros.size() > 2 else -1):
+			casilla.detras.append(miembro.icono)
+		_botones.append(casilla)
+		_escuadras.add_child(casilla)
 	poner_teclas()

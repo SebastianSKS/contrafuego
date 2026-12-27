@@ -184,6 +184,7 @@ func _ready() -> void:
 	$Interfaz.add_child(piloto)
 	_avisos.move_to_front()
 	$Interfaz/Panel.move_to_front()
+	_final.move_to_front()
 	_menu.move_to_front()
 	piloto.aviso.connect(_avisos.decir)
 	piloto.termino.connect(_dejar_de_pilotar)
@@ -230,12 +231,17 @@ func _empezar_partida() -> void:
 		var iniciales := unidades_iniciales.duplicate()
 		while unidades_iniciales.is_empty() and iniciales.size() < soldados_iniciales:
 			iniciales.append(facciones[bando].puesto.recluta[0])
+		var ids: PackedInt32Array = []
 		for i in iniciales.size():
 			# En dos filas, con espacio para distinguirlos.
 			var lugar := Vector2(mapa.inicio_jugador) + Vector2(i % 4 - 1.5, floorf(i / 4.0)) * 2.0
 			if bando != ControlOrdenes.BANDO:
 				lugar = Vector2(mapa.ancho, mapa.alto) - lugar
-			simulacion.crear_unidad(iniciales[i], bando, lugar)
+			var nuevo := simulacion.crear_unidad(iniciales[i], bando, lugar)
+			if nuevo and unidades_iniciales.is_empty():
+				ids.append(nuevo.id)
+		for i in range(0, ids.size(), 4):
+			simulacion.agrupar(ids.slice(i, i + 4))
 
 
 func _preparar_zonas() -> void:
@@ -249,6 +255,7 @@ func _preparar_zonas() -> void:
 	_panel_zonas.ver.connect(_camara.ir_a)
 	_panel_zonas.desbloquear.connect(func(cual: int) -> void:
 		simulacion.ordenar(Orden.desbloquear(ControlOrdenes.BANDO, cual)))
+	_panel_zonas.empezar.connect(func() -> void: simulacion.ordenar(Orden.empezar_oleadas(ControlOrdenes.BANDO)))
 	_minimapa.panel_zonas = _panel_zonas
 	_minimapa.senales = _senales_zonas
 	if por_zonas:
@@ -465,8 +472,8 @@ func _atender_zona(evento: Dictionary) -> void:
 			_niebla.tapar_zonas(mapa)
 			_avisos.decir("%s está abierta. Elimina a sus defensores." % zona.nombre)
 		Simulacion.Evento.ZONA_SIN_DEFENSORES:
-			_avisos.decir("%s, sin defensores. Aguanta en la bandera %d s." % [zona.nombre,
-				simulacion.zonas.hace_falta(zona) / Simulacion.TICKS_POR_SEGUNDO])
+			_avisos.decir("%s, sin defensores. Toma la bandera y acomoda a tu gente antes de las oleadas." % zona.nombre if zona.tregua
+				else "%s, sin defensores. Aguanta en la bandera %d s." % [zona.nombre, simulacion.zonas.hace_falta(zona) / Simulacion.TICKS_POR_SEGUNDO])
 		Simulacion.Evento.ZONA_REINICIA:
 			_avisos.decir("Te quedaste sin nadie en el punto: el contador vuelve a empezar y la oleada se repliega.")
 		Simulacion.Evento.OLEADA_VIENE:

@@ -102,6 +102,7 @@ func _revisar_puntos(sim: Simulacion) -> void:
 				presentes[unidad.bando] += 1
 				capturan[unidad.bando] += int(unidad.datos.captura)
 		if punto.avanzar(capturan, presentes, TICKS_POR_REVISION * Simulacion.DURACION_TICK):
+			punto.tomado_en = sim.tick
 			sim.anotar({tipo = Simulacion.Evento.CAPTURA, punto = i, bando = punto.bando})
 			if punto.bando != PuntoSuministro.NADIE:
 				for unidad in sim.unidades:
@@ -121,11 +122,10 @@ func _construir(sim: Simulacion, edificio: Edificio) -> void:
 
 
 func _reclutar(sim: Simulacion, edificio: Edificio) -> void:
-	var datos := edificio.datos.recluta[edificio.cola[0]]
 	edificio.avance_recluta = minf(
-		edificio.avance_recluta + Simulacion.DURACION_TICK / datos.duracion, 1.0)
+		edificio.avance_recluta + Simulacion.DURACION_TICK / edificio.datos.duracion_de(edificio.cola[0]), 1.0)
 	# Si no hubiera dónde ponerlo, espera ya listo y se vuelve a intentar.
-	if edificio.avance_recluta >= 0.9999 and sim.desplegar(datos, edificio):
+	if edificio.avance_recluta >= 0.9999 and sim.desplegar(edificio.datos.miembros_de(edificio.cola[0]), edificio):
 		edificio.cola.remove_at(0)
 		edificio.avance_recluta = 0.0
 

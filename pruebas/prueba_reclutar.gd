@@ -146,3 +146,56 @@ func prueba_el_comandante_se_repone_sin_soldados() -> void:
 		sim.avanzar()
 	verificar(_de(sim, 1).size() > 0, "recluta aunque empiece de cero")
 	verificar(sim.desenlace.is_empty(), "y la partida sigue")
+
+
+func prueba_una_escuadra_sale_completa_y_junta() -> void:
+	var sim := _campo()
+	sim.economia.suministros[0] = 2000
+	var cuartel := sim.crear_edificio(CUARTEL, 0, Vector2i(14, 28))
+	var asalto := cuartel.datos.recluta.size() + 1
+	var suyos := cuartel.datos.miembros_de(asalto)
+	verificar(suyos.size() == 5 and cuartel.datos.costo_de(asalto) < 50 * 3 + 90 + 80, "juntos cuestan menos: %d" % cuartel.datos.costo_de(asalto))
+	sim.ordenar(Orden.reunir(0, cuartel.id, Vector2(35, 30)))
+	sim.ordenar(Orden.reclutar(0, cuartel.id, asalto))
+	sim.avanzar()
+	verificar_igual(sim.tropas(0), 5, "cuentan todos desde que se piden")
+	_segundos(sim, cuartel.datos.duracion_de(asalto) - 1.0)
+	verificar_igual(sim.unidades.size(), 0, "nadie sale antes")
+	_segundos(sim, 1.5)
+	verificar_igual(sim.unidades.size(), 5, "y salen a la vez")
+	var primera := sim.unidades[0].escuadra
+	verificar(primera != 0 and sim.unidades.all(func(u: Unidad) -> bool: return u.escuadra == primera), "son una escuadra")
+	_segundos(sim, 20.0)
+	for unidad in sim.unidades:
+		verificar(unidad.posicion.distance_to(Vector2(35, 30)) < 5.0, "van juntos a la reunión")
+	sim.ordenar(Orden.reclutar(0, cuartel.id, 0))
+	_segundos(sim, FUSILERO.duracion + 1.0)
+	verificar_igual(sim.unidades[-1].escuadra, 0, "uno solo no es de ninguna")
+
+
+func prueba_una_escuadra_se_cancela_y_respeta_el_maximo() -> void:
+	var sim := _campo()
+	sim.economia.suministros[0] = 1000
+	var puesto := sim.nucleo(0)
+	sim.ordenar(Orden.reclutar(0, puesto.id, 1))
+	sim.ordenar(Orden.cancelar_recluta(0, puesto.id))
+	sim.avanzar()
+	verificar_igual(sim.economia.suministros[0], 1000, "se devuelve entera")
+	for i in Simulacion.TROPAS_MAXIMAS - 3:
+		sim.crear_unidad(FUSILERO, 0, Vector2(30, 30))
+	verificar_igual(sim.impedimento_recluta(puesto, 1), Impedimento.MUCHAS_TROPAS, "cuatro ya no caben")
+	verificar_igual(sim.impedimento_recluta(puesto, 0), Impedimento.NINGUNO, "uno, sí")
+
+
+func prueba_las_escuadras_de_los_dos_ejercitos() -> void:
+	for faccion: DatosFaccion in [load("res://datos/facciones/guardia_litoral.tres"), load("res://datos/facciones/mando_interior.tres")]:
+		var vistas := 0
+		for edificio: DatosEdificio in faccion.edificios + [faccion.puesto]:
+			for escuadra in edificio.escuadras:
+				vistas += 1
+				var suma := 0
+				for miembro in escuadra.miembros:
+					suma += miembro.costo
+					verificar(miembro in edificio.recluta or edificio.recluta.size() == 1, "%s: %s se recluta ahí" % [escuadra.nombre, miembro.nombre])
+				verificar(escuadra.miembros.size() > 1 and escuadra.costo() < suma, "%s sale más barata" % escuadra.nombre)
+		verificar_igual(vistas, 10, faccion.nombre)

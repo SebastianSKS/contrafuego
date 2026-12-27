@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="DatosEscuadra" format=3]
+
+[ext_resource type="Script" path="res://datos/edificios/datos_escuadra.gd" id="1"]
+[ext_resource type="Script" path="res://datos/unidades/datos_unidad.gd" id="2"]
+[ext_resource type="Resource" path="res://datos/unidades/morterista_interior.tres" id="morterista"]
+[ext_resource type="Resource" path="res://datos/unidades/fusilero_interior.tres" id="fusilero"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Morteros"
+descripcion = "Castigan de lejos. Necesitan que alguien vea por ellos."
+miembros = Array[ExtResource("2")]([ExtResource("morterista"), ExtResource("morterista"), ExtResource("morterista"), ExtResource("fusilero")])

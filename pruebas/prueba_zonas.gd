@@ -71,6 +71,7 @@ func _sostener(sim: Simulacion, cual: int, tropa: Array[Unidad], segundos: float
 			sim.movimiento.detener(tropa[k])
 			tropa[k].posicion = sim.zonas.lista[cual].lugar + Vector2(k % 3 - 1, k / 3 - 1) * 1.5
 		_matar_enemigos(sim)
+		sim.zonas.acabar_tregua()
 		sim.avanzar()
 		if sim.zonas.lista[cual].estado == Zona.Estado.PROPIA:
 			return
@@ -161,6 +162,8 @@ func prueba_el_contador_espera_a_los_defensores_se_pausa_y_se_reinicia() -> void
 	_segundos(sim, 2)
 	verificar_igual(zona.avance, 0, "con defensores vivos no cuenta")
 	_matar_enemigos(sim)
+	_segundos(sim, 1)
+	sim.zonas.acabar_tregua()
 	_segundos(sim, 6)
 	var llevaba := zona.avance
 	verificar(zona.limpia and llevaba >= 4 * SEGUNDO, "sin ellos, sí: %d" % llevaba)
@@ -217,6 +220,7 @@ func prueba_llegan_tres_oleadas_cada_una_mayor_y_con_aviso() -> void:
 	for i in 122 * SEGUNDO:
 		for k in tropa.size():
 			tropa[k].posicion = zona.lugar + Vector2(k - 1.5, 0)
+		sim.zonas.acabar_tregua()
 		sim.avanzar()
 		for evento in sim.eventos:
 			if evento.tipo == Simulacion.Evento.OLEADA_VIENE:
@@ -235,6 +239,39 @@ func prueba_llegan_tres_oleadas_cada_una_mayor_y_con_aviso() -> void:
 	verificar_igual(avisos.size(), 3, "las tres se avisan")
 	verificar_igual(avisos[1].avance / SEGUNDO, 45, "diez segundos antes")
 	verificar_igual(zona.estado, Zona.Estado.PROPIA, "y a los dos minutos la zona es tuya")
+
+
+func prueba_hay_tiempo_para_acomodarse_antes_de_las_oleadas() -> void:
+	var sim := _campo()
+	var mio := sim.crear_unidad(_duro(), 0, Vector2(30, 24))
+	sim.ordenar(Orden.desbloquear(0, 1))
+	sim.avanzar()
+	_matar_enemigos(sim)
+	_segundos(sim, 5)
+	var zona := sim.zonas.lista[1]
+	var todo := sim.zonas.datos.segundos_para_acomodarse * SEGUNDO
+	verificar(zona.limpia and zona.tregua == todo, "sin nadie en la bandera, el tiempo no corre")
+	for i in 30 * SEGUNDO:
+		mio.posicion = zona.lugar
+		sim.avanzar()
+	verificar(zona.tregua < todo and zona.tregua > 0 and zona.avance == 0, "con alguien, sí: %d" % zona.tregua)
+	verificar_igual(sim.unidades.size(), 1, "y nadie llega")
+	var falta := sim.zonas.contraataque_en - sim.tick
+	for i in 10 * SEGUNDO:
+		mio.posicion = zona.lugar
+		sim.avanzar()
+	verificar(absi(sim.zonas.contraataque_en - sim.tick - falta) < SEGUNDO, "el contraataque también espera")
+	sim.ordenar(Orden.empezar_oleadas(1))
+	sim.avanzar()
+	verificar(zona.tregua > 0, "el rival no lo adelanta")
+	sim.ordenar(Orden.empezar_oleadas(0))
+	for i in SEGUNDO:
+		mio.posicion = zona.lugar
+		sim.avanzar()
+	verificar(zona.tregua == 0 and zona.avance > 0, "el jugador, sí")
+	zona.sola = 1000
+	sim.zonas._tomar(sim, 1, 0, 0)
+	verificar_igual(zona.tregua, todo, "y si pierde el punto, vuelve a tenerlo")
 
 
 func prueba_la_oleada_camina_al_punto() -> void:
@@ -436,6 +473,10 @@ func prueba_la_pantalla_deja_elegir_confirmar_y_avisa() -> void:
 			unidad.puesto = zona.lugar
 			unidad.ancla = zona.lugar
 	_matar_enemigos(sim)
+	for i in 20:
+		_juego._process(0.05)
+	verificar("ACOMÓDATE" in panel._titulo.text and not "2:00" in panel._reloj.text, "primero, tiempo para acomodarse: %s" % panel._titulo.text)
+	_boton("Estamos listos").pressed.emit()
 	for i in 8 * 20:
 		_juego._process(0.05)
 	verificar(zona.viene != Vector2.INF and "Oleada 1 de 3" in panel._detalle.text, "anuncia la oleada: %s" % panel._detalle.text)

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="DatosEscuadra" format=3]
+
+[ext_resource type="Script" path="res://datos/edificios/datos_escuadra.gd" id="1"]
+[ext_resource type="Script" path="res://datos/unidades/datos_unidad.gd" id="2"]
+[ext_resource type="Resource" path="res://datos/unidades/tirador_interior.tres" id="tirador"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Tiradores"
+descripcion = "Uno dispara y el otro cubre."
+miembros = Array[ExtResource("2")]([ExtResource("tirador"), ExtResource("tirador")])

@@ -31,6 +31,8 @@ Los originales no se guardan aquí. `herramientas/sonido/preparar.py` los recort
 | Motores del avión y del helicóptero | `herramientas/sonido/aire.py`: calculados, sin grabaciones ajenas |
 | Retratos de unidades, edificios, aeronaves y defensas, y portadas del menú | `herramientas/iconos/retratar.gd` y `portada.gd`: fotos de nuestros propios modelos |
 | Ilustraciones de seis marcas (`arte/anuncios/originales/`) | Las dio el usuario el 2026-12-27. **Falta anotar con qué se hicieron y si su licencia permite vender el juego.** Una cruz roja se pintó de verde: es un emblema protegido |
+| Ilustraciones de tres mascotas políticas (`arte/privado/politicos/`, fuera del repositorio) | Las dio el usuario el 2026-12-27. **Falta lo mismo que en las anteriores.** No se usaron las siglas de partidos reales, el sello electoral ni lo que alude a víctimas |
+| Barda, papel, rótulo y carteles de los menús (`arte/interfaz/`) | `herramientas/interfaz/papel.py`: ruido calculado, la letra Saira y los anuncios de arriba |
 | Marcas de los letreros (Salud Litoral, Salud Interior, comercios) | Inventadas. **Falta buscarlas en el IMPI antes de vender el juego** |
 
 ## Fuentes permitidas (revisadas el 2026-12-25)
