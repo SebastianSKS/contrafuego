@@ -41,7 +41,8 @@ func _todas() -> void:
 	_toma.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	_toma.positional_shadow_atlas_size = 4096
 	# Aquí nadie se busca detrás de una casa: sin siluetas.
-	Figuras.material_de_unidad().stencil_mode = BaseMaterial3D.STENCIL_MODE_DISABLED
+	for ejercito in EJERCITOS:
+		Figuras.material_de_unidad((load(ejercito.faccion) as DatosFaccion).color).next_pass = null
 	var datos: DatosMapa = load("res://datos/mapas/villa_salitre.tres")
 	var vista := VistaMapa.new()
 	_toma.add_child(vista)

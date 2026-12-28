@@ -58,9 +58,12 @@ func avanzar(sim: Simulacion) -> void:
 		if edificio.vida <= 0.0:
 			continue
 		if not edificio.terminado():
-			_construir(sim, edificio)
+			construir(sim, edificio)
 		elif not edificio.cola.is_empty():
 			_reclutar(sim, edificio)
+		elif edificio.repite != -1:
+			if sim.tick % TICKS_POR_REVISION == 0:
+				sim.encolar(edificio, edificio.repite)
 		elif edificio.datos.cura:
 			sim.pelotones.atender(sim, edificio)
 		if edificio.mejora != -1:
@@ -124,14 +127,17 @@ func _revisar_puntos(sim: Simulacion) -> void:
 						Escalafon.premiar(sim, unidad, Escalafon.POR_CAPTURAR)
 
 
-## La vida crece con la obra, pero el daño recibido no se perdona.
-func _construir(sim: Simulacion, edificio: Edificio) -> void:
+## Un tick de obra. La vida crece con ella, pero el daño recibido no se perdona. "cuanto" es la
+## parte de lo normal: cada ingeniero que ayuda suma la suya.
+func construir(sim: Simulacion, edificio: Edificio, cuanto := 1.0) -> void:
 	var datos := edificio.datos
-	var avance := minf(Simulacion.DURACION_TICK / datos.duracion, 1.0 - edificio.avance)
+	var avance := minf(cuanto * Simulacion.DURACION_TICK / datos.duracion, 1.0 - edificio.avance)
 	edificio.vida += datos.vida * (1.0 - VIDA_DE_OBRA) * avance
 	edificio.avance += avance
 	if edificio.avance >= 0.9999:
 		edificio.avance = 1.0
+		# Lo que se fue en redondeos: si no, saldría "dañado" por una millonésima.
+		edificio.vida = minf(snappedf(edificio.vida, 0.01), datos.vida)
 		sim.anotar({tipo = Simulacion.Evento.OBRA_TERMINADA, id = edificio.id})
 
 

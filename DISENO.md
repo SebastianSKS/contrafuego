@@ -132,6 +132,16 @@ Los números son los de la Guardia del Litoral y viven en Resources. Los del Man
 - Los del Taller siguen igual: esos van a los puntos.
 - En el modo por zonas el enemigo no los tiene. Las partidas guardadas de antes siguen sin ellos.
 
+### Levantar y cuidar edificios (Entrega 28)
+
+- **Girarlo antes de ponerlo:** R, un cuarto de vuelta cada vez. Junto al cursor se lee qué es, lo que cuesta y, si no cabe, por qué. En rojo quedan solo las celdas que estorban.
+- **Los ingenieros sirven en la base:** clic derecho en una obra propia y la apuran, 35 % cada uno; en un edificio dañado, lo reparan a 15 de vida por segundo. Sin órdenes y sin enemigos a la vista lo hacen solos con lo que tengan a menos de 12 m.
+- **Pedir lo mismo una y otra vez:** clic derecho en el botón de reclutar, o Ctrl y su tecla. Cada que sale uno y alcanza el dinero, pide otro. Cancelar lo detiene.
+- **La obra se ve:** el trazo con cordel, los muros que suben hilada por hilada, andamios, varillas y dos albañiles que acarrean y pegan tabique, y se agachan si les tiran. Son de adorno: nadie les apunta.
+- **Los reclutas salen por la puerta** y los vehículos por el portón, no aparecen junto al muro.
+- **Cada ejército con lo suyo:** el Puesto, el Cuartel, el Taller y la base avanzada del Mando Interior son otros edificios, no los mismos en naranja: un casco de hacienda con torreón y campana, una bodega ejidal con graneros, un deshuesadero con vulcanizadora y un camión de pasajeros ponchado entre bardas de llantas.
+- **Queda fuera:** apagar o vender por partes un edificio, y cambiarlo de lugar.
+
 ### Mejoras de los edificios (Entrega 24)
 
 Con un edificio elegido, una fila de mejoras. Se prepara una a la vez, aparte de la cola de reclutas, y se ve junto al edificio.
@@ -665,7 +675,7 @@ Reglas que se comprueban con pruebas automáticas:
 | Bajar de un transporte | Con él elegido, U o su botón; con Mayús, al llegar |
 | Elegir a los que están dentro | Clic en la casa |
 | Derribar una casa o un puente | Ctrl + clic derecho |
-| Reparar un puente | Clic derecho en él con un ingeniero |
+| Reparar un puente o un edificio, o apurar una obra | Clic derecho en él con un ingeniero |
 | Atender a un herido | Clic derecho sobre él con un médico elegido |
 | Llevarse a un herido | Clic derecho sobre él sin médicos elegidos |
 | Tomar a un rendido o rescatar a uno tuyo | Mandar a un soldado a pie a su lado |
@@ -688,10 +698,12 @@ Reglas que se comprueban con pruebas automáticas:
 | Quitar una defensa propia | Ctrl + clic derecho con un ingeniero |
 | Dar su ruta a un camión | Clic derecho en un punto tuyo |
 | Construir Cuartel / Taller / Hospital / Base avanzada / Fortín / Torre / Búnker | C / T / M / K / F2 / F1 / Ñ, o su botón, y clic |
+| Girar un edificio antes de ponerlo | R |
 | Mejorar un edificio | Clic en él y en la mejora; otro clic mientras se prepara, cancelarla |
 | Desmontar un edificio | Clic en él y dos veces en Desmontar |
 | Más despacio / más rápido | − / +, o sus botones arriba a la derecha |
 | Reclutar | Clic en el edificio y Z, X, V, B, N, G, F o J, o su botón |
+| Pedirlo una y otra vez, o dejar de hacerlo | Clic derecho en su botón, o Ctrl + su tecla |
 | Reclutar una pareja de vehículos | Con el Taller elegido, Mayús + la tecla, o su botón |
 | Curar y completar un pelotón | Llevarlo junto a un Hospital |
 | Punto de reunión | Clic derecho con el edificio elegido |
@@ -737,7 +749,9 @@ Los soldados tienen proporciones de adulto. Cada tipo conserva una silueta disti
 | Comida | Mariscos El Ancla | Carnes El Mezquite |
 | Barrio | Abarrotes La Marea | Tortillería La Milpa |
 
-**Daño en las bases.** Un edificio de base enseña la vida que perdió: hollín y boquetes que crecen, humo gris desde el 25 % de daño, y humo negro con llamas desde el 60 %. Al repararlo se limpia.
+**Daño en las bases.** Un edificio de base enseña la vida que perdió: hollín y manchas que crecen, humo gris desde el 25 % de daño, boquetes por los que se ve el otro lado desde el 35 %, y humo negro con llamas desde el 60 %. Al repararlo se limpia.
+
+**Unidades tapadas** (2026-12-27). Detrás de una casa se ve su silueta a rayas y del color de su bando. Antes eran manchas blancas que cubrían media batalla y no decían de quién eran.
 
 **Sonido.** Cada arma tiene su voz, y se oye más bajo al alejar la cámara. Lo que el jugador no ve no suena: el oído no delata a un enemigo escondido. Lo que sí delata la vista, como una granada que viene, se oye antes de caer. Los avisos usan tonos de radio; no hay voces ni música.
 

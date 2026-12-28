@@ -670,13 +670,13 @@ func prueba_construir_con_tecla_y_con_boton() -> void:
 	verificar_igual(sim.edificios.size(), 3, "en buen lugar sí")
 	verificar(not vista.silueta_visible(), "y deja de colocar")
 	verificar_igual(Array(_elegidas()), [1], "sin perder la selección")
-	verificar(vista.modelo_de(-3).scale.y < 0.3, "la obra se ve baja")
+	verificar(vista.modelo_de(-3).corte < 1.0 and vista.obra_de(-3) != null, "la obra empieza por el cimiento")
 	verificar_igual(_juego.get_node("Interfaz/BarrasVida").barras_de_edificios(), 1, "con su barra")
 	_tecla(KEY_T)
 	_avanzar(0.1)
 	verificar("Faltan" in avisos.text, "avisa si no alcanza")
 	_avanzar(21.0)
-	verificar_igual(vista.modelo_de(-3).scale.y, 1.0, "al terminar se ve entera")
+	verificar(vista.modelo_de(-3).corte == INF and vista.obra_de(-3) == null, "al terminar se ve entera y sin andamios")
 	verificar("terminada: Cuartel" in avisos.text, "y lo avisa")
 	sim.economia.suministros[0] = 1000
 	_avanzar(0.1)
@@ -690,6 +690,129 @@ func prueba_construir_con_tecla_y_con_boton() -> void:
 	_tecla(KEY_ESCAPE)
 	_avanzar(0.1)
 	verificar(not vista.silueta_visible(), "Esc cancela")
+	_juego.free()
+
+
+func prueba_r_gira_lo_que_se_va_a_colocar() -> void:
+	_abrir()
+	var sim: Simulacion = _juego.simulacion
+	var vista: VistaEdificios = _juego.get_node("VistaEdificios")
+	var control: ControlOrdenes = _juego.get_node("Interfaz/Control")
+	var lugar := Vector2(28, 97)
+	sim.economia.suministros[0] = 2000
+	_tecla(KEY_C)
+	_raton_a(_suelo(lugar))
+	_avanzar(0.1)
+	verificar_igual(vista._silueta.rotation.y, 0.0, "empieza de frente")
+	verificar("Cuartel" in control.rotulo_obra[0], "junto al cursor dice qué es y cuánto cuesta: %s" % control.rotulo_obra[0])
+	_tecla(KEY_R)
+	_avanzar(0.1)
+	verificar(absf(angle_difference(vista._silueta.rotation.y, -PI / 2.0)) < 0.01, "R le da un cuarto de vuelta")
+	_clic(_suelo(lugar))
+	_avanzar(0.2)
+	var nuevo: Edificio = sim.edificios[-1]
+	verificar_igual([nuevo.giro, nuevo.zona.size], [1, Vector2i(4, 6)], "y así se construye")
+	verificar(absf(angle_difference(vista.modelo_de(nuevo.id).rotation.y, -PI / 2.0)) < 0.01, "su modelo también está de lado")
+	_tecla(KEY_C)
+	_raton_a(_suelo(lugar))
+	_avanzar(0.3)
+	verificar(absf(angle_difference(vista._silueta.rotation.y, -PI / 2.0)) < 0.01, "el siguiente sale igual de girado")
+	verificar(vista._estorbos.visible and vista._estorbos.multimesh.instance_count > 0, "encima de otro, marca lo que estorba")
+	verificar(not control.rotulo_obra[1].begins_with("Clic"), "y dice por qué no: %s" % control.rotulo_obra[1])
+	_tecla(KEY_ESCAPE)
+	_avanzar(0.1)
+	verificar(control.rotulo_obra.is_empty() and not vista._estorbos.visible, "Esc quita todo")
+	_juego.free()
+
+
+func prueba_pedir_una_y_otra_vez_con_teclas_y_con_el_raton() -> void:
+	_abrir()
+	var sim: Simulacion = _juego.simulacion
+	var puesto := sim.nucleo(0)
+	var panel: Control = _juego._panel_edificio
+	sim.economia.suministros[0] = 3000
+	_juego.seleccion.elegir_edificio(puesto.id)
+	_avanzar(0.1)
+	await esperar_cuadros(2)
+	verificar(panel._pista.is_visible_in_tree() and not panel._parar.visible, "sin pedidos enseña la pista")
+	var alto := panel.size.y
+	_tecla(KEY_Z, true)
+	_avanzar(0.2)
+	var cual: int = puesto.datos.primeros()[0]
+	verificar_igual([puesto.repite, puesto.cola.size()], [cual, 1], "Ctrl + Z lo pide y lo repite")
+	await esperar_cuadros(2)
+	verificar(panel._botones[0].repite and panel._parar.is_visible_in_tree() and "Se repite" in panel._estado.text, "se ve en su casilla y en el letrero")
+	verificar_igual(panel.size.y, alto, "sin que el panel cambie de altura")
+	_clic(panel._parar.get_global_rect().get_center())
+	_avanzar(0.2)
+	verificar_igual([puesto.repite, puesto.cola.size()], [-1, 1], "«No repetir» solo quita lo de repetir")
+	_clic(panel._botones[0].get_global_rect().get_center(), MOUSE_BUTTON_RIGHT)
+	_avanzar(0.2)
+	verificar_igual(puesto.repite, cual, "clic derecho en la casilla: igual que Ctrl")
+	_clic(panel._botones[0].get_global_rect().get_center(), MOUSE_BUTTON_RIGHT)
+	_avanzar(0.2)
+	verificar_igual(puesto.repite, -1, "y otro lo apaga")
+	verificar(puesto.reunion == Vector2.INF, "sin mover el punto de reunión")
+	_juego.free()
+
+
+func prueba_el_ingeniero_ayuda_en_la_obra_con_clic_derecho() -> void:
+	_abrir()
+	var sim: Simulacion = _juego.simulacion
+	var ficha: Label = _juego.get_node("Interfaz/PanelSeleccion")._texto
+	sim.economia.suministros[0] = 2000
+	var lugar := Vector2(28, 97)
+	_tecla(KEY_C)
+	_clic(_suelo(lugar))
+	_avanzar(0.2)
+	var obra: Edificio = sim.edificios[-1]
+	var suyo := sim.crear_unidad(load("res://datos/unidades/ingeniero.tres"), 0, Vector2(28.5, 101.5))
+	_juego.seleccion.elegir([suyo.id])
+	_avanzar(0.1)
+	_clic(_suelo(lugar), MOUSE_BUTTON_RIGHT)
+	_avanzar(4.0)
+	verificar_igual(suyo.labora, obra.id, "trabaja en ella")
+	verificar("Ayuda" in ficha.text, "y su ficha lo dice: %s" % ficha.text)
+	_juego.seleccion.elegir_edificio(obra.id)
+	_avanzar(0.1)
+	verificar("ayuda un ingeniero" in _juego._panel_edificio._estado.text, "la obra también: %s" % _juego._panel_edificio._estado.text)
+	while not obra.terminado():
+		_avanzar(0.5)
+	obra.vida -= 200.0
+	_juego.seleccion.elegir([suyo.id])
+	_clic(_suelo(lugar), MOUSE_BUTTON_RIGHT)
+	_avanzar(1.0)
+	verificar("Repara" in ficha.text, "dañado, lo repara: %s" % ficha.text)
+	_avanzar(15.0)
+	verificar_igual(obra.vida, obra.datos.vida, "hasta dejarlo como nuevo")
+	_juego.free()
+
+
+func prueba_los_reclutas_salen_por_la_puerta() -> void:
+	_abrir()
+	var sim: Simulacion = _juego.simulacion
+	var vista: VistaUnidades = _juego.get_node("VistaUnidades")
+	verificar(vista._salen.is_empty(), "los del principio ya estaban afuera")
+	var puesto := sim.nucleo(0)
+	_camara.ir_a(puesto.centro())
+	sim.economia.suministros[0] = 2000
+	var antes := sim.unidades.map(func(u: Unidad) -> int: return u.id)
+	sim.ordenar(Orden.reclutar(0, puesto.id, puesto.datos.primeros()[0]))
+	_avanzar(0.1)
+	puesto.avance_recluta = 0.999
+	while sim.unidades.size() == antes.size():
+		_avanzar(DT)
+	var nuevos := sim.unidades.filter(func(u: Unidad) -> bool: return u.id not in antes)
+	verificar_igual(vista._salen.size(), nuevos.size(), "todos vienen de adentro")
+	var primero: Unidad = nuevos[0]
+	var de: Vector3 = vista.modelo_de(primero.id).position
+	var en_la_puerta := Vector2(de.x, de.z)
+	verificar(Rect2(puesto.zona).grow(0.2).has_point(en_la_puerta), "empieza en la puerta: %s" % en_la_puerta)
+	_avanzar(4.0)
+	verificar(vista._salen.is_empty(), "y a los cuatro segundos ya están todos afuera")
+	for nuevo: Unidad in nuevos:
+		var es: Vector3 = vista.modelo_de(nuevo.id).position
+		verificar(Vector2(es.x, es.z).distance_to(nuevo.posicion) < 0.6, "donde la simulación dice")
 	_juego.free()
 
 

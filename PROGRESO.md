@@ -1,7 +1,7 @@
 # Progreso
 
-**Ahora:** pulir todo para superar a Defilade, sin esperar aprobación entre entregas (lo pidió el usuario). Listas la 26 (bandos parejos) y la 27 (movimiento). En curso, la 28 (edificios); luego la 29 (combate) y la 30 (interfaz y aspecto).
-**Sigue:** aprobar la 20, la 21, la 22, la 23, la 24, la 25, la 26, la 27, las 19, las 18, 15a a 15c, 16 y 17. También falta aprobar la 8b, la 12c, la 10i-1, la 10i-2 y las siete de la lista del video (13c, 14a a 14e y 10j). Después: 8c-2 (tutorial) y 12d (Puerto Acero).
+**Ahora:** pulir todo para superar a Defilade, sin esperar aprobación entre entregas (lo pidió el usuario). Listas la 26 (bandos parejos), la 27 (movimiento) y la 28 (edificios). En curso, la 29 (combate); luego la 30 (interfaz y aspecto).
+**Sigue:** aprobar la 20, la 21, la 22, la 23, la 24, la 25, la 26, la 27, la 28, las 19, las 18, 15a a 15c, 16 y 17. También falta aprobar la 8b, la 12c, la 10i-1, la 10i-2 y las siete de la lista del video (13c, 14a a 14e y 10j). Después: 8c-2 (tutorial) y 12d (Puerto Acero).
 
 ## Entregas
 
@@ -100,6 +100,7 @@ El usuario pidió el 2026-12-25 sumarlas antes de agrandar las ciudades.
 | 25 | Humo automático de tanque, blindado y transporte, zanja antitanque y búnker de concreto (lo pidió el usuario) | Un vehículo malherido se tapa solo sin desobedecer; ningún vehículo cruza la zanja sin frenarse; el búnker aguanta fusiles y cae con cohetes | Por aprobar |
 | 26 | Emparejar los bandos en Villa Salitre (lo pidió el usuario) | Entre dos computadoras, ningún ejército gana casi siempre | Por aprobar |
 | 27 | Vehículos con peso, pelotones que marchan juntos, formarse en línea arrastrando, brincar bardas y tirarse al suelo (lo pidió el usuario) | Un pelotón llega junto; los vehículos frenan, dan reversa y no se atoran; los soldados brincan bardas; todas las órdenes se siguen obedeciendo | Por aprobar |
+| 28 | Girar edificios, obra con andamios y albañiles, ingenieros que apuran y reparan, pedidos que se repiten y edificios propios del Interior (lo pidió el usuario) | Un edificio cabe de lado donde no cabía de frente; con un ingeniero termina antes; un pedido se repite hasta que se cancela; los dos ejércitos tienen bases distintas | Por aprobar |
 
 El multijugador no está: el juego es de una persona contra la computadora.
 
@@ -120,6 +121,17 @@ El multijugador no está: el juego es de una persona contra la computadora.
 | Disco C: con 92 GB libres | Alcanza de sobra; el proyecto será pequeño |
 
 ## Bitácora
+
+### 2026-12-27: Entrega 28, edificios
+- **Girar:** R antes de poner un edificio. En rojo salen solo las celdas que estorban, y junto al cursor se lee el motivo.
+- **La obra se ve:** cordel, muros que suben, andamios y dos albañiles. Antes el edificio salía del suelo entero.
+- **Ingenieros en la base:** apuran la obra 35 % cada uno y reparan edificios, por orden o por su cuenta.
+- **Pedir lo mismo una y otra vez:** clic derecho en el botón de reclutar, o Ctrl y su tecla.
+- **Edificios propios del Mando Interior:** Puesto, Cuartel, Taller y base avanzada.
+- **Reclutas por la puerta**, banderas que ondean, radar que gira, humo y chispas donde se trabaja, y boquetes de lado a lado con mucho daño.
+- **Panel más bajo:** todo en una fila y siempre del mismo alto; antes brincaba al pedir algo.
+- **Siluetas** de quien está tapado, a rayas y del color de su bando. Antes eran manchas blancas.
+- **Pruebas:** las 614 pasan. 122 a 136 FPS; la versión anterior, medida al mismo tiempo, 124 a 141.
 
 ### 2026-12-27: Entregas 26 y 27, bandos parejos y movimiento
 Van juntas: el movimiento nuevo cambiaba el equilibrio y hubo que volver a medirlo.

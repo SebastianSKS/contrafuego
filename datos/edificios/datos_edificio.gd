@@ -36,6 +36,11 @@ extends Resource
 @export var mejoras: Array[DatosMejora]
 
 
+## Celdas que ocupa con esos cuartos de vuelta.
+func huella(giro: int) -> Vector2i:
+	return Vector2i(tamano.y, tamano.x) if giro % 2 else tamano
+
+
 ## Si junto a él, ya terminado, se pueden levantar otros. Con fortines y torres se llegaría
 ## a la base enemiga de una en una.
 func deja_construir() -> bool:

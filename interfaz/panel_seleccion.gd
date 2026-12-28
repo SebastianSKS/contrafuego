@@ -368,6 +368,10 @@ static func _obra(simulacion: Simulacion, unidad: Unidad) -> String:
 	var puente := simulacion.puente(unidad.labora)
 	if puente and not unidad.camina():
 		return "Reparando el puente: %d %%" % (100 * puente.vida / puente.vida_maxima())
+	var edificio := simulacion.edificio(unidad.labora)
+	if edificio and not unidad.camina():
+		return "Reparando %s: %d %%" % [edificio.datos.nombre.to_lower(), 100 * edificio.vida / edificio.datos.vida] \
+			if edificio.terminado() else "Ayuda en la obra de %s: %d %%" % [edificio.datos.nombre.to_lower(), 100 * edificio.avance]
 	if unidad.repara_hasta > simulacion.tick:
 		return "Reparando un vehículo"
 	return "Repara vehículos a su lado y descubre minas a %d m" % Ingenieria.DETECCION

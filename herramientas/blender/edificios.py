@@ -4,7 +4,7 @@ Cada uno trae "base" y "alto"; al derrumbarse, lo alto se cae."""
 import math
 import random
 
-from comun import BANDO, BANDO_OSCURO, Malla, color, exportar, girar, limpiar, mover, tono
+from comun import BANDO, BANDO_OSCURO, Malla, color, exportar, girar, limpiar, marca, mover, tono
 
 CONCRETO = color("a09d90")
 CONCRETO_OSCURO = color("77756b")
@@ -91,13 +91,10 @@ def barricada(m, lado, xs):
 
 
 def bandera(m, x, y, z, alto):
+    """Solo el asta. La tela la cuelga el juego de la marca "asta", para que ondee."""
     m.tubo((x, y, z), (x, y + alto, z), 0.045, 0.03, METAL, 6)
-    onda = [(x - 0.03 - i * 0.24, z + 0.09 * math.sin(i * 1.4)) for i in range(6)]
-    b, a = y + alto - 0.8, y + alto - 0.06
-    for (x0, z0), (x1, z1) in zip(onda, onda[1:]):
-        m.pieza([(x0, b, z0), (x1, b, z1), (x1, a, z1), (x0, a, z0),
-                 (x0, b, z0 + 0.03), (x1, b, z1 + 0.03), (x1, a, z1 + 0.03), (x0, a, z0 + 0.03)],
-                [[0, 1, 2, 3], [4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]], BANDO)
+    m.tubo((x, y + alto, z), (x, y + alto + 0.08, z), 0.05, 0.02, tono(METAL, 1.6), 6)
+    marca("asta", (x - 0.03, y + alto - 0.05, z))
 
 
 def puesto_de_mando():
@@ -147,8 +144,7 @@ def puesto_de_mando():
     a.tubo((-1.6, 3.1, 0.7), (-1.6, 5.4, 0.7), 0.04, 0.02, METAL, 5)
     for i in range(3):
         a.caja((0.6 - i * 0.13, 0.03, 0.03), (-1.6, 4.5 + i * 0.35, 0.7), METAL)
-    a.tubo((0.6, 3.1, -1.3), (0.6, 3.45, -1.3), 0.05, 0.05, METAL, 6)
-    a.tubo((0.6, 3.47, -1.3), (0.8, 3.64, -1.1), 0.1, 0.4, CONCRETO, 12)
+    marca("radar", (0.5, 3.15, -1.25))
     for x, z in ((0.0, 0.0), (0.9, 0.0), (0.0, 0.9), (0.9, 0.9)):
         a.tubo((x, 3.1, z), (x, 3.75, z), 0.025, 0.025, METAL, 4)
     a.pieza([(-0.15, 3.72, -0.15), (1.05, 3.72, -0.15), (1.05, 3.72, 1.05), (-0.15, 3.72, 1.05), (0.45, 3.95, 0.45),
@@ -248,6 +244,8 @@ def taller():
     varillas(a, 0.6, 2.45, 2.5)
     a.tubo((1.6, 2.45, 2.0), (1.6, 3.9, 2.0), 0.12, 0.12, OXIDO, 8)
     a.tubo((1.6, 3.85, 2.0), (1.6, 3.95, 2.0), 0.17, 0.17, METAL, 8)
+    marca("chimenea", (1.6, 3.95, 2.0))
+    marca("soldadura", (0.4, 0.7, 2.95))
     guardar("taller", b, a)
 
 

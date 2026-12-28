@@ -6,28 +6,43 @@ extends Node3D
 const COLOR_PERMITIDO := Color(0.45, 1.0, 0.6, 0.4)
 const COLOR_IMPEDIDO := Color(1.0, 0.35, 0.28, 0.4)
 const COLOR_ALCANCE := Color(0.6, 1.0, 0.75, 0.35)
-## Altura visible de una obra recién empezada.
-const ALTURA_INICIAL := 0.12
+const ALBANIL := preload("res://arte/edificios/albanil.glb")
+## Cada cuántos ticks se vuelve a ver qué celdas estorban a lo que se va a colocar.
+const TICKS_POR_REVISION := 4
 ## Desde este daño, de 0 a 1, el edificio echa humo. Y desde este otro, arde.
 const DANO_HUMO := 0.25
 const DANO_FUEGO := 0.6
 
 var _modelos: Dictionary[int, ModeloEdificio] = {}
-var _silueta := MeshInstance3D.new()
-var _material_silueta := _translucido(COLOR_PERMITIDO)
+## Los andamios y albañiles de lo que está en obra.
+var _obras: Dictionary[int, Obra] = {}
+## El edificio que se va a colocar, translúcido, y de cuál es.
+var _silueta: ModeloEdificio
+var _de_quien: DatosEdificio
+var _material_silueta := ShaderMaterial.new()
+## Las celdas que lo impiden, y con qué se calcularon.
+var _estorbos := MultiMeshInstance3D.new()
+var _revisado: Array = []
 var _alcances: Array[MeshInstance3D] = []
 
 
 func _ready() -> void:
-	var malla := BoxMesh.new()
-	malla.material = _material_silueta
-	_silueta.mesh = malla
-	_silueta.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_silueta.hide()
-	add_child(_silueta)
+	_material_silueta.shader = preload("res://vista/edificios/silueta.gdshader")
+	var cuadro := PlaneMesh.new()
+	cuadro.size = Vector2.ONE * 0.92
+	var rojo := _translucido(Color(COLOR_IMPEDIDO, 0.55))
+	# Se ven a través de lo que estorba.
+	rojo.no_depth_test = true
+	cuadro.material = rojo
+	_estorbos.multimesh = MultiMesh.new()
+	_estorbos.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	_estorbos.multimesh.mesh = cuadro
+	_estorbos.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_estorbos.hide()
+	add_child(_estorbos)
 
 
-func actualizar(simulacion: Simulacion, facciones: Array[DatosFaccion]) -> void:
+func actualizar(simulacion: Simulacion, facciones: Array[DatosFaccion], delta := 0.0) -> void:
 	for edificio in simulacion.edificios:
 		if edificio.vida <= 0.0:
 			continue
@@ -40,14 +55,31 @@ func actualizar(simulacion: Simulacion, facciones: Array[DatosFaccion]) -> void:
 			_crear(edificio, facciones[edificio.bando].color)
 			modelo = _modelos[edificio.id]
 		modelo.visible = lo_conoce_el_jugador(edificio)
-		modelo.scale.y = lerpf(ALTURA_INICIAL, 1.0, edificio.avance)
+		modelo.levantar(edificio)
 		modelo.danar(dano_de(edificio))
 		modelo.mejorar(edificio)
+		modelo.trabaja = edificio.terminado() and not edificio.cola.is_empty()
+		modelo.animar(delta)
+		_rodear(edificio, modelo, facciones[edificio.bando], simulacion.tick, delta)
 		var fortin := modelo as ModeloFortin
 		if fortin:
 			var blanco := simulacion.unidad(edificio.objetivo)
-			fortin.guarnecer(Fortines.gente(edificio), blanco.posicion - edificio.centro() if blanco else Vector2.ZERO,
-				get_process_delta_time())
+			fortin.guarnecer(Fortines.gente(edificio),
+				(blanco.posicion - edificio.centro()).rotated(modelo.rotation.y) if blanco else Vector2.ZERO, delta)
+
+
+## Andamios, material y albañiles alrededor de lo que se está levantando.
+func _rodear(edificio: Edificio, modelo: ModeloEdificio, faccion: DatosFaccion, tick: int, delta: float) -> void:
+	if edificio.terminado():
+		if _obras.has(edificio.id):
+			_obras[edificio.id].retirar()
+			_obras.erase(edificio.id)
+		return
+	if not _obras.has(edificio.id):
+		_obras[edificio.id] = Obra.de(edificio, faccion.modelo_de(ALBANIL), faccion.color)
+		add_child(_obras[edificio.id])
+	_obras[edificio.id].visible = modelo.visible
+	_obras[edificio.id].avanzar(edificio, modelo.corte, tick, delta)
 
 
 func derrumbar(id: int) -> void:
@@ -55,6 +87,9 @@ func derrumbar(id: int) -> void:
 	if modelo == null:
 		return
 	_modelos.erase(id)
+	if _obras.has(id):
+		_obras[id].queue_free()
+		_obras.erase(id)
 	if modelo.visible:
 		modelo.derrumbar()
 	else:
@@ -63,6 +98,19 @@ func derrumbar(id: int) -> void:
 
 func modelo_de(id: int) -> ModeloEdificio:
 	return _modelos.get(id)
+
+
+func obra_de(id: int) -> Obra:
+	return _obras.get(id)
+
+
+## Los que se ven y están preparando algo.
+func trabajando() -> Array[ModeloEdificio]:
+	var suyos: Array[ModeloEdificio] = []
+	for modelo in _modelos.values():
+		if modelo.trabaja and modelo.visible:
+			suyos.append(modelo)
+	return suyos
 
 
 static func lo_conoce_el_jugador(edificio: Edificio) -> bool:
@@ -76,13 +124,21 @@ static func dano_de(edificio: Edificio) -> float:
 	return clampf(1.0 - edificio.vida / entera, 0.0, 1.0)
 
 
-## Enseña dónde quedaría el edificio y hasta dónde se puede construir.
-func mostrar_silueta(simulacion: Simulacion, datos: DatosEdificio, esquina: Vector2i, permitido: bool) -> void:
-	var tamano := Vector3(datos.tamano.x, datos.altura, datos.tamano.y)
-	(_silueta.mesh as BoxMesh).size = tamano
-	_silueta.position = Vector3(esquina.x, 0.05, esquina.y) + tamano / 2.0
-	_material_silueta.albedo_color = COLOR_PERMITIDO if permitido else COLOR_IMPEDIDO
-	_silueta.show()
+## Enseña cómo y dónde quedaría el edificio, qué celdas lo impiden y hasta dónde se puede construir.
+func mostrar_silueta(simulacion: Simulacion, datos: DatosEdificio, esquina: Vector2i, permitido: bool, giro := 0) -> void:
+	var zona := Rect2i(esquina, datos.huella(giro))
+	if _de_quien != datos:
+		_quitar_silueta()
+		_de_quien = datos
+		_silueta = datos.modelo.instantiate()
+		add_child(_silueta)
+		for nodo: GeometryInstance3D in _silueta.find_children("*", "GeometryInstance3D", true, false):
+			nodo.material_override = _material_silueta
+			nodo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_silueta.position = Vector3(zona.position.x + zona.size.x / 2.0, 0.05, zona.position.y + zona.size.y / 2.0)
+	_silueta.rotation.y = -giro * PI / 2.0
+	_material_silueta.set_shader_parameter(&"tinte", Color(COLOR_PERMITIDO if permitido else COLOR_IMPEDIDO, 0.5))
+	_marcar_estorbos(simulacion, zona, permitido)
 	var centros: PackedVector2Array = []
 	if datos.dotacion > 0:
 		for edificio in simulacion.edificios:
@@ -112,20 +168,45 @@ func mostrar_silueta(simulacion: Simulacion, datos: DatosEdificio, esquina: Vect
 		_alcances[i].hide()
 
 
+## En rojo, las celdas que no lo dejan caber.
+func _marcar_estorbos(simulacion: Simulacion, zona: Rect2i, permitido: bool) -> void:
+	_estorbos.visible = not permitido
+	if permitido:
+		return
+	var con := [zona, simulacion.tick / TICKS_POR_REVISION]
+	if con == _revisado:
+		return
+	_revisado = con
+	var celdas := simulacion.estorbos(zona, ControlOrdenes.BANDO)
+	_estorbos.multimesh.instance_count = celdas.size()
+	for i in celdas.size():
+		_estorbos.multimesh.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(celdas[i].x + 0.5, 0.07, celdas[i].y + 0.5)))
+
+
 func ocultar_silueta() -> void:
-	_silueta.hide()
+	_quitar_silueta()
+	_estorbos.hide()
+	_revisado.clear()
 	for alcance in _alcances:
 		alcance.hide()
 
 
 func silueta_visible() -> bool:
-	return _silueta.visible
+	return _silueta != null
+
+
+func _quitar_silueta() -> void:
+	if _silueta:
+		_silueta.queue_free()
+	_silueta = null
+	_de_quien = null
 
 
 func _crear(edificio: Edificio, color: Color) -> void:
 	var modelo: ModeloEdificio = edificio.datos.modelo.instantiate()
 	modelo.color_bando = color
 	modelo.position = Vector3(edificio.centro().x, 0.0, edificio.centro().y)
+	modelo.rotation.y = -edificio.giro * PI / 2.0
 	add_child(modelo)
 	_modelos[edificio.id] = modelo
 

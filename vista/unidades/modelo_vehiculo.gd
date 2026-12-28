@@ -35,6 +35,9 @@ const DOBLA_MAXIMO := 0.6
 ## Lo que se mece: todo menos las ruedas.
 var _cuerpo: Node3D
 var _casco: MeshInstance3D
+## Sin silueta: ver asomar().
+var _asomado := false
+var _color := Color.WHITE
 var _torreta: MeshInstance3D
 var _boca: Node3D
 var _carga: MeshInstance3D
@@ -61,7 +64,8 @@ func pintar(color_bando: Color) -> void:
 		_carga.mesh = Figuras.malla(figura, "carga", color_bando)
 	for rueda in _ruedas:
 		rueda.mesh = Figuras.malla(figura, "rueda", color_bando)
-	_cubrir(Figuras.material_de_unidad())
+	_color = color_bando
+	_cubrir(Figuras.material_de_unidad(_color))
 
 
 func _preparar() -> void:
@@ -91,6 +95,12 @@ func _preparar() -> void:
 			modelo.get_parent().add_child(rueda)
 		rueda.position = Vector3(-via if i % 2 else via, radio_rueda, ejes[i / 2])
 		_ruedas.append(rueda)
+
+
+func asomar(de_frente: bool) -> void:
+	if de_frente != _asomado:
+		_asomado = de_frente
+		_cubrir(Figuras.material_de_asomado() if de_frente else Figuras.material_de_unidad(_color))
 
 
 func _cubrir(material: Material) -> void:

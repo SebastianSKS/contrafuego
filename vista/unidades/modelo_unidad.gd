@@ -95,7 +95,8 @@ func cargar(_lleno: bool) -> void:
 	pass
 
 
-## Si está en una ventana a la vista: sus costales lo tapan sin que se transparente.
+## Si está en una ventana a la vista o va saliendo de un edificio: lo tapan los costales o la
+## pared, sin que se vea su silueta a través.
 func asomar(_de_frente: bool) -> void:
 	pass
 

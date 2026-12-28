@@ -126,6 +126,10 @@ var _linea_peleando := false
 var _linea_encadena := false
 ## A lo largo de Y en vez de X. Se recuerda de una a otra.
 var _vertical := false
+## Cuartos de vuelta del edificio que se coloca. También se recuerda.
+var _giro := 0
+## Lo que se lee junto al cursor al colocarlo: qué es, lo que cuesta y, si no cabe, por qué.
+var rotulo_obra: PackedStringArray = []
 ## La casa bajo el cursor a la que entrarían los elegidos con un clic derecho, o 0.
 var casa_senalada := 0
 ## Lo que se lee junto al cursor sobre un enemigo: si le tiran y, si no, por qué.
@@ -190,13 +194,10 @@ func actualizar(fraccion: float) -> void:
 		else Vector2i(_camara.punto_en_suelo(_raton).floor()))
 	_vista_ordenes.fortin_previo = Vector2.INF
 	if _colocando != -1:
-		var datos := _por_colocar()
-		var esquina := _esquina_en(_raton)
-		if datos.dotacion > 0:
-			_vista_ordenes.fortin_previo = Vector2(esquina) + Vector2(datos.tamano) / 2.0
-			_vista_ordenes.datos_previo = datos
-		_vista_edificios.mostrar_silueta(_simulacion, datos, esquina,
-			_simulacion.impedimento(datos, BANDO, esquina) == Simulacion.Impedimento.NINGUNO)
+		_previsualizar_obra()
+	elif rotulo_obra:
+		rotulo_obra.clear()
+		queue_redraw()
 	if _fortificando != -1:
 		if _ingenieros().is_empty():
 			dejar_de_colocar()
@@ -205,6 +206,20 @@ func actualizar(fraccion: float) -> void:
 			_vista_defensas.mostrar_siluetas(tramos, _cuales_caben(tramos))
 	if _es_caja:
 		queue_redraw()
+
+
+## Cómo quedaría el edificio con el cursor donde está.
+func _previsualizar_obra() -> void:
+	var datos := _por_colocar()
+	var esquina := _esquina_en(_raton)
+	var motivo := _simulacion.impedimento(datos, BANDO, esquina, _giro)
+	if datos.dotacion > 0:
+		_vista_ordenes.fortin_previo = Vector2(esquina) + Vector2(datos.huella(_giro)) / 2.0
+		_vista_ordenes.datos_previo = datos
+	_vista_edificios.mostrar_silueta(_simulacion, datos, esquina, motivo == Simulacion.Impedimento.NINGUNO, _giro)
+	rotulo_obra = ["%s: %d" % [datos.nombre, _simulacion.costo(datos, BANDO)],
+		MOTIVOS.get(motivo, "Clic: construir.  %s: girar." % Estilo.tecla(&"girar_defensa"))]
+	queue_redraw()
 
 
 ## Empieza a colocar un edificio del catálogo: el siguiente clic lo construye.
@@ -819,6 +834,14 @@ func reclutar(cual: int) -> void:
 	_mandar(Orden.reclutar(BANDO, edificio.id, cual))
 
 
+## El edificio elegido pide eso una y otra vez, hasta que se le diga lo mismo de nuevo o -1.
+func repetir(cual: int) -> void:
+	var edificio := _simulacion.edificio(_seleccion.edificio)
+	if edificio == null or not edificio.terminado() or cual >= edificio.datos.opciones():
+		return
+	_mandar(Orden.repetir(BANDO, edificio.id, -1 if edificio.repite == cual else cual))
+
+
 ## Le compra esa mejora al edificio elegido, o deja de prepararla.
 func mejorar(cual: int) -> void:
 	var edificio := _simulacion.edificio(_seleccion.edificio)
@@ -936,18 +959,18 @@ func _por_colocar() -> DatosEdificio:
 
 ## Primera celda del edificio para que quede centrado bajo el cursor.
 func _esquina_en(en_pantalla: Vector2) -> Vector2i:
-	return Vector2i((_camara.punto_en_suelo(en_pantalla) - Vector2(_por_colocar().tamano) / 2.0).round())
+	return Vector2i((_camara.punto_en_suelo(en_pantalla) - Vector2(_por_colocar().huella(_giro)) / 2.0).round())
 
 
 func _construir_en(en_pantalla: Vector2, seguir: bool) -> void:
 	var datos := _por_colocar()
 	var esquina := _esquina_en(en_pantalla)
-	var motivo := _simulacion.impedimento(datos, BANDO, esquina)
+	var motivo := _simulacion.impedimento(datos, BANDO, esquina, _giro)
 	if motivo != Simulacion.Impedimento.NINGUNO:
 		aviso.emit(MOTIVOS[motivo])
 		return
-	_mandar(Orden.construir(BANDO, _colocando, esquina))
-	_vista_ordenes.marcar(Vector2(esquina) + Vector2(datos.tamano) / 2.0, VistaOrdenes.COLOR_ORDEN)
+	_mandar(Orden.construir(BANDO, _colocando, esquina, _giro))
+	_vista_ordenes.marcar(Vector2(esquina) + Vector2(datos.huella(_giro)) / 2.0, VistaOrdenes.COLOR_ORDEN)
 	if not seguir:
 		dejar_de_colocar()
 
@@ -1001,7 +1024,10 @@ func _unhandled_input(evento: InputEvent) -> void:
 	elif evento.is_action_pressed(&"orden_avanzar"):
 		avanzar()
 	elif evento.is_action_pressed(&"girar_defensa"):
-		_vertical = not _vertical
+		if _colocando != -1:
+			_giro = (_giro + 1) % 4
+		else:
+			_vertical = not _vertical
 	elif evento.is_action_pressed(&"orden_dron"):
 		pedir_dron()
 	elif evento.is_action_pressed(&"apoyo_avion"):
@@ -1045,10 +1071,15 @@ func _unhandled_input(evento: InputEvent) -> void:
 		if _seleccion.edificio:
 			# Donde salen vehículos, con Mayús va la pareja.
 			var suyo := _simulacion.edificio(_seleccion.edificio)
+			var que := -1
 			if suyo and tecla and tecla.shift_pressed:
-				reclutar(cual + suyo.datos.recluta.size())
+				que = cual + suyo.datos.recluta.size()
 			elif suyo and cual < suyo.datos.primeros().size():
-				reclutar(suyo.datos.primeros()[cual])
+				que = suyo.datos.primeros()[cual]
+			if que != -1 and tecla and tecla.ctrl_pressed:
+				repetir(que)
+			elif que != -1:
+				reclutar(que)
 		else:
 			if TECLAS_RECLUTAR[cual] == TECLA_CASA:
 				pedir_casa()
@@ -1496,19 +1527,21 @@ func _arrastrar_a(ids: PackedInt32Array, caido: Unidad, encadenar: bool) -> Pack
 	return otros
 
 
-## Los ingenieros reparan el puente dañado o caído que haya ahí. Devuelve a los demás,
-## que solo caminan hasta ahí.
+## Los ingenieros reparan el puente o el edificio propio dañado que haya ahí, o ayudan en la
+## obra. Devuelve a los demás, que solo caminan hasta ahí.
 func _reparar_en(ids: PackedInt32Array, en_pantalla: Vector2, encadenar: bool) -> PackedInt32Array:
 	var puente := puente_en(en_pantalla)
-	if puente == null or puente.vida >= puente.vida_maxima():
+	var edificio := edificio_en(en_pantalla, BANDO)
+	var roto := _simulacion.por_reparar(edificio.id if edificio else puente.id if puente else 0, BANDO)
+	if roto == null:
 		return ids
 	var ingenieros := _ingenieros()
 	if ingenieros.is_empty():
-		if puente.caido:
+		if puente and puente.caido:
 			aviso.emit("Ese puente está caído: solo se cruza a pie. Un ingeniero puede repararlo.")
 		return ids
-	_mandar(Orden.reparar(BANDO, ingenieros, puente.id, encadenar))
-	_vista_ordenes.marcar(puente.fachada(_simulacion.unidad(ingenieros[0]).posicion), VistaOrdenes.COLOR_ORDEN)
+	_mandar(Orden.reparar(BANDO, ingenieros, roto.id, encadenar))
+	_vista_ordenes.marcar(roto.fachada(_simulacion.unidad(ingenieros[0]).posicion), VistaOrdenes.COLOR_ORDEN)
 	var otros: PackedInt32Array = []
 	for id in ids:
 		if not ingenieros.has(id):
@@ -1733,10 +1766,21 @@ func _draw() -> void:
 		draw_string_outline(fuente, sitio, pago.texto, HORIZONTAL_ALIGNMENT_CENTER, 220.0, TAMANO_PAGO, 7, Color(0, 0, 0, 0.85))
 		draw_string(fuente, sitio, pago.texto, HORIZONTAL_ALIGNMENT_CENTER, 220.0, TAMANO_PAGO, Estilo.AMARILLO if pago.propio else Estilo.HUESO)
 	if motivo_fuego:
-		var letra := get_theme_default_font()
-		var ancho := letra.get_string_size(motivo_fuego, HORIZONTAL_ALIGNMENT_LEFT, -1, TAMANO_MOTIVO).x
-		var marco := Rect2(_raton + Vector2(18.0, 14.0), Vector2(ancho + 16.0, 26.0))
-		marco.position.x = minf(marco.position.x, size.x - marco.size.x)
-		draw_rect(marco, Color(0.03, 0.04, 0.04, 0.88))
-		draw_string(letra, marco.position + Vector2(8.0, 19.0), motivo_fuego, HORIZONTAL_ALIGNMENT_LEFT, -1, TAMANO_MOTIVO,
-			EstadoTropa.COLOR_NORMAL if motivo_fuego.contains("a tiro") or motivo_fuego == "A tiro" else EstadoTropa.COLOR_FUEGO)
+		_escribir_junto([motivo_fuego], [EstadoTropa.COLOR_NORMAL if motivo_fuego.contains("a tiro") or motivo_fuego == "A tiro"
+			else EstadoTropa.COLOR_FUEGO])
+	if rotulo_obra:
+		_escribir_junto(rotulo_obra, [Estilo.AMARILLO,
+			Estilo.HUESO if rotulo_obra[1].begins_with("Clic") else EstadoTropa.COLOR_FUEGO])
+
+
+## Unos renglones junto al cursor, sobre fondo oscuro y sin salirse de la pantalla.
+func _escribir_junto(renglones: PackedStringArray, colores: Array[Color]) -> void:
+	var letra := get_theme_default_font()
+	var ancho := 0.0
+	for renglon in renglones:
+		ancho = maxf(ancho, letra.get_string_size(renglon, HORIZONTAL_ALIGNMENT_LEFT, -1, TAMANO_MOTIVO).x)
+	var marco := Rect2(_raton + Vector2(18.0, 14.0), Vector2(ancho + 16.0, 6.0 + 20.0 * renglones.size()))
+	marco.position = marco.position.min(size - marco.size)
+	draw_rect(marco, Color(0.03, 0.04, 0.04, 0.88))
+	for i in renglones.size():
+		draw_string(letra, marco.position + Vector2(8.0, 19.0 + 20.0 * i), renglones[i], HORIZONTAL_ALIGNMENT_LEFT, -1, TAMANO_MOTIVO, colores[i])

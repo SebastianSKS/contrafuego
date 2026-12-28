@@ -48,7 +48,7 @@ Más despacio o más rápido: {ritmo_menos} y {ritmo_mas}
 Camión enemigo cargado: destrúyelo y te quedas la mitad
 # Ingeniero y heridos
 Fortificar: su botón y clic. Arrastrando se traza una línea
-Girar una defensa: {girar_defensa}
+Girar lo que vas a colocar: {girar_defensa}
 Atrincherarse donde están: {orden_atrincherar}
 Fortificar una casa: {reclutar_5} y clic
 Quitar defensas: clic derecho. Las tuyas: + Ctrl

@@ -42,6 +42,9 @@ const JUNTO_A_ZANJA := 3.0
 const LARGO_DE_ZANJA := 20
 ## Vida por segundo que recupera un puente. Repararlo solo cuesta tiempo.
 const REPARACION_PUENTE := 40.0
+## Lo mismo en un edificio propio, y cuánto apura la obra cada ingeniero que ayuda.
+const REPARACION_EDIFICIO := 15.0
+const AYUDA_EN_OBRA := 0.35
 
 ## Cuántas veces cambió algo: la vista solo vuelve a dibujar entonces.
 var cambios := 0
@@ -403,7 +406,10 @@ func _atender(sim: Simulacion, unidad: Unidad) -> void:
 			Orden.Tipo.RETIRAR:
 				_cumplir_retiro(sim, unidad)
 			Orden.Tipo.REPARAR:
-				_reparar_puente(sim, unidad)
+				if sim.puente(unidad.tarea.objetivo):
+					_reparar_puente(sim, unidad)
+				else:
+					_reparar_edificio(sim, unidad)
 			Orden.Tipo.FORTIFICAR_CASA:
 				_fortificar_casa(sim, unidad)
 		return
@@ -413,6 +419,12 @@ func _atender(sim: Simulacion, unidad: Unidad) -> void:
 		if unidad.labora == 0 and unidad.objetivo == 0 and not unidad.camina() \
 				and sim.tick % Simulacion.TICKS_POR_SEGUNDO == 0:
 			_reparar(sim, unidad)
+		return
+	if unidad.labora < 0:
+		# Por su cuenta va a un edificio, y lo deja en cuanto hay que pelear.
+		var edificio := sim.edificio(unidad.labora)
+		if edificio == null or not edificio.le_falta() or unidad.objetivo != 0 or not _trabaja_en(sim, unidad, edificio):
+			_volver(sim, unidad)
 		return
 	var defensa := sim.defensa(unidad.labora)
 	if defensa == null or not _tiene_trabajo(defensa, unidad.bando):
@@ -480,6 +492,31 @@ func _reparar_puente(sim: Simulacion, unidad: Unidad) -> void:
 		sim.destrozos.levantar_puente(sim, puente)
 		Escalafon.premiar(sim, unidad, Escalafon.POR_DEFENSA)
 		sim.anotar({tipo = Simulacion.Evento.PUENTE_LISTO, id = puente.id, bando = unidad.bando})
+
+
+func _reparar_edificio(sim: Simulacion, unidad: Unidad) -> void:
+	var edificio := sim.edificio(unidad.tarea.objetivo)
+	if edificio == null or not edificio.le_falta():
+		_cumplida(sim, unidad)
+	elif not _trabaja_en(sim, unidad, edificio):
+		_renunciar(sim, unidad, Simulacion.Impedimento.SIN_CAMINO)
+
+
+## Un tick de trabajo en un edificio propio: apura la obra o repara. Devuelve falso si no hay
+## por dónde llegar a él.
+func _trabaja_en(sim: Simulacion, unidad: Unidad, edificio: Edificio) -> bool:
+	if unidad.posicion.distance_to(edificio.fachada(unidad.posicion)) > ALCANCE:
+		return unidad.se_mueve()
+	if unidad.se_mueve():
+		sim.movimiento.detener(unidad)
+	unidad.labora = edificio.id
+	unidad.mirando = unidad.posicion.direction_to(edificio.centro())
+	var rapidez := Escalafon.rapidez_al_atender(unidad)
+	if edificio.terminado():
+		edificio.vida = minf(edificio.vida + REPARACION_EDIFICIO * Simulacion.DURACION_TICK * rapidez, edificio.datos.vida)
+	else:
+		sim.economia.construir(sim, edificio, AYUDA_EN_OBRA * rapidez)
+	return true
 
 
 ## Se paga al empezar. Una obra a medias se queda como está y cualquiera la termina.
@@ -568,18 +605,35 @@ static func _tiene_trabajo(defensa: Defensa, bando: int) -> bool:
 
 
 func _buscar_trabajo(sim: Simulacion, unidad: Unidad) -> void:
-	if sim.defensas.is_empty() or unidad.objetivo != 0 or unidad.camina() or unidad.dentro:
+	if unidad.objetivo != 0 or unidad.camina() or unidad.dentro:
 		return
-	var mejor: Defensa = null
+	var mejor := 0
+	var edificio: Edificio = null
 	var cerca := ALCANCE if unidad.mantener else RADIO
 	for defensa in sim.defensas:
 		var lejos := defensa.distancia(unidad.ancla)
 		if lejos <= cerca and _tiene_trabajo(defensa, unidad.bando):
-			mejor = defensa
+			mejor = defensa.id
 			cerca = lejos
-	if mejor and not sim.unidades.any(func(u: Unidad) -> bool: return u.bando != unidad.bando \
+	for suyo in sim.edificios:
+		var lejos := suyo.fachada(unidad.ancla).distance_to(unidad.ancla)
+		if suyo.bando == unidad.bando and lejos <= cerca and suyo.le_falta():
+			mejor = suyo.id
+			edificio = suyo
+			cerca = lejos
+	if mejor == 0 or sim.unidades.any(func(u: Unidad) -> bool: return u.bando != unidad.bando \
 			and sim.es_visible(u) and u.posicion.distance_to(unidad.posicion) < PELIGRO):
-		unidad.labora = mejor.id
+		return
+	unidad.labora = mejor
+	if edificio and unidad.posicion.distance_to(edificio.fachada(unidad.posicion)) > ALCANCE:
+		_ir_junto_a(sim, unidad, edificio)
+
+
+static func _ir_junto_a(sim: Simulacion, unidad: Unidad, edificio: Edificio) -> void:
+	var rutas := sim.rutas_de(unidad.datos)
+	var celda := rutas.celda_cercana(edificio.fachada(unidad.posicion), rutas.zona(Vector2i(unidad.posicion.floor())), {})
+	if celda != BuscadorRutas.NINGUNA:
+		sim.movimiento.ir_a(unidad, Vector2(celda) + Vector2(0.5, 0.5))
 
 
 ## Al vehículo más dañado que tenga al lado.

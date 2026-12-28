@@ -75,7 +75,7 @@ const NOMBRES: Dictionary[String, Dictionary] = {
 	},
 	"Construir": {
 		&"construir_1": "Cuartel", &"construir_2": "Taller", &"construir_3": "Hospital",
-		&"construir_4": "Base avanzada", &"construir_5": "Fortín", &"construir_6": "Torre", &"construir_7": "Búnker", &"girar_defensa": "Girar una defensa",
+		&"construir_4": "Base avanzada", &"construir_5": "Fortín", &"construir_6": "Torre", &"construir_7": "Búnker", &"girar_defensa": "Girar lo que vas a colocar",
 	},
 	"Reclutar y fortificar": {
 		&"reclutar_1": "Opción 1", &"reclutar_2": "Opción 2", &"reclutar_3": "Opción 3",

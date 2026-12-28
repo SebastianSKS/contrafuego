@@ -6,6 +6,8 @@ const COLA_MAXIMA := 5
 
 var bando: int
 var datos: DatosEdificio
+## Cuartos de vuelta a la derecha con que se levantó, de 0 a 3. "zona" ya lo toma en cuenta.
+var giro := 0
 ## Parte construida, de 0 a 1.
 var avance := 1.0
 ## El rival ya lo vio alguna vez. Desde entonces sabe dónde está.
@@ -14,6 +16,8 @@ var descubierto := false
 var cola: PackedInt32Array = []
 ## Parte lista del primero de la cola, de 0 a 1.
 var avance_recluta := 0.0
+## Lo que vuelve a pedir solo cada que la cola se vacía y alcanza para pagarlo, o -1.
+var repite := -1
 ## En un hospital: a qué pelotón le prepara un soldado, cuál de los suyos es y lo que costó.
 var repone := 0
 var repone_cual := 0
@@ -53,6 +57,11 @@ func por_salir() -> Array[DatosUnidad]:
 
 func terminado() -> bool:
 	return avance >= 1.0
+
+
+## Si un ingeniero tiene algo que hacer en él: la obra o los daños.
+func le_falta() -> bool:
+	return vida > 0.0 and (not terminado() or vida < datos.vida)
 
 
 ## Lo que valen juntas sus mejoras para eso: sumadas o multiplicadas. Ver DatosMejora.

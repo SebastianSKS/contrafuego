@@ -18,6 +18,10 @@ const COLOR_HUMO_CLARO := Color(0.3, 0.28, 0.26, 0.6)
 const PAUSA_HUMO := 0.3
 ## Metros por segundo a los que sube el humo negro.
 const SUBIDA := 1.5
+## Segundos entre una chispa y otra de quien suelda, y los que suelda y descansa.
+const PAUSA_TALLER := 0.09
+const SUELDA := 1.5
+const DESCANSA := 1.9
 const ALTURA_BLANCO := 1.1
 const COLOR_HUMAREDA := Color(0.56, 0.57, 0.56, 0.9)
 ## Segundos entre una tanda y otra de una granada de humo, cuántas bocanadas trae y
@@ -32,11 +36,11 @@ const COLOR_GRANADA := Color(0.75, 0.42, 0.16, 0.9)
 ## Metros que sube una granada por cada metro que recorre.
 const CURVA := 0.35
 
-## {desde, hasta, edad, dura, color, largo, grosor, sube}. "sube" es la altura de su curva.
 ## De aquí salen los disparos de los fortines.
 var edificios: VistaEdificios
 ## Y de aquí los de los helicópteros.
 var aire: VistaAire
+## {desde, hasta, edad, dura, color, largo, grosor, sube}. "sube" es la altura de su curva.
 var _balas: Array[Dictionary] = []
 ## {lugar, edad, dura, color, radio_inicial, radio_final, datos, sube}
 var _bolas: Array[Dictionary] = []
@@ -47,6 +51,8 @@ var _cuenta := 0
 var _desde_el_humo := 0.0
 var _desde_la_humareda := 0.0
 var _desde_el_fuego := 0.0
+var _desde_el_taller := 0.0
+var _reloj_taller := 0.0
 ## Nubes que ya se empezaron a dibujar, por el tick en que salieron y su lugar.
 var _nubes: Dictionary[Array, bool] = {}
 
@@ -202,6 +208,31 @@ func humear(edificios: Array[Edificio], delta: float) -> void:
 			_bola(foco, lerpf(2.2, 3.8, dano), COLOR_HUMO if arde else COLOR_HUMO_CLARO, 0.35, lerpf(1.0, 2.1, dano), SUBIDA)
 			if arde:
 				_bola(foco + Vector3(sin(_cuenta * 1.7), 0.0, cos(_cuenta * 2.3)) * 0.35, 0.55, COLOR_EXPLOSION, 0.55, 0.2, 1.2)
+
+
+## Los edificios que preparan algo: humo por la chimenea y chispas de quien suelda.
+func fabricar(delta: float) -> void:
+	_desde_el_taller += delta
+	if delta <= 0.0 or _desde_el_taller < PAUSA_TALLER:
+		return
+	_reloj_taller += _desde_el_taller
+	_desde_el_taller = 0.0
+	for modelo in edificios.trabajando():
+		if _cuenta % 4 == 0:
+			for lugar in modelo.marcas("chimenea"):
+				_bola(lugar, 2.4, COLOR_HUMO_CLARO, 0.14, 0.62, SUBIDA * 0.7)
+		var suelda := fmod(_reloj_taller + modelo.position.x, SUELDA + DESCANSA) < SUELDA
+		for lugar in modelo.marcas("soldadura") if suelda else PackedVector3Array():
+			_bola(lugar + Vector3(sin(_cuenta * 2.4), cos(_cuenta * 1.7), cos(_cuenta * 2.4)) * 0.08, 0.1, COLOR_FOGONAZO, 0.2, 0.05)
+			_bola(lugar, 0.35, COLOR_BALA, 0.03, 0.06, -1.6)
+		_cuenta += 1
+
+
+## El polvo de empezar una obra o de quitarle los andamios.
+func levantar_polvo(zona: Rect2i) -> void:
+	for celda in BuscadorRutas.contorno(zona.grow(1)):
+		var suerte := absi(hash(celda)) % 100 / 100.0
+		_bola(Vector3(celda.x + 0.5, 0.2, celda.y + 0.5), 0.8 + suerte * 0.6, Color(COLOR_POLVAREDA, 0.5), 0.3, 1.0 + suerte * 0.5)
 
 
 ## Las granadas de humo. Al cargar una partida, la nube aparece ya formada aunque esté en pausa.

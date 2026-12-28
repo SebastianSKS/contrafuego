@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="DatosEdificio" format=3]
 
 [ext_resource type="Script" path="res://datos/edificios/datos_edificio.gd" id="1"]
-[ext_resource type="PackedScene" path="res://vista/edificios/base_avanzada.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://vista/edificios/base_avanzada_interior.tscn" id="2"]
 [ext_resource type="Script" path="res://datos/unidades/datos_unidad.gd" id="3"]
 [ext_resource type="Resource" path="res://datos/unidades/fusilero_interior.tres" id="4"]
 [ext_resource type="Resource" path="res://datos/unidades/medico_interior.tres" id="5"]
@@ -19,7 +19,7 @@
 [resource]
 script = ExtResource("1")
 nombre = "Base avanzada"
-descripcion = "Va junto a un punto tuyo. Recluta cerca del frente, permite construir a su lado y recibe su propio camión de suministros. Hasta tres: cada una cuesta más."
+descripcion = "Va junto a un punto tuyo. Recluta y construye cerca del frente, y recibe su propio camión. Hasta tres: cada una cuesta más."
 interferencia = 16.0
 vida = 700.0
 tamano = Vector2i(5, 5)

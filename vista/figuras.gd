@@ -4,6 +4,7 @@ class_name Figuras
 ## y el cian, la tela o lámina que toma el tono de su uniforme.
 
 static var _mallas: Dictionary[Array, ArrayMesh] = {}
+static var _marcas: Dictionary[Array, PackedVector3Array] = {}
 ## El dibujo y el tono de la tela de los dos bandos, y qué tanto brilla cada parte.
 const CAMUFLAJE := preload("res://arte/texturas/camuflaje.png")
 const SUPERFICIE := preload("res://arte/texturas/superficie.png")
@@ -11,7 +12,8 @@ const SUPERFICIE := preload("res://arte/texturas/superficie.png")
 const PARTE_BANDO := 0.12
 const POLVO := Color(0.55, 0.47, 0.35)
 
-static var _de_unidad: StandardMaterial3D
+## Por color de bando.
+static var _de_unidad: Dictionary[Color, StandardMaterial3D] = {}
 static var _de_asomado: StandardMaterial3D
 static var _comun: ShaderMaterial
 
@@ -35,6 +37,20 @@ static func tiene(escena: PackedScene, nodo: String) -> bool:
 		if estado.get_node_name(i) == nodo:
 			return true
 	return false
+
+
+## Dónde están los puntos de la escena que se llaman así, como la punta de un asta. Blender
+## numera los repetidos.
+static func marcas(escena: PackedScene, nombre: String) -> PackedVector3Array:
+	var clave := [escena.resource_path, nombre]
+	if not _marcas.has(clave):
+		var hallados: PackedVector3Array = []
+		var raiz := escena.instantiate()
+		for nodo: Node3D in raiz.find_children(nombre + "*", "Node3D", true, false):
+			hallados.append(nodo.position)
+		_marcas[clave] = hallados
+		raiz.free()
+	return _marcas[clave]
 
 
 static func _colorear(original: Mesh, bando: Color) -> ArrayMesh:
@@ -96,17 +112,31 @@ static func nuevo_material(tinte := Color.WHITE) -> StandardMaterial3D:
 	return nuevo
 
 
-## Para las unidades vivas: detrás de una casa se sigue viendo su silueta.
-static func material_de_unidad() -> StandardMaterial3D:
-	if _de_unidad == null:
-		_de_unidad = nuevo_material()
-		_de_unidad.stencil_mode = BaseMaterial3D.STENCIL_MODE_XRAY
-		_de_unidad.stencil_color = Color(0.75, 0.95, 0.95, 0.45)
-	return _de_unidad
+## Para las unidades vivas: detrás de una casa se sigue viendo su silueta, del color de su bando.
+static func material_de_unidad(bando: Color) -> StandardMaterial3D:
+	if not _de_unidad.has(bando):
+		var nuevo := nuevo_material()
+		_anotar(nuevo)
+		var tapado := ShaderMaterial.new()
+		tapado.shader = preload("res://vista/unidades/tapado.gdshader")
+		tapado.set_shader_parameter(&"tinte", Color(bando.lightened(0.3), 0.55))
+		nuevo.next_pass = tapado
+		_de_unidad[bando] = nuevo
+	return _de_unidad[bando]
 
 
-## Igual, pero sin silueta: para quien se asoma de este lado de la casa.
+## Deja un 1 en la plantilla donde se ve: ver tapado.gdshader.
+static func _anotar(material: StandardMaterial3D) -> void:
+	material.stencil_mode = BaseMaterial3D.STENCIL_MODE_CUSTOM
+	material.stencil_flags = BaseMaterial3D.STENCIL_FLAG_WRITE
+	material.stencil_compare = BaseMaterial3D.STENCIL_COMPARE_ALWAYS
+	material.stencil_reference = 1
+
+
+## Igual, pero sin silueta: para quien se asoma de este lado de la casa o va saliendo de una.
 static func material_de_asomado() -> StandardMaterial3D:
 	if _de_asomado == null:
 		_de_asomado = nuevo_material()
+		# Se anota como los demás: si no, la silueta de quien va detrás se vería a través de él.
+		_anotar(_de_asomado)
 	return _de_asomado

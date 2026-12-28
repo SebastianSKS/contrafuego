@@ -114,7 +114,7 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 - **Color:** el tono va en los vértices y el detalle, en las texturas de la sección 4i. El violeta de `comun.BANDO` es una marca: `Figuras` (`vista/figuras.gd`) lo cambia por el color de cada bando y guarda el resultado, así que hay una sola copia por bando. El cian de `comun.TELA` es la otra marca: se vuelve el tono del uniforme y lleva camuflaje.
 - **Soldados:** un esqueleto y siete animaciones: quieto, apuntar, agachado, correr, avanzar y dos caídas. La vista elige cuál según el estado de la simulación. La velocidad de los pasos sigue a la del soldado, y una prueba revisa que los pies no patinen.
 - **Blindado:** casco, torreta y rueda por separado. La vista gira la torreta y las ruedas.
-- **Edificios:** cada archivo trae `base` y `alto`; el segundo es lo que sube durante la obra. Una prueba comprueba que quepan en sus celdas.
+- **Edificios:** cada archivo trae `base` y `alto`; el segundo es lo que se cae al derrumbarse. Una prueba comprueba que quepan en sus celdas. Lo de la obra está en la sección 4zq.
 - **Pueblo:** `VistaMapa` arma las casas con piezas de `entorno.glb` en `MultiMesh`. Los daños salen de la posición, siempre iguales, y cada comercio lleva la marca del bando con la base más próxima. Es solo dibujo.
 
 ## 4h. Casas que se derrumban
@@ -405,6 +405,18 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 - **Atajos sobre lo que frena:** un vehículo puede cortar una esquina que pise alambre o zanja si no pisa más que su ruta (`_vale_atajo`). Los soldados, no: con esa regla la defensa preparada bajaba de 99 % a 36 %, porque llegaban todos a la vez en lugar de uno tras otro.
 - **Vista:** `Rodadas` guarda el polvo y las marcas de llanta (un `MultiMesh` que recicla las más viejas). Una partícula lanzada con `emit_particle` no se apaga sola: `polvo.gdshader` la da de baja con `ACTIVE = false`. `ModeloUnidad` tiene `tirarse`, `apurar`, `brincar` y `lanzar`; los gestos son animaciones de `soldado.py`.
 
+## 4zq. Edificios: giro, obra y ayuda (28)
+
+- **Giro:** `Edificio.giro` son cuartos de vuelta y `DatosEdificio.huella(giro)`, las celdas que ocupa así. `zona` ya lo toma en cuenta: nadie más debe usar `datos.tamano`. En la orden va junto con el lugar del catálogo (`Orden.POR_GIRO`), y así las partidas y órdenes de antes valen con giro 0.
+- `Simulacion.estorbos()` usa las mismas reglas que `impedimento()`, celda por celda, para la silueta roja.
+- **Repetir:** `Edificio.repite`, con `Orden.REPETIR`. Pide de uno en uno al vaciarse la cola: con la cola llena, el dinero quedaría amarrado.
+- **Ingenieros:** `Ingenieria._trabaja_en()` sirve para la obra (`Economia.construir` con la parte que suman) y para reparar. `Simulacion.por_reparar()` dice si un puente o edificio se puede mandar arreglar.
+- Al terminar una obra su vida se redondea: por sumas de decimales quedaba en 899.999 y salía "dañada".
+- **Obra:** `ModeloEdificio.levantar()` sube la altura `corte`, y `superficie_abierta.gdshader` no dibuja nada arriba de ella. `Obra` pone lo de alrededor y a los dos `Albanil`. El mismo sombreador abre los boquetes. Cortar puntos es caro, así que un edificio entero y sano lleva `superficie.gdshader`; lo común está en `superficie.gdshaderinc`.
+- **Puntos con nombre** en el modelo: `asta`, `radar`, `chimenea`, `soldadura` y las puertas. Se leen con `Figuras.marcas()`.
+- **Salir por la puerta:** lo hace `VistaUnidades._salen`. La simulación los sigue poniendo junto al edificio; la vista los trae desde la puerta el primer segundo.
+- **Siluetas:** `tapado.gdshader` va como `next_pass` del material de cada unidad. La unidad escribe un 1 en la plantilla (stencil) y la silueta se pinta solo donde no lo hay, una vez por punto. Todo material de unidad debe pasar por `Figuras.material_de_unidad(color)` o `material_de_asomado()`; si no, su silueta la taparía a ella misma.
+
 ## 4zf. Mapa vivo
 
 - Todo es vista: nada entra a la simulación ni al guardado.
@@ -607,6 +619,9 @@ Los modelos cuestan cerca de un tercio de los FPS de media y bastante menos en e
 | Explosiones seguidas | 187 | 178 | |
 
 La simulación no cambió. El costo es de la tarjeta gráfica: texturas, árboles con hojas y mugre calculada en cada píxel.
+
+### Entrega 28 (edificios)
+Las 614 pasaron. 50 contra 50 con blindados en Villa Salitre, cinco vueltas alternadas: 128, 131, 129, 136 y 122 FPS (el 1% peor, 59 a 66); la versión anterior en las mismas vueltas, 124, 141, 134, 137 y 128 (63 a 67). Difícil gana 2 de 3 y Fácil pierde 3 de 3. Por zonas, el jugador automático gana 7 de 9.
 
 ### Entregas 26 y 27 (bandos parejos y movimiento)
 Las 598 pasaron. 50 contra 50 con blindados en Villa Salitre, cinco vueltas alternadas: 124, 141, 134, 137 y 128 FPS (el 1% peor, 63 a 67); la versión anterior en las mismas vueltas, 136, 144, 130, 137 y 130 (59 a 69). La laptop rendía menos ese día con las dos.

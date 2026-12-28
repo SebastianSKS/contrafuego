@@ -13,6 +13,8 @@
 [ext_resource type="PackedScene" path="res://arte/unidades/helicoptero.glb" id="helicoptero"]
 [ext_resource type="PackedScene" path="res://arte/unidades/helicoptero_interior.glb" id="helicoptero_interior"]
 [ext_resource type="PackedScene" path="res://arte/unidades/dron.glb" id="dron"]
+[ext_resource type="PackedScene" path="res://arte/edificios/albanil.glb" id="albanil"]
+[ext_resource type="PackedScene" path="res://arte/edificios/albanil_interior.glb" id="albanil_interior"]
 [ext_resource type="PackedScene" path="res://arte/unidades/dron_interior.glb" id="dron_interior"]
 [ext_resource type="Texture2D" path="res://arte/iconos/retratos/avion.png" id="r_avion"]
 [ext_resource type="Texture2D" path="res://arte/iconos/retratos/avion_interior.png" id="r_avion_interior"]
@@ -67,6 +69,7 @@ modelos_propios = Dictionary[PackedScene, PackedScene]({
 ExtResource("avion"): ExtResource("avion_interior"),
 ExtResource("carguero"): ExtResource("carguero_interior"),
 ExtResource("helicoptero"): ExtResource("helicoptero_interior"),
+ExtResource("albanil"): ExtResource("albanil_interior"),
 ExtResource("dron"): ExtResource("dron_interior")
 })
 retratos_propios = Dictionary[Texture2D, Texture2D]({

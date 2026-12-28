@@ -94,14 +94,14 @@ func _crear(simulacion: Simulacion, dron: Dron, faccion: DatosFaccion) -> void:
 	var modelo := Node3D.new()
 	var cuerpo := MeshInstance3D.new()
 	cuerpo.mesh = Figuras.malla(escena, "cuerpo", color)
-	cuerpo.material_override = Figuras.material_de_unidad()
+	cuerpo.material_override = Figuras.material_de_unidad(color)
 	modelo.add_child(cuerpo)
 	var helices: Array[Node3D] = []
 	for x: float in [-BRAZO, BRAZO]:
 		for z: float in [-BRAZO, BRAZO]:
 			var helice := MeshInstance3D.new()
 			helice.mesh = Figuras.malla(escena, "helice", color)
-			helice.material_override = Figuras.material_de_unidad()
+			helice.material_override = Figuras.material_de_unidad(color)
 			helice.position = Vector3(x, 0.09, z)
 			modelo.add_child(helice)
 			helices.append(helice)

@@ -82,7 +82,13 @@ enum Tipo {
 	## Formarse a lo largo de una línea con el centro en "destino", todos viendo al mismo lado.
 	## "objetivo" trae su largo, su rumbo y si van peleando: ver formar().
 	FORMAR,
+	## Que el edificio "objetivo" pida "destino.x" otra vez cada que se quede sin nada que
+	## preparar. Con -1 deja de hacerlo.
+	REPETIR,
 }
+
+## Ver construir().
+const POR_GIRO := 100
 
 var tipo: Tipo
 var bando: int
@@ -221,12 +227,17 @@ static func desmontar(de_bando: int, edificio: int) -> Orden:
 	return _crear(Tipo.DESMONTAR, de_bando, [], Vector2.ZERO, edificio, false)
 
 
-static func construir(de_bando: int, cual: int, esquina: Vector2i) -> Orden:
-	return _crear(Tipo.CONSTRUIR, de_bando, [], Vector2(esquina), cual, false)
+## "giro" son cuartos de vuelta. "objetivo" lleva los dos: cien veces el giro más el lugar.
+static func construir(de_bando: int, cual: int, esquina: Vector2i, giro := 0) -> Orden:
+	return _crear(Tipo.CONSTRUIR, de_bando, [], Vector2(esquina), posmod(giro, 4) * POR_GIRO + cual, false)
 
 
 static func reclutar(de_bando: int, edificio: int, cual: int) -> Orden:
 	return _crear(Tipo.RECLUTAR, de_bando, [], Vector2(cual, 0), edificio, false)
+
+
+static func repetir(de_bando: int, edificio: int, cual: int) -> Orden:
+	return _crear(Tipo.REPETIR, de_bando, [], Vector2(cual, 0), edificio, false)
 
 
 static func cancelar_recluta(de_bando: int, edificio: int) -> Orden:

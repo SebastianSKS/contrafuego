@@ -8,7 +8,7 @@ const FIGURAS := preload("res://arte/entorno/entorno.glb")
 const BANDERA_ABAJO := 1.3
 const BANDERA_ARRIBA := 3.7
 
-## Uno por punto: {bandera, color (material), aro (material)}.
+## Uno por punto: {bandera, tela (material), aro (material)}.
 var _piezas: Array[Dictionary] = []
 
 
@@ -28,10 +28,11 @@ func preparar(puntos: Array[PuntoSuministro]) -> void:
 		aro.material = material_aro
 		_pieza(base, aro, Vector3(0.0, 0.05, 0.0), false).scale.y = 0.1
 		_pieza(base, Figuras.malla(FIGURAS, "punto_base"), Vector3.ZERO, true)
-		var material_tela := Figuras.nuevo_material(COLOR_NADIE)
+		var material_tela := ShaderMaterial.new()
+		material_tela.shader = ModeloEdificio.TELA
 		var bandera := _pieza(base, Figuras.malla(FIGURAS, "punto_bandera"), Vector3(0.05, BANDERA_ABAJO, 0.0), true)
 		bandera.material_override = material_tela
-		_piezas.append({bandera = bandera, color = material_tela, aro = material_aro})
+		_piezas.append({bandera = bandera, tela = material_tela, aro = material_aro})
 
 
 func actualizar(puntos: Array[PuntoSuministro], facciones: Array[DatosFaccion]) -> void:
@@ -41,7 +42,7 @@ func actualizar(puntos: Array[PuntoSuministro], facciones: Array[DatosFaccion]) 
 		if punto.dominio != 0.0:
 			color = facciones[0 if punto.dominio > 0.0 else 1].color
 		_piezas[i].bandera.position.y = lerpf(BANDERA_ABAJO, BANDERA_ARRIBA, absf(punto.dominio))
-		_piezas[i].color.albedo_color = color
+		_piezas[i].tela.set_shader_parameter(&"tinte", color)
 		_piezas[i].aro.albedo_color = Color(COLOR_NADIE if punto.bando == PuntoSuministro.NADIE
 			else facciones[punto.bando].color, 0.85)
 

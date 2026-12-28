@@ -35,6 +35,7 @@ static var _material_caido: StandardMaterial3D
 
 var _cuerpo: Node3D
 var _malla: MeshInstance3D
+var _color := Color.WHITE
 var _esqueleto: Skeleton3D
 var _animador: AnimationPlayer
 var _boca := -1
@@ -66,7 +67,8 @@ func pintar(color_bando: Color) -> void:
 	if _cuerpo == null:
 		_preparar()
 	_malla.mesh = Figuras.malla(figura, _malla.name, color_bando)
-	_malla.material_override = Figuras.material_de_unidad()
+	_color = color_bando
+	_malla.material_override = Figuras.material_de_unidad(_color)
 
 
 func _preparar() -> void:
@@ -234,7 +236,7 @@ func trabajar(trabaja: bool) -> void:
 
 
 func asomar(de_frente: bool) -> void:
-	var material := Figuras.material_de_asomado() if de_frente else Figuras.material_de_unidad()
+	var material := Figuras.material_de_asomado() if de_frente else Figuras.material_de_unidad(_color)
 	if _malla.material_override != material:
 		_malla.material_override = material
 

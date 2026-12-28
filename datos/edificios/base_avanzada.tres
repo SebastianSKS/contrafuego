@@ -19,7 +19,7 @@
 [resource]
 script = ExtResource("1")
 nombre = "Base avanzada"
-descripcion = "Va junto a un punto tuyo. Recluta cerca del frente, permite construir a su lado y recibe su propio camión de suministros. Hasta tres: cada una cuesta más."
+descripcion = "Va junto a un punto tuyo. Recluta y construye cerca del frente, y recibe su propio camión. Hasta tres: cada una cuesta más."
 interferencia = 16.0
 vida = 700.0
 tamano = Vector2i(5, 5)

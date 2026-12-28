@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="DatosEdificio" format=3]
 
 [ext_resource type="Script" path="res://datos/edificios/datos_edificio.gd" id="1"]
-[ext_resource type="PackedScene" path="res://vista/edificios/puesto_de_mando.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://vista/edificios/puesto_de_mando_interior.tscn" id="2"]
 [ext_resource type="Script" path="res://datos/unidades/datos_unidad.gd" id="3"]
 [ext_resource type="Resource" path="res://datos/unidades/fusilero_interior.tres" id="4"]
 [ext_resource type="Texture2D" path="res://arte/iconos/retratos/puesto_de_mando_interior.png" id="icono"]

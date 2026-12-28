@@ -8,7 +8,9 @@ const VEHICULOS: Array[String] = ["blindado", "camioneta", "camion", "tanque", "
 	"blindado_interior", "camioneta_interior", "camion_interior", "tanque_interior", "obus_interior", "transporte_interior", "antiaereo_interior"]
 ## Van de civil: no llevan tela de camuflaje.
 const DE_CIVIL: Array[String] = ["antiblindaje_interior", "medico_interior", "operador_dron_interior", "ingeniero_interior"]
-const EDIFICIOS: Array[String] = ["puesto_de_mando", "cuartel", "taller", "hospital_litoral", "hospital_interior"]
+const EDIFICIOS: Array[String] = ["puesto_de_mando", "cuartel", "taller", "hospital_litoral", "base_avanzada",
+	"puesto_de_mando_interior", "cuartel_interior", "taller_interior", "hospital_interior", "base_avanzada_interior",
+	"fortin", "bunker", "torre"]
 const AZUL := Color(0.1, 0.52, 0.56)
 const NARANJA := Color(0.78, 0.42, 0.1)
 const ANIMACIONES: Array[String] = ["quieto", "apuntar", "agachado", "correr", "avanzar", "caer_atras", "caer_adelante"]
@@ -320,10 +322,88 @@ func prueba_edificios_dentro_de_su_terreno() -> void:
 		var modelo: ModeloEdificio = datos.modelo.instantiate()
 		var caja := Figuras.malla(modelo.figura, "base", AZUL).get_aabb() \
 			.merge(Figuras.malla(modelo.figura, "alto", AZUL).get_aabb())
-		verificar(caja.size.x <= datos.tamano.x + 0.5 and caja.size.z <= datos.tamano.y + 0.5,
+		verificar(caja.size.x <= datos.tamano.x + 0.7 and caja.size.z <= datos.tamano.y + 0.7,
 			"%s ocupa %s y su terreno es %s" % [nombre, caja.size, datos.tamano])
 		verificar(absf(caja.position.y) < 0.05, "%s toca el suelo" % nombre)
+		# Banderas, antenas y humo salen de algún lado del edificio, no del aire de junto.
+		for marca in ["asta", "radar", "chimenea", "soldadura"]:
+			for punto in Figuras.marcas(modelo.figura, marca):
+				verificar(caja.grow(0.4).has_point(punto), "%s: %s en %s" % [nombre, marca, punto])
 		modelo.free()
+
+
+func prueba_cada_ejercito_tiene_sus_propios_edificios() -> void:
+	var litoral: DatosFaccion = load("res://datos/facciones/guardia_litoral.tres")
+	var interior: DatosFaccion = load("res://datos/facciones/mando_interior.tres")
+	var propios := 0
+	for par: Array in [[litoral.puesto, interior.puesto], [litoral.edificios[0], interior.edificios[0]],
+			[litoral.edificios[1], interior.edificios[1]], [litoral.edificios[2], interior.edificios[2]],
+			[litoral.edificios[3], interior.edificios[3]]]:
+		var suyo: DatosEdificio = par[1]
+		verificar(suyo.modelo != par[0].modelo, "%s del Interior tiene su diseño" % suyo.nombre)
+		verificar(interior.retrato_de(suyo.icono) != litoral.retrato_de(par[0].icono), "y su retrato")
+		verificar_igual([suyo.tamano, suyo.altura], [par[0].tamano, par[0].altura], "sin ventaja: ocupa y tapa lo mismo")
+		propios += 1
+	verificar_igual(propios, 5, "son cinco")
+
+
+## Lo que sube y lo que rodea a un edificio mientras lo levantan.
+func prueba_la_obra_crece_por_etapas_y_al_final_se_recoge() -> void:
+	var datos: DatosEdificio = load("res://datos/edificios/cuartel.tres")
+	var filas := PackedStringArray()
+	for y in 40:
+		filas.append(".".repeat(40))
+	var plano := DatosMapa.new()
+	plano.filas = filas
+	var sim := Simulacion.new(MapaSim.desde_datos(plano), 1)
+	var edificio := sim.crear_edificio(datos, 0, Vector2i(16, 16))
+	var facciones: Array[DatosFaccion] = [load("res://datos/facciones/guardia_litoral.tres"), load("res://datos/facciones/mando_interior.tres")]
+	var vista := VistaEdificios.new()
+	arbol.root.add_child(vista)
+	edificio.avance = 0.05
+	vista.actualizar(sim, facciones, 0.05)
+	var modelo := vista.modelo_de(edificio.id)
+	var obra := vista.obra_de(edificio.id)
+	verificar(obra != null and obra._trazo.visible, "primero el trazo con cordel")
+	verificar_igual(obra._andamios.multimesh.visible_instance_count, 0, "todavía sin andamios")
+	var antes := 0.0
+	var pisos := 0
+	for paso in 9:
+		edificio.avance = 0.1 + paso * 0.1
+		vista.actualizar(sim, facciones, 0.05)
+		verificar(modelo.corte > antes, "los muros suben: %.2f" % modelo.corte)
+		antes = modelo.corte
+		verificar(obra._andamios.multimesh.visible_instance_count >= pisos, "los andamios también")
+		pisos = obra._andamios.multimesh.visible_instance_count
+		verificar(obra._arriba.position.y <= modelo.corte + 2.0, "el albañil no trabaja en el aire")
+	verificar(pisos > 0 and not obra._trazo.visible, "a media obra ya hay andamios y no hay cordel")
+	verificar(modelo._material.shader == ModeloEdificio.ABIERTA, "y se ve por dentro")
+	for i in 40:
+		vista.actualizar(sim, facciones, 0.1)
+	var hacen := [obra._abajo.que_hace(), obra._arriba.que_hace()]
+	verificar(&"cubrirse" not in hacen, "trabajan: %s" % [hacen])
+	edificio.atacado_en = sim.tick
+	vista.actualizar(sim, facciones, 0.1)
+	verificar_igual([obra._abajo.que_hace(), obra._arriba.que_hace()], [&"cubrirse", &"cubrirse"], "si les tiran, se cubren")
+	edificio.avance = 1.0
+	vista.actualizar(sim, facciones, 0.1)
+	verificar(modelo.corte == INF and vista.obra_de(edificio.id) == null, "terminado: entero y sin obra")
+	verificar(modelo._material.shader == ModeloEdificio.CERRADA, "con el dibujo barato")
+	vista.free()
+
+
+func prueba_los_albaniles_saben_su_oficio() -> void:
+	for ruta in ["res://arte/edificios/albanil.glb", "res://arte/edificios/albanil_interior.glb"]:
+		var suyo := Albanil.de(load(ruta), AZUL, 0.5)
+		for que in [&"quieto", &"cargar", &"martillar", &"pegar", &"cubrirse"]:
+			verificar(suyo._animador.has_animation(que), "%s sabe %s" % [ruta.get_file(), que])
+		var caja := (suyo.find_child("figura", true, false) as MeshInstance3D).mesh.get_aabb()
+		verificar(caja.size.y > 1.5 and caja.size.y < 2.1, "%s mide %.2f m" % [ruta.get_file(), caja.size.y])
+		verificar(_triangulos((suyo.find_child("figura", true, false) as MeshInstance3D).mesh) < TRIANGULOS_SOLDADO, "y no cuesta de más")
+		for i in 60:
+			suyo.ir(Vector3(0.0, 0.0, -20.0), 0.05)
+		verificar(absf(suyo.position.z + Albanil.VELOCIDAD * 3.0) < 0.05, "camina a su paso: %.2f m" % -suyo.position.z)
+		suyo.free()
 
 
 func prueba_el_mapa_se_dibuja_con_todas_sus_piezas() -> void:

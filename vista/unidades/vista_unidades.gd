@@ -22,6 +22,14 @@ const EN_LA_VENTANA := Vector3(0.0, 0.28, 0.42)
 const ASIENTOS: Array[Vector3] = [Vector3(-0.98, 1.4, 1.95), Vector3(0.98, 1.4, 1.95), Vector3(-0.34, 1.4, 2.08), Vector3(0.34, 1.4, 2.08)]
 const MIRAN: Array[float] = [PI * 0.55, -PI * 0.55, PI * 0.9, -PI * 0.9]
 const COLOR_ANILLO := Color(0.55, 1.0, 0.75, 0.9)
+## Segundos que tarda en salir de su edificio quien se acaba de reclutar, a pie o rodando, y
+## los que espera a que salga el de adelante.
+const SALE_EN: Array[float] = [0.9, 1.5]
+const TURNO := 0.3
+## Metros adentro de la fachada desde donde sale.
+const ADENTRO: Array[float] = [0.9, 1.8]
+## Más lejos que esto de la fachada no salió de ahí.
+const JUNTO_A_LA_PUERTA := 3.5
 
 var _modelos: Dictionary[int, ModeloUnidad] = {}
 var _anillos: Dictionary[int, MeshInstance3D] = {}
@@ -29,6 +37,12 @@ var _malla_anillo: TorusMesh
 var _malla_anillo_vehiculo: TorusMesh
 ## Los costales de cada ventana ocupada que el jugador ve.
 var _puestos := MultiMesh.new()
+## Los que van saliendo del edificio donde se reclutaron: de dónde vienen (x, y) y los
+## segundos que llevan (z). Menos de 0: esperan su turno adentro.
+var _salen: Dictionary[int, Vector3] = {}
+## El id más alto que ya se dibujó. 0 antes de la primera vez: a los que ya estaban al empezar
+## o al cargar una partida no se les ve salir.
+var _mayor := 0
 
 
 func _ready() -> void:
@@ -60,12 +74,22 @@ func actualizar(simulacion: Simulacion, facciones: Array[DatosFaccion], elegidas
 		fraccion: float, delta: float) -> void:
 	var tomadas := 0
 	var camara := get_viewport().get_camera_3d()
+	var antes := _mayor
+	var nuevas := 0
 	for unidad in simulacion.unidades:
 		if not _modelos.has(unidad.id):
 			_crear(unidad, facciones[unidad.bando].color)
+			if antes and unidad.id > antes and _viene_de_adentro(simulacion, unidad, nuevas):
+				nuevas += 1
+			_mayor = maxi(_mayor, unidad.id)
 		var modelo := _modelos[unidad.id]
 		modelo.visible = la_ve_el_jugador(simulacion, unidad)
 		var lugar := lugar_visible(unidad, fraccion)
+		var sale := 0.0
+		if _salen.has(unidad.id):
+			sale = _salen[unidad.id].z
+			modelo.visible = modelo.visible and sale >= 0.0
+			lugar = _saliendo(unidad, lugar, delta)
 		var piso := 0.0 if unidad.brincando() else _altura_del_piso(simulacion, unidad, Vector2i(lugar.floor()))
 		modelo.position = Vector3(lugar.x,
 			lerpf(modelo.position.y, piso, 1.0 - exp(-RAPIDEZ_SUBIDA * delta)), lugar.y)
@@ -79,7 +103,7 @@ func actualizar(simulacion: Simulacion, facciones: Array[DatosFaccion], elegidas
 			elif modelo.visible and tomadas < _puestos.instance_count:
 				_puestos.set_instance_transform(tomadas, VistaCasas.puesto_en(simulacion.casa(unidad.dentro), unidad.posicion))
 				tomadas += 1
-		modelo.asomar(de_frente)
+		modelo.asomar(de_frente or _salen.has(unidad.id))
 		var frente := _frente(simulacion, unidad) if modelo.mira_a == Vector2.INF else modelo.mira_a - lugar
 		var mira := atan2(-frente.x, -frente.y)
 		# El casco de un vehículo va por su lado: su espalda es la de la simulación.
@@ -99,8 +123,10 @@ func actualizar(simulacion: Simulacion, facciones: Array[DatosFaccion], elegidas
 		modelo.tirarse(_se_tira(simulacion, unidad))
 		modelo.apurar(simulacion.tick - unidad.bajo_fuego_en < TICKS_APURADO)
 		modelo.brincar(unidad.brinco_dura * Simulacion.DURACION_TICK if unidad.brincando() else 0.0)
-		modelo.animar(unidad.posicion.distance_to(unidad.posicion_anterior)
-			* Simulacion.TICKS_POR_SEGUNDO * (-1.0 if unidad.rapidez < 0.0 else 1.0), delta)
+		var rapidez := unidad.posicion.distance_to(unidad.posicion_anterior) * Simulacion.TICKS_POR_SEGUNDO
+		if sale > 0.0:
+			rapidez = maxf(rapidez, unidad.datos.velocidad * 0.7)
+		modelo.animar(rapidez * (-1.0 if unidad.rapidez < 0.0 else 1.0), delta)
 		_anillos[unidad.id].visible = elegidas.contiene(unidad.id) and not de_frente
 	_puestos.visible_instance_count = tomadas
 	_sentar(simulacion, facciones, delta)
@@ -142,6 +168,31 @@ func actualizar(simulacion: Simulacion, facciones: Array[DatosFaccion], elegidas
 		modelo.animar(rendido.posicion.distance_to(rendido.posicion_anterior)
 			* Simulacion.TICKS_POR_SEGUNDO, delta)
 		_anillos[rendido.id].visible = false
+
+
+## Si esa unidad se acaba de reclutar, empieza a salir del edificio del que viene, tras las que
+## salen a la vez. Solo cambia dónde se dibuja: en la simulación ya está afuera.
+func _viene_de_adentro(simulacion: Simulacion, unidad: Unidad, delante: int) -> bool:
+	for edificio in simulacion.edificios:
+		var pared := edificio.fachada(unidad.posicion)
+		if edificio.bando != unidad.bando or not edificio.terminado() or edificio.datos.opciones() == 0 \
+				or pared.distance_to(unidad.posicion) > JUNTO_A_LA_PUERTA:
+			continue
+		var de := pared.move_toward(edificio.centro(), ADENTRO[int(unidad.datos.es_vehiculo)])
+		_salen[unidad.id] = Vector3(de.x, de.y, -TURNO * delante)
+		return true
+	return false
+
+
+## Dónde se ve ahora a quien va saliendo.
+func _saliendo(unidad: Unidad, lugar: Vector2, delta: float) -> Vector2:
+	var suya := _salen[unidad.id] + Vector3(0.0, 0.0, delta)
+	var parte := suya.z / SALE_EN[int(unidad.datos.es_vehiculo)]
+	if parte >= 1.0:
+		_salen.erase(unidad.id)
+		return lugar
+	_salen[unidad.id] = suya
+	return Vector2(suya.x, suya.y).lerp(lugar, maxf(parte, 0.0))
 
 
 ## Los que van encima de un vehículo se mueven con él.
@@ -201,6 +252,7 @@ func dar_de_baja(id: int) -> void:
 	if modelo == null:
 		return
 	_modelos.erase(id)
+	_salen.erase(id)
 	_anillos[id].queue_free()
 	_anillos.erase(id)
 	if not modelo.visible:
@@ -217,6 +269,7 @@ func retirar(id: int) -> void:
 	if _modelos.has(id):
 		_modelos[id].queue_free()
 		_modelos.erase(id)
+		_salen.erase(id)
 		_anillos.erase(id)
 
 

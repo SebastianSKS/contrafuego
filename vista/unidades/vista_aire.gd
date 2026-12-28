@@ -172,6 +172,6 @@ func _crear(nave: Aeronave, faccion: DatosFaccion) -> void:
 func _pieza(modelo: Node3D, escena: PackedScene, cual: String, color: Color) -> MeshInstance3D:
 	var pieza := MeshInstance3D.new()
 	pieza.mesh = Figuras.malla(escena, cual, color)
-	pieza.material_override = Figuras.material_de_unidad()
+	pieza.material_override = Figuras.material_de_unidad(color)
 	modelo.add_child(pieza)
 	return pieza

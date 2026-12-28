@@ -175,6 +175,7 @@ func _ready() -> void:
 	_menu.guardar.connect(_guardar_desde_el_menu)
 	_menu.cargar.connect(func(cual: String) -> void: _menu.avisar(_abrir_guardada(cual)))
 	_panel_edificio.reclutar.connect(_control.reclutar)
+	_panel_edificio.repetir.connect(_control.repetir)
 	_panel_edificio.cancelar.connect(_control.cancelar_recluta)
 	_panel_edificio.mejorar.connect(_control.mejorar)
 	_panel_edificio.desmontar.connect(_control.desmontar)
@@ -324,7 +325,7 @@ func _process(delta: float) -> void:
 	if piloto.activo:
 		# Al soltarlo, la cámara de siempre ya está ahí; mientras, desde ahí se oye.
 		_camara.ir_a(piloto.lugar())
-	_vista_edificios.actualizar(simulacion, facciones)
+	_vista_edificios.actualizar(simulacion, facciones, delta_vista)
 	_vista_defensas.actualizar(simulacion, facciones)
 	_vista_mapa.casas.actualizar(simulacion.casas)
 	_vista_mapa.destrozos.actualizar(simulacion, true, delta_vista)
@@ -335,6 +336,7 @@ func _process(delta: float) -> void:
 	if _invierno:
 		_invierno.actualizar(simulacion, _camara.punto_en_suelo(get_viewport().get_visible_rect().size / 2.0), delta_vista)
 	_vista_combate.humear(simulacion.edificios, delta_vista)
+	_vista_combate.fabricar(delta_vista)
 	_vista_combate.nublar(simulacion.humos, simulacion.tick, delta_vista)
 	_vista_combate.arder(simulacion.aviacion.fuegos, simulacion.tick, delta_vista)
 	_vista_combate.actualizar(delta_vista)
@@ -428,9 +430,14 @@ func _atender_eventos() -> void:
 				_avisos.decir("Puente reparado: ya aguanta vehículos." if evento.bando == ControlOrdenes.BANDO
 					else "El enemigo reparó un puente.")
 			Simulacion.Evento.OBRA:
-				_niebla.cambiar_edificio(simulacion.edificios[-evento.id - 1].zona, true)
+				var trazada := simulacion.edificios[-evento.id - 1]
+				_niebla.cambiar_edificio(trazada.zona, true)
+				if VistaEdificios.lo_conoce_el_jugador(trazada):
+					_vista_combate.levantar_polvo(trazada.zona)
 			Simulacion.Evento.OBRA_TERMINADA:
 				var obra := simulacion.edificio(evento.id)
+				if obra and VistaEdificios.lo_conoce_el_jugador(obra):
+					_vista_combate.levantar_polvo(obra.zona)
 				if obra and obra.bando == ControlOrdenes.BANDO:
 					_avisos.decir("Obra terminada: %s.%s" % [obra.datos.nombre, " Ya viene su camión." if obra.datos.avanzada else ""])
 			Simulacion.Evento.MEJORA_LISTA:

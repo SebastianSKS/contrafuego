@@ -3,6 +3,9 @@ extends Button
 ## Un botón con imagen: el retrato de lo que se pide o el símbolo de una orden, con su
 ## nombre, lo que cuesta, cuántos hay y la tecla que hace lo mismo.
 
+## Clic derecho sobre ella.
+signal otro_clic
+
 const RETRATO := Vector2(86.0, 82.0)
 const ORDEN := Vector2(70.0, 56.0)
 const LETRA := 12
@@ -49,6 +52,12 @@ var activa := false:
 		else:
 			remove_theme_stylebox_override(&"normal")
 			remove_theme_stylebox_override(&"hover")
+## Se vuelve a pedir solo cada vez que sale.
+var repite := false:
+	set(valor):
+		if repite != valor:
+			repite = valor
+			queue_redraw()
 var _es_orden := false
 ## Los demás de una escuadra: se asoman detrás del primero.
 var detras: Array[Texture2D] = []
@@ -77,6 +86,13 @@ static func _nueva(cual: Texture2D, como: String, cuanto: int, ayuda: String, al
 	nueva.clip_contents = true
 	nueva.pressed.connect(al_pulsar)
 	return nueva
+
+
+func _gui_input(evento: InputEvent) -> void:
+	var clic := evento as InputEventMouseButton
+	if clic and clic.pressed and clic.button_index == MOUSE_BUTTON_RIGHT and otro_clic.has_connections():
+		otro_clic.emit()
+		accept_event()
 
 
 func _draw() -> void:
@@ -110,6 +126,21 @@ func _draw() -> void:
 		_sombreado(tecla, Vector2(8.0, 16.0), 13, Estilo.HUESO if _es_orden else Color.WHITE)
 	if cantidad >= 0:
 		_sombreado(str(cantidad), Vector2(size.x - 16.0, 17.0), 15, Estilo.AMARILLO if cantidad else Estilo.SUAVE)
+	if repite:
+		_dibujar_vuelta(Vector2(13.0, pie - 12.0))
+
+
+## Dos flechas que se persiguen.
+func _dibujar_vuelta(centro: Vector2) -> void:
+	draw_circle(centro, 10.5, Color(0.03, 0.04, 0.045, 0.9))
+	for media in 2:
+		var desde := PI * media + 0.2
+		draw_arc(centro, 6.0, desde, desde + 2.1, 10, Estilo.AMARILLO, 2.0, true)
+		var punta := desde + 2.1
+		var en := centro + Vector2.from_angle(punta) * 6.0
+		var sigue := Vector2.from_angle(punta + PI / 2.0)
+		var afuera := Vector2.from_angle(punta)
+		draw_colored_polygon([en + sigue * 4.5, en + afuera * 3.4, en - afuera * 3.4], Estilo.AMARILLO)
 
 
 func _sombreado(texto: String, donde: Vector2, tamano: int, color: Color) -> void:

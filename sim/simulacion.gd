@@ -203,16 +203,16 @@ func rutas_de(datos: DatosUnidad) -> BuscadorRutas:
 
 
 ## Pone un edificio ya terminado, para preparar la partida. Devuelve null si ahí no cabe.
-func crear_edificio(datos: DatosEdificio, bando: int, esquina: Vector2i) -> Edificio:
-	var zona := Rect2i(esquina, datos.tamano)
+func crear_edificio(datos: DatosEdificio, bando: int, esquina: Vector2i, giro := 0) -> Edificio:
+	var zona := Rect2i(esquina, datos.huella(giro))
 	if not mapa.esta_despejado(zona) or _hay_soldados(zona):
 		return null
-	return _levantar(datos, bando, zona)
+	return _levantar(datos, bando, zona, giro)
 
 
 ## Lo que impide a ese bando construir ahí ahora, o NINGUNO.
-func impedimento(datos: DatosEdificio, bando: int, esquina: Vector2i) -> Impedimento:
-	var zona := Rect2i(esquina, datos.tamano)
+func impedimento(datos: DatosEdificio, bando: int, esquina: Vector2i, giro := 0) -> Impedimento:
+	var zona := Rect2i(esquina, datos.huella(giro))
 	var centro := Vector2(zona.position) + Vector2(zona.size) / 2.0
 	if mapa.esta_cerrada(Vector2i(centro.floor())):
 		return Impedimento.ZONA_CERRADA
@@ -233,11 +233,7 @@ func impedimento(datos: DatosEdificio, bando: int, esquina: Vector2i) -> Impedim
 				return p.bando == bando and p.lugar.distance_to(centro) <= RADIO_AVANZADA)):
 		return Impedimento.LEJOS
 	# Con un paso libre alrededor, ningún edificio puede encerrar a nadie.
-	if not mapa.esta_despejado(zona.grow(1)):
-		return Impedimento.OCUPADO
-	# Una trinchera propia no estorba: la obra tapa lo que quede debajo.
-	if defensas.any(func(d: Defensa) -> bool: return d.la_conoce(bando) and d.zona.intersects(zona.grow(1)) \
-			and not (d.bando == bando and d.datos.zanja)):
+	if _ocupada(zona.grow(1), bando):
 		return Impedimento.OCUPADO
 	for punto in economia.puntos:
 		var cerca := punto.lugar.clamp(Vector2(zona.position), Vector2(zona.end))
@@ -256,6 +252,28 @@ func impedimento(datos: DatosEdificio, bando: int, esquina: Vector2i) -> Impedim
 	if economia.suministros[bando] < costo(datos, bando):
 		return Impedimento.SIN_SUMINISTROS
 	return Impedimento.NINGUNO
+
+
+## Si en esas celdas hay algo que ese bando conoce y que no deja levantar una obra. Una
+## trinchera propia no estorba: la obra tapa lo que quede debajo.
+func _ocupada(zona: Rect2i, bando: int) -> bool:
+	return not mapa.esta_despejado(zona) or defensas.any(func(d: Defensa) -> bool:
+		return d.la_conoce(bando) and d.zona.intersects(zona) and not (d.bando == bando and d.datos.zanja))
+
+
+## De lo que ocuparía un edificio y el metro libre de alrededor, las celdas que lo impiden.
+func estorbos(zona: Rect2i, bando: int) -> Array[Vector2i]:
+	var suyos: Array[Vector2i] = []
+	var todo := zona.grow(1)
+	for y in range(todo.position.y, todo.end.y):
+		for x in range(todo.position.x, todo.end.x):
+			var celda := Vector2i(x, y)
+			var una := Rect2i(celda, Vector2i.ONE)
+			if _ocupada(una, bando) or (zona.has_point(celda) and (_hay_soldados(una)
+					or economia.puntos.any(func(p: PuntoSuministro) -> bool:
+						return p.contiene(p.lugar.clamp(Vector2(celda), Vector2(celda + Vector2i.ONE)))))):
+				suyos.append(celda)
+	return suyos
 
 
 func avanzadas(bando: int) -> int:
@@ -393,7 +411,7 @@ func _hay_soldados(zona: Rect2i) -> bool:
 		return Rect2(zona).grow(1.5 if u.datos.es_vehiculo else 0.5).has_point(u.posicion))
 
 
-func _levantar(datos: DatosEdificio, bando: int, zona: Rect2i) -> Edificio:
+func _levantar(datos: DatosEdificio, bando: int, zona: Rect2i, giro := 0) -> Edificio:
 	# Si quedaban minas que nadie vio, la obra acaba con ellas.
 	ingenieria.quitar_en(self, zona)
 	var rodeable := mapa.esta_despejado(zona.grow(1))
@@ -413,6 +431,7 @@ func _levantar(datos: DatosEdificio, bando: int, zona: Rect2i) -> Edificio:
 	nuevo.datos = datos
 	nuevo.vida = datos.vida
 	nuevo.zona = zona
+	nuevo.giro = giro
 	nuevo.descubierto = datos.es_nucleo
 	edificios.append(nuevo)
 	return nuevo
@@ -535,6 +554,15 @@ func construccion(id: int) -> Construccion:
 	if pedida:
 		return pedida if pedida.vida > 0.0 else null
 	return edificio(id)
+
+
+## Lo que ese bando puede mandar reparar o terminar con ese id: un puente o un edificio suyo.
+func por_reparar(id: int, de_bando: int) -> Construccion:
+	var paso := puente(id)
+	if paso:
+		return paso if paso.vida < paso.vida_maxima() else null
+	var suyo := edificio(id)
+	return suyo if suyo and suyo.bando == de_bando and suyo.le_falta() else null
 
 
 ## El edificio que ese bando no puede perder, o null si no lo tiene en pie.
@@ -798,7 +826,7 @@ func huella() -> int:
 	var estado: Array = [tick, humos, conquista.tanteo, zonas.estado(), combate.estado(), aviacion.estado(), economia.estado(), bajas, salvados, presos, desenlace, informe.estado(), pelotones.estado()]
 	for actual in edificios:
 		estado.append_array([actual.id, actual.bando, actual.vida, actual.zona, actual.atacado_en,
-			actual.avance, actual.descubierto, actual.cola, actual.avance_recluta, actual.reunion, actual.repone, actual.repone_cual, actual.repone_pagado,
+			actual.giro, actual.repite, actual.avance, actual.descubierto, actual.cola, actual.avance_recluta, actual.reunion, actual.repone, actual.repone_cual, actual.repone_pagado,
 			actual.mejoras, actual.mejora, actual.avance_mejora, actual.mortero_listo_en, actual.entrada, actual.camiones, actual.camion_en,
 			actual.gente, actual.objetivo, actual.listo_en, actual.disparos_restantes, actual.toma, actual.lo_toma, actual.eslabon])
 	for actual in casas:
@@ -866,7 +894,7 @@ func _aplicar(orden: Orden) -> void:
 	match orden.tipo:
 		Orden.Tipo.CONSTRUIR:
 			_construir(orden)
-		Orden.Tipo.RECLUTAR, Orden.Tipo.CANCELAR_RECLUTA, Orden.Tipo.REUNIR:
+		Orden.Tipo.RECLUTAR, Orden.Tipo.CANCELAR_RECLUTA, Orden.Tipo.REUNIR, Orden.Tipo.REPETIR:
 			var suyo := edificio(orden.objetivo)
 			if suyo and suyo.bando == orden.bando:
 				_atender_cola(suyo, orden)
@@ -974,8 +1002,8 @@ func _aplicar(orden: Orden) -> void:
 					if Ingenieria.es_ingeniero(actual.datos):
 						asignar(actual, Tarea.new(orden.tipo, pedida.centro(), pedida.id), orden.encadenar)
 		Orden.Tipo.REPARAR:
-			var roto := puente(orden.objetivo)
-			if roto and roto.vida < roto.vida_maxima():
+			var roto := por_reparar(orden.objetivo, orden.bando)
+			if roto:
 				for actual in obedecen:
 					if Ingenieria.es_ingeniero(actual.datos):
 						asignar(actual, Tarea.new(orden.tipo, roto.fachada(actual.posicion), roto.id), orden.encadenar)
@@ -1076,14 +1104,16 @@ func _aplicar(orden: Orden) -> void:
 
 func _construir(orden: Orden) -> void:
 	var catalogo := construibles[orden.bando]
-	if orden.objetivo < 0 or orden.objetivo >= catalogo.size():
+	var cual := orden.objetivo % Orden.POR_GIRO
+	var giro := orden.objetivo / Orden.POR_GIRO
+	if cual < 0 or cual >= catalogo.size() or giro > 3:
 		return
-	var datos: DatosEdificio = catalogo[orden.objetivo]
+	var datos: DatosEdificio = catalogo[cual]
 	# Pudo cambiar algo desde que se dio la orden.
-	if impedimento(datos, orden.bando, Vector2i(orden.destino)) != Impedimento.NINGUNO:
+	if impedimento(datos, orden.bando, Vector2i(orden.destino), giro) != Impedimento.NINGUNO:
 		return
 	economia.mover(orden.bando, "edificios", -costo(datos, orden.bando))
-	var obra := _levantar(datos, orden.bando, Rect2i(Vector2i(orden.destino), datos.tamano))
+	var obra := _levantar(datos, orden.bando, Rect2i(Vector2i(orden.destino), datos.huella(giro)), giro)
 	obra.avance = 0.0
 	obra.vida = datos.vida * Economia.VIDA_DE_OBRA
 	anotar({tipo = Evento.OBRA, id = obra.id})
@@ -1115,14 +1145,23 @@ func _desmontar(sobra: Edificio) -> void:
 	anotar({tipo = Evento.DERRUMBE, id = sobra.id, desmontado = true})
 
 
+## Lo paga y lo forma en la cola, si se puede.
+func encolar(en: Edificio, cual: int) -> void:
+	if impedimento_recluta(en, cual) == Impedimento.NINGUNO:
+		economia.mover(en.bando, "tropas", -en.datos.costo_de(cual))
+		en.cola.append(cual)
+
+
 func _atender_cola(en: Edificio, orden: Orden) -> void:
 	match orden.tipo:
 		Orden.Tipo.RECLUTAR:
 			var cual := int(orden.destino.x)
-			if cual >= 0 and cual < en.datos.opciones() \
-					and impedimento_recluta(en, cual) == Impedimento.NINGUNO:
-				economia.mover(en.bando, "tropas", -en.datos.costo_de(cual))
-				en.cola.append(cual)
+			if cual >= 0 and cual < en.datos.opciones():
+				encolar(en, cual)
+		Orden.Tipo.REPETIR:
+			var otra := int(orden.destino.x)
+			if otra == -1 or (otra >= 0 and otra < en.datos.opciones() and en.datos.se_pide(otra)):
+				en.repite = otra
 		Orden.Tipo.CANCELAR_RECLUTA:
 			if not en.cola.is_empty():
 				var ultimo := en.cola.size() - 1
@@ -1130,6 +1169,8 @@ func _atender_cola(en: Edificio, orden: Orden) -> void:
 				en.cola.remove_at(ultimo)
 				if ultimo == 0:
 					en.avance_recluta = 0.0
+					# Si no, en un momento volvería a pedir lo mismo.
+					en.repite = -1
 		Orden.Tipo.REUNIR:
 			if en.datos.opciones() > 0:
 				en.reunion = orden.destino
