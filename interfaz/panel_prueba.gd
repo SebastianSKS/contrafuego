@@ -8,6 +8,7 @@ Todos los del mismo tipo: doble clic
 Sumar o quitar: Mayús + clic, también en su tarjeta
 Crear grupo: Ctrl + 1 a 9. Llamarlo: 1 a 9
 Mover: clic derecho en el suelo
+Formarse en línea: arrastrar con el botón derecho
 Encadenar órdenes: Mayús + clic derecho
 Alto: {orden_alto}. Mantener posición: {orden_mantener}
 Cuidar un lado: {orden_orientar} y clic, o arrastrar

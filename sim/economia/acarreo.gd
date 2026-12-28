@@ -6,10 +6,9 @@ extends RefCounted
 ## El punto sigue pagando igual: lo que trae el camión es aparte.
 ## Los que manda la retaguardia cargan en la orilla del mapa y descargan en su base: Convoyes.
 
-## Desde estos metros al Puesto, cada metro de más paga por uno y medio: el viaje largo cuesta
-## más tiempo y lo pueden emboscar.
+## Desde estos metros al Puesto, cada metro de más paga extra (DatosUnidad.extra_lejos): el
+## viaje largo cuesta más tiempo y lo pueden emboscar.
 const LEJOS := 60.0
-const EXTRA_LEJOS := 0.5
 const TICKS_AL_CARGAR := 8 * Simulacion.TICKS_POR_SEGUNDO
 const TICKS_AL_DESCARGAR := 4 * Simulacion.TICKS_POR_SEGUNDO
 ## Metros desde el centro del punto y desde el muro del Puesto donde ya trabaja.
@@ -38,7 +37,7 @@ static func carga_de(sim: Simulacion, camion: DatosUnidad, bando: int, punto: in
 
 
 static func por_metros(metros: float, camion: DatosUnidad) -> int:
-	return roundi((metros + maxf(metros - LEJOS, 0.0) * EXTRA_LEJOS) * camion.carga_por_metro)
+	return roundi((metros + maxf(metros - LEJOS, 0.0) * camion.extra_lejos) * camion.carga_por_metro)
 
 
 ## Le mandaron ir ahí. Si es un punto propio, esa será su ruta; si es junto al

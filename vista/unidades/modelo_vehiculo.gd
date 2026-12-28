@@ -1,18 +1,39 @@
+class_name ModeloVehiculo
 extends ModeloUnidad
-## Vehículo de ruedas. El casco sigue el camino. La torreta, si la tiene, apunta por
-## su cuenta, y la carga, si la lleva, se ve cuando va lleno. Las piezas salen de
-## herramientas/blender/(uno por vehículo; los del Interior, en vehiculos_interior.py).
+## Vehículo de ruedas o de orugas. El casco sigue el camino y se mece sobre sus resortes:
+## levanta la trompa al arrancar, la clava al frenar y se ladea en las curvas. La torreta, si
+## la tiene, apunta por su cuenta, y la carga, si la lleva, se ve cuando va lleno. Las piezas
+## salen de herramientas/blender/(uno por vehículo; los del Interior, en vehiculos_interior.py).
 
 const COLOR_QUEMADO := Color(0.28, 0.26, 0.24)
 const RAPIDEZ_TORRETA := 6.0
 const RETROCESO := 0.07
+## Altura sobre la que se mece el casco.
+const ALTURA_EJE := 0.45
+## Radianes que se inclina por cada m/s² al arrancar o frenar, y de lado en una curva.
+const CABECEO := 0.011
+const LADEO := 0.0065
+const INCLINACION_MAXIMA := 0.075
+## Rapidez y freno de los resortes: con menos freno se mecen más veces.
+const RESORTE := 9.0
+const AMORTIGUADOR := 0.38
+## Lo que brinca el casco al ir a toda velocidad.
+const BRINCO := 0.014
+## Lo más que doblan las ruedas de adelante.
+const DOBLA_MAXIMO := 0.6
 
 @export var radio_rueda := 0.44
 ## Metros del centro a cada rueda, hacia los lados.
 @export var via := 1.0
 ## Dónde va cada par de ruedas, de adelante hacia atrás.
 @export var ejes: PackedFloat32Array
+## Cuántos pares de ruedas doblan, contando desde adelante. Con 0, es de orugas.
+@export var doblan := 1
+## Qué tan blandos son sus resortes.
+@export var blandura := 1.0
 
+## Lo que se mece: todo menos las ruedas.
+var _cuerpo: Node3D
 var _casco: MeshInstance3D
 var _torreta: MeshInstance3D
 var _boca: Node3D
@@ -21,6 +42,13 @@ var _ruedas: Array[MeshInstance3D] = []
 var _lugar_torreta := Vector3.ZERO
 var _rodado := 0.0
 var _empuje := 0.0
+## Su velocidad sin saltos: la diferencia con la de verdad es cuánto arranca o frena.
+var _suave := 0.0
+var _giro_antes := INF
+var _dobla := 0.0
+## x cabecea, y se ladea: cuánto está inclinado y qué tan rápido se inclina.
+var _inclinado := Vector2.ZERO
+var _se_inclina := Vector2.ZERO
 
 
 func pintar(color_bando: Color) -> void:
@@ -43,6 +71,16 @@ func _preparar() -> void:
 	_torreta = piezas.find_child("torreta", true, false)
 	_boca = piezas.find_child("boca", true, false)
 	_carga = piezas.find_child("carga", true, false)
+	_cuerpo = Node3D.new()
+	piezas.add_child(_cuerpo)
+	_cuerpo.position.y = ALTURA_EJE
+	for pieza: MeshInstance3D in [_casco, _torreta, _carga]:
+		if pieza and pieza.get_parent() == piezas:
+			var lugar := pieza.position
+			pieza.owner = null
+			piezas.remove_child(pieza)
+			_cuerpo.add_child(pieza)
+			pieza.position = lugar - _cuerpo.position
 	if _torreta:
 		_lugar_torreta = _torreta.position
 	cargar(false)
@@ -61,14 +99,36 @@ func _cubrir(material: Material) -> void:
 			pieza.material_override = material
 
 
+## Con velocidad menor que 0 va en reversa.
 func animar(velocidad: float, delta: float) -> void:
+	var gira := 0.0 if _giro_antes == INF or delta <= 0.0 else angle_difference(_giro_antes, rotation.y) / delta
+	_giro_antes = rotation.y
 	_rodado = fmod(_rodado + velocidad * delta / radio_rueda, TAU)
-	for rueda in _ruedas:
-		rueda.rotation.x = -_rodado
+	if absf(velocidad) > 0.3 and doblan:
+		_dobla = lerpf(_dobla, clampf(atan(gira * (ejes[-1] - ejes[0]) / velocidad), -DOBLA_MAXIMO, DOBLA_MAXIMO),
+			1.0 - exp(-10.0 * delta))
+	for i in _ruedas.size():
+		# Las del segundo par doblan menos que las primeras.
+		_ruedas[i].rotation = Vector3(-_rodado, _dobla / (1.0 + 0.7 * (i / 2)) if i / 2 < doblan else 0.0, 0.0)
+	_mecer(velocidad, gira, delta)
 	if _torreta == null:
 		return
 	_empuje = move_toward(_empuje, 0.0, delta * 8.0)
 	_torreta.position = _lugar_torreta + _torreta.basis.z * RETROCESO * _empuje
+
+
+## El casco sobre sus resortes. Nada de esto existe en la simulación.
+func _mecer(velocidad: float, gira: float, delta: float) -> void:
+	# En un tirón largo los resortes darían un salto.
+	var paso := minf(delta, 0.033)
+	var arranca := (velocidad - _suave) * 8.0
+	_suave = lerpf(_suave, velocidad, 1.0 - exp(-8.0 * delta))
+	var meta := (Vector2(arranca * CABECEO, -velocidad * gira * LADEO) * blandura).clampf(
+		-INCLINACION_MAXIMA, INCLINACION_MAXIMA)
+	_se_inclina += ((meta - _inclinado) * RESORTE * RESORTE - _se_inclina * 2.0 * AMORTIGUADOR * RESORTE) * paso
+	_inclinado += _se_inclina * paso
+	_cuerpo.rotation = Vector3(_inclinado.x, 0.0, _inclinado.y)
+	_cuerpo.position.y = ALTURA_EJE + sin(_rodado * 1.7) * BRINCO * blandura * minf(absf(velocidad) / 5.0, 1.0)
 
 
 func apuntar(giro: float, delta: float) -> void:

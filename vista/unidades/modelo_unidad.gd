@@ -5,6 +5,11 @@ extends Node3D
 ## La escena .glb hecha en Blender.
 @export var figura: PackedScene
 
+## Su arma tira de uno en uno: recarga tras cada disparo.
+var tiro_a_tiro := false
+## Hacia dónde voltea mientras dura un gesto. INF si a ningún lado en especial.
+var mira_a := Vector2.INF
+
 
 func pintar(_color_bando: Color) -> void:
 	pass
@@ -38,6 +43,26 @@ func disparar() -> void:
 ## Si está herido en el suelo o ya se levantó.
 func tender(_herido: bool) -> void:
 	pass
+
+
+## Si se tira al suelo: lo tienen clavado donde no hay con qué cubrirse.
+func tirarse(_en_el_suelo: bool) -> void:
+	pass
+
+
+## Si le están tirando: corre agachado.
+func apurar(_le_tiran: bool) -> void:
+	pass
+
+
+## Segundos que dura el brinco que está dando, o 0 si no brinca.
+func brincar(_dura: float) -> void:
+	pass
+
+
+## Lanza una granada hacia allá. Devuelve en cuántos segundos sale de su mano.
+func lanzar(_hacia: Vector2) -> float:
+	return 0.0
 
 
 ## Si está de rodillas atendiendo a un herido.

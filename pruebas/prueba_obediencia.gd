@@ -216,10 +216,11 @@ func _batalla(datos_mapa: DatosMapa, semilla: int) -> Dictionary:
 			if not unidad.mantener:
 				fijas.erase(unidad.id)
 			elif not fijas.has(unidad.id):
-				fijas[unidad.id] = unidad.posicion
+				# A medio brinco no puede detenerse: se queda donde cae.
+				fijas[unidad.id] = unidad.donde_pisa()
 			else:
 				# Un aliado puede empujarlo un poco al pasar.
-				r.movio += int(unidad.posicion.distance_to(fijas[unidad.id]) > 1.5)
+				r.movio += int(unidad.donde_pisa().distance_to(fijas[unidad.id]) > 1.5)
 	for unidad in sim.unidades:
 		r.sin_llegar += int(_va_de_camino(unidad))
 	return r

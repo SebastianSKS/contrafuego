@@ -7,8 +7,11 @@ extends RefCounted
 ## luego regresa a su puesto. Quien no avanza recalcula y se va apretando
 ## contra sus aliados hasta pasar: la orden siempre se cumple.
 ##
-## Un vehículo avanza igual, pero gira el casco poco a poco y aparta a los
+## Un vehículo tiene peso (ver Conduccion): va hacia donde apunta su casco y aparta a los
 ## soldados casi sin frenarse. Nunca lo detiene la infantería, ni propia ni ajena.
+##
+## Un soldado brinca los muros bajos. Durante el brinco sigue contando de este lado y, a la
+## mitad, del otro: así siempre está en un lugar que se puede pisar.
 
 ## Rutas que se enderezan por tick. Repartirlas evita congelar el juego.
 const ENDEREZAR_POR_TICK := 6
@@ -22,11 +25,14 @@ const CERCA := 1.6
 const TICKS_REVISION := Simulacion.TICKS_POR_SEGUNDO
 ## Metros por segundo que debe acercarse para no contar como atascada.
 const AVANCE_MINIMO := 0.3
+## Metros que debe crecer lo que le falta para creer que ahora va por otro camino.
+const OTRO_CAMINO := 3.0
 ## Segundos sin avanzar antes de apretarse. Hacer fila no es estar atascado.
 const PACIENCIA := 5
 ## Segundos sin avanzar antes de atravesar a un vehículo que tapa el paso.
 const PACIENCIA_CON_VEHICULOS := 7
 const TAMANO_CASILLA := 1.5
+const LADOS_DEL_CASCO := 24
 ## A esta distancia de un destino ocupado por otro ya se puede dar por llegado.
 const LUGAR_OCUPADO := 1.5
 ## Metros que puede correrse, para acomodarse, quien se detuvo pegado a otros.
@@ -38,8 +44,26 @@ const PARTE_VEHICULO := 0.1
 const EMPUJE_DE_VEHICULO := 0.25
 ## Radio de un soldado. Lo que un vehículo mida de más se suma a las distancias.
 const RADIO_SOLDADO := 0.35
-## Desde el centro de una casilla, hasta dónde puede importar un vehículo.
+## Un soldado se quita del paso de un vehículo que le llega en menos de estos segundos, y
+## deja este espacio entre él y el casco.
+const LO_ALCANZA_EN := 1.3
+const AL_PASAR := 0.2
+## Más despacio que esto un vehículo no apura a nadie.
+const APURA := 1.0
+## Segundos que tarda en brincar un muro bajo quien corre a CORRE metros por segundo.
+const BRINCO := 0.8
+const CORRE := 4.0
+## Desde esta distancia de donde tocaba brincar ya puede hacerlo por donde está.
+const JUNTO_A_LA_BARDA := 1.6
+## Dos no caen a la vez más cerca que esto.
+const ENTRE_BRINCOS := 0.7
+
+## Desde el centro de una casilla, hasta dónde puede importar un vehículo, y hasta dónde le
+## importa a otro vehículo, que necesita más lugar para abrirse.
 const ALCANCE_VEHICULO := 4.0
+const ALCANCE_ENTRE_VEHICULOS := 9.0
+## Segundos de camino a los que un vehículo empieza a abrirse para no topar con otro.
+const PREVISION := 0.8
 
 ## Desde esta distancia, los de un grupo comparten la parte larga del camino.
 const VIAJE_LARGO := 90.0
@@ -56,6 +80,8 @@ var _rutas_tanque: BuscadorRutas
 var _vecindad: Dictionary[Vector2i, Array] = {}
 var _listas: Dictionary[Vector2i, Array] = {}
 var _vehiculos: Array[Unidad] = []
+## Los que van andando, de los que hay que quitarse.
+var _en_marcha: Array[Unidad] = []
 ## Caminos largos hallados en este tick. Se olvidan al avanzar: no hay que guardarlos.
 var _viajes: Array[Dictionary] = []
 
@@ -79,13 +105,19 @@ static func girar(vehiculo: Unidad, hacia: Vector2) -> void:
 		clampf(vehiculo.mirando.angle_to(hacia), -tope, tope)).normalized()
 
 
-func ir_a(unidad: Unidad, destino: Vector2) -> void:
-	unidad.ruta = _ruta_compartida(_rutas_de(unidad), unidad.posicion, destino)
+## "peligro" es dónde está con quien pelea: un vehículo no le da la espalda si va cerca.
+func ir_a(unidad: Unidad, destino: Vector2, peligro := Vector2.INF) -> void:
+	# Buscar otra vez el mismo lugar no le hace cambiar de sentido.
+	var ya_iba := unidad.se_mueve() and unidad.ruta[-1] == destino
+	unidad.ruta = _ruta_compartida(_rutas_de(unidad), unidad.donde_pisa(), destino)
+	if unidad.datos.es_vehiculo and not ya_iba:
+		unidad.en_reversa = Conduccion.conviene_reversa(unidad, peligro)
 	unidad.ruta_por_enderezar = unidad.ruta.size() > 1
-	unidad.puesto = destino if unidad.se_mueve() else unidad.posicion
+	unidad.puesto = destino if unidad.se_mueve() else unidad.donde_pisa()
 	unidad.puesto_flexible = false
 	unidad.atasco = 0
 	unidad.faltaba = INF
+	unidad.compas = 0.0
 
 
 ## Buscar un camino que cruza un mapa grande cuesta casi 1 ms por soldado. Los de un
@@ -115,7 +147,7 @@ func _ruta_compartida(rutas: BuscadorRutas, desde: Vector2, hasta: Vector2) -> P
 
 func detener(unidad: Unidad) -> void:
 	unidad.ruta.clear()
-	unidad.puesto = unidad.posicion
+	unidad.puesto = unidad.donde_pisa()
 	unidad.puesto_flexible = true
 	unidad.atasco = 0
 
@@ -123,14 +155,24 @@ func detener(unidad: Unidad) -> void:
 func avanzar(unidades: Array[Unidad], tick: int) -> void:
 	_viajes.clear()
 	_enderezar_algunas(unidades)
+	if tick % Compas.CADA == 0:
+		Compas.acompasar(unidades, tick)
 	_ubicar(unidades)
+	_en_marcha = _vehiculos.filter(func(v: Unidad) -> bool: return absf(v.rapidez) > APURA)
 	for unidad in unidades:
 		unidad.posicion_anterior = unidad.posicion
 	for unidad in unidades:
+		if unidad.brinca:
+			_brincar(unidad)
+			continue
 		if (tick + unidad.id) % TICKS_REVISION == 0:
 			_revisar_atasco(unidad)
 		if unidad.camina():
+			if unidad.ruta.size() > 1 and not unidad.datos.es_vehiculo and _toca_brincar(unidad, unidades, tick):
+				continue
 			_caminar(unidad)
+		elif unidad.rapidez != 0.0:
+			_frenar(unidad)
 		elif not unidad.se_mueve():
 			_volver_al_puesto(unidad)
 	for vuelta in VUELTAS_DE_EMPUJE:
@@ -144,10 +186,50 @@ func _enderezar_algunas(unidades: Array[Unidad]) -> void:
 	for unidad in unidades:
 		if unidad.ruta_por_enderezar:
 			unidad.ruta_por_enderezar = false
-			unidad.ruta = _rutas_de(unidad).enderezar(unidad.posicion, unidad.ruta)
+			unidad.ruta = _rutas_de(unidad).enderezar(unidad.donde_pisa(), unidad.ruta)
 			hechas += 1
 			if hechas == ENDEREZAR_POR_TICK:
 				return
+
+
+## Si lo que sigue en su ruta es una barda y ya la tiene enfrente, empieza a brincarla por
+## donde está, o espera a que termine quien va a caer en el mismo lugar.
+func _toca_brincar(unidad: Unidad, unidades: Array[Unidad], tick: int) -> bool:
+	var lado := _rutas.brinco(unidad.ruta[0], unidad.ruta[1])
+	if lado == Vector2i.ZERO or unidad.posicion.distance_to(unidad.ruta[0]) > JUNTO_A_LA_BARDA:
+		return false
+	var celda := Vector2i(unidad.posicion.floor())
+	if not _rutas.se_brinca(celda + lado) or _rutas.zona(celda + lado * 2) != _rutas.zona(celda):
+		return false
+	var cae := Vector2(celda + lado * 2) + Vector2(0.5, 0.5)
+	# Conserva lo que iba a un lado del centro, para que un grupo no pase en fila.
+	var de_lado := cae + (unidad.posicion - cae) * Vector2(lado.abs().y, lado.abs().x)
+	if _rutas.cabe(de_lado):
+		cae = de_lado
+	for otra in unidades:
+		if otra.brinca and otra.brinco_hasta.distance_to(cae) < ENTRE_BRINCOS:
+			return true
+	unidad.ruta.remove_at(0)
+	unidad.brinco_dura = roundi(BRINCO * CORRE / unidad.datos.velocidad * Simulacion.TICKS_POR_SEGUNDO)
+	unidad.brinca = unidad.brinco_dura
+	unidad.brinco_desde = unidad.posicion
+	unidad.brinco_hasta = cae
+	unidad.mirando = Vector2(lado)
+	unidad.listo_en = maxi(unidad.listo_en, tick + unidad.brinca)
+	return true
+
+
+func _brincar(unidad: Unidad) -> void:
+	unidad.brinca -= 1
+	if unidad.brinca != unidad.brinco_dura / 2:
+		return
+	if unidad.posicion == unidad.brinco_desde and _rutas.cabe(unidad.brinco_hasta):
+		unidad.posicion = unidad.brinco_hasta
+		return
+	# Lo sacaron de ahí o pusieron algo donde iba a caer.
+	unidad.brinca = 0
+	if unidad.se_mueve():
+		ir_a(unidad, unidad.ruta[-1])
 
 
 func _caminar(unidad: Unidad) -> void:
@@ -158,33 +240,99 @@ func _caminar(unidad: Unidad) -> void:
 		paso *= AL_APLASTAR
 	if unidad.datos.es_vehiculo:
 		paso *= _rutas.freno_de_vehiculos_en(unidad.posicion)
+		# Lo que pisa lo frena de golpe: ni con vuelo pasa de largo una zanja.
+		var tope := paso / Simulacion.DURACION_TICK
+		if tope < unidad.velocidad():
+			unidad.rapidez = clampf(unidad.rapidez, -tope, tope)
 	# En grupo nadie pisa justo la esquina: basta con ver ya el punto que sigue.
 	while unidad.ruta.size() > 1 and (unidad.posicion.distance_to(unidad.ruta[0]) < 0.05
 			or (unidad.posicion.distance_to(unidad.ruta[0]) < CERCA
-			and _rutas_de(unidad).atajo_libre(unidad.posicion, unidad.ruta[1]))):
+			and _rutas_de(unidad).atajo_libre(unidad.posicion, unidad.ruta[0], unidad.ruta[1]))):
 		unidad.ruta.remove_at(0)
+	if unidad.datos.es_vehiculo:
+		_conducir(unidad, paso / Simulacion.DURACION_TICK)
+		return
 	var tramo := unidad.ruta[0] - unidad.posicion
 	var largo := tramo.length()
 	if largo <= paso:
-		if unidad.ruta.size() == 1:
-			_llegar(unidad)
-		else:
-			unidad.posicion = unidad.ruta[0]
-			unidad.ruta.remove_at(0)
+		_alcanzar_punto(unidad)
 		return
 	var directo := tramo / largo
 	var vecinas := _cercanas(unidad)
 	var rumbo := _esquivar(unidad, directo, vecinas) if largo > 0.6 else directo
-	if unidad.datos.es_vehiculo:
-		girar(unidad, rumbo)
-		# Con el casco de lado casi no avanza: primero gira.
-		paso *= maxf(unidad.mirando.dot(rumbo), 0.0) ** 2
-	else:
-		unidad.mirando = rumbo
+	unidad.mirando = rumbo
 	_desplazar(unidad, rumbo * minf(paso, _espacio_delante(unidad, rumbo, vecinas)))
 
 
+## Un vehículo va hacia donde apunta su casco, nunca de lado. Donde la curva no cabe se
+## acomoda derecho al punto, como maniobrando.
+func _conducir(unidad: Unidad, rapidez: float) -> void:
+	var tramo := unidad.ruta[0] - unidad.posicion
+	var largo := tramo.length()
+	if largo < 0.01:
+		_alcanzar_punto(unidad)
+		return
+	var directo := tramo / largo
+	var vecinas := _cercanas(unidad)
+	var rumbo := _esquivar(unidad, directo, vecinas) if largo > 0.6 else directo
+	var sentido := -1.0 if unidad.en_reversa else 1.0
+	if unidad.ruta.size() == 1 and largo < Conduccion.CERCA_DEL_PUNTO \
+			and unidad.mirando.dot(rumbo) * sentido < 0.5:
+		# Ya llegó salvo por unos centímetros: no da la vuelta entera por eso.
+		unidad.rapidez = 0.0
+		var poco := Conduccion.AL_ACOMODARSE * Simulacion.DURACION_TICK
+		if largo <= poco:
+			_llegar(unidad)
+		else:
+			_desplazar(unidad, directo * poco)
+		return
+	if unidad.en_reversa:
+		rapidez *= unidad.datos.reversa
+	girar(unidad, rumbo * sentido)
+	# Con el casco de lado casi no avanza: primero gira.
+	var de_frente := Conduccion.tope(unidad, rapidez) * maxf(unidad.mirando.dot(rumbo) * sentido, 0.0) ** 2
+	var meta := de_frente
+	if not unidad.datos.oruga and largo > Conduccion.CERCA_DEL_PUNTO:
+		# Con ruedas no se gira sobre el lugar: da la vuelta andando.
+		meta = maxf(meta, minf(minf(Conduccion.AL_VOLTEAR, rapidez), unidad.datos.giro * largo * 0.4))
+	Conduccion.acelerar(unidad, meta * sentido)
+	if largo <= absf(unidad.rapidez) * Simulacion.DURACION_TICK:
+		_alcanzar_punto(unidad)
+		return
+	var avance := unidad.mirando * unidad.rapidez * Simulacion.DURACION_TICK
+	if largo < Conduccion.CERCA_DEL_PUNTO or not _rutas_de(unidad).cabe(unidad.posicion + avance):
+		avance = rumbo * minf(absf(unidad.rapidez), de_frente) * Simulacion.DURACION_TICK
+	var antes := unidad.posicion
+	_desplazar(unidad, avance.limit_length(_espacio_delante(unidad, rumbo, vecinas)))
+	_ajustar_rapidez(unidad, antes)
+
+
+## Si algo le estorbó, desde ahí vuelve a tomar velocidad.
+func _ajustar_rapidez(unidad: Unidad, antes: Vector2) -> void:
+	var hecha := antes.distance_to(unidad.posicion) / Simulacion.DURACION_TICK
+	unidad.rapidez = clampf(unidad.rapidez, -hecha, hecha)
+
+
+## Se quedó sin orden de andar o se paró a disparar: rueda lo que le falta para detenerse.
+func _frenar(unidad: Unidad) -> void:
+	Conduccion.acelerar(unidad, 0.0)
+	var antes := unidad.posicion
+	_desplazar(unidad, unidad.mirando * unidad.rapidez * Simulacion.DURACION_TICK)
+	_ajustar_rapidez(unidad, antes)
+	if not unidad.se_mueve():
+		unidad.puesto = unidad.posicion
+
+
+func _alcanzar_punto(unidad: Unidad) -> void:
+	if unidad.ruta.size() == 1:
+		_llegar(unidad)
+	else:
+		unidad.posicion = unidad.ruta[0]
+		unidad.ruta.remove_at(0)
+
+
 func _llegar(unidad: Unidad) -> void:
+	unidad.rapidez = 0.0
 	unidad.posicion = unidad.ruta[0]
 	unidad.puesto = unidad.posicion
 	unidad.ruta.clear()
@@ -192,6 +340,11 @@ func _llegar(unidad: Unidad) -> void:
 
 
 func _volver_al_puesto(unidad: Unidad) -> void:
+	if not unidad.datos.es_vehiculo:
+		var se_quita := _del_paso(unidad)
+		if se_quita != Vector2.ZERO:
+			_desplazar(unidad, se_quita * unidad.velocidad() * Simulacion.DURACION_TICK)
+			return
 	var tramo := unidad.puesto - unidad.posicion
 	var largo := tramo.length()
 	if largo < 0.01:
@@ -206,12 +359,30 @@ func _volver_al_puesto(unidad: Unidad) -> void:
 		else _esquivar(unidad, directo, _cercanas(unidad))))
 
 
+## Hacia qué lado se quita un soldado para dejar pasar a un vehículo que se le viene
+## encima. Vector2.ZERO si a ninguno le estorba.
+func _del_paso(unidad: Unidad) -> Vector2:
+	for vehiculo in _en_marcha:
+		var hacia := unidad.posicion - vehiculo.posicion
+		var ancho := vehiculo.datos.radio + unidad.datos.radio + AL_PASAR
+		var alcance := ancho + absf(vehiculo.rapidez) * LO_ALCANZA_EN
+		if absf(hacia.x) > alcance or absf(hacia.y) > alcance:
+			continue
+		var marcha := vehiculo.marcha()
+		var delante := hacia.dot(marcha)
+		var derecha := Vector2(-marcha.y, marcha.x)
+		var de_lado := hacia.dot(derecha)
+		if delante > 0.0 and delante < alcance and absf(de_lado) < ancho:
+			return derecha if de_lado >= 0.0 else -derecha
+	return Vector2.ZERO
+
+
 ## Metros que puede avanzar sin meterse en la espalda de quien va delante.
 func _espacio_delante(unidad: Unidad, rumbo: Vector2, vecinas: Array[Unidad]) -> float:
 	var espacio := INF
 	for otra in vecinas:
 		# Solo frena la fila que va en el mismo sentido; a los demás se les empuja.
-		if otra == unidad or not otra.camina() or otra.mirando.dot(rumbo) < 0.3:
+		if otra == unidad or not otra.camina() or otra.marcha().dot(rumbo) < 0.3:
 			continue
 		var hacia := otra.posicion - unidad.posicion
 		var distancia := hacia.length()
@@ -226,6 +397,12 @@ func _esquivar(unidad: Unidad, directo: Vector2, vecinas: Array[Unidad]) -> Vect
 	if unidad.atasco > PACIENCIA:
 		return directo
 	var es_vehiculo := unidad.datos.es_vehiculo
+	if not es_vehiculo and not _en_marcha.is_empty():
+		var se_quita := _del_paso(unidad)
+		if se_quita != Vector2.ZERO:
+			var de_paso := (directo + se_quita).normalized()
+			if _rutas.cabe(unidad.posicion + de_paso * unidad.datos.radio * 2.0):
+				return de_paso
 	var alcance := DISTANCIA_ESQUIVE
 	var lateral := 0.0
 	var derecha := Vector2(-directo.y, directo.x)
@@ -235,11 +412,13 @@ func _esquivar(unidad: Unidad, directo: Vector2, vecinas: Array[Unidad]) -> Vect
 			continue
 		if not _vehiculos.is_empty():
 			alcance = DISTANCIA_ESQUIVE + unidad.datos.radio + otra.datos.radio - 2.0 * RADIO_SOLDADO
+			if es_vehiculo:
+				alcance += absf(unidad.rapidez) * PREVISION
 		var hacia := otra.posicion_anterior - unidad.posicion
 		var distancia := hacia.length()
 		if distancia > alcance or hacia.dot(directo) < distancia * 0.3:
 			continue
-		var viene_de_frente := otra.camina() and otra.mirando.dot(directo) < -0.3
+		var viene_de_frente := otra.camina() and otra.marcha().dot(directo) < -0.3
 		if otra.camina() and not viene_de_frente and otra.datos.velocidad >= unidad.datos.velocidad:
 			continue
 		var de_lado := hacia.dot(derecha)
@@ -315,8 +494,32 @@ func _apartar(unidad: Unidad, otra: Unidad, separacion: Vector2) -> void:
 	if not unidad.se_mueve() and not otra.se_mueve():
 		# Los dos ya están donde les toca: quien cedió cuida desde al lado.
 		for quieta: Unidad in [unidad, otra]:
-			if not quieta.datos.es_vehiculo or quieta.puesto_flexible:
-				quieta.puesto = quieta.posicion
+			var junto := otra if quieta == unidad else unidad
+			if quieta.datos.es_vehiculo:
+				if quieta.puesto_flexible:
+					quieta.puesto = quieta.posicion
+			elif quieta.puesto.distance_to(junto.posicion) < minima:
+				quieta.puesto = _puesto_junto_a(quieta, junto, minima)
+
+
+## Un vehículo se estacionó donde cuidaba ese soldado: el lugar más próximo a un lado del
+## casco que no sea de nadie. Si dos quedaran en el mismo, se empujarían para siempre.
+func _puesto_junto_a(soldado: Unidad, vehiculo: Unidad, minima: float) -> Vector2:
+	var suyos := _cercanas(soldado)
+	var mejor := soldado.posicion
+	var cerca := INF
+	for vuelta in 3:
+		for i in LADOS_DEL_CASCO:
+			var lugar := vehiculo.posicion + Vector2.from_angle(TAU * i / LADOS_DEL_CASCO) * (minima + 0.05 + vuelta * Formacion.SEPARACION)
+			var lejos := lugar.distance_squared_to(soldado.posicion)
+			if lejos >= cerca or not _rutas.cabe(lugar):
+				continue
+			if suyos.any(func(u: Unidad) -> bool: return u != soldado \
+					and u.puesto.distance_to(lugar) < u.datos.radio + soldado.datos.radio + 0.05):
+				continue
+			cerca = lejos
+			mejor = lugar
+	return mejor
 
 
 ## Si ya esperó demasiado: pasa por encima de los vehículos hasta dejarlos atrás.
@@ -327,6 +530,8 @@ func _atraviesa(unidad: Unidad) -> bool:
 
 ## Mueve hasta donde los muros lo permitan, resbalando a lo largo de ellos.
 func _desplazar(unidad: Unidad, paso: Vector2) -> void:
+	if unidad.brinca:
+		return
 	var suyas := _rutas_de(unidad)
 	# Casi siempre cabe a la primera.
 	if suyas.cabe(unidad.posicion + paso):
@@ -352,9 +557,7 @@ func _revisar_atasco(unidad: Unidad) -> void:
 			else unidad.atasco + 1
 		unidad.faltaba = lejos
 		return
-	var falta := unidad.posicion.distance_to(unidad.ruta[0])
-	for i in range(1, unidad.ruta.size()):
-		falta += unidad.ruta[i - 1].distance_to(unidad.ruta[i])
+	var falta := unidad.por_recorrer()
 	# Entre erizos un vehículo avanza a paso de tortuga: eso no es atorarse.
 	var poco := AVANCE_MINIMO * (_rutas.freno_de_vehiculos_en(unidad.posicion) if unidad.datos.es_vehiculo else 1.0)
 	if unidad.faltaba - falta >= poco:
@@ -363,6 +566,9 @@ func _revisar_atasco(unidad: Unidad) -> void:
 			unidad.atasco = maxi(unidad.atasco - 1, 0)
 	else:
 		unidad.atasco += 1
+	# Se queda con lo menos que le ha faltado: encajada entre dos, su ruta sale a veces más
+	# corta y a veces más larga sin que se mueva, y eso no es avanzar.
+	var faltaba := falta if falta > unidad.faltaba + OTRO_CAMINO else minf(falta, unidad.faltaba)
 	var lugar_ocupado := LUGAR_OCUPADO + unidad.datos.radio - RADIO_SOLDADO
 	if not _vehiculos.is_empty():
 		lugar_ocupado += 1.0
@@ -378,7 +584,7 @@ func _revisar_atasco(unidad: Unidad) -> void:
 		var atasco := unidad.atasco
 		ir_a(unidad, unidad.ruta[-1])
 		unidad.atasco = atasco
-	unidad.faltaba = falta
+	unidad.faltaba = faltaba
 
 
 ## Si toca a otro que sea vehículo.
@@ -426,8 +632,9 @@ func _cercanas(unidad: Unidad) -> Array[Unidad]:
 			if casilla:
 				cercanas.append_array(casilla)
 	var medio := (Vector2(centro) + Vector2(0.5, 0.5)) * TAMANO_CASILLA
+	var hasta := ALCANCE_ENTRE_VEHICULOS if unidad.datos.es_vehiculo else ALCANCE_VEHICULO + unidad.datos.radio
 	for vehiculo in _vehiculos:
-		if vehiculo.posicion.distance_to(medio) < ALCANCE_VEHICULO + unidad.datos.radio:
+		if vehiculo.posicion.distance_to(medio) < hasta:
 			cercanas.append(vehiculo)
 	if not unidad.datos.es_vehiculo:
 		_listas[centro] = cercanas

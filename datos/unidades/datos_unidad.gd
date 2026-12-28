@@ -21,6 +21,13 @@ extends Resource
 @export var aplasta := false
 ## Radianes por segundo a los que gira el casco. Solo para vehículos.
 @export var giro := 1.8
+## Metros por segundo que gana cada segundo al arrancar y que pierde al frenar. Solo para vehículos.
+@export var aceleracion := 4.0
+@export var frenado := 7.0
+## Parte de su velocidad a la que va en reversa. Solo para vehículos.
+@export var reversa := 0.5
+## Gira sobre su lugar. Los de ruedas dan la vuelta andando.
+@export var oruga := false
 ## Por cuánto se multiplica el daño que recibe por detrás. Solo para vehículos.
 @export var dano_por_detras := 2.0
 ## Y por cuánto el que le entra de frente. Con menos de 1, conviene rodearlo.
@@ -40,6 +47,8 @@ extends Resource
 ## Suministros que trae por cada metro entre el punto y el Puesto. Con más de 0 es
 ## un camión: ver Acarreo.
 @export var carga_por_metro := 0.0
+## Lo que paga de más cada metro después de Acarreo.LEJOS: con 0.5, paga por uno y medio.
+@export var extra_lejos := 0.5
 ## Metros a la redonda en que corta la señal de los drones enemigos: ver Vuelo.
 @export var interferencia := 0.0
 ## Soldados que puede llevar a bordo.

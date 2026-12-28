@@ -70,6 +70,18 @@ func prueba_uno_a_uno_gana_el_litoral_y_por_el_mismo_dinero_estan_parejos() -> v
 	verificar(parejos >= 15 and parejos <= 45, "con 400 cada uno el Litoral gana %d de 60" % parejos)
 
 
+## Lo barato rinde más donde hay muchos puntos que tomar. Esto lo compensa sin tocar los mapas chicos.
+func prueba_de_lejos_el_camion_del_litoral_trae_mas_y_de_cerca_lo_mismo() -> void:
+	var de_cada_uno: Array[DatosUnidad] = []
+	for faccion: DatosFaccion in [LITORAL, INTERIOR]:
+		var sim := Simulacion.new(MapaSim.desde_datos(VARN))
+		sim.construibles = [faccion.edificios, faccion.edificios]
+		de_cada_uno.append(Convoyes.camion_de(sim, 0))
+	for metros: float in [30.0, 60.0]:
+		verificar_igual(Acarreo.por_metros(metros, de_cada_uno[0]), Acarreo.por_metros(metros, de_cada_uno[1]), "a %d m, lo mismo" % metros)
+	verificar_igual(de_cada_uno.map(func(d: DatosUnidad) -> int: return Acarreo.por_metros(160.0, d)), [155, 105], "a 160 m, la mitad más")
+
+
 func prueba_las_dos_bases_construyen_en_espejo() -> void:
 	var mapa := MapaSim.desde_datos(VARN)
 	var sim := Simulacion.new(mapa)

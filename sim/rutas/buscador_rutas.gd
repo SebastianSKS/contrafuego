@@ -2,6 +2,9 @@ class_name BuscadorRutas
 extends RefCounted
 ## Encuentra caminos en la rejilla y los endereza, para que las unidades
 ## caminen en línea recta en lugar de ir de celda en celda.
+##
+## Un muro bajo no es pisable, pero un soldado lo brinca si rodearlo es más largo. En la ruta
+## queda como dos puntos seguidos, uno a cada lado: ver brinco().
 
 ## Espacio que se deja a cada lado. Debe ser menor que media celda.
 const HOLGURA := 0.32
@@ -13,6 +16,11 @@ const RINCON := 60
 const RODEO := 12
 ## Lo que pesa para un tanque cada metro entre muros o árboles: rodea si no es largo.
 const PESO_AL_APLASTAR := 4.0
+## Lo que puede estorbar de más un atajo: tanto por uno y metros.
+const PISA_DE_MAS := 1.1
+const ROZA := 0.3
+## Y para un soldado, brincar un muro bajo: lo que tarda de más, en metros.
+const PESO_AL_BRINCAR := 2.4
 
 ## Sube cada vez que cambia por dónde se pasa o qué tan despacio.
 var cambios := 0
@@ -31,18 +39,27 @@ var _ultima_zona := 0
 var _despejadas: PackedByteArray
 ## Celdas que se cruzan despacio. Las rutas las rodean si conviene.
 var _pesadas: Dictionary[Vector2i, bool] = {}
+## Para soldados: 1 en los muros bajos con lugar a los dos lados para brincarlos, y 1 en esos
+## y en lo que los toca.
+var _bardas: PackedByteArray
+var _junto_a_barda: PackedByteArray
+## La misma rejilla, pero con esos muros abiertos. Va aparte porque deja cortar en diagonal
+## la esquina de uno: ver _con_brincos().
+var _brincando: AStarGrid2D
 
 
 func _init(mapa: MapaSim, base: BuscadorRutas = null, aplasta := false) -> void:
 	_mapa = mapa
 	_aplasta = aplasta
 	_base = base
-	_rejilla.region = Rect2i(0, 0, mapa.ancho, mapa.alto)
-	_rejilla.offset = Vector2(0.5, 0.5)
-	_rejilla.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
-	_rejilla.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
-	_rejilla.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
-	_rejilla.update()
+	_brincando = AStarGrid2D.new() if base == null else null
+	for rejilla in _rejillas():
+		rejilla.region = Rect2i(0, 0, mapa.ancho, mapa.alto)
+		rejilla.offset = Vector2(0.5, 0.5)
+		rejilla.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+		rejilla.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+		rejilla.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+		rejilla.update()
 	revisar_mapa()
 	if _aplasta:
 		_pesar_todo()
@@ -50,8 +67,24 @@ func _init(mapa: MapaSim, base: BuscadorRutas = null, aplasta := false) -> void:
 		for y in mapa.alto:
 			for x in mapa.ancho:
 				if mapa.tipo(Vector2i(x, y)) == MapaSim.Celda.HIELO:
-					_rejilla.set_point_weight_scale(Vector2i(x, y), 1.0 / MapaSim.FRENO_HIELO)
+					_poner_peso(Vector2i(x, y), 1.0 / MapaSim.FRENO_HIELO)
 					_pesadas[Vector2i(x, y)] = true
+
+
+func _rejillas() -> Array[AStarGrid2D]:
+	return [_rejilla, _brincando] if _brincando else [_rejilla]
+
+
+func _tapar(celda: Vector2i, tapada: bool) -> void:
+	_rejilla.set_point_solid(celda, tapada)
+	if _brincando:
+		_brincando.set_point_solid(celda, tapada)
+
+
+func _poner_peso(celda: Vector2i, peso: float) -> void:
+	_rejilla.set_point_weight_scale(celda, peso)
+	if _brincando:
+		_brincando.set_point_weight_scale(celda, peso)
 
 
 ## Vuelve a leer el mapa. Hay que llamarlo si cambió por dónde se puede pasar; en
@@ -59,16 +92,30 @@ func _init(mapa: MapaSim, base: BuscadorRutas = null, aplasta := false) -> void:
 func revisar_mapa() -> void:
 	cambios += 1
 	var abiertas := _marcar_zonas()
-	_rejilla.fill_solid_region(_rejilla.region, false)
+	for rejilla in _rejillas():
+		rejilla.fill_solid_region(rejilla.region, false)
 	# Por tramos: celda por celda, un mapa de 512 metros tardaba segundos en abrir.
 	var i := abiertas.find(0)
 	while i != -1:
 		var fin_de_fila := (i / _mapa.ancho + 1) * _mapa.ancho
 		var fin := abiertas.find(1, i)
 		fin = fin_de_fila if fin == -1 else mini(fin, fin_de_fila)
-		_rejilla.fill_solid_region(Rect2i(i % _mapa.ancho, i / _mapa.ancho, fin - i, 1), true)
+		for rejilla in _rejillas():
+			rejilla.fill_solid_region(Rect2i(i % _mapa.ancho, i / _mapa.ancho, fin - i, 1), true)
 		i = abiertas.find(0, fin) if fin < abiertas.size() else -1
 	_despejadas = _encoger(abiertas)
+	if _brincando:
+		_bardas.resize(abiertas.size())
+		_bardas.fill(0)
+		_junto_a_barda.resize(abiertas.size())
+		_junto_a_barda.fill(0)
+		for lugar in _mapa.muros_bajos():
+			var barda := Vector2i(lugar % _mapa.ancho, lugar / _mapa.ancho)
+			_revisar_barda(barda)
+			var lado := _lado_del_brinco(barda, Vector2.ONE)
+			if lado != Vector2i.ZERO and zona(barda + lado) != zona(barda - lado):
+				# Brincando se llega: es el mismo terreno.
+				_unir(zona(barda + lado), zona(barda - lado))
 
 
 ## Pone un obstáculo rodeado de celdas libres. Como siempre se puede pasar
@@ -77,9 +124,10 @@ func cerrar_bloque(bloque: Rect2i) -> void:
 	cambios += 1
 	for y in range(bloque.position.y, bloque.end.y):
 		for x in range(bloque.position.x, bloque.end.x):
-			_rejilla.set_point_solid(Vector2i(x, y), true)
+			_tapar(Vector2i(x, y), true)
 			_zonas[y * _mapa.ancho + x] = 0
 	_revisar_despejadas(bloque.grow(1).intersection(Rect2i(0, 0, _mapa.ancho, _mapa.alto)))
+	_revisar_bardas(bloque)
 
 
 ## Vuelve a leer qué tan despacio se cruzan esas celdas.
@@ -93,11 +141,12 @@ func pesar(zona: Rect2i) -> void:
 				freno = 1.0 / PESO_AL_APLASTAR if _hay_que_romper(celda) else 1.0
 			if _base:
 				freno *= _mapa.freno_de_vehiculos(celda)
-			_rejilla.set_point_weight_scale(celda, 1.0 / freno)
+			_poner_peso(celda, 1.0 / freno)
 			if freno < 1.0:
 				_pesadas[celda] = true
 			else:
 				_pesadas.erase(celda)
+	_revisar_bardas(zona)
 
 
 ## Se quitó un obstáculo: suma a la zona vecina lo que ahora se puede pisar, también
@@ -137,9 +186,10 @@ func abrir_bloque(bloque: Rect2i) -> void:
 				numero = _ultima_zona
 			for celda in parte:
 				_zonas[celda.y * _mapa.ancho + celda.x] = numero
-				_rejilla.set_point_solid(celda, false)
+				_tapar(celda, false)
 				tocada = tocada.merge(Rect2i(celda, Vector2i.ONE))
 	_revisar_despejadas(tocada.grow(1).intersection(Rect2i(0, 0, _mapa.ancho, _mapa.alto)))
+	_revisar_bardas(tocada)
 
 
 ## Junta dos zonas en una.
@@ -157,7 +207,7 @@ func cerrar_celdas(celdas: Array[Vector2i]) -> void:
 	var tocada := Rect2i(celdas[0], Vector2i.ONE)
 	for celda in celdas:
 		_zonas[celda.y * _mapa.ancho + celda.x] = 0
-		_rejilla.set_point_solid(celda, true)
+		_tapar(celda, true)
 		tocada = tocada.merge(Rect2i(celda, Vector2i.ONE))
 	# Una celda de cada orilla que ya no se comunica con las otras.
 	var orillas: Array[Vector2i] = []
@@ -189,9 +239,10 @@ func cerrar_celdas(celdas: Array[Vector2i]) -> void:
 		for celda in parte:
 			_zonas[celda.y * _mapa.ancho + celda.x] = numero
 			if numero == 0:
-				_rejilla.set_point_solid(celda, true)
+				_tapar(celda, true)
 				tocada = tocada.merge(Rect2i(celda, Vector2i.ONE))
 	_revisar_despejadas(tocada.grow(1).intersection(Rect2i(0, 0, _mapa.ancho, _mapa.alto)))
+	_revisar_bardas(tocada)
 
 
 ## Las celdas a las que se llega desde ahí. Deja de buscar al juntar "tope".
@@ -295,9 +346,98 @@ func ruta(desde: Vector2, hasta: Vector2) -> PackedVector2Array:
 	if zona(inicio) == 0 or zona(inicio) != zona(fin):
 		return []
 	# El centro de la primera celda se conserva: ir directo al segundo punto podría rozar un muro.
-	var puntos := _rejilla.get_point_path(inicio, fin)
-	puntos.append(hasta)
+	var puntos: PackedVector2Array = []
+	if _brincando:
+		puntos = _con_brincos(_brincando.get_point_path(inicio, fin))
+	if puntos.is_empty():
+		puntos = _rejilla.get_point_path(inicio, fin)
+	if puntos:
+		puntos.append(hasta)
 	return puntos
+
+
+## Hacia dónde brinca una barda quien va de un punto al otro, o cero si no hay ninguna en medio.
+func brinco(desde: Vector2, hasta: Vector2) -> Vector2i:
+	var medio := Vector2i(((desde + hasta) * 0.5).floor())
+	if not se_brinca(medio) or not is_equal_approx(desde.distance_squared_to(hasta), 4.0):
+		return Vector2i.ZERO
+	return Vector2i((hasta - desde).sign())
+
+
+## Si ahí hay un muro bajo que un soldado puede brincar.
+func se_brinca(celda: Vector2i) -> bool:
+	return _brincando != null and _mapa.contiene(celda) and _bardas[celda.y * _mapa.ancho + celda.x] == 1
+
+
+## Pone, en lugar de cada barda, desde dónde se brinca y dónde se cae. Donde el camino cortaba
+## la esquina de una, la rodea. Devuelve una lista vacía si pasa entre dos: por ahí no se cabe.
+func _con_brincos(puntos: PackedVector2Array) -> PackedVector2Array:
+	var resultado: PackedVector2Array = []
+	for i in puntos.size():
+		var punto := puntos[i]
+		if _junto_a_barda[int(punto.y) * _mapa.ancho + int(punto.x)] == 0 or i == 0:
+			resultado.append(punto)
+			continue
+		var antes := resultado[-1]
+		if se_brinca(Vector2i(punto)):
+			var lado := Vector2(_lado_del_brinco(Vector2i(punto), puntos[i + 1] - puntos[i - 1]))
+			if lado == Vector2.ZERO or antes.distance_squared_to(punto - lado) > 1.1:
+				return []
+			if antes != punto - lado:
+				resultado.append(punto - lado)
+			resultado.append(punto + lado)
+			continue
+		if antes.x != punto.x and antes.y != punto.y:
+			var una := Vector2(antes.x, punto.y)
+			var otra := Vector2(punto.x, antes.y)
+			if se_brinca(Vector2i(una)):
+				if se_brinca(Vector2i(otra)):
+					return []
+				resultado.append(otra)
+			elif se_brinca(Vector2i(otra)):
+				resultado.append(una)
+		if antes != punto:
+			resultado.append(punto)
+	return resultado
+
+
+## Por dónde se cruza esa barda yendo hacia allá: hacen falta los dos lados libres.
+func _lado_del_brinco(celda: Vector2i, rumbo: Vector2) -> Vector2i:
+	var mejor := Vector2i.ZERO
+	var a_favor := 0.0
+	for eje: Vector2i in [Vector2i.RIGHT, Vector2i.DOWN]:
+		var va := rumbo.dot(eje)
+		if absf(va) > a_favor and zona(celda + eje) != 0 and zona(celda - eje) != 0:
+			a_favor = absf(va)
+			mejor = eje if va > 0.0 else -eje
+	return mejor
+
+
+func _revisar_barda(celda: Vector2i) -> void:
+	var se_puede := _lado_del_brinco(celda, Vector2.ONE) != Vector2i.ZERO
+	_bardas[celda.y * _mapa.ancho + celda.x] = int(se_puede)
+	_brincando.set_point_solid(celda, not se_puede)
+	_brincando.set_point_weight_scale(celda, PESO_AL_BRINCAR if se_puede else 1.0)
+	if se_puede:
+		var cerca := Rect2i(celda, Vector2i.ONE).grow(1).intersection(_rejilla.region)
+		for y in range(cerca.position.y, cerca.end.y):
+			for x in range(cerca.position.x, cerca.end.x):
+				_junto_a_barda[y * _mapa.ancho + x] = 1
+
+
+## Cambió algo ahí: puede que una barda ya no esté o que no quede lugar para brincarla.
+func _revisar_bardas(region: Rect2i) -> void:
+	if _brincando == null:
+		return
+	var cerca := region.grow(1).intersection(_rejilla.region)
+	for y in range(cerca.position.y, cerca.end.y):
+		for x in range(cerca.position.x, cerca.end.x):
+			var celda := Vector2i(x, y)
+			if _mapa.tipo(celda) == MapaSim.Celda.MURO_BAJO:
+				_revisar_barda(celda)
+			elif _bardas[y * _mapa.ancho + x]:
+				_bardas[y * _mapa.ancho + x] = 0
+				_brincando.set_point_weight_scale(celda, 1.0 / _mapa.freno(celda))
 
 
 ## Endereza lo que queda de una ruta desde donde está la unidad.
@@ -401,16 +541,28 @@ func _enderezar(puntos: PackedVector2Array) -> PackedVector2Array:
 	var actual := 0
 	while actual < puntos.size() - 1:
 		var siguiente := actual + 1
-		while siguiente + 1 < puntos.size() and atajo_libre(puntos[actual], puntos[siguiente + 1]):
+		var pisa := _estorbo(puntos[actual], puntos[siguiente])
+		while siguiente + 1 < puntos.size() and paso_libre(puntos[actual], puntos[siguiente + 1]):
+			pisa += _estorbo(puntos[siguiente], puntos[siguiente + 1])
+			if not _vale_atajo(puntos[actual], puntos[siguiente + 1], pisa):
+				break
 			siguiente += 1
 		resultado.append(puntos[siguiente])
 		actual = siguiente
 	return resultado
 
 
-## Si se puede ir en recta sin meterse en algo que la ruta quizá rodeaba, como alambre.
-func atajo_libre(desde: Vector2, hasta: Vector2) -> bool:
-	return paso_libre(desde, hasta) and not _cruza_pesadas(desde, hasta)
+## Si se puede ir en recta sin pasar por el punto de en medio.
+func atajo_libre(desde: Vector2, por: Vector2, hasta: Vector2) -> bool:
+	return paso_libre(desde, hasta) and _vale_atajo(desde, hasta, _estorbo(desde, por) + _estorbo(por, hasta))
+
+
+## Si una recta no se mete en algo que la ruta quizá rodeaba, como alambre. A un vehículo le
+## basta con no pisar más que por su ruta, que ya cruzaba lo que "pisa": dando vueltas para
+## tocar un punto pierde más.
+func _vale_atajo(desde: Vector2, hasta: Vector2, pisa: float) -> bool:
+	return not _cruza_pesadas(desde, hasta) \
+		or (_base != null and _estorbo(desde, hasta) <= pisa * PISA_DE_MAS + ROZA)
 
 
 func _cruza_pesadas(desde: Vector2, hasta: Vector2) -> bool:
@@ -421,6 +573,20 @@ func _cruza_pesadas(desde: Vector2, hasta: Vector2) -> bool:
 		if _pesadas.has(Vector2i(desde.lerp(hasta, float(i) / maxi(pasos, 1)).floor())):
 			return true
 	return false
+
+
+## Metros que cuesta de más, en una recta, lo que se cruza despacio.
+func _estorbo(desde: Vector2, hasta: Vector2) -> float:
+	if _pesadas.is_empty():
+		return 0.0
+	var largo := desde.distance_to(hasta)
+	var pasos := ceili(largo / PASO)
+	var suma := 0.0
+	for i in pasos:
+		var celda := Vector2i(desde.lerp(hasta, (i + 0.5) / pasos).floor())
+		if _pesadas.has(celda):
+			suma += _rejilla.get_point_weight_scale(celda) - 1.0
+	return suma * largo / maxi(pasos, 1)
 
 
 ## Reparte el terreno en zonas conectadas. Devuelve 1 donde quedó alguna.

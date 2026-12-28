@@ -84,6 +84,7 @@ var _por_caer: Dictionary[int, bool] = {}
 @onready var _vista_combate: VistaCombate = $VistaCombate
 ## Solo en un mapa nevado.
 var _invierno: Invierno
+var _rodadas := Rodadas.new()
 @onready var _niebla: NieblaGuerra = $Niebla
 @onready var _sonido: Sonido = $Sonido
 @onready var _letreros: LetrerosMapa = $Interfaz/Letreros
@@ -140,6 +141,8 @@ func _ready() -> void:
 		_invierno = Invierno.new()
 		add_child(_invierno)
 		_invierno.preparar(mapa, _vista_mapa, $Sol, $Ambiente.environment)
+	add_child(_rodadas)
+	_rodadas.preparar(mapa)
 	_camara.preparar(Rect2(0, 0, mapa.ancho, mapa.alto), Vector2(mapa.inicio_jugador))
 	if guardada.is_empty():
 		_empezar_partida()
@@ -313,6 +316,7 @@ func _process(delta: float) -> void:
 	_control.actualizar(fraccion)
 	_vista_mapa.casas.abrir(simulacion.casas, _control.casas_abiertas())
 	_vista_unidades.actualizar(simulacion, facciones, seleccion, fraccion, delta_vista)
+	_rodadas.actualizar(simulacion, _vista_unidades, delta_vista)
 	_vista_drones.actualizar(simulacion, facciones, fraccion, delta_vista)
 	_vista_aire.actualizar(simulacion, facciones, fraccion, delta_vista)
 	_vista_aire.bajar(simulacion, facciones, fraccion)

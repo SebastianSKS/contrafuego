@@ -13,6 +13,8 @@ var buscando := false
 var desviada := false
 ## Hacia dónde debe quedar al terminar. Vector2.ZERO si da igual.
 var frente := Vector2.ZERO
+## Al avanzar, el número que comparten los que recibieron la misma orden. Ver Compas.
+var grupo := 0
 
 
 func _init(que: Orden.Tipo, donde: Vector2, a_quien := 0) -> void:
@@ -22,4 +24,4 @@ func _init(que: Orden.Tipo, donde: Vector2, a_quien := 0) -> void:
 
 
 func resumen() -> Array:
-	return [tipo, destino, objetivo, buscando, desviada, frente]
+	return [tipo, destino, objetivo, buscando, desviada, frente, grupo]

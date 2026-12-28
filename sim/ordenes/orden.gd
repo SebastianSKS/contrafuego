@@ -79,6 +79,9 @@ enum Tipo {
 	MEJORAR,
 	## Quitar el edificio propio "objetivo" y recuperar parte de lo que costó.
 	DESMONTAR,
+	## Formarse a lo largo de una línea con el centro en "destino", todos viendo al mismo lado.
+	## "objetivo" trae su largo, su rumbo y si van peleando: ver formar().
+	FORMAR,
 }
 
 var tipo: Tipo
@@ -108,6 +111,21 @@ static func empezar_oleadas(de_bando: int) -> Orden:
 
 static func avanzar(de_bando: int, ids: PackedInt32Array, a: Vector2, encadenada := false) -> Orden:
 	return _crear(Tipo.AVANZAR, de_bando, ids, a, 0, encadenada)
+
+
+## La línea va de un punto al otro: ver Linea. "peleando" es como avanzar.
+static func formar(de_bando: int, ids: PackedInt32Array, desde: Vector2, hasta: Vector2, peleando := false,
+		encadenada := false) -> Orden:
+	var trazo := hasta - desde
+	var decimas := posmod(roundi(rad_to_deg(trazo.angle()) * 10.0), 3600)
+	return _crear(Tipo.FORMAR, de_bando, ids, (desde + hasta) / 2.0,
+		(roundi(trazo.length() * 10.0) * 3600 + decimas) * 2 + int(peleando), encadenada)
+
+
+## De una orden de formarse, los dos extremos de su línea.
+func trazo() -> PackedVector2Array:
+	var medio := Vector2.from_angle(deg_to_rad(objetivo / 2 % 3600 / 10.0)) * (objetivo / 7200 / 20.0)
+	return [destino - medio, destino + medio]
 
 
 static func atacar(de_bando: int, ids: PackedInt32Array, a_quien: int, encadenada := false) -> Orden:

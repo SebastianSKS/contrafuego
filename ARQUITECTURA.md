@@ -169,7 +169,7 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 ## 4m. Camiones y camionetas
 
 - **Interferencia (22):** `interferencia` (metros) en `DatosEdificio` y `DatosUnidad`; con más de 0, cualquiera la emite. `Vuelo.emisores()` los junta, `_se_corta()` decide y `Vuelo.llega()` responde antes de lanzar, para el aviso y para el comandante. `Dron.cortado` se guarda.
-- `Acarreo.LEJOS` y `EXTRA_LEJOS` dan el pago extra. `Comandante._repartir_camiones()` elige punto con una orden común.
+- `Acarreo.LEJOS` y `DatosUnidad.extra_lejos` dan el pago extra; cada ejército tiene el suyo (26). `Comandante._repartir_camiones()` elige punto con una orden común.
 
 - `Acarreo` (`sim/economia/acarreo.gd`) mueve los camiones. Un camión es un `DatosUnidad` con `carga_por_metro` mayor que 0. Solo actúa si la unidad no tiene `tarea`: así la orden del jugador siempre gana.
 - `Simulacion._aplicar` avisa a `Acarreo.ordenar` y `Acarreo.detener`, que deciden si después de la orden sigue trabajando (`Unidad.acarrea`) y en qué punto.
@@ -395,6 +395,16 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 - **Búnker:** es un fortín (`dotacion` > 0) con otros datos. Cuánto protege, cuántos caben por bando y si el Puesto lo sostiene están en `DatosEdificio` (`de_bala`, `de_cohete`, `de_explosion`, `de_granada`, `obra_a_balas`, `maximo`, `junto_al_nucleo`). Quien pregunte por un apoyo usa `Fortines.sostiene()`.
 - `ModeloBunker` no enseña gente: asoma una pieza `arma` por aspillera y las quita conforme caen.
 
+## 4zp. Movimiento con peso, juntos y brincando (27)
+
+- **`Conduccion`** (`sim/rutas/conduccion.gd`) dice a cuánto puede ir un vehículo (`tope()`, según las curvas que siguen y su destino) y si le conviene la reversa. `Movimiento` lleva su `Unidad.rapidez` hacia ese tope con `DatosUnidad.aceleracion` y `frenado`. Lo que pisa (zanja, alambre, costales) baja su rapidez de golpe, sin inercia: si no, la cruzaría volando.
+- **`Compas`** (`sim/rutas/compas.gd`) compara cada 10 ticks lo que le falta a cada quien de un pelotón, o de una misma orden de avanzar, y ajusta `Unidad.compas`. Nunca pone a nadie en cero.
+- **`Linea`** (`sim/rutas/linea.gd`) reparte los lugares de `Orden.FORMAR`. La vista previa llama a lo mismo, por `Simulacion.en_linea()`: lo que se ve antes de soltar es lo que se hace.
+- **Brincos:** `MapaSim.muros_bajos()` y `BuscadorRutas._con_brincos()`. Son **dos rejillas**: en la segunda esos muros están abiertos, y solo se usa si la ruta con brincos gana contando `PESO_AL_BRINCAR`. En la ruta queda como dos puntos seguidos, uno a cada lado. Mientras brinca, la unidad cuenta de este lado hasta caer; `Unidad.donde_pisa()` dice dónde, y es lo que se usa para anclar a quien recibe *alto* a medio brinco.
+- **Atascos:** se guarda lo menos que le ha faltado (`Unidad.faltaba`). Comparar solo con la revisión anterior no servía si la ruta cambiaba de largo una vez sí y otra no.
+- **Atajos sobre lo que frena:** un vehículo puede cortar una esquina que pise alambre o zanja si no pisa más que su ruta (`_vale_atajo`). Los soldados, no: con esa regla la defensa preparada bajaba de 99 % a 36 %, porque llegaban todos a la vez en lugar de uno tras otro.
+- **Vista:** `Rodadas` guarda el polvo y las marcas de llanta (un `MultiMesh` que recicla las más viejas). Una partícula lanzada con `emit_particle` no se apaga sola: `polvo.gdshader` la da de baja con `ACTIVE = false`. `ModeloUnidad` tiene `tirarse`, `apurar`, `brincar` y `lanzar`; los gestos son animaciones de `soldado.py`.
+
 ## 4zf. Mapa vivo
 
 - Todo es vista: nada entra a la simulación ni al guardado.
@@ -597,6 +607,20 @@ Los modelos cuestan cerca de un tercio de los FPS de media y bastante menos en e
 | Explosiones seguidas | 187 | 178 | |
 
 La simulación no cambió. El costo es de la tarjeta gráfica: texturas, árboles con hojas y mugre calculada en cada píxel.
+
+### Entregas 26 y 27 (bandos parejos y movimiento)
+Las 598 pasaron. 50 contra 50 con blindados en Villa Salitre, cinco vueltas alternadas: 124, 141, 134, 137 y 128 FPS (el 1% peor, 63 a 67); la versión anterior en las mismas vueltas, 136, 144, 130, 137 y 130 (59 a 69). La laptop rendía menos ese día con las dos.
+Fácil pierde 3 de 3 y Difícil gana 2 de 3. Por zonas en Difícil, 12 partidas con las mismas semillas: el jugador automático gana 10; con la versión anterior, 11.
+
+| Computadora contra computadora, con el movimiento nuevo | Litoral | Interior |
+|---|---|---|
+| Villa Salitre (28 partidas) | 12 | 16 |
+| Paso de Varn (28) | 16 | 12 |
+| Valle de Varn (76) | 28 | 48 |
+
+- **Los dos comandantes no pueden compartir semilla.** Decidían lo mismo en el mismo tick y la medición salía inclinada sin que nada estuviera mal.
+- **El lugar pesa más que el ejército:** en Villa Salitre gana 22 de 28 la base del jugador; por puntos en Paso de Varn, 18 de 24 la del rival. Hay que voltear siempre los bandos para medir.
+- Bajar precios al Litoral arreglaba Villa Salitre y rompía Paso de Varn. Lo que crece con el tamaño del mapa se corrige con algo que también crezca: la carga de los camiones.
 
 ### Entrega 25 (humo de vehículos, zanja y búnker)
 Las 563 pasaron. 50 contra 50 con blindados en Villa Salitre, vueltas alternadas: 155 y 153 FPS (el 1% peor, 71 y 71); la versión anterior, 155 y 152 (69 y 70). Difícil gana 3 de 3 y Fácil pierde 3 de 3. Por zonas, el jugador automático gana 3 de 3 en las tres dificultades, en 33 a 46 minutos.

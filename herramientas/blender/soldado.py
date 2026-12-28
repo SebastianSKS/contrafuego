@@ -18,10 +18,13 @@ CINTURA = Vector((0, 0.95, 0))
 CUELLO = Vector((0, 1.44, 0))
 MUSLO, CANILLA = 0.40, 0.38
 TOBILLO = 0.12
+# Lo más que una postura puede meter en el suelo.
+HUNDIDO = 0.01
 # Donde queda la empuñadura del arma al construirla. Luego cada animación la mueve.
 ARMA = Vector((0, 1.2, -0.4))
 # Metros por ciclo de carrera. El juego usa el mismo número para no patinar.
 ZANCADA = 1.9
+PASO_AGAZAPADO = 1.45
 PASO_ARRASTRE = 0.9
 PASO_PRESO = 1.3
 
@@ -298,6 +301,25 @@ class Postura:
         return d
 
 
+def puntas(malla):
+    """De cada hueso, los vértices que más sobresalen: con esos basta para saber qué toca el suelo."""
+    lados = [Vector((x, y, z)) for x in (-1, 0, 1) for y in (-1, 0, 1) for z in (-1, 0, 1) if x or y or z]
+    por_hueso = {}
+    for lugar, hueso in zip(malla.vertices, malla.huesos):
+        por_hueso.setdefault(hueso, []).append(lugar)
+    return {hueso: [max(lugares, key=lado.dot) for lado in lados]
+            for hueso, lugares in por_hueso.items() if hueso not in ("arma", "boca")}
+
+
+def asentar(movimientos, puntas):
+    """Sube la postura si algo quedó bajo tierra: lo enterrado se dibujaría en silueta."""
+    hondo = min((movimientos[hueso] @ p).y for hueso, lugares in puntas.items() for p in lugares)
+    if hondo >= -HUNDIDO:
+        return movimientos
+    sube = mover(0, -HUNDIDO - hondo, 0)
+    return {hueso: sube @ m for hueso, m in movimientos.items()}
+
+
 def aplicar(nodo, movimientos, cuadro):
     a_juego = A_BLENDER.inverted()
     puestos = {}
@@ -384,10 +406,10 @@ def agachado(tipo, t):
                    rodillas={"d": (0.2, -1, -0.8), "i": (-0.2, 0.6, -1)})
 
 
-def _zancada(t):
+def _zancada(t, largo=ZANCADA):
     """Un pie durante el ciclo: apoyado va hacia atrás; luego vuelve por el aire."""
     apoyo = 0.4
-    medio = ZANCADA * apoyo / 2
+    medio = largo * apoyo / 2
     t %= 1.0
     if t < apoyo:
         a = t / apoyo
@@ -399,11 +421,11 @@ def _zancada(t):
     return z, y, -0.9 * math.sin((1 - a) * math.pi / 2) * (1 - a) + 0.2 * a
 
 
-def _piernas_corriendo(t):
+def _piernas_corriendo(t, largo=ZANCADA, alza=1.0):
     pies, giros = {}, {}
     for lado, s, fase in ((1, "d", 0.0), (-1, "i", 0.5)):
-        z, y, punta = _zancada(t + fase)
-        pies[s] = (0.1 * lado, y, z)
+        z, y, punta = _zancada(t + fase, largo)
+        pies[s] = (0.1 * lado, TOBILLO + (y - TOBILLO) * alza, z)
         giros[s] = (punta, 0, 0)
     return dict(pies=pies, pies_giro=giros, rodillas={"d": (0.05, 0.1, -1), "i": (-0.05, 0.1, -1)})
 
@@ -428,6 +450,119 @@ def avanzar(tipo, t):
     return Postura(pelvis=(0, 0.8 - 0.02 * bote, 0), pelvis_giro=(-0.05, 0.1 * vaiven, 0),
                    torso=(-0.19, -0.1, 0), cabeza=(-0.05, 0, -0.08), arma=lugar, arma_giro=giro,
                    **_piernas_corriendo(t))
+
+
+def agazapado(tipo, t):
+    """Corre doblado, con la cabeza abajo: le están tirando."""
+    lugar, giro = PORTES[tipo]["correr"]
+    vaiven = math.cos((t - 0.2) * math.tau)
+    bote = math.cos((t - 0.2) * 2 * math.tau)
+    baja = 0.0 if tipo in ("antiblindaje", "morterista") else 0.1
+    return Postura(pelvis=(0, 0.64 - 0.025 * bote, 0.08), pelvis_giro=(-0.35, 0.12 * vaiven, 0),
+                   torso=(-0.78, -0.14 * vaiven, 0.03 * vaiven), cabeza=(-0.35, 0, 0),
+                   arma=(lugar[0], lugar[1] - baja, lugar[2] - 0.06),
+                   arma_giro=(giro[0] - 0.25, giro[1] * 0.7, giro[2]), **_piernas_corriendo(t, PASO_AGAZAPADO, 0.6))
+
+
+def pecho_tierra(tipo, t):
+    """Tirado boca abajo, apoyado en los codos y con el arma al frente."""
+    if tipo == "morterista":
+        return servir(t)
+    aire = math.sin(t * math.tau)
+    en_hombro = tipo == "antiblindaje"
+    return Postura(pelvis=(0, 0.17, 0.42), pelvis_giro=(-1.5, 0, 0), torso=(-1.27 - 0.01 * aire, 0, 0),
+                   cabeza=(-0.12, 0.05 * aire, 0),
+                   arma_suelta=((0.24 if en_hombro else 0.12, 0.42 if en_hombro else 0.34, -0.3), (0.02, 0, 0)),
+                   codos={"d": (1, -0.5, 0.2), "i": (-0.8, -0.8, 0.1)},
+                   pies={"d": (0.27, 0.13, 1.13), "i": (-0.2, 0.13, 1.16)},
+                   pies_giro={"d": (-2.6, -0.4, 0), "i": (-2.7, 0.3, 0)},
+                   rodillas={"d": (0.5, -1, 0), "i": (-0.4, -1, 0)})
+
+
+def brincar(tipo):
+    """Pasa un muro de 95 cm con una mano encima. Avanza 2 m: eso lo hace el juego."""
+    lugar, giro = PORTES[tipo]["correr"]
+    arma = dict(arma=lugar, arma_giro=giro)
+    return [
+        (0.0, correr(tipo, 0.85)),
+        (0.16, Postura(pelvis=(0.02, 0.84, -0.04), pelvis_giro=(-0.15, 0, 0), torso=(-0.5, -0.12, 0.06),
+                       cabeza=(-0.1, 0, 0), manos={"i": (-0.24, 1.0, -0.5)},
+                       pies={"d": (0.15, 0.5, -0.26), "i": (-0.1, TOBILLO, 0.24)},
+                       pies_giro={"d": (0.2, 0, 0), "i": (-0.5, 0, 0)}, **arma)),
+        (0.32, Postura(pelvis=(0.07, 1.17, -0.02), pelvis_giro=(-0.1, 0.15, -0.3), torso=(-0.62, -0.1, -0.22),
+                       cabeza=(-0.15, 0, 0), manos={"i": (-0.26, 1.0, -0.16)},
+                       pies={"d": (0.32, 1.12, -0.42), "i": (0.02, 0.66, 0.38)},
+                       pies_giro={"d": (0.3, 0, 0), "i": (-0.9, 0, 0)},
+                       rodillas={"d": (0.5, 0.6, -1), "i": (0, 0.1, -1)}, **arma)),
+        (0.46, Postura(pelvis=(0.06, 1.1, -0.04), pelvis_giro=(0, 0.1, -0.2), torso=(-0.45, -0.1, -0.1),
+                       cabeza=(-0.2, 0, 0), manos={"i": (-0.32, 1.0, 0.14)},
+                       pies={"d": (0.22, 0.58, -0.42), "i": (0.0, 1.13, 0.16)},
+                       pies_giro={"d": (0.2, 0, 0), "i": (-0.4, 0, 0)},
+                       rodillas={"d": (0.2, 0.2, -1), "i": (-0.2, 0.8, -1)}, **arma)),
+        (0.62, Postura(pelvis=(0.02, 0.68, 0.0), pelvis_giro=(-0.2, 0, 0), torso=(-0.55, 0, 0),
+                       cabeza=(-0.15, 0, 0), pies={"d": (0.13, TOBILLO, -0.2), "i": (-0.1, 0.5, 0.06)},
+                       pies_giro={"d": (0, 0, 0), "i": (-0.4, 0, 0)}, **arma)),
+        (0.8, correr(tipo, 0.22)),
+    ]
+
+
+def lanzar(tipo):
+    """Una granada por encima del hombro. Sale de la mano a los 0.36 s."""
+    suya = dict(arma=(-0.04, 1.06, -0.26), arma_giro=(-0.55, 0.6, 0.25))
+    if tipo in ("antiblindaje", "morterista"):
+        suya = dict(arma=(-0.2, 1.3, -0.2), arma_giro=(0.3, 0.2, 0))
+    firmes = dict(pies={"d": (0.19, TOBILLO, 0.32), "i": (-0.16, TOBILLO, -0.3)})
+    return [
+        (0.0, quieto(tipo, 0)),
+        (0.2, Postura(pelvis=(0.02, 0.8, 0.09), pelvis_giro=(0, -0.35, 0), torso=(0.14, -0.75, 0.08),
+                      cabeza=(0.12, -0.1, 0), manos={"d": (0.5, 1.56, 0.36)},
+                      codos={"d": (1, 0.1, 0.4), "i": (-0.6, -1, 0)}, **suya, **firmes)),
+        (0.36, Postura(pelvis=(0, 0.83, -0.08), pelvis_giro=(-0.05, 0.1, 0), torso=(-0.24, 0.25, 0),
+                       cabeza=(0.05, 0, 0), manos={"d": (0.24, 1.86, -0.3)},
+                       codos={"d": (1, 0.2, 0), "i": (-0.6, -1, 0)}, **suya, **firmes)),
+        (0.5, Postura(pelvis=(0, 0.77, -0.13), pelvis_giro=(-0.1, 0.3, 0), torso=(-0.52, 0.45, 0),
+                      cabeza=(-0.05, 0, 0), manos={"d": (-0.02, 1.0, -0.66)},
+                      codos={"d": (1, -0.3, 0), "i": (-0.6, -1, 0)}, **suya, **firmes)),
+        (0.8, quieto(tipo, 0)),
+    ]
+
+
+def recargar(tipo):
+    """De rodillas: cambia el cargador, corre el cerrojo o mete otro cohete, según el arma."""
+    lugar, giro = PORTES[tipo]["apuntar"]
+    inicio = agachado(tipo, 0)
+    if tipo == "tirador":
+        def con_mano(mano, inclina=0.0):
+            p = agachado(tipo, 0)
+            p.manos = {"d": mano}
+            p.arma_giro = (0.03 + inclina, 0, -0.12)
+            return p
+        return [(0.0, inicio), (0.25, con_mano((0.27, 1.06, -0.32))), (0.4, con_mano((0.29, 1.13, -0.32), 0.05)),
+                (0.6, con_mano((0.29, 1.13, -0.14), 0.08)), (0.8, con_mano((0.29, 1.13, -0.32), 0.05)),
+                (0.95, con_mano((0.27, 1.06, -0.32))), (1.2, inicio)]
+    if tipo == "antiblindaje":
+        def rodilla(**cambios):
+            p = agachado(tipo, 0)
+            p.arma, p.arma_giro = (0.24, 1.22, -0.2), (-0.42, 0.1, 0)
+            p.torso = (-0.32, -0.1, 0)
+            p.__dict__.update(cambios)
+            return p
+        return [(0.0, inicio), (0.35, rodilla()), (0.7, rodilla(manos={"i": (-0.34, 0.92, 0.2)}, torso=(-0.22, 0.25, 0))),
+                (1.15, rodilla(manos={"i": (0.06, 0.62, -0.62)}, torso=(-0.45, -0.25, 0))),
+                (1.4, rodilla(manos={"i": (0.1, 0.72, -0.5)}, torso=(-0.42, -0.25, 0))),
+                (1.7, rodilla()), (2.1, inicio)]
+    lento = 1.45 if tipo == "ametrallador" else 1.0
+
+    def bajada(mano=None):
+        p = agachado(tipo, 0)
+        p.arma, p.arma_giro = (lugar[0], lugar[1] - 0.13, lugar[2]), (0.24, 0.12, -0.45)
+        p.cabeza = (-0.4, -0.1, 0)
+        if mano:
+            p.manos = {"i": mano}
+        return p
+    return [(0.0, inicio), (0.22 * lento, bajada()), (0.5 * lento, bajada((-0.22, 0.6, 0.0))),
+            (0.85 * lento, bajada((0.08, 0.62, -0.38))), (1.02 * lento, bajada((0.09, 0.7, -0.38))),
+            (1.25 * lento, bajada((0.12, 0.82, -0.38))), (1.6 * lento, inicio)]
 
 
 def caidas(tipo):
@@ -569,18 +704,25 @@ def preso(tipo, t):
 CICLOS = {"arrastrar": (arrastrar, 0.7, 1), "rendido": (rendido, 3.0, 6), "preso": (preso, 0.6, 1),
           "quieto": (quieto, 4.0, 6), "apuntar": (apuntar, 2.4, 6), "agachado": (agachado, 2.4, 6),
           "correr": (correr, 0.8, 1), "avanzar": (avanzar, 0.8, 1), "herido": (herido, 4.0, 6),
+          "agazapado": (agazapado, 0.6, 1), "pecho_tierra": (pecho_tierra, 2.4, 6),
           "trabajar": (trabajar, 0.9, 3)}
+RECARGAN = ("fusilero", "ametrallador", "antiblindaje", "tirador", "ingeniero")
 PROPIOS = {"medico": {"atender": (atender, 1.2, 4)}, "operador_dron": {"pilotar": (pilotar, 3.0, 5)}}
 
 
-def animar(nodo, tipo):
+def animar(nodo, tipo, malla):
     nodo.animation_data_create()
+    salientes = puntas(malla)
 
     def grabar(nombre, posturas):
         accion = bpy.data.actions.new(nombre)
         nodo.animation_data.action = accion
         for cuadro, postura in posturas:
-            aplicar(nodo, postura.movimientos(tipo), cuadro)
+            movimientos = postura.movimientos(tipo)
+            if not nombre.startswith("caer") and nombre != "herido":
+                # El que cae sí se hunde: la mochila se aplasta y ya no se dibuja en silueta.
+                movimientos = asentar(movimientos, salientes)
+            aplicar(nodo, movimientos, cuadro)
         pista = nodo.animation_data.nla_tracks.new()
         pista.name = nombre
         pista.strips.new(nombre, 0, accion)
@@ -590,7 +732,10 @@ def animar(nodo, tipo):
     for nombre, (funcion, segundos, paso) in ciclos.items():
         total = round(segundos * CUADROS)
         grabar(nombre, [(c, funcion(tipo, c / total)) for c in range(0, total + 1, paso)])
-    for nombre, claves in caidas(tipo).items():
+    gestos = {"brincar": brincar(tipo), "lanzar": lanzar(tipo), **caidas(tipo)}
+    if tipo in RECARGAN:
+        gestos["recargar"] = recargar(tipo)
+    for nombre, claves in gestos.items():
         grabar(nombre, [(round(s * CUADROS), p) for s, p in claves])
 
 
@@ -611,7 +756,7 @@ def crear(tipo, ejercito=LITORAL):
     (ARMAS_INTERIOR.get(tipo, arma) if ejercito == INTERIOR else arma)(m)
     figura = m.objeto("figura", nodo)
     figura.modifiers.new("esqueleto", 'ARMATURE').object = nodo
-    animar(nodo, tipo)
+    animar(nodo, tipo, m)
     exportar("unidades/%s%s.glb" % (tipo, "_interior" if ejercito == INTERIOR else ""), animado=True, camuflaje=True)
 
 

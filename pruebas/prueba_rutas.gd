@@ -67,7 +67,7 @@ func prueba_200_rutas_reales_no_tocan_muros() -> void:
 		if ruta.is_empty() or ruta[-1] != destino:
 			sin_ruta += 1
 		for punto in ruta:
-			if not rutas.paso_libre(actual, punto):
+			if not rutas.paso_libre(actual, punto) and rutas.brinco(actual, punto) == Vector2i.ZERO:
 				con_choque += 1
 			actual = punto
 	verificar_igual(sin_ruta, 0, "rutas que no llegan")

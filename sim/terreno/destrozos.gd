@@ -126,7 +126,7 @@ func _pasar_encima(sim: Simulacion, unidad: Unidad) -> void:
 			if _tronco_de.has(celda):
 				_deshacer_tronco(sim, _tronco_de[celda])
 			elif unidad.datos.aplasta and sim.mapa.rompible(celda):
-				_por_romper[celda] = unidad.posicion - unidad.mirando * 5.0
+				_por_romper[celda] = unidad.posicion - unidad.marcha() * 5.0
 
 
 func _romper(sim: Simulacion, celda: Vector2i, desde: Vector2) -> void:

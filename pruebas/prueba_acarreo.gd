@@ -88,8 +88,8 @@ func prueba_ir_lejos_conviene() -> void:
 		punto.bando = 0
 		punto.dominio = 1.0
 		sim.economia.puntos.append(punto)
-	verificar_igual(range(3).map(func(i: int) -> int: return Acarreo.carga_de(sim, CAMION, 0, i)), [20, 30, 105],
-		"medio por metro y, desde 60 m, tres cuartos")
+	verificar_igual(range(3).map(func(i: int) -> int: return Acarreo.carga_de(sim, CAMION, 0, i)), [20, 30, 155],
+		"medio por metro y, desde 60 m, uno y cuarto")
 	var rinden: Array[float] = []
 	for i: int in [0, 2]:
 		var camion := sim.crear_unidad(CAMION, 0, casa + Vector2(9, 0))

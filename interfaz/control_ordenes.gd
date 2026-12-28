@@ -15,6 +15,10 @@ const RIVAL := 1
 const ARRASTRE_MINIMO := 6.0
 ## Metros que hay que arrastrar para que cuente como un trazo.
 const TRAZO_MINIMO := 1.5
+## Lo que hay que arrastrar una orden de ir para que cuente como formarse en línea: metros
+## en el suelo y además píxeles, para que de lejos un clic movido siga siendo un clic.
+const LINEA_MINIMA := 2.0
+const LINEA_MINIMA_EN_PANTALLA := 18.0
 const RADIO_CLIC_MINIMO := 12.0
 const ANCHO_SOLDADO := 0.4
 ## Metros alrededor de un herido donde cuenta el clic.
@@ -114,6 +118,12 @@ var _inicio_trazo := Vector2.INF
 var _pidiendo := -1
 ## Dónde se empezó a trazar por dónde cruza el avión, o INF.
 var _inicio_franja := Vector2.INF
+## La línea que se traza con una orden de ir: dónde empezó, o INF; con quiénes, si van
+## peleando y si se encadena.
+var _inicio_linea := Vector2.INF
+var _de_la_linea: PackedInt32Array = []
+var _linea_peleando := false
+var _linea_encadena := false
 ## A lo largo de Y en vez de X. Se recuerda de una a otra.
 var _vertical := false
 ## La casa bajo el cursor a la que entrarían los elegidos con un clic derecho, o 0.
@@ -163,6 +173,7 @@ func actualizar(fraccion: float) -> void:
 	_vista_ordenes.frente_previo = {}
 	if _orientando:
 		_vista_ordenes.frente_previo = {desde = _centro_de_llegada(), hacia = _hacia_donde(_camara.punto_en_suelo(_raton))}
+	_trazar_linea()
 	var sobre_enemigo := not _seleccion.esta_vacia() \
 		and (unidad_en(_raton, RIVAL) != 0 or edificio_en(_raton, RIVAL) != null
 		or (Input.is_key_pressed(KEY_CTRL) and _por_derribar(_raton) != null))
@@ -954,6 +965,9 @@ func _unhandled_input(evento: InputEvent) -> void:
 					_fortificar_en(boton.position, boton.shift_pressed)
 			elif _inicio_franja != Vector2.INF:
 				_pedir_aire_en(_inicio_franja, _camara.punto_en_suelo(boton.position))
+			elif _inicio_linea != Vector2.INF and _linea_peleando:
+				_raton = boton.position
+				_soltar_linea()
 			elif _inicio_frente != Vector2.INF:
 				_orientar_a(_camara.punto_en_suelo(boton.position))
 			elif _centro_zona != Vector2.INF:
@@ -961,7 +975,13 @@ func _unhandled_input(evento: InputEvent) -> void:
 				_patrullar_en(_centro_zona, _radio_zona(_camara.punto_en_suelo(_raton)), boton.shift_pressed)
 			elif _presionado:
 				_terminar(boton)
-		elif boton.button_index == MOUSE_BUTTON_RIGHT and boton.pressed:
+		elif boton.button_index == MOUSE_BUTTON_RIGHT and not boton.pressed:
+			if _inicio_linea != Vector2.INF and not _linea_peleando:
+				_raton = boton.position
+				_soltar_linea()
+		elif boton.button_index == MOUSE_BUTTON_RIGHT:
+			_raton = boton.position
+			_inicio_linea = Vector2.INF
 			if _coloca_algo():
 				dejar_de_colocar()
 			elif modo():
@@ -1046,10 +1066,12 @@ func _unhandled_input(evento: InputEvent) -> void:
 func _notification(que: int) -> void:
 	if que == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		_cancelar_caja()
+		_inicio_linea = Vector2.INF
 
 
 func _empezar(boton: InputEventMouseButton) -> void:
 	_raton = boton.position
+	_inicio_linea = Vector2.INF
 	if _colocando != -1:
 		_construir_en(boton.position, boton.shift_pressed)
 		return
@@ -1142,6 +1164,7 @@ func soltar_raton() -> void:
 	_inicio_frente = Vector2.INF
 	_inicio_franja = Vector2.INF
 	_inicio_trazo = Vector2.INF
+	_inicio_linea = Vector2.INF
 
 
 func _cancelar_caja() -> void:
@@ -1208,7 +1231,47 @@ func _ordenar_en(en_pantalla: Vector2, tipo: Orden.Tipo, encadenar: bool) -> voi
 			return
 	if tipo == Orden.Tipo.MOVER and _entrar_en(en_pantalla, encadenar):
 		return
-	_mandar_a(_camara.punto_en_suelo(en_pantalla), ids, tipo, encadenar)
+	# Salen de inmediato. Si después arrastra, al soltar se les cambia por formarse ahí.
+	_inicio_linea = _camara.punto_en_suelo(en_pantalla)
+	_de_la_linea = ids
+	_linea_peleando = tipo == Orden.Tipo.AVANZAR
+	_linea_encadena = encadenar
+	if not encadenar:
+		_mandar_a(_inicio_linea, ids, tipo, false)
+
+
+## La orden de formarse que saldría con el cursor donde está, o null si no se ha arrastrado.
+func _orden_de_linea() -> Orden:
+	var hasta := _camara.punto_en_suelo(_raton)
+	if _inicio_linea == Vector2.INF or _inicio_linea.distance_to(hasta) < LINEA_MINIMA \
+			or _camara.unproject_position(Vector3(_inicio_linea.x, 0.0, _inicio_linea.y)).distance_to(_raton) < LINEA_MINIMA_EN_PANTALLA:
+		return null
+	return Orden.formar(BANDO, _de_la_linea, _inicio_linea, hasta, _linea_peleando, _linea_encadena)
+
+
+## Enseña dónde quedaría cada quien si se soltara ahora.
+func _trazar_linea() -> void:
+	var orden := _orden_de_linea()
+	if orden == null:
+		_vista_ordenes.linea_previa = {}
+		return
+	var trazo := orden.trazo()
+	var previa := _vista_ordenes.linea_previa
+	if previa and previa.trazo == trazo and _simulacion.tick - previa.tick < Simulacion.TICKS_POR_SEGUNDO / 4:
+		return
+	_vista_ordenes.linea_previa = {trazo = trazo, tick = _simulacion.tick, peleando = _linea_peleando,
+		lugares = _simulacion.en_linea(_de_la_linea, trazo[0], trazo[1])}
+
+
+func _soltar_linea() -> void:
+	var orden := _orden_de_linea()
+	if orden:
+		# Ya contestaron al salir: aquí solo se corrige a dónde van.
+		_simulacion.ordenar(orden)
+	elif _linea_encadena:
+		_mandar_a(_inicio_linea, _de_la_linea, Orden.Tipo.AVANZAR if _linea_peleando else Orden.Tipo.MOVER, true)
+	_inicio_linea = Vector2.INF
+	_vista_ordenes.linea_previa = {}
 
 
 ## A ese lugar, sin importar qué haya en él.

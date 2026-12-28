@@ -103,6 +103,119 @@ func prueba_un_herido_se_acuesta_y_se_levanta() -> void:
 		modelo.free()
 
 
+func prueba_corre_agachado_se_tira_brinca_lanza_y_recarga() -> void:
+	for nombre in SOLDADOS:
+		var modelo := _crear(nombre)
+		var esqueleto: Skeleton3D = modelo.find_child("Skeleton3D", true, false)
+		var cabeza := esqueleto.find_bone("cabeza")
+		modelo.apurar(true)
+		_correr(modelo, 3.5, 20)
+		verificar_igual(String(modelo.postura()), "agazapado", nombre)
+		verificar(esqueleto.get_bone_global_pose(cabeza).origin.y < 1.3, "%s corre con la cabeza baja" % nombre)
+		modelo.apurar(false)
+		modelo.brincar(0.8)
+		_correr(modelo, 0.0, 6)
+		verificar_igual(String(modelo.postura()), "brincar", nombre)
+		modelo.brincar(0.0)
+		_correr(modelo, 0.0, 20)
+		verificar_igual(String(modelo.postura()), "quieto", nombre)
+		verificar(modelo.lanzar(Vector2(3, 0)) > 0.0 and modelo.mira_a == Vector2(3, 0), "%s voltea y la suelta un poco después" % nombre)
+		_correr(modelo, 0.0, 6)
+		verificar_igual(String(modelo.postura()), "lanzar", nombre)
+		_correr(modelo, 0.0, 20)
+		verificar(modelo.postura() == &"quieto" and modelo.mira_a == Vector2.INF, "%s vuelve a lo suyo" % nombre)
+		if (modelo.find_child("AnimationPlayer", true, false) as AnimationPlayer).has_animation(&"recargar"):
+			for i in 12:
+				modelo.disparar()
+			_correr(modelo, 0.0, 14)
+			verificar_igual(String(modelo.postura()), "recargar", nombre)
+			_correr(modelo, 0.0, 60)
+			verificar_igual(String(modelo.postura()), "quieto", "%s, una sola vez" % nombre)
+		if not nombre.begins_with("morterista"):
+			modelo.tirarse(true)
+			_correr(modelo, 0.0, 20)
+			verificar_igual(String(modelo.postura()), "pecho_tierra", nombre)
+			verificar(esqueleto.get_bone_global_pose(cabeza).origin.y < 0.6, "%s está en el suelo" % nombre)
+			_correr(modelo, 3.5, 20)
+			verificar_igual(String(modelo.postura()), "correr", "%s se para y corre" % nombre)
+		modelo.free()
+
+
+func _correr(modelo: ModeloUnidad, velocidad: float, cuadros: int) -> void:
+	for i in cuadros:
+		modelo.animar(velocidad, 0.05)
+
+
+## Lo que queda bajo el suelo se dibujaría en silueta, como a quien tapa una casa.
+func prueba_ninguna_postura_se_mete_en_el_suelo() -> void:
+	for nombre in SOLDADOS:
+		var modelo := _crear(nombre)
+		var malla: MeshInstance3D = modelo.find_child("figura", true, false)
+		var animador: AnimationPlayer = modelo.find_child("AnimationPlayer", true, false)
+		var salientes := _salientes(modelo)
+		for animacion in animador.get_animation_list():
+			if animacion.begins_with("caer") or animacion == "herido":
+				continue
+			for k in 5:
+				animador.play(animacion)
+				animador.seek(animador.get_animation(animacion).length * k / 4.0, true)
+				var hondo := _mas_hondo(modelo, malla, salientes)
+				verificar(hondo > -0.05, "%s, %s: queda a %.2f m" % [nombre, animacion, hondo])
+		# Ni mientras se tira.
+		animador.play(&"quieto")
+		modelo.tirarse(true)
+		for i in 12:
+			modelo.animar(0.0, 0.03)
+			var hondo := _mas_hondo(modelo, malla, salientes)
+			verificar(hondo > -0.08, "%s, al tirarse: queda a %.2f m" % [nombre, hondo])
+		modelo.free()
+
+
+## De cada hueso, menos el arma, los puntos de la malla que más sobresalen.
+func _salientes(modelo: ModeloUnidad) -> Dictionary[int, PackedVector3Array]:
+	var suelta := modelo.figura.instantiate()
+	var original: MeshInstance3D = suelta.find_child("figura", true, false)
+	var partes := original.mesh.surface_get_arrays(0)
+	var puntos: PackedVector3Array = partes[Mesh.ARRAY_VERTEX]
+	var huesos: PackedInt32Array = partes[Mesh.ARRAY_BONES]
+	var por := huesos.size() / puntos.size()
+	var de_cada := {} as Dictionary[int, PackedVector3Array]
+	for i in puntos.size():
+		var amarre := huesos[i * por]
+		if not de_cada.has(amarre):
+			de_cada[amarre] = PackedVector3Array()
+		de_cada[amarre].append(puntos[i])
+	var resultado := {} as Dictionary[int, PackedVector3Array]
+	for amarre in de_cada:
+		if original.skin.get_bind_name(amarre) in [&"arma", &"boca"]:
+			continue
+		var elegidos := PackedVector3Array()
+		for x in range(-1, 2):
+			for y in range(-1, 2):
+				for z in range(-1, 2):
+					var lado := Vector3(x, y, z)
+					var mejor := de_cada[amarre][0]
+					for punto in de_cada[amarre]:
+						if punto.dot(lado) > mejor.dot(lado):
+							mejor = punto
+					elegidos.append(mejor)
+		resultado[amarre] = elegidos
+	suelta.free()
+	return resultado
+
+
+func _mas_hondo(modelo: ModeloUnidad, malla: MeshInstance3D, salientes: Dictionary[int, PackedVector3Array]) -> float:
+	var esqueleto: Skeleton3D = modelo.find_child("Skeleton3D", true, false)
+	var altura := esqueleto.global_position.y
+	var hondo := INF
+	for amarre in salientes:
+		var hueso := esqueleto.find_bone(malla.skin.get_bind_name(amarre))
+		var lleva := esqueleto.get_bone_global_pose(hueso) * malla.skin.get_bind_pose(amarre)
+		for punto in salientes[amarre]:
+			hondo = minf(hondo, (lleva * punto).y + altura)
+	return hondo
+
+
 func prueba_los_pies_no_patinan() -> void:
 	# Mientras un pie está apoyado, retrocede respecto al cuerpo tanto como este avanza.
 	var modelo := _crear("fusilero")

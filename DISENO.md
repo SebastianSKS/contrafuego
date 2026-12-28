@@ -266,7 +266,7 @@ Pedido del usuario el 2026-12-26: dejarlos patrullando y que registren edificio 
 
 ### Camión de suministros y camioneta (Entrega 10e)
 
-- Los puntos siguen pagando igual que siempre. El camión trae **aparte** medio suministro por cada metro entre el punto y el Puesto de Mando: cerca trae poco y seguido, lejos trae más y se arriesga más. Desde 60 m, cada metro de más paga por uno y medio (Entrega 22): por minuto, un punto a 160 m rinde el doble que uno a 40.
+- Los puntos siguen pagando igual que siempre. El camión trae **aparte** medio suministro por cada metro entre el punto y el Puesto de Mando: cerca trae poco y seguido, lejos trae más y se arriesga más. Desde 60 m, cada metro de más paga extra (Entrega 22): por uno y medio con el camión del Interior y por dos y medio con el del Litoral (Entrega 26).
 - Con un camión elegido, sobre cada punto se lee lo que trae por viaje, también en los que aún no capturas.
 - **Trabaja solo:** va al punto propio más cercano que no atienda otro camión, carga 8 segundos, regresa y descarga 4. Un punto admite un camión.
 - **Obedece como todos.** Clic derecho en un punto tuyo: esa es su ruta. En cualquier otro lugar, o con *alto*, se queda ahí. Clic derecho junto a tu Puesto: vuelve a trabajar solo.
@@ -311,6 +311,26 @@ Pedido del usuario el 2026-12-26: dejarlos patrullando y que registren edificio 
 - **Contra drones:** dos siguen destruyendo a un blindado, pero el segundo tiene que esperar a que se disipe el humo que hizo soltar el primero.
 - No la gasta con golpes de menos de 1 % de su vida ni si le tiran a menos de 11 m, donde no taparía.
 
+### Vehículos con peso (Entrega 27)
+
+- **Arrancan y frenan poco a poco**, cada uno a su manera: la camioneta casi de golpe, el tanque y el obús despacio. Bajan la velocidad antes de una curva cerrada. La orden se sigue notando en el mismo instante.
+- **Reversa:** si el lugar queda a menos de 10 m y atrás, retroceden en vez de dar la vuelta. Si están peleando con alguien de frente, hasta 25 m: así no le enseñan la parte débil.
+- **Se les nota:** la carrocería se mece al arrancar, frenar y dar vuelta; levantan polvo en tierra y dejan marcas de llanta o de oruga que se quedan.
+- Lo que pisan los frena de inmediato: ninguno pasa volando una zanja o un alambre por la velocidad que traía.
+
+### Marchar juntos (Entrega 27)
+
+- **Un pelotón llega junto.** Quien se adelanta afloja el paso y quien se atrasa lo aprieta un poco. Al *avanzar atacando*, lo mismo entre todos los de esa orden: los vehículos ya no llegan solos.
+- Nadie se detiene a esperar, y quien venga de más de 25 m atrás no frena a los demás. Si les tiran o ven a un enemigo, cada quien vuelve a su propio paso.
+- **Formarse en línea:** clic derecho y arrastrar. Se reparten a lo largo de la línea, viendo al mismo lado, con los de apoyo tres pasos atrás y los vehículos al fondo. Antes de soltar se ve el lugar de cada quien. Si junto a su lugar hay con qué cubrirse de ese lado, se corre un poco hasta ahí.
+
+### Brincar bardas y tirarse al suelo (Entrega 27)
+
+- **Los soldados brincan los muros bajos** cuando rodearlos es más largo. Tardan casi un segundo y no disparan mientras tanto. Los vehículos no.
+- **Bajo fuego corren agachados.** Si los tienen clavados donde no hay con qué cubrirse, se tiran al suelo. Solo es cómo se ven: las reglas de cobertura y supresión son las mismas.
+- Lanzar una granada y recargar tienen su propio gesto.
+- **Queda fuera:** avanzar por saltos, una mitad cubriendo a la otra. Se hizo, se midió y se quitó: llegaban más tarde y con más bajas.
+
 ### Tanque, mortero y obús (Entrega 10g)
 
 **Tanque**
@@ -348,7 +368,7 @@ Los dos bandos tienen las mismas clases de tropa y los mismos edificios, con nú
 | Médico e ingeniero | 65 | 80 | En nada |
 | Operador de dron | 130 | 150 | En nada |
 | Camioneta | 120 | 160 | En nada |
-| Camión | 85 | 100 | En nada |
+| Camión | 85 | 100 | De lejos trae menos: 105 en vez de 155 a 160 m. Hasta 60 m, lo mismo |
 | Blindado viejo | 235 | 300 | Vida 500 en vez de 600, y peor puntería |
 | Tanque viejo | 410 | 520 | Vida 680 en vez de 800, menos blindaje de frente y peor puntería |
 | Obús viejo | 330 | 420 | Sus granadas se desvían 7 m en vez de 5 |
@@ -358,6 +378,7 @@ Los dos bandos tienen las mismas clases de tropa y los mismos edificios, con nú
 - Uno contra uno, el fusilero casi siempre le gana al miliciano. **Con el mismo dinero quedan parejos**, porque ellos son más. Conviene pelear desde cobertura y no dejarse rodear.
 - **Se ven distintos:** el Litoral lleva casco, chaleco y uniforme completo; el Interior, gorra, cartuchera cruzada y pantalón de civil. Al empezar, un aviso dice contra quién peleas.
 - El límite sigue siendo de 50 tropas para los dos.
+- **Por qué los camiones** (Entrega 26): quien es más barato saca antes su primer pelotón y gana la carrera por los puntos. Con los 12 de Villa Salitre eso decidía la partida: el Interior ganaba 24 de 28. La ventaja del camión del Litoral crece con el tamaño del mapa, igual que ese problema, y casi no toca a Paso de Varn. También cuenta para los que llegan solos.
 - Desde la 8c-1 se elige a cuál diriges.
 - **Queda fuera:** modelos propios para sus vehículos y armas exclusivas de un bando.
 
@@ -637,6 +658,7 @@ Reglas que se comprueban con pruebas automáticas:
 | Elegir a uno solo de su escuadra | Alt + clic |
 | Quedarse con uno / quitarlo / ir con él | En su tarjeta: clic / Mayús + clic / clic derecho |
 | Orden según contexto (mover, atacar, capturar) | Clic derecho |
+| Formarse en línea | Clic derecho y arrastrar |
 | Encadenar órdenes | Mayús + clic derecho |
 | Entrar a una casa / salir | Clic derecho en ella / clic derecho afuera |
 | Subir a un transporte | Clic derecho en él con soldados elegidos |

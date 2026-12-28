@@ -1,7 +1,7 @@
 # Progreso
 
-**Ahora:** entrega 25, humo automático de los vehículos, zanja antitanque y búnker. Lista; falta que el usuario la apruebe.
-**Sigue:** aprobar la 20, la 21, la 22, la 23, la 24, la 25, las 19, las 18, 15a a 15c, 16 y 17. También falta aprobar la 8b, la 12c, la 10i-1, la 10i-2 y las siete de la lista del video (13c, 14a a 14e y 10j). Después: 8c-2 (tutorial) y 12d (Puerto Acero).
+**Ahora:** pulir todo para superar a Defilade, sin esperar aprobación entre entregas (lo pidió el usuario). Listas la 26 (bandos parejos) y la 27 (movimiento). En curso, la 28 (edificios); luego la 29 (combate) y la 30 (interfaz y aspecto).
+**Sigue:** aprobar la 20, la 21, la 22, la 23, la 24, la 25, la 26, la 27, las 19, las 18, 15a a 15c, 16 y 17. También falta aprobar la 8b, la 12c, la 10i-1, la 10i-2 y las siete de la lista del video (13c, 14a a 14e y 10j). Después: 8c-2 (tutorial) y 12d (Puerto Acero).
 
 ## Entregas
 
@@ -98,6 +98,8 @@ El usuario pidió el 2026-12-25 sumarlas antes de agrandar las ciudades.
 | 23 | Fortines en cadena desde la base avanzada (la pidió el usuario) | Uno sostiene al siguiente; si cae uno, los de adelante quedan aislados y se ve | Por aprobar |
 | 24 | Trincheras que responden, ritmo ajustable, tres bases avanzadas, camiones que llegan solos, 18 mejoras de edificios, torre y desmontar (lo pidió el usuario) | Los soldados quedan dentro de la zanja; cada base recibe su camión; cada mejora cambia algo y se ve | Por aprobar |
 | 25 | Humo automático de tanque, blindado y transporte, zanja antitanque y búnker de concreto (lo pidió el usuario) | Un vehículo malherido se tapa solo sin desobedecer; ningún vehículo cruza la zanja sin frenarse; el búnker aguanta fusiles y cae con cohetes | Por aprobar |
+| 26 | Emparejar los bandos en Villa Salitre (lo pidió el usuario) | Entre dos computadoras, ningún ejército gana casi siempre | Por aprobar |
+| 27 | Vehículos con peso, pelotones que marchan juntos, formarse en línea arrastrando, brincar bardas y tirarse al suelo (lo pidió el usuario) | Un pelotón llega junto; los vehículos frenan, dan reversa y no se atoran; los soldados brincan bardas; todas las órdenes se siguen obedeciendo | Por aprobar |
 
 El multijugador no está: el juego es de una persona contra la computadora.
 
@@ -118,6 +120,18 @@ El multijugador no está: el juego es de una persona contra la computadora.
 | Disco C: con 92 GB libres | Alcanza de sobra; el proyecto será pequeño |
 
 ## Bitácora
+
+### 2026-12-27: Entregas 26 y 27, bandos parejos y movimiento
+Van juntas: el movimiento nuevo cambiaba el equilibrio y hubo que volver a medirlo.
+- **Bandos parejos:** en Villa Salitre el Interior ganaba 24 de 28. Ahora, 16 de 28. Los camiones del Litoral traen más en los viajes largos; los precios no cambiaron. En Paso de Varn queda 16 a 12 a favor del Litoral.
+- **Falta:** en Valle de Varn el Interior todavía gana 48 de 76. Se revisa al terminar la 29, que también mueve el equilibrio.
+- **Vehículos con peso:** arrancan, frenan antes de las curvas, dan reversa si el lugar queda atrás, se mecen y dejan polvo y marcas.
+- **Pelotones juntos:** al cruzar Villa Salitre, el primero y el último de cinco llegan con 1 s de diferencia; antes, con 6. Al avanzar con vehículos, con 1 s; antes, con 25.
+- **Formarse en línea:** clic derecho y arrastrar.
+- **Soldados:** brincan bardas, corren agachados bajo fuego, se tiran al suelo si los clavan sin cobertura, y tienen gesto para recargar y lanzar.
+- **Se probó y se quitó:** avanzar por saltos, una mitad cubriendo a la otra. Llegaban más tarde y con más bajas.
+- **Corregido:** vehículos que se quedaban dudando en una esquina. Pasan atorados menos de 0.7 % del tiempo.
+- **Pruebas:** las 598 pasan. 124 a 141 FPS; la versión anterior, medida al mismo tiempo, 130 a 144.
 
 ### 2026-12-27: Entrega 25, humo de vehículos, zanja y búnker
 - **Humo:** tanque, blindado y transporte sueltan solos una nube al quedar con media vida, o antes si se retiran. No cambia ninguna orden y no sale con la orden de atacar a alguien.

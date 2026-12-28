@@ -264,6 +264,9 @@ func actualizar(delta: float) -> void:
 		bala.edad += delta
 	_balas = _balas.filter(func(b: Dictionary) -> bool: return b.edad < b.dura)
 	for bala in _balas:
+		if bala.edad < 0.0:
+			# La granada todavía va en la mano.
+			continue
 		var trayecto: Vector3 = bala.hasta - bala.desde
 		var largo := minf(bala.largo, trayecto.length())
 		var punta: Vector3 = bala.desde + trayecto * (bala.edad / bala.dura)
@@ -352,7 +355,10 @@ func _lanzamiento(evento: Dictionary, simulacion: Simulacion, unidades: VistaUni
 	var hasta := Vector3(evento.hasta.x, 0.15, evento.hasta.y)
 	if desde.distance_to(hasta) < 0.5:
 		return
-	_balas.append({desde = desde, hasta = hasta, edad = 0.0, dura = float(evento.llega - simulacion.tick) / Simulacion.TICKS_POR_SEGUNDO,
+	# Cae cuando dice la simulación: solo sale un poco después, cuando la suelta la mano.
+	var suelta := modelo.lanzar(evento.hasta)
+	_balas.append({desde = desde, hasta = hasta, edad = -suelta,
+		dura = maxf(float(evento.llega - simulacion.tick) / Simulacion.TICKS_POR_SEGUNDO - suelta, 0.2),
 		color = COLOR_HUMAREDA if evento.humo else COLOR_GRANADA, largo = 0.35, grosor = 0.2,
 		sube = maxf(desde.distance_to(hasta) * CURVA, 2.0)})
 

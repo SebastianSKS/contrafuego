@@ -48,7 +48,7 @@ static func repartir(todas: Array[Unidad], punto: Vector2, rutas: BuscadorRutas,
 		# El punto exacto solo se respeta con una unidad: en grupo, uno fuera
 		# de la cuadrícula quedaría pegado a su vecino.
 		if antes.is_empty() and grupo.size() == 1 and rutas.zona(Vector2i(punto.floor())) == zona \
-				and rutas.cabe(punto) and _hay_espacio(punto, ocupadas):
+				and rutas.cabe(punto) and hay_espacio(punto, ocupadas):
 			lugares = [punto]
 		_emparejar(grupo, lugares, destinos)
 	return destinos
@@ -107,7 +107,7 @@ static func _lugares_amplios(vehiculos: Array[Unidad], punto: Vector2, rutas_veh
 	return lugares
 
 
-static func _hay_espacio(punto: Vector2, ocupadas: Dictionary[Vector2i, bool]) -> bool:
+static func hay_espacio(punto: Vector2, ocupadas: Dictionary[Vector2i, bool]) -> bool:
 	var pedidas: Dictionary[Vector2i, bool] = {}
 	reservar(punto, pedidas)
 	return not pedidas.keys().any(func(celda: Vector2i) -> bool: return ocupadas.has(celda))

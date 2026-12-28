@@ -9,3 +9,5 @@ figura = ExtResource("2")
 radio_rueda = 0.44
 via = 1.04
 ejes = PackedFloat32Array(-1.42, -0.47, 0.48, 1.43)
+doblan = 2
+blandura = 0.8

@@ -34,7 +34,7 @@ static func revisar(sim: Simulacion, unidad: Unidad, desde: Vector2, dano: float
 	if lejos > 0.0 and lejos < MUY_CERCA:
 		return
 	var hacia := unidad.posicion.direction_to(desde)
-	var se_va := unidad.camina() and unidad.mirando.dot(hacia) < 0.0
+	var se_va := unidad.camina() and unidad.marcha().dot(hacia) < 0.0
 	if unidad.vida > unidad.datos.vida * (AL_RETIRARSE if se_va else MALHERIDO):
 		return
 	var datos := unidad.datos.cortina

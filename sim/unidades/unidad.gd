@@ -40,6 +40,21 @@ var atasco := 0
 var faltaba := INF
 ## Se detuvo a disparar sin abandonar su ruta.
 var plantada := false
+## Vehículo: metros por segundo que lleva hacia donde apunta su casco. Menos de 0, hacia atrás.
+var rapidez := 0.0
+## Vehículo: va a donde le ordenaron sin dar la vuelta.
+var en_reversa := false
+## Metros por segundo a los que va para no separarse de los suyos, o 0 si va a su propio
+## paso. Lo lleva Compas.
+var compas := 0.0
+
+## --- Brincar un muro bajo (lo lleva Movimiento) ---
+## Ticks que le faltan para quedar de pie del otro lado y los que dura todo el brinco.
+var brinca := 0
+var brinco_dura := 0
+## De dónde sale y dónde cae.
+var brinco_desde := Vector2.ZERO
+var brinco_hasta := Vector2.ZERO
 
 ## --- Órdenes ---
 ## Lo que hace ahora, o null si no tiene órdenes.
@@ -166,11 +181,42 @@ var ascendio_en := -1000
 
 ## Metros por segundo a los que puede ir ahora.
 func velocidad() -> float:
-	return datos.velocidad * (1.0 - FRENO_POR_SUPRESION * supresion) * (CON_UN_HERIDO if sujeta else 1.0)
+	return (minf(compas, paso_maximo()) if compas > 0.0 else datos.velocidad) \
+		* (1.0 - FRENO_POR_SUPRESION * supresion) * (CON_UN_HERIDO if sujeta else 1.0)
+
+
+## Lo más rápido que puede ir para alcanzar a los suyos.
+func paso_maximo() -> float:
+	return datos.velocidad * (1.0 if datos.es_vehiculo else Compas.APRIETA)
+
+
+## Metros de camino que le faltan.
+func por_recorrer() -> float:
+	var suma := 0.0
+	var anterior := posicion
+	for punto in ruta:
+		suma += anterior.distance_to(punto)
+		anterior = punto
+	return suma
+
+
+## Si está encima de un muro bajo, a medio brinco.
+func brincando() -> bool:
+	return brinca > 0 and dentro == 0 and transporte == 0 and muere_en < 0 and rendida_en < 0
+
+
+## Desde dónde seguirá andando: a medio brinco, desde donde cae.
+func donde_pisa() -> Vector2:
+	return brinco_hasta if brincando() else posicion
 
 
 func esta_suprimida() -> bool:
 	return supresion >= SUPRIMIDA
+
+
+## Hacia dónde se mueve. Un vehículo en reversa va al revés de como mira.
+func marcha() -> Vector2:
+	return -mirando if rapidez < 0.0 else mirando
 
 
 func se_mueve() -> bool:

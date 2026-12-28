@@ -230,6 +230,16 @@ func estorbos_de_vehiculo() -> PackedByteArray:
 	return resultado
 
 
+## Las celdas con un muro bajo en pie, como lugares en la rejilla.
+func muros_bajos() -> PackedInt32Array:
+	var lugares: PackedInt32Array = []
+	var i := _celdas.find(Celda.MURO_BAJO)
+	while i != -1:
+		lugares.append(i)
+		i = _celdas.find(Celda.MURO_BAJO, i + 1) if i + 1 < _celdas.size() else -1
+	return lugares
+
+
 ## Quita un edificio destruido: sus celdas vuelven a ser suelo.
 func despejar(zona: Rect2i) -> void:
 	_llenar(zona, Celda.SUELO)

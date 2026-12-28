@@ -63,7 +63,7 @@ func _puede_elegir(unidad: Unidad) -> bool:
 func _elegir(sim: Simulacion, unidad: Unidad) -> void:
 	if unidad.tarea and not unidad.tarea.desviada:
 		# En pleno avance, el sitio que cuida es donde lo sorprendió el combate.
-		unidad.ancla = unidad.posicion
+		unidad.ancla = unidad.donde_pisa()
 	var amenazas := _amenazas(sim, unidad)
 	if amenazas.is_empty():
 		_elegir_sin_amenazas(sim, unidad)
@@ -109,13 +109,13 @@ func _elegir_sin_amenazas(sim: Simulacion, unidad: Unidad) -> void:
 	var hacia := unidad.frente if unidad.frente != Vector2.ZERO else unidad.mirando
 	var mejor := 0.0
 	if unidad.frente != Vector2.ZERO:
-		mejor = _abrigo(sim.mapa, Vector2i(unidad.posicion.floor()), hacia) * PUNTOS_PROTECCION
+		mejor = abrigo(sim.mapa, Vector2i(unidad.posicion.floor()), hacia) * PUNTOS_PROTECCION
 	elif sim.mapa.mejor_cobertura(Vector2i(unidad.posicion.floor())):
 		unidad.motivo = "Se queda: ya está junto a una cobertura"
 		return
 	var elegido := Vector2.INF
 	for sitio in _libres(sim, unidad):
-		var total := _abrigo(sim.mapa, Vector2i(sitio), hacia) * PUNTOS_PROTECCION \
+		var total := abrigo(sim.mapa, Vector2i(sitio), hacia) * PUNTOS_PROTECCION \
 			- COSTO_POR_METRO * unidad.posicion.distance_to(sitio)
 		if total > mejor:
 			mejor = total
@@ -128,7 +128,7 @@ func _elegir_sin_amenazas(sim: Simulacion, unidad: Unidad) -> void:
 
 
 ## Lo que tapa ese sitio de quien venga por ese lado. Lo que tapa otros vale la mitad.
-static func _abrigo(mapa: MapaSim, celda: Vector2i, hacia: Vector2) -> float:
+static func abrigo(mapa: MapaSim, celda: Vector2i, hacia: Vector2) -> float:
 	var protege := 0.0
 	for lado in 4:
 		var nivel := MapaSim.PROTECCION[mapa.cobertura(celda, lado)]

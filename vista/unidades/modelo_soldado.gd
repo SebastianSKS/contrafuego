@@ -3,17 +3,31 @@ extends ModeloUnidad
 
 ## Metros por segundo a los que se grabó la carrera: 1.9 m de zancada en 0.8 s.
 const VELOCIDAD_GRABADA := 1.9 / 0.8
+const VELOCIDAD_AGAZAPADO := 1.45 / 0.6
 const VELOCIDAD_A_RASTRAS := 0.9 / 0.7
 const VELOCIDAD_DE_PRESO := 1.3 / 0.6
 ## Segundos que tarda en pasar de una postura a otra.
 const MEZCLA := 0.18
+## Lo mismo para echarse al suelo o levantarse, y para pasar a un gesto.
+const MEZCLA_AL_SUELO := 0.32
+const MEZCLA_DE_GESTO := 0.08
 const RETROCESO := 0.05
 const COLOR_CAIDO := Color(0.66, 0.66, 0.66)
-const CARRERAS: Array[StringName] = [&"correr", &"avanzar"]
-const EN_CICLO: Array[StringName] = [&"quieto", &"apuntar", &"agachado", &"correr", &"avanzar",
+const CARRERAS: Array[StringName] = [&"correr", &"avanzar", &"agazapado"]
+const EN_CICLO: Array[StringName] = [&"quieto", &"apuntar", &"agachado", &"correr", &"avanzar", &"agazapado", &"pecho_tierra",
 	&"herido", &"atender", &"pilotar", &"trabajar", &"arrastrar", &"rendido", &"preso"]
+## Del tobillo a la punta y al talón de la bota.
+const PUNTA := Vector3(0, 0, -0.2)
+const TALON := Vector3(0, 0, 0.08)
 ## Segundos que tarda en ponerse de pie quien estaba herido.
 const LEVANTARSE := 0.8
+## Quien se tira al suelo se queda ahí al menos esto, para no andar subiendo y bajando.
+const TIRADO := 1.6
+## Segundos en que la granada sale de la mano.
+const SUELTA := 0.36
+## Tras estos tiros cambia el cargador, en cuanto lleva un momento sin a quién tirarle.
+const CARGADOR := 12
+const ANTES_DE_RECARGAR := 0.5
 ## El preso ya no trae arma. Se encoge en vez de solo enterrarla: lo tapado se dibuja en silueta.
 const SIN_ARMA := Vector3.ONE * 0.001
 
@@ -25,6 +39,10 @@ var _esqueleto: Skeleton3D
 var _animador: AnimationPlayer
 var _boca := -1
 var _arma := -1
+## De cada pie: su hueso, y dónde le quedan la punta y el talón.
+var _pies: Array[Array] = []
+## Cuánto falta para que termine de echarse al suelo o de levantarse.
+var _acostandose := 0.0
 var _agachado := false
 var _con_blanco := false
 var _tendido := false
@@ -33,6 +51,14 @@ var _pilota := false
 var _arrastra := false
 var _rendido := false
 var _trabaja := false
+var _tirado := 0.0
+var _apurado := false
+var _brinco := 0.0
+## Lo que hace una sola vez, como lanzar o recargar, y cuánto le falta.
+var _gesto := &""
+var _falta_gesto := 0.0
+var _tiros := 0
+var _espera_recarga := 0.0
 var _empuje := 0.0
 
 
@@ -51,6 +77,11 @@ func _preparar() -> void:
 	_animador = _cuerpo.find_child("AnimationPlayer", true, false)
 	_boca = _esqueleto.find_bone("boca")
 	_arma = _esqueleto.find_bone("arma")
+	for nombre: String in ["pie_d", "pie_i"]:
+		var hueso := _esqueleto.find_bone(nombre)
+		var reposo := _esqueleto.get_bone_global_rest(hueso)
+		var suela := Vector3(reposo.origin.x, 0.0, reposo.origin.z)
+		_pies.append([hueso, reposo.affine_inverse() * (suela + PUNTA), reposo.affine_inverse() * (suela + TALON)])
 	# Avanza a mano desde animar(): así respeta la pausa y no gasta si no se ve.
 	_animador.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	for nombre in EN_CICLO:
@@ -68,23 +99,33 @@ func animar(velocidad: float, delta: float) -> void:
 	if _tendido:
 		_animador.advance(delta)
 		return
-	var corre := velocidad > 0.1
+	var corre := velocidad > 0.1 and _brinco == 0.0
 	var postura := &"quieto"
 	var grabada := VELOCIDAD_GRABADA
+	_tirado = 0.0 if corre else maxf(_tirado - delta, 0.0)
+	_revisar_gesto(corre, delta)
 	if _rendido:
 		postura = &"preso" if corre else &"rendido"
 		grabada = VELOCIDAD_DE_PRESO
 	elif _arrastra:
 		postura = &"arrastrar"
 		grabada = VELOCIDAD_A_RASTRAS
+	elif _brinco > 0.0:
+		postura = &"brincar"
 	elif corre:
-		postura = &"avanzar" if _con_blanco else &"correr"
+		postura = &"avanzar" if _con_blanco else (&"agazapado" if _apurado else &"correr")
+		if postura == &"agazapado":
+			grabada = VELOCIDAD_AGAZAPADO
+	elif _gesto != &"":
+		postura = _gesto
 	elif _atiende:
 		postura = &"atender"
 	elif _pilota:
 		postura = &"pilotar"
 	elif _trabaja:
 		postura = &"trabajar"
+	elif _tirado > 0.0:
+		postura = &"pecho_tierra"
 	elif _agachado:
 		postura = &"agachado"
 	elif _con_blanco:
@@ -92,15 +133,76 @@ func animar(velocidad: float, delta: float) -> void:
 	var anterior := StringName(_animador.current_animation)
 	if anterior != postura:
 		var paso := _animador.current_animation_position
-		_animador.play(postura, MEZCLA)
+		var mezcla := MEZCLA
+		if postura == &"pecho_tierra" or anterior == &"pecho_tierra":
+			mezcla = MEZCLA_AL_SUELO
+			_acostandose = MEZCLA_AL_SUELO
+		elif postura == _gesto or postura == &"brincar":
+			mezcla = MEZCLA_DE_GESTO
+		_animador.play(postura, mezcla)
 		if corre and anterior in CARRERAS:
 			# Levanta el arma sin perder el paso.
 			_animador.seek(paso)
 	_animador.speed_scale = velocidad / grabada if corre else 1.0
+	if postura == &"brincar":
+		_animador.speed_scale = _animador.current_animation_length / _brinco
 	_animador.advance(delta)
 	_esqueleto.set_bone_pose_scale(_arma, SIN_ARMA if postura == &"preso" else Vector3.ONE)
 	_empuje = move_toward(_empuje, 0.0, delta * 9.0)
 	_cuerpo.position.z = RETROCESO * _empuje
+	if _acostandose > 0.0:
+		_acostandose -= delta
+		_cuerpo.position.y = -_pie_mas_bajo() if _acostandose > 0.0 else 0.0
+
+
+## Entre de pie y tirado, los pies cruzarían el suelo. Dice cuánto, en negativo.
+func _pie_mas_bajo() -> float:
+	var altura := 0.0
+	for pie in _pies:
+		var lugar := _esqueleto.get_bone_global_pose(pie[0])
+		altura = minf(altura, minf((lugar * (pie[1] as Vector3)).y, (lugar * (pie[2] as Vector3)).y))
+	return altura
+
+
+## Lleva la cuenta de lo que hace una sola vez y decide cuándo recarga.
+func _revisar_gesto(corre: bool, delta: float) -> void:
+	_falta_gesto -= delta
+	if _gesto != &"" and (_falta_gesto <= 0.0 or corre or (_con_blanco and _gesto == &"recargar" and not tiro_a_tiro)):
+		_gesto = &""
+		mira_a = Vector2.INF
+	if _tiros == 0 or corre or _gesto != &"" or not _animador.has_animation(&"recargar"):
+		_espera_recarga = 0.0
+	elif tiro_a_tiro or (_tiros >= CARGADOR and not _con_blanco):
+		_espera_recarga += delta
+		if _espera_recarga > ANTES_DE_RECARGAR and _tirado == 0.0:
+			_tiros = 0
+			_hacer(&"recargar")
+
+
+func _hacer(gesto: StringName) -> void:
+	_gesto = gesto
+	_falta_gesto = _animador.get_animation(gesto).length
+
+
+func lanzar(hacia: Vector2) -> float:
+	if _tendido or _brinco > 0.0 or StringName(_animador.current_animation) in CARRERAS:
+		return 0.0
+	_hacer(&"lanzar")
+	mira_a = hacia
+	return SUELTA
+
+
+func tirarse(en_el_suelo: bool) -> void:
+	if en_el_suelo:
+		_tirado = TIRADO
+
+
+func apurar(le_tiran: bool) -> void:
+	_apurado = le_tiran
+
+
+func brincar(dura: float) -> void:
+	_brinco = dura
 
 
 func agachar(agachado: bool) -> void:
@@ -152,6 +254,7 @@ func tender(herido: bool) -> void:
 
 func disparar() -> void:
 	_empuje = 1.0
+	_tiros += 1
 
 
 func postura() -> StringName:

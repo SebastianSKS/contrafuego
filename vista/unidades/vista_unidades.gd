@@ -11,6 +11,10 @@ const ALTURA_TRONCO := 0.3
 const ALTURA_VADO := 0.12
 ## Y sobre los costales, al saltarlos.
 const ALTURA_COSTALES := 0.5
+## Un preso pasa un muro bajo por encima. Los soldados lo brincan: eso va en su animación.
+const ALTURA_BARDA := 0.95
+## Quien recibió fuego hace menos de esto corre agachado.
+const TICKS_APURADO := 3 * Simulacion.TICKS_POR_SEGUNDO
 const RAPIDEZ_SUBIDA := 9.0
 ## Dónde se para quien se asoma a una ventana, desde el puesto de costales.
 const EN_LA_VENTANA := Vector3(0.0, 0.28, 0.42)
@@ -62,7 +66,7 @@ func actualizar(simulacion: Simulacion, facciones: Array[DatosFaccion], elegidas
 		var modelo := _modelos[unidad.id]
 		modelo.visible = la_ve_el_jugador(simulacion, unidad)
 		var lugar := lugar_visible(unidad, fraccion)
-		var piso := _altura_del_piso(simulacion, unidad, Vector2i(lugar.floor()))
+		var piso := 0.0 if unidad.brincando() else _altura_del_piso(simulacion, unidad, Vector2i(lugar.floor()))
 		modelo.position = Vector3(lugar.x,
 			lerpf(modelo.position.y, piso, 1.0 - exp(-RAPIDEZ_SUBIDA * delta)), lugar.y)
 		var de_frente := false
@@ -76,7 +80,7 @@ func actualizar(simulacion: Simulacion, facciones: Array[DatosFaccion], elegidas
 				_puestos.set_instance_transform(tomadas, VistaCasas.puesto_en(simulacion.casa(unidad.dentro), unidad.posicion))
 				tomadas += 1
 		modelo.asomar(de_frente)
-		var frente := _frente(simulacion, unidad)
+		var frente := _frente(simulacion, unidad) if modelo.mira_a == Vector2.INF else modelo.mira_a - lugar
 		var mira := atan2(-frente.x, -frente.y)
 		# El casco de un vehículo va por su lado: su espalda es la de la simulación.
 		var giro := atan2(-unidad.mirando.x, -unidad.mirando.y) if unidad.datos.es_vehiculo else mira
@@ -92,8 +96,11 @@ func actualizar(simulacion: Simulacion, facciones: Array[DatosFaccion], elegidas
 		modelo.trabajar(trabaja(simulacion, unidad))
 		modelo.encarar(caido == null and unidad.dron == 0 and not unidad.sujeta and _apunta(simulacion, unidad))
 		modelo.agachar(_se_agacha(simulacion, unidad))
+		modelo.tirarse(_se_tira(simulacion, unidad))
+		modelo.apurar(simulacion.tick - unidad.bajo_fuego_en < TICKS_APURADO)
+		modelo.brincar(unidad.brinco_dura * Simulacion.DURACION_TICK if unidad.brincando() else 0.0)
 		modelo.animar(unidad.posicion.distance_to(unidad.posicion_anterior)
-			* Simulacion.TICKS_POR_SEGUNDO, delta)
+			* Simulacion.TICKS_POR_SEGUNDO * (-1.0 if unidad.rapidez < 0.0 else 1.0), delta)
 		_anillos[unidad.id].visible = elegidas.contiene(unidad.id) and not de_frente
 	_puestos.visible_instance_count = tomadas
 	_sentar(simulacion, facciones, delta)
@@ -166,6 +173,8 @@ func _sentar(simulacion: Simulacion, facciones: Array[DatosFaccion], delta: floa
 static func _altura_del_piso(simulacion: Simulacion, unidad: Unidad, celda: Vector2i) -> float:
 	if simulacion.mapa.tipo(celda) == MapaSim.Celda.ESCOMBRO:
 		return ALTURA_ESCOMBRO
+	if simulacion.mapa.tipo(celda) == MapaSim.Celda.MURO_BAJO and not unidad.datos.es_vehiculo:
+		return ALTURA_BARDA
 	if simulacion.mapa.tipo(celda) == MapaSim.Celda.VADO:
 		return ALTURA_VADO
 	if simulacion.mapa.tipo(celda) == MapaSim.Celda.TRONCO and not unidad.datos.es_vehiculo:
@@ -227,6 +236,13 @@ func _se_agacha(simulacion: Simulacion, unidad: Unidad) -> bool:
 		Vector2i(unidad.posicion.floor())) in [MapaSim.Cobertura.BAJA, MapaSim.Cobertura.TRINCHERA])
 
 
+## Clavado por el fuego en campo abierto: pecho a tierra.
+func _se_tira(simulacion: Simulacion, unidad: Unidad) -> bool:
+	return unidad.esta_suprimida() and not unidad.camina() and unidad.dentro == 0 and unidad.labora == 0 \
+		and not unidad.datos.arma.indirecta \
+		and simulacion.mapa.mejor_cobertura(Vector2i(unidad.posicion.floor())) == MapaSim.Cobertura.NINGUNA
+
+
 ## Mira a quien le dispara; si no dispara, hacia donde camina.
 func _frente(simulacion: Simulacion, unidad: Unidad) -> Vector2:
 	var caido := _en_sus_manos(simulacion, unidad)
@@ -250,7 +266,14 @@ func _apunta(simulacion: Simulacion, unidad: Unidad) -> bool:
 
 ## Dónde se ve la unidad ahora mismo, entre el tick anterior y el actual.
 static func lugar_visible(unidad: Unidad, fraccion: float) -> Vector2:
+	if unidad.brincando():
+		return unidad.brinco_desde.lerp(unidad.brinco_hasta, avance_del_brinco(unidad, fraccion))
 	return unidad.posicion_anterior.lerp(unidad.posicion, fraccion)
+
+
+## De 0 a 1, qué tanto lleva del brinco.
+static func avance_del_brinco(unidad: Unidad, fraccion: float) -> float:
+	return (unidad.brinco_dura - unidad.brinca + fraccion) / unidad.brinco_dura
 
 
 ## Dónde están sus pies, también si está asomada a una ventana de arriba.
@@ -277,6 +300,7 @@ static func _crear_anillo(radio: float, material: Material) -> TorusMesh:
 
 func _crear(unidad: Unidad, color: Color) -> void:
 	var modelo: ModeloUnidad = unidad.datos.modelo.instantiate()
+	modelo.tiro_a_tiro = unidad.datos.arma.disparos_por_rafaga == 1
 	modelo.pintar(color)
 	modelo.rotation.y = atan2(-unidad.mirando.x, -unidad.mirando.y)
 	add_child(modelo)

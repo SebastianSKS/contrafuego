@@ -29,6 +29,7 @@ nombre = "Guardia del Litoral"
 color = Color(0.1, 0.52, 0.56, 1)
 color_grafica = Color(0.1216, 0.6275, 0.6745, 1)
 descripcion = "Ejército regular, con buena puntería y mejores blindados.
+Sus camiones traen más en los viajes largos.
 Pero todo les cuesta más."
 puesto = ExtResource("6")
 tropa_de_zonas = Array[ExtResource("unidad")]([ExtResource("z_fusilero"), ExtResource("z_ametrallador"), ExtResource("z_fusilero"), ExtResource("z_antiblindaje"), ExtResource("z_fusilero"), ExtResource("z_fusilero"), ExtResource("z_ametrallador"), ExtResource("z_fusilero"), ExtResource("z_tirador"), ExtResource("z_antiblindaje")])

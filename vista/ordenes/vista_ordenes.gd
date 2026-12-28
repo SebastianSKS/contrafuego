@@ -25,6 +25,10 @@ const RADIO_DESTINO := 0.36
 const LADOS_ARO := 20
 const LADOS_ALCANCE := 96
 
+## Al trazar una línea: el lugar de cada quien y el de quien quedaría a cubierto.
+const COLOR_LINEA := Color(0.08, 0.95, 0.3, 0.95)
+const COLOR_LINEA_CUBIERTO := Color(0.03, 0.35, 1.0, 0.95)
+
 ## Casas de una patrulla: por registrar, en ello y ya registradas.
 const COLOR_PENDIENTE := Color(1.0, 0.72, 0.25, 0.75)
 const COLOR_EN_ELLO := Color(1.0, 1.0, 1.0, 0.95)
@@ -51,6 +55,10 @@ var lanza := -1
 var caida_previa := {}
 ## Hacia dónde quedarían los elegidos: {desde, hacia}. Vacía si no se está orientando.
 var frente_previo := {}
+
+## La línea que se está trazando: {trazo, lugares, peleando}. Los lugares, por id de
+## quien lo ocuparía. Vacía si ninguna.
+var linea_previa := {}
 
 ## La zona que el jugador está marcando: {centro, radio}. Vacía si ninguna.
 var zona_previa := {}
@@ -162,6 +170,8 @@ func actualizar(simulacion: Simulacion, elegidas: Seleccion, fraccion: float, de
 			_aro(nave.destino, 1.4, COLOR_ORDEN)
 	if frente_previo:
 		_flecha(frente_previo.desde, frente_previo.hacia, 6.0, 0.3)
+	if linea_previa:
+		_senalar_linea(simulacion)
 	var senaladas := {}
 	var vuela := false
 	for id in elegidas.ids():
@@ -176,12 +186,15 @@ func actualizar(simulacion: Simulacion, elegidas: Seleccion, fraccion: float, de
 			_senalar_patrulla(simulacion, simulacion.patrulla(unidad.patrulla))
 		var frente := unidad.pendientes[-1].frente if not unidad.pendientes.is_empty() \
 			else unidad.tarea.frente if unidad.tarea else unidad.frente
-		if frente != Vector2.ZERO:
+		if frente != Vector2.ZERO and not linea_previa:
 			var donde := unidad.destino_final() if unidad.tarea else VistaUnidades.lugar_visible(unidad, fraccion)
 			_flecha(donde + frente * (unidad.datos.radio + 0.4), frente, 1.4, 0.14)
 		if unidad.tarea == null:
 			if Acarreo.es_camion(unidad.datos):
 				_senalar_ruta(simulacion, unidad, fraccion)
+			continue
+		if linea_previa:
+			# Lo que importa es a dónde irán, no por dónde iban.
 			continue
 		var anterior := VistaUnidades.lugar_visible(unidad, fraccion)
 		var color := _color_de(unidad.tarea)
@@ -265,6 +278,27 @@ func _senalar_ruta(simulacion: Simulacion, camion: Unidad, fraccion: float) -> v
 		_circulo(simulacion.economia.puntos[camion.punto].lugar, Acarreo.RADIO_CARGA, ANCHO_MARCO)
 
 
+## El trazo, hacia dónde miraría y el lugar de cada quien: azul donde queda a cubierto.
+func _senalar_linea(simulacion: Simulacion) -> void:
+	var desde: Vector2 = linea_previa.trazo[0]
+	var hasta: Vector2 = linea_previa.trazo[1]
+	var color := COLOR_ATAQUE if linea_previa.peleando else COLOR_LINEA
+	var mira := Linea.hacia(desde, hasta)
+	_franja(desde, hasta, Color(color, 0.5), 0.12)
+	_flecha((desde + hasta) / 2.0 + mira * 0.8, mira, 3.5, 0.28, color)
+	for id: int in linea_previa.lugares:
+		var unidad := simulacion.unidad(id)
+		if unidad == null:
+			continue
+		var lugar: Vector2 = linea_previa.lugares[id]
+		var a_cubierto := not unidad.datos.es_vehiculo and IASoldado.abrigo(simulacion.mapa, Vector2i(lugar.floor()), mira) \
+			>= MapaSim.PROTECCION[MapaSim.Cobertura.BAJA]
+		var suyo := COLOR_LINEA_CUBIERTO if a_cubierto else color
+		var radio := maxf(unidad.datos.radio, RADIO_DESTINO)
+		_aro(lugar, radio, suyo)
+		_flecha(lugar + mira * (radio + 0.15), mira, 0.6 + radio * 0.4, 0.1, suyo)
+
+
 ## La franja que quema un avión, con su flecha, o lo que alcanza un helicóptero.
 func _senalar_aire(datos: DatosAereo, centro: Vector2, rumbo: Vector2, color: Color, llena := 0.0) -> void:
 	if datos.lleva_gente():
@@ -294,11 +328,11 @@ func _circulo(centro: Vector2, radio: float, ancho := ANCHO_MARCO * 2.0, color :
 			centro + Vector2.from_angle(TAU * (i + 1) / LADOS_ALCANCE) * radio, Color(color, 0.8), ancho)
 
 
-func _flecha(desde: Vector2, hacia: Vector2, largo: float, ancho: float) -> void:
+func _flecha(desde: Vector2, hacia: Vector2, largo: float, ancho: float, color := COLOR_ORDEN) -> void:
 	var punta := desde + hacia * largo
-	_franja(desde, punta, COLOR_ORDEN, ancho)
+	_franja(desde, punta, color, ancho)
 	for lado: float in [-1.0, 1.0]:
-		_franja(punta - hacia.rotated(lado * 0.6) * largo * 0.3, punta, COLOR_ORDEN, ancho)
+		_franja(punta - hacia.rotated(lado * 0.6) * largo * 0.3, punta, color, ancho)
 
 
 func _senalar_patrulla(simulacion: Simulacion, patrulla: Patrulla) -> void:

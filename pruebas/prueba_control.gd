@@ -298,6 +298,54 @@ func prueba_a_y_clic_avanza_atacando() -> void:
 	_juego.free()
 
 
+## Arrastrar con el botón derecho los forma en esa línea; sin arrastrar solo van ahí.
+func prueba_arrastrar_con_el_derecho_forma_una_linea() -> void:
+	_abrir()
+	var sim: Simulacion = _juego.simulacion
+	var ordenes: VistaOrdenes = _juego.get_node("VistaOrdenes")
+	_juego.seleccion.elegir([1, 2, 3, 4])
+	var desde := Vector2(22, 108)
+	var hasta := Vector2(32, 108)
+	_boton(MOUSE_BUTTON_RIGHT, _suelo(desde), true)
+	_avanzar(0.1)
+	verificar(sim.unidad(1).tarea != null and sim.unidad(1).tarea.frente == Vector2.ZERO, "salen en cuanto se pulsa")
+	verificar(ordenes.linea_previa.is_empty(), "sin arrastrar no hay línea")
+	var mueve := InputEventMouseMotion.new()
+	mueve.position = _suelo(hasta)
+	arbol.root.push_input(mueve)
+	_avanzar(0.05)
+	verificar_igual(ordenes.linea_previa.get("lugares", {}).size(), 4, "enseña el lugar de los cuatro")
+	var previa: Dictionary = ordenes.linea_previa.lugares.duplicate()
+	_boton(MOUSE_BUTTON_RIGHT, _suelo(hasta), false)
+	_avanzar(0.1)
+	for id in range(1, 5):
+		var tarea := sim.unidad(id).tarea
+		verificar(tarea != null and tarea.destino.distance_to(previa[id]) < 0.1, "va a donde se enseñó")
+		verificar(tarea != null and tarea.frente.distance_to(Vector2(0, -1)) < 0.02, "y quedará viendo hacia arriba")
+	verificar(ordenes.linea_previa.is_empty(), "al soltar deja de enseñarla")
+	# Con Mayús, primero termina lo que hacía.
+	_boton(MOUSE_BUTTON_RIGHT, _suelo(Vector2(24, 112)), true, true)
+	_avanzar(0.1)
+	verificar(sim.unidad(1).pendientes.is_empty(), "con Mayús espera a que se suelte")
+	mueve.position = _suelo(Vector2(24, 104))
+	arbol.root.push_input(mueve)
+	_boton(MOUSE_BUTTON_RIGHT, _suelo(Vector2(24, 104)), false, true)
+	_avanzar(0.1)
+	verificar_igual(sim.unidad(1).pendientes.size(), 1, "una sola orden más")
+	verificar(sim.unidad(1).pendientes and sim.unidad(1).pendientes[0].frente.distance_to(Vector2(-1, 0)) < 0.02, "y es la línea")
+	_clic(_suelo(Vector2(26, 106)), MOUSE_BUTTON_RIGHT, true)
+	_avanzar(0.1)
+	verificar_igual(sim.unidad(1).pendientes.size(), 2, "un clic con Mayús se encadena igual que siempre")
+	# Con la A van peleando.
+	_tecla(KEY_A)
+	_arrastrar(_suelo(Vector2(20, 104)), _suelo(Vector2(30, 104)))
+	_avanzar(0.1)
+	var ultima := sim.unidad(1).tarea
+	verificar(ultima != null and ultima.tipo == Orden.Tipo.AVANZAR and ultima.frente != Vector2.ZERO, "A y arrastrar: avanzan y se forman")
+	verificar_igual(_elegidas(), [1, 2, 3, 4], "sin perder la selección")
+	_juego.free()
+
+
 func prueba_los_enemigos_ocultos_no_se_ven_ni_se_tocan() -> void:
 	_abrir()
 	var vista: VistaUnidades = _juego.get_node("VistaUnidades")

@@ -632,6 +632,15 @@ func destino_posible(id: int, punto: Vector2) -> Vector2:
 	return _repartir(solo, punto, ocupadas)[id]
 
 
+## A dónde iría cada uno si se les ordena formarse entre esos dos puntos. No cambia nada.
+func en_linea(ids: PackedInt32Array, desde: Vector2, hasta: Vector2) -> Dictionary[int, Vector2]:
+	var quienes: Array[Unidad] = []
+	for id in ids:
+		if _por_id.has(id):
+			quienes.append(_por_id[id])
+	return Linea.repartir(self, quienes, desde, hasta, _celdas_reservadas(quienes))
+
+
 ## El lugar de cada quien si se les manda ahí. Junto a una trinchera, los soldados se meten en ella.
 func _repartir(quienes: Array[Unidad], punto: Vector2, ocupadas: Dictionary[Vector2i, bool]) -> Dictionary[int, Vector2]:
 	var zanja := ingenieria.lugares_en_zanja(self, quienes[0].bando, punto,
@@ -684,7 +693,7 @@ func terminar_tarea(actual: Unidad) -> void:
 	actual.ancla = actual.tarea.destino
 	var frente := actual.tarea.frente
 	if actual.tarea.tipo in [Orden.Tipo.ATACAR, Orden.Tipo.BOMBARDEAR]:
-		actual.ancla = actual.posicion
+		actual.ancla = actual.donde_pisa()
 		movimiento.detener(actual)
 	actual.recien_llegada = true
 	actual.tarea = null
@@ -814,7 +823,8 @@ func huella() -> int:
 			actual.nombre, actual.experiencia])
 	for actual in unidades:
 		estado.append_array([actual.id, actual.bando, actual.vida, actual.posicion, actual.mirando,
-			actual.ruta, actual.puesto, actual.atasco, actual.plantada, actual.objetivo,
+			actual.ruta, actual.puesto, actual.atasco, actual.plantada, actual.rapidez, actual.en_reversa, actual.compas, actual.objetivo,
+			actual.brinca, actual.brinco_hasta,
 			actual.disparos_restantes, actual.listo_en, actual.visto_hasta,
 			actual.supresion, actual.bajo_fuego_en, actual.flanqueada_hasta,
 			actual.ancla, actual.mantener, actual.recien_llegada, actual.atiende,
@@ -884,15 +894,32 @@ func _aplicar(orden: Orden) -> void:
 				actual.frente = Vector2.ZERO
 				if Acarreo.es_camion(actual.datos):
 					Acarreo.detener(actual)
-				actual.ancla = actual.posicion
+				actual.ancla = actual.donde_pisa()
 				movimiento.detener(actual)
 		Orden.Tipo.MOVER, Orden.Tipo.AVANZAR:
 			# Cada unidad recibe un lugar propio: dos nunca terminan encimadas.
 			var destinos := _repartir(obedecen, orden.destino, _celdas_reservadas(obedecen))
+			var grupo := nuevo_id() if orden.tipo == Orden.Tipo.AVANZAR and obedecen.size() > 1 else 0
 			for actual in obedecen:
 				if Acarreo.es_camion(actual.datos):
 					Acarreo.ordenar(self, actual, orden.destino)
-				asignar(actual, Tarea.new(orden.tipo, destinos[actual.id]), orden.encadenar)
+				var ir := Tarea.new(orden.tipo, destinos[actual.id])
+				ir.grupo = grupo
+				asignar(actual, ir, orden.encadenar)
+		Orden.Tipo.FORMAR:
+			var extremos := orden.trazo()
+			var lugares := Linea.repartir(self, obedecen, extremos[0], extremos[1], _celdas_reservadas(obedecen))
+			var peleando := orden.objetivo % 2 == 1
+			var juntos := nuevo_id() if peleando and obedecen.size() > 1 else 0
+			for actual in obedecen:
+				if Acarreo.es_camion(actual.datos):
+					Acarreo.ordenar(self, actual, lugares[actual.id])
+				var formarse := Tarea.new(Orden.Tipo.AVANZAR if peleando else Orden.Tipo.MOVER, lugares[actual.id])
+				formarse.frente = Linea.hacia(extremos[0], extremos[1])
+				formarse.grupo = juntos
+				asignar(actual, formarse, orden.encadenar)
+				if peleando and actual.tarea == formarse:
+					actual.sin_fuego = false
 		Orden.Tipo.ENTRAR:
 			var pedida := casa(orden.objetivo)
 			if pedida and pedida.vida > 0.0:
@@ -1138,7 +1165,7 @@ func _empezar(actual: Unidad, tarea: Tarea) -> void:
 		actual.patrulla = tarea.objetivo
 		actual.equipo = 0
 		actual.tarea = null
-		actual.ancla = actual.posicion
+		actual.ancla = actual.donde_pisa()
 		movimiento.detener(actual)
 		return
 	if actual.dentro:
@@ -1180,10 +1207,10 @@ func _empezar(actual: Unidad, tarea: Tarea) -> void:
 		# Sale de inmediato; Combate lo detiene cuando lo tenga a tiro.
 		acercar(actual, tarea.destino)
 		return
-	movimiento.ir_a(actual, tarea.destino)
+	movimiento.ir_a(actual, tarea.destino, mira_de(actual))
 	if not actual.se_mueve():
 		actual.tarea = null
-		actual.ancla = actual.posicion
+		actual.ancla = actual.donde_pisa()
 		orientar(actual, tarea.frente)
 
 
