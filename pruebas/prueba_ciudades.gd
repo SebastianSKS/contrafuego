@@ -300,6 +300,8 @@ func _jugar(datos: DatosMapa, facciones: Array[DatosFaccion], soldados: Array[Ar
 		punto.lugar = lugar
 		sim.economia.puntos.append(punto)
 	sim.construibles = [facciones[0].edificios, facciones[1].edificios]
+	for bando in 2:
+		sim.economia.empezar_con(bando, facciones[bando].suministros_iniciales)
 	for soldado in soldados:
 		sim.crear_unidad(soldado[0], soldado[1], soldado[2])
 	var mandos: Array[Comandante] = []

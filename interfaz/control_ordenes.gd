@@ -290,6 +290,7 @@ func pedir(cual: StringName) -> void:
 		&"orden_atrincherar": atrincherar()
 		&"orden_escuadra": hacer_escuadra()
 		&"orden_replegar": replegar()
+		&"orden_reserva": reserva()
 		TECLA_CASA: pedir_casa()
 
 
@@ -854,6 +855,17 @@ func replegar() -> void:
 	aviso.emit("Se repliegan: %s. No tiran hasta llegar; cualquier orden los detiene." % refugio.datos.nombre)
 
 
+## Los elegidos quedan a disposición de los comandantes. Si ya lo estaban todos, dejan de estarlo.
+func reserva() -> void:
+	var elegidos := _elegidos()
+	if elegidos.is_empty():
+		return
+	var entran := not Mando.a_su_cargo(elegidos)
+	_mandar(Orden.reserva(BANDO, _seleccion.ids(), entran))
+	aviso.emit("En reserva: tus comandantes los mandan a donde pidan ayuda. Cualquier orden tuya los saca." if entran
+		else "Fuera de la reserva: solo se mueven si tú lo dices.")
+
+
 ## Los elegidos quedan como una sola escuadra: así se parte una o se juntan varias.
 func hacer_escuadra() -> void:
 	var ids := _seleccion.ids()
@@ -949,6 +961,53 @@ func desmontar() -> void:
 		return
 	aviso.emit("Desmontaste tu %s: recuperas %d." % [edificio.datos.nombre.to_lower(), _simulacion.rescate_de(edificio)])
 	_mandar(Orden.desmontar(BANDO, edificio.id))
+
+
+## Pone a ese candidato al mando desde el edificio elegido.
+func designar(cual: int) -> void:
+	var edificio := _simulacion.edificio(_seleccion.edificio)
+	if edificio == null:
+		return
+	var motivo := _simulacion.mando.impedimento(_simulacion, edificio, cual)
+	if motivo != Simulacion.Impedimento.NINGUNO:
+		aviso.emit(MOTIVOS[motivo])
+		return
+	_mandar(Orden.designar(BANDO, edificio.id, cual))
+
+
+func relevar() -> void:
+	var edificio := _simulacion.edificio(_seleccion.edificio)
+	if edificio:
+		_mandar(Orden.relevar(BANDO, Mando.rama_de(edificio)))
+
+
+## Hasta dónde decide sin preguntar quien manda desde el edificio elegido.
+func permitir(hasta: int) -> void:
+	var edificio := _simulacion.edificio(_seleccion.edificio)
+	if edificio:
+		_mandar(Orden.permiso(BANDO, Mando.rama_de(edificio), hasta))
+
+
+func contestar(peticion: int, si: bool) -> void:
+	_mandar(Orden.contestar(BANDO, peticion, si))
+
+
+## Elige el edificio desde el que se dirige esa rama. Si no hay, dice cuál construir y devuelve falso.
+func abrir_mando(rama: int) -> bool:
+	var suyo := _simulacion.mando.oficial(BANDO, rama)
+	var mejor: Edificio = null
+	for edificio in _simulacion.edificios:
+		if edificio.bando == BANDO and edificio.vida > 0.0 and Mando.rama_de(edificio) == rama and (mejor == null
+				or (suyo and edificio.id == suyo.edificio) or (suyo == null and edificio.terminado() and not mejor.terminado())):
+			mejor = edificio
+	if mejor == null:
+		aviso.emit("Primero construye %s: desde ahí se designa a quien dirige %s." % [Radio.SEDES[rama], Radio.QUE_DIRIGE[rama]])
+		return false
+	_dejar_de_elegir()
+	dejar_de_colocar()
+	_seleccion.elegir_edificio(mejor.id)
+	_camara.ir_a(mejor.centro())
+	return true
 
 
 func cancelar_recluta() -> void:
@@ -1145,6 +1204,8 @@ func _unhandled_input(evento: InputEvent) -> void:
 		hacer_escuadra()
 	elif evento.is_action_pressed(&"orden_replegar"):
 		replegar()
+	elif evento.is_action_pressed(&"orden_reserva"):
+		reserva()
 	elif evento.is_action_pressed(&"orden_bajar"):
 		bajar(tecla != null and tecla.shift_pressed)
 	elif evento.is_action_pressed(&"cancelar"):

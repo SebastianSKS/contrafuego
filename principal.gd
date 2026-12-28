@@ -63,6 +63,13 @@ var _explico_humo := false
 var _explico_aire := false
 var _panel_zonas := PanelZonas.new()
 var _parte := ParteFrente.new()
+var _radio := PanelRadio.new()
+var _senales_radio := SenalesRadio.new()
+## Lo último que se le dijo a los comandantes sobre la ofensiva enemiga.
+var _fase_avisada := Comandante.Fase.ESPERA
+## Ya se dijo que la reserva se mueve por esta ofensiva.
+var _dijo_alerta := false
+var _explico_radio := false
 var _senales_zonas := SenalesZonas.new()
 var _explico_helicoptero := false
 ## Mientras se vuela un dron. Va sobre la interfaz.
@@ -164,6 +171,7 @@ func _ready() -> void:
 	for bando in 2:
 		simulacion.construibles[bando] = facciones[bando].edificios
 		simulacion.aviacion.propios[bando] = facciones[bando].paracaidistas
+	_prender_radio()
 	if not por_zonas:
 		comandante = Comandante.new(ControlOrdenes.RIVAL, mapa, randi(), facciones[ControlOrdenes.RIVAL], dificultad)
 	_vista_mapa.casas.actualizar(simulacion.casas, false)
@@ -212,6 +220,19 @@ func _ready() -> void:
 	$Interfaz.move_child(_parte, _marcador.get_index() + 1)
 	_parte.ver.connect(_camara.ir_a)
 	_parte.aviso.connect(_dar_parte)
+	$Interfaz.add_child(_radio)
+	$Interfaz.move_child(_radio, _parte.get_index() + 1)
+	_radio.ver.connect(_camara.ir_a)
+	_radio.contestar.connect(_control.contestar)
+	_radio.abrir.connect(func(rama: int) -> void:
+		if _control.abrir_mando(rama):
+			_panel_edificio.mando.escoger(seleccion.edificio))
+	_panel_edificio.mando.designar.connect(_control.designar)
+	_panel_edificio.mando.permitir.connect(_control.permitir)
+	_panel_edificio.mando.relevar.connect(_control.relevar)
+	$Interfaz.add_child(_senales_radio)
+	$Interfaz.move_child(_senales_radio, _barras.get_index() + 1)
+	_senales_radio.preparar(simulacion, _camara)
 	$Interfaz.add_child(piloto)
 	_avisos.move_to_front()
 	$Interfaz/Panel.move_to_front()
@@ -288,6 +309,30 @@ func _empezar_partida() -> void:
 			van += cuantos
 
 
+## Tus tropas piden ayuda por radio y tus comandantes las atienden. El rival se dirige de otra
+## forma: ver Comandante.
+func _prender_radio() -> void:
+	var mando := simulacion.mando
+	Radio.faccion = facciones[ControlOrdenes.BANDO]
+	Radio.lugares = Zonas.de_mapa(datos_mapa)
+	for bando in 2:
+		mando.candidatos[bando] = facciones[bando].oficiales
+	if not mando.escucha[ControlOrdenes.BANDO]:
+		mando.escucha[ControlOrdenes.BANDO] = true
+		for unidad in simulacion.unidades:
+			unidad.de_reserva = unidad.bando == ControlOrdenes.BANDO
+
+
+## Cuando el enemigo se concentra, los comandantes apuestan a la reserva de ese lado.
+func _alertar() -> void:
+	var fase: Comandante.Fase = _parte.parte.get("fase", Comandante.Fase.ESPERA)
+	if fase == _fase_avisada:
+		return
+	_fase_avisada = fase
+	_dijo_alerta = _dijo_alerta and fase != Comandante.Fase.ESPERA
+	simulacion.ordenar(Orden.alerta(ControlOrdenes.BANDO, Vector2.INF if fase == Comandante.Fase.ESPERA else _parte.parte.lugar))
+
+
 func _preparar_zonas() -> void:
 	var interfaz := $Interfaz
 	interfaz.add_child(_senales_zonas)
@@ -333,8 +378,8 @@ func _process(delta: float) -> void:
 		if _desde_el_final >= PAUSA_FINAL:
 			_final.mostrar(simulacion, facciones, dificultad)
 			# Se transparentan, no se ocultan: algunos deciden solos si se ven.
-			for panel: Control in [_panel_economia, _panel_seleccion, _panel_edificio, _grupos, _barras, _letreros, _marcador, _parte, _panel_zonas, _senales_zonas,
-					_decisiones, _minimapa, $Interfaz/Panel]:
+			for panel: Control in [_panel_economia, _panel_seleccion, _panel_edificio, _grupos, _barras, _letreros, _marcador, _parte, _radio, _senales_radio,
+					_panel_zonas, _senales_zonas, _decisiones, _minimapa, $Interfaz/Panel]:
 				panel.modulate.a = 0.0
 	var fraccion := _acumulado / Simulacion.DURACION_TICK
 	var delta_vista := 0.0 if pausado else delta * Ritmo.valor
@@ -382,6 +427,11 @@ func _process(delta: float) -> void:
 		_avisos.offset_top = maxf(116.0, _panel_zonas.get_rect().end.y + 12.0)
 	_parte.actualizar(simulacion, comandante)
 	_minimapa.parte = _parte.parte
+	if comandante:
+		_alertar()
+	_radio.position = Vector2(16.0, _parte.get_rect().end.y + 6.0 if _parte.visible else 16.0)
+	_radio.actualizar(simulacion, ControlOrdenes.BANDO)
+	_senales_radio.actualizar()
 	_minimapa.actualizar(delta)
 	_decisiones.actualizar(simulacion, seleccion, _camara, fraccion)
 	_panel_seleccion.actualizar(simulacion, seleccion, _control.modo(), delta)
@@ -476,6 +526,11 @@ func _atender_eventos() -> void:
 					_vista_combate.levantar_polvo(obra.zona)
 				if obra and obra.bando == ControlOrdenes.BANDO:
 					_avisos.decir("Obra terminada: %s.%s" % [obra.datos.nombre, " Ya viene su camión." if obra.datos.avanzada else ""])
+			Simulacion.Evento.RADIO:
+				if evento.bando == ControlOrdenes.BANDO:
+					_atender_radio(evento)
+			Simulacion.Evento.VOZ:
+				pass
 			Simulacion.Evento.MEJORA_LISTA:
 				var mejorado := simulacion.edificio(evento.id)
 				if mejorado and evento.bando == ControlOrdenes.BANDO:
@@ -555,6 +610,22 @@ func _atender_eventos() -> void:
 				_vista_combate.mostrar(evento, simulacion, _vista_unidades)
 
 
+## Lo que dice el panel de la radio no se repite arriba: solo lo que cambia quién manda.
+func _atender_radio(evento: Dictionary) -> void:
+	match evento.clase:
+		Mando.Clase.DESIGNADO:
+			_avisos.decir("%s toma el mando: dirige %s." % [simulacion.mando.oficial(evento.bando, evento.rama).datos.nombre, Radio.QUE_DIRIGE[evento.rama]])
+		Mando.Clase.CAIDO:
+			_avisos.decir("%s murió en el edificio. Ya nadie dirige %s." % [evento.quien, Radio.QUE_DIRIGE[evento.rama]])
+		Mando.Clase.ALERTA when not _dijo_alerta:
+			_dijo_alerta = true
+			_avisos.decir("%s ya mueve a la reserva hacia donde vienen." % simulacion.mando.oficial(evento.bando, evento.rama).datos.nombre)
+		Mando.Clase.PIDE:
+			if not _explico_radio and not simulacion.mando.oficiales[evento.bando].any(func(o: Oficial) -> bool: return o != null):
+				_explico_radio = true
+				_avisos.decir("Piden ayuda por radio y nadie les contesta. Elige tu Puesto, un Cuartel o un Taller y designa a un comandante.")
+
+
 func _atender_zona(evento: Dictionary) -> void:
 	var zona := simulacion.zonas.lista[evento.zona]
 	match evento.tipo:
@@ -589,18 +660,18 @@ func _atender_rendido(evento: Dictionary) -> void:
 		Simulacion.Evento.RENDIDO:
 			seleccion.soltar(evento.id)
 			if era_mio:
-				_avisos.decir("Se rindió %s. Acércale a alguien para rescatarlo." % evento.quien)
+				_avisos.decir("Se rindió %s. Acerca a alguien para rescatarle." % evento.quien)
 			elif _vista_unidades.modelo_de(evento.id).visible and not _explico_rendidos:
 				_explico_rendidos = true
 				_avisos.decir("Un enemigo se rinde. Acerca a un soldado a pie para tomarlo prisionero.")
 		Simulacion.Evento.PRESO:
-			_avisos.decir("Se llevan preso a %s. Alcánzalo para liberarlo." % evento.quien if era_mio
+			_avisos.decir("Capturaron a %s. Alcanza a quien le lleva para rescatarle." % evento.quien if era_mio
 				else "Tomaste un prisionero. Camina solo a tu base.")
 		Simulacion.Evento.ENTREGADO:
 			seleccion.olvidar(evento.id)
 			_vista_unidades.retirar(evento.id)
 			if era_mio:
-				_avisos.decir("Perdiste a %s: llegó preso a la base enemiga." % evento.quien)
+				_avisos.decir("Perdiste a %s: ya está en la base enemiga." % evento.quien)
 			else:
 				_panel_economia.sumar(evento.cantidad)
 				_avisos.decir("Tu prisionero habló: +%d suministros." % evento.cantidad)
@@ -626,7 +697,7 @@ func _dejar_de_pilotar() -> void:
 
 
 func _tapados() -> Array[Control]:
-	return [_panel_economia, _panel_seleccion, _panel_edificio, _grupos, _barras, _letreros, _marcador, _parte, _panel_zonas, _senales_zonas, _decisiones,
+	return [_panel_economia, _panel_seleccion, _panel_edificio, _grupos, _barras, _letreros, _marcador, _parte, _radio, _senales_radio, _panel_zonas, _senales_zonas, _decisiones,
 		_minimapa, _control, $Interfaz/Panel]
 
 

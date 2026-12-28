@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="DatosOficial" format=3]
+
+[ext_resource type="Script" path="res://datos/oficiales/datos_oficial.gd" id="1"]
+[ext_resource type="Texture2D" path="res://arte/oficiales/ibarra.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Tte. Marcos Ibarra"
+rama = 0
+rasgo = "Metódico"
+descripcion = "Clava al enemigo con las ametralladoras, tapa a los suyos con humo y rodea. Siempre en ese orden."
+retrato = ExtResource("2")
+costo = 80
+respuesta = 2.5
+ventaja = 1.35

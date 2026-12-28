@@ -30,6 +30,8 @@ var _fila := GridContainer.new()
 var _escuadras := GridContainer.new()
 var _rotulos: Array[Label] = []
 var _oferta := HBoxContainer.new()
+## Quién dirige desde aquí. Ver PanelMando.
+var mando := PanelMando.new()
 var _cancelar: Button
 var _parar: Button
 ## Lo que se le puede comprar, a la derecha de sus datos, y el botón de quitarlo.
@@ -100,6 +102,7 @@ func _ready() -> void:
 	_encabezado.custom_minimum_size.y = 30
 	_mejoras.add_theme_constant_override(&"separation", 6)
 	_lado_mejoras.add_child(_mejoras)
+	columna.add_child(mando)
 	_oferta.add_theme_constant_override(&"separation", 14)
 	columna.add_child(_oferta)
 	for par: Array in [["Parejas (Mayús + tecla)", _escuadras], ["Uno por uno", _fila]]:
@@ -134,6 +137,7 @@ func actualizar(simulacion: Simulacion, seleccion: Seleccion) -> void:
 	if edificio.datos != _datos or edificio.id != _cual:
 		_cual = edificio.id
 		_poner_botones(edificio.datos)
+	mando.actualizar(simulacion, edificio)
 	_titulo.text = "%s   %d/%d" % [edificio.datos.nombre, ceili(edificio.vida), edificio.datos.vida]
 	if Fortines.es_fortin(edificio) and edificio.terminado():
 		_titulo.text += "     Gente: %d de %d" % [Fortines.gente(edificio), edificio.datos.dotacion]
@@ -150,7 +154,7 @@ func actualizar(simulacion: Simulacion, seleccion: Seleccion) -> void:
 	_escuadras.visible = edificio.terminado() and not edificio.datos.escuadras.is_empty()
 	for rotulo in _rotulos:
 		rotulo.visible = _fila.visible and _escuadras.visible
-	_oferta.visible = _fila.visible or _escuadras.visible
+	_oferta.visible = (_fila.visible or _escuadras.visible) and not mando.eligiendo
 	_cancelar.visible = not edificio.cola.is_empty()
 	_formar(edificio)
 	_mejoras.visible = edificio.terminado() and not _casillas_mejora.is_empty()

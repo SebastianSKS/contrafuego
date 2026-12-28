@@ -267,7 +267,8 @@ func _mirar(unidad: Unidad) -> void:
 
 
 func _elegir_blanco(unidad: Unidad, enemigos: Array[Unidad], candidatos: PackedInt64Array) -> int:
-	# Primero el que ordenaron, luego el que ya tenía y al final el más cercano.
+	# Primero el que ordenaron, luego el que tiene clavado a un compañero que pide ayuda, el
+	# que ya tenía y al final el más cercano.
 	# Los edificios, solo si no queda nadie que pueda devolver el fuego.
 	var ordenado := unidad.tarea.objetivo if unidad.tarea and unidad.tarea.tipo == Orden.Tipo.ATACAR else 0
 	var pedido := _sim.construccion(ordenado)
@@ -279,7 +280,7 @@ func _elegir_blanco(unidad: Unidad, enemigos: Array[Unidad], candidatos: PackedI
 		if arriba:
 			return arriba.id
 	candidatos.sort()
-	for id: int in [ordenado, unidad.objetivo]:
+	for id: int in [ordenado, unidad.pedido if _sim.tick < unidad.pedido_hasta else 0, unidad.objetivo]:
 		var blanco := _sim.unidad(id)
 		# Suelta al que tenía si aparece otro para el que su arma sí sirve.
 		if id != ordenado and blanco and not prefiere(unidad, blanco) \

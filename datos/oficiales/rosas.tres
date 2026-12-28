@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="DatosOficial" format=3]
+
+[ext_resource type="Script" path="res://datos/oficiales/datos_oficial.gd" id="1"]
+[ext_resource type="Texture2D" path="res://arte/oficiales/rosas.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Cap. Damián Rosas"
+rama = 1
+rasgo = "Martillo"
+descripcion = "De frente y con lo más pesado que tenga. Dice que el blindaje está para que le peguen."
+retrato = ExtResource("2")
+costo = 65
+respuesta = 1.5
+ventaja = 1.0
+guarda = 0
+flanquea = false

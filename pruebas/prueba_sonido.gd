@@ -3,9 +3,9 @@ extends Caso
 ## edificios golpeados se vean golpeados.
 
 const DT := 1.0 / 60.0
-## Eventos que ya suenan de otra forma: el aviso de "no se pudo", la zona completa y quien se va sin que lo vean. La cortina suena con su nube (HUMO).
+## Eventos que ya suenan de otra forma: el aviso de "no se pudo", la zona completa y quien se va sin que lo vean. Lo que se gritan entre ellos se lee. La cortina suena con su nube (HUMO).
 const CALLADOS: Array[Simulacion.Evento] = [Simulacion.Evento.DEFENSA_IMPEDIDA, Simulacion.Evento.CASA_LIMPIA,
-	Simulacion.Evento.SE_FUE, Simulacion.Evento.CORTINA]
+	Simulacion.Evento.SE_FUE, Simulacion.Evento.CORTINA, Simulacion.Evento.VOZ]
 
 var _juego: Node3D
 var _sonido: Sonido
@@ -84,7 +84,7 @@ func prueba_cada_accion_importante_se_oye() -> void:
 	var dron := Dron.new()
 	_avanzar(0.05)
 	var puesto := sim.nucleo(0)
-	var comun := {id = mio.id, lugar = foco, bando = 0, vehiculo = false, desde = foco, hasta = foco, humo = false,
+	var comun := {id = mio.id, clase = Mando.Clase.PIDE, rama = 0, lugar = foco, bando = 0, vehiculo = false, desde = foco, hasta = foco, humo = false,
 		blanco = 0, velocidad = 0.0, proyectil = true, radio = 3.0, en_cobertura = false, acierta = false,
 		era = MapaSim.Celda.ARBOL, celda = Vector2i(foco), a_la_vista = true, punto = 0}
 	for tipo: Simulacion.Evento in Simulacion.Evento.values():

@@ -66,6 +66,11 @@ Línea morada: ahí bases y camiones cortan su señal
 Ataque aéreo: {apoyo_avion} y arrastrar por dónde cruza
 Helicóptero: {apoyo_helicoptero} y clic
 Paracaidistas: {apoyo_paracaidistas} y clic. Los tres piden un taller
+# Radio y comandantes
+Designar a uno: clic en un Cuartel, un Taller o el Puesto
+Lo que te propone: {radio_si} es sí, {radio_no} es no
+Dejarlos en reserva, para que él los mande: {orden_reserva}
+Cualquier orden tuya los saca de la reserva
 # Lo que se ve
 Galones amarillos: rango. Escudo: a cubierto
 Rojo: lo flanquean. Barra amarilla: suprimido
@@ -117,11 +122,14 @@ func poner_teclas() -> void:
 		_lados.remove_child(vieja)
 		vieja.queue_free()
 	var temas := _controles.trim_prefix("# ").split("\n# ")
-	var por_columna := ceilf(float(_controles.count("\n") + 1 + temas.size()) / COLUMNAS)
-	var llevan := por_columna
+	# Lo más corto que pueden ser las columnas sin partir ningún tema.
+	var tope := RENGLONES_TITULO
+	while _columnas_con(temas, tope) > COLUMNAS:
+		tope += 1
+	var llevan := tope
 	var columna: VBoxContainer
 	for tema in temas:
-		if llevan >= por_columna - RENGLONES_TITULO:
+		if llevan + _largo(tema) > tope:
 			columna = VBoxContainer.new()
 			columna.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			columna.add_theme_constant_override(&"separation", 2)
@@ -130,7 +138,24 @@ func poner_teclas() -> void:
 		var titulo := tema.get_slice("\n", 0)
 		Estilo.seccion(titulo, columna)
 		Estilo.letrero(tema.substr(titulo.length() + 1) + "\n", 15, columna)
-		llevan += tema.count("\n") + RENGLONES_TITULO
+		llevan += _largo(tema)
+
+
+static func _largo(tema: String) -> int:
+	return tema.count("\n") + RENGLONES_TITULO
+
+
+static func _columnas_con(temas: PackedStringArray, tope: int) -> int:
+	var cuantas := 1
+	var llevan := 0
+	for tema in temas:
+		if _largo(tema) > tope:
+			return temas.size() + 1
+		if llevan + _largo(tema) > tope:
+			cuantas += 1
+			llevan = 0
+		llevan += _largo(tema)
+	return cuantas
 
 
 func _process(_delta: float) -> void:

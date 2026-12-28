@@ -62,6 +62,16 @@
 [ext_resource type="Texture2D" path="res://arte/iconos/retratos/bunker_interior.png" id="r_bunker_interior"]
 [ext_resource type="Texture2D" path="res://arte/iconos/retratos/foso.png" id="r_foso"]
 [ext_resource type="Texture2D" path="res://arte/iconos/retratos/foso_interior.png" id="r_foso_interior"]
+[ext_resource type="Script" path="res://datos/oficiales/datos_oficial.gd" id="oficial"]
+[ext_resource type="Resource" path="res://datos/oficiales/medina.tres" id="o_medina"]
+[ext_resource type="Resource" path="res://datos/oficiales/luna.tres" id="o_luna"]
+[ext_resource type="Resource" path="res://datos/oficiales/baeza.tres" id="o_baeza"]
+[ext_resource type="Resource" path="res://datos/oficiales/najera.tres" id="o_najera"]
+[ext_resource type="Resource" path="res://datos/oficiales/pineda.tres" id="o_pineda"]
+[ext_resource type="Resource" path="res://datos/oficiales/cardenas.tres" id="o_cardenas"]
+[ext_resource type="Resource" path="res://datos/oficiales/maldonado.tres" id="o_maldonado"]
+[ext_resource type="Resource" path="res://datos/oficiales/ordaz.tres" id="o_ordaz"]
+[ext_resource type="Resource" path="res://datos/oficiales/benitez.tres" id="o_benitez"]
 
 [resource]
 script = ExtResource("1")
@@ -102,3 +112,5 @@ camionetas_maximas = 4
 tropa_de_zonas = Array[ExtResource("unidad")]([ExtResource("z_fusilero"), ExtResource("z_ametrallador"), ExtResource("z_fusilero"), ExtResource("z_antiblindaje"), ExtResource("z_fusilero"), ExtResource("z_fusilero"), ExtResource("z_ametrallador"), ExtResource("z_fusilero"), ExtResource("z_tirador"), ExtResource("z_antiblindaje")])
 vehiculos_de_zonas = Array[ExtResource("unidad")]([ExtResource("z_camioneta"), ExtResource("z_camioneta"), ExtResource("z_blindado"), ExtResource("z_tanque")])
 pelotones_de_zonas = Array[ExtResource("escuadra")]([ExtResource("p_fusileros"), ExtResource("p_asalto")])
+oficiales = Array[ExtResource("oficial")]([ExtResource("o_medina"), ExtResource("o_luna"), ExtResource("o_baeza"), ExtResource("o_najera"), ExtResource("o_pineda"), ExtResource("o_cardenas"), ExtResource("o_maldonado"), ExtResource("o_ordaz"), ExtResource("o_benitez")])
+indicativos = PackedStringArray("Mina", "Carbón", "Zopilote", "Espina", "Pólvora", "Coyote", "Nopal", "Cobre", "Ceniza", "Machete", "Pozo", "Cascabel", "Tierra", "Alambre", "Gallo", "Hueso")

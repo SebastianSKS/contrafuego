@@ -140,6 +140,23 @@ static func titulo(texto: String, tamano: int, en: Node) -> Label:
 	return nuevo
 
 
+## Estas tres cambian el color solo si es otro. Volver a poner el mismo obliga a acomodar todo el
+## panel, y se llaman en cada cuadro: así, el de la radio costaba 8 FPS.
+static func entintar(letra: Label, color: Color) -> void:
+	if letra.get_theme_color(&"font_color") != color:
+		letra.add_theme_color_override(&"font_color", color)
+
+
+static func rellenar(caja: StyleBoxFlat, color: Color) -> void:
+	if caja.bg_color != color:
+		caja.bg_color = color
+
+
+static func orillar(caja: StyleBoxFlat, color: Color) -> void:
+	if caja.border_color != color:
+		caja.border_color = color
+
+
 ## El nombre de una parte de un panel.
 static func seccion(texto: String, en: Node) -> Label:
 	var nuevo := letrero(texto, 17, en)

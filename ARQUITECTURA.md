@@ -23,7 +23,7 @@ De aquí salen casi gratis las pruebas sin ventana, el guardado, las repeticione
 
 ```
 sim/         mundo, tick, unidades, azar con semilla
-  ordenes/   ia/   combate/   rutas/   economia/   defensas/   casas/   terreno/   transporte/   drones/   aire/
+  ordenes/   ia/   mando/   combate/   rutas/   economia/   defensas/   casas/   terreno/   transporte/   drones/   aire/
 guardado/    archivo de partida: firma, versión y migraciones
 vista/       camara/  unidades/  mapa/  efectos/
 interfaz/    HUD, menús, tutorial
@@ -451,6 +451,16 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 - **Con qué empieza cada quien pesa más de lo que parece:** con 300 suministros en vez de 200, el Interior ganaba 7 de 7 en Paso de Varn. Lo que decide es lo que sobra tras el primer pelotón: 20 a la Guardia (cuesta 180) y 55 al Interior (145). Por eso va en `DatosFaccion.suministros_iniciales` y `Economia.empezar_con()` lo reparte; una prueba avisa si a uno le sobra más que al otro.
 - **Fin de los empates** (`Comandante.PARTIDA_LARGA`, 22 min): `_a_donde()` va por las banderas rivales antes que por el Puesto y `_reforzar()` suma a los libres a un asalto de más de 40 s. Dos bandos que cobran igual se reponen igual entre un asalto y otro. Se midieron seis maneras con las mismas 16 partidas; contraatacar tras rechazar un asalto y juntar a más gente antes de salir sirvieron menos.
 
+## 4zu. Radio y comandantes (32)
+
+- **`Mando`** (`sim/mando/`) escucha cada medio segundo y junta lo que oye en `Peticion`. Dos que piden lo mismo a menos de 28 m son una sola. Cada petición guarda la fuerza de enfrente y la de este lado, contra gente y contra blindados, en lo que cuesta cada unidad (`Mando.fuerza`).
+- **`EstadoMayor`** decide por cada `Oficial`: toma la petición más urgente que le toca, busca a quién puede mandar (`libres`), escoge a los que bastan y los despacha. **`Maniobra`** escoge por dónde llegar: compara doce rumbos alrededor del enemigo y al final revisa el camino real de los tres mejores.
+- **Todo entra como `Orden`** con `mando` encendido. `Simulacion._aplicar` la ignora si la unidad ya no está a cargo de un comandante, y cualquier orden sin esa marca la saca de su cargo (`de_reserva`, `encargo`). Así, "la orden del jugador gana" no depende de que cada comandante se acuerde.
+- **Los candidatos son datos:** `datos/oficiales/*.tres` (`DatosOficial`). Agregar uno es crear el archivo y sumarlo a `DatosFaccion.oficiales`. El carácter son números: cuánto lo piensa, cuánta ventaja quiere, cuántos guarda, si rodea y si tapa con humo.
+- **`Mando.escucha`** dice qué bando usa la radio; solo el del jugador. Una partida guardada antes de la 32 sigue sin ella.
+- **`Voces`** (`sim/ia/`) son los gritos entre soldados, iguales para los dos bandos. Cambian a quién le tiran (`Unidad.pedido`) y de qué lado se cubren (`Unidad.alerta`), nunca a dónde van. Quien pide que lo cubran se repone un poco (`ALIVIO`), y cada compañero toma a un atacante distinto: cuando todos le tiraban al mismo, el Litoral ganaba 4 de 60 combates con el mismo dinero, y repartidos, 47 de 150, lo mismo que sin gritos.
+- **Lo que se lee sale de `Radio`** (`interfaz/`): la simulación solo da clases y motivos. `PanelRadio`, `PanelMando` y `SenalesRadio` nada más pintan.
+
 ## 4zf. Mapa vivo
 
 - Todo es vista: nada entra a la simulación ni al guardado.
@@ -653,6 +663,32 @@ Los modelos cuestan cerca de un tercio de los FPS de media y bastante menos en e
 | Explosiones seguidas | 187 | 178 | |
 
 La simulación no cambió. El costo es de la tarjeta gráfica: texturas, árboles con hojas y mugre calculada en cada píxel.
+
+### Entrega 32 (radio y comandantes)
+685 pruebas, 0 fallas. 50 contra 50 con blindados en Villa Salitre, alternando versiones con descansos de 22 segundos para que la PC no se caliente: 112 a 115 FPS de media y 53 a 56 en el peor 1 %. La versión anterior, en la misma tanda, 116 a 119 y 51 a 55.
+
+- **Poner el mismo color también cuesta.** La primera medida dio 8 FPS menos. No era la simulación: cada renglón del panel volvía a ponerse color de letra y de orilla en cada cuadro, y Godot acomodaba todo el panel otra vez. El parte del frente y el panel de zonas tenían el mismo descuido desde antes. Ahora pasan por `Estilo.entintar`, `rellenar` y `orillar`, que solo cambian lo que es distinto.
+- **Un promedio bueno esconde un tirón.** La radio costaba 0.8 ms por tick de media, pero de golpe: 10 ms cada medio segundo con cincuenta soldados sueltos pidiendo a la vez. Repartirlo en diez ticks lo quitaba, y los comandantes, que veían el frente a pedazos, perdían 12 soldados en vez de 10 (14 combates). Quedó como estaba, en un solo tick, pero lo que pesa cada quien se calcula una vez: menos de 3 ms en ese caso extremo y las mismas decisiones, una por una.
+- **Avisarse salva gente sin quitar la crudeza.** En 12 combates al azar con vida normal caen 443 en vez de 496 (11 % menos), y los que sacan a rastras son casi los mismos: 27 de cada 100 caídos antes y 26 ahora.
+
+| Cuatro oleadas de tres pelotones contra las banderas del Valle de Varn. Un pelotón en cada bandera; de reserva, cinco y un blindado | Sin comandantes | Con los tres |
+|---|---|---|
+| Banderas que se conservan, de 3 | 1.4 | 2.0 |
+| Bajas del rival | 9.8 | 32.9 |
+| Bajas propias | 7.0 | 9.6 |
+| Rivales en pie al final | 33.1 | 9.7 |
+
+Es el promedio de catorce semillas de ocho minutos, sin que el jugador toque nada y con el permiso de entrada: mover la reserva. Hubo entre nueve y diez llamadas por partida y las atendieron casi todas.
+
+| Computadora contra computadora | Litoral | Interior | Duración media |
+|---|---|---|---|
+| Villa Salitre (16 partidas) | 9 | 7 | 28 min |
+| Valle de Varn (16) | 10 | 6 | 25 min |
+| Paso de Varn (16) | 6 | 10 | 27 min |
+
+25 a 23, con los comandantes apagados en los dos lados: solo cambia que los soldados se avisen. La más larga dura 55 minutos y todas terminan. En Paso de Varn el Interior ha salido mejor en las tres tandas que llevan medidas. La prueba de las siete ciudades (42 partidas más) también termina: la más larga, 42 minutos y medio.
+
+- **Pedir de más ensordece.** Al principio cada herido llamaba aparte y el panel se llenaba. Ahora se juntan por lugar, y tras un "no" se vuelve a pensar a los diez segundos, no en cada tick.
 
 ### Entrega 31 (ritmo)
 655 pruebas, 0 fallas. 50 contra 50 con blindados en Villa Salitre, alternando versiones con la PC libre y conectada: 118 y 119 FPS de media, y 58 y 57 en el peor 1 %. La versión anterior, en la misma tanda, 116 y 118, y 50 y 62: el ritmo no cuesta cuadros. Las dos dan menos que la noche de la 30 porque la PC venía de varias horas de pruebas.

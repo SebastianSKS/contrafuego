@@ -25,6 +25,9 @@ const TECLAS: Dictionary[StringName, Key] = {
 	&"orden_atrincherar": KEY_COMMA,
 	&"orden_escuadra": KEY_PERIOD,
 	&"orden_replegar": KEY_BACKSPACE,
+	&"orden_reserva": KEY_INSERT,
+	&"radio_si": KEY_ENTER,
+	&"radio_no": KEY_DELETE,
 	&"construir_1": KEY_C,
 	&"construir_2": KEY_T,
 	&"construir_3": KEY_M,
@@ -73,7 +76,10 @@ const NOMBRES: Dictionary[String, Dictionary] = {
 		&"orden_granada": "Lanzar una granada", &"orden_humo": "Lanzar humo",
 		&"orden_alto_el_fuego": "Alto el fuego / fuego libre", &"orden_orientar": "Orientar hacia un lado",
 		&"orden_atrincherar": "Atrincherarse donde están", &"orden_escuadra": "Hacer un pelotón con los elegidos",
-		&"orden_replegar": "Replegarse a lo tuyo",
+		&"orden_replegar": "Replegarse a lo tuyo", &"orden_reserva": "Dejar en reserva / sacar de ella",
+	},
+	"Radio": {
+		&"radio_si": "Autorizar lo que propone un comandante", &"radio_no": "Decirle que no",
 	},
 	"Construir": {
 		&"construir_1": "Cuartel", &"construir_2": "Taller", &"construir_3": "Hospital",

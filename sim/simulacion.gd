@@ -40,7 +40,11 @@ enum Evento { DISPARO, IMPACTO, BAJA, DERRUMBE, CAPTURA, OBRA, OBRA_TERMINADA, D
 	## Un vehículo dañado se tapó con humo.
 	CORTINA,
 	## Un ingeniero desarmó los restos de un vehículo.
-	CHATARRA }
+	CHATARRA,
+	## Alguien pidió algo por radio o un comandante contestó: ver Mando.Clase.
+	RADIO,
+	## Un soldado le gritó algo a los que tiene cerca: ver Voces.
+	VOZ }
 ## Por qué no se puede construir en un lugar o reclutar en un edificio.
 enum Impedimento { NINGUNO, SIN_SUMINISTROS, OCUPADO, LEJOS, HAY_SOLDADOS, EN_PUNTO,
 	SIN_TERMINAR, COLA_LLENA, MUCHAS_TROPAS, CIERRA_PASO, SIN_SALIDA,
@@ -59,7 +63,7 @@ const CON_ENCARGADO: Array[Orden.Tipo] = [Orden.Tipo.ATACAR, Orden.Tipo.ATENDER,
 	Orden.Tipo.ATRINCHERARSE, Orden.Tipo.SUPRIMIR]
 ## Órdenes que no interrumpen lo que se estaba haciendo.
 const AL_PASO: Array[Orden.Tipo] = [Orden.Tipo.DRON, Orden.Tipo.LANZAR, Orden.Tipo.ALTO_EL_FUEGO, Orden.Tipo.ORIENTAR,
-	Orden.Tipo.AZOTEA, Orden.Tipo.HACER_ESCUADRA]
+	Orden.Tipo.AZOTEA, Orden.Tipo.HACER_ESCUADRA, Orden.Tipo.RESERVA]
 ## Las que mandan pelear: levantan el alto el fuego.
 const DE_COMBATE: Array[Orden.Tipo] = [Orden.Tipo.AVANZAR, Orden.Tipo.ATACAR, Orden.Tipo.PATRULLAR, Orden.Tipo.BOMBARDEAR,
 	Orden.Tipo.SUPRIMIR]
@@ -94,6 +98,8 @@ var combate: Combate
 var granadas := Granadas.new()
 var ia_soldado := IASoldado.new()
 var iniciativa := Iniciativa.new()
+var voces := Voces.new()
+var mando := Mando.new()
 var sanidad := Sanidad.new()
 var pelotones := Pelotones.new()
 var vuelo := Vuelo.new()
@@ -378,6 +384,9 @@ func desplegar(cuales: Array[DatosUnidad], de: Edificio) -> bool:
 		agrupar(ids)
 	if con_reunion and ids:
 		_aplicar(Orden.mover(de.bando, ids, de.reunion))
+	# Hasta que el jugador les mande algo, los comandantes pueden contar con ellos.
+	for id in ids:
+		unidad(id).de_reserva = mando.escucha[de.bando]
 	return true
 
 
@@ -715,6 +724,8 @@ func avanzar() -> void:
 	registro.avanzar(self)
 	ia_soldado.avanzar(self)
 	iniciativa.avanzar(self)
+	voces.avanzar(self)
+	mando.avanzar(self)
 	_revisar_final()
 	informe.avanzar(self)
 	tick += 1
@@ -834,7 +845,7 @@ func reincorporar(actual: Unidad) -> void:
 
 ## Número que resume el estado. Dos partidas iguales dan la misma huella.
 func huella() -> int:
-	var estado: Array = [tick, humos, conquista.tanteo, zonas.estado(), combate.estado(), aviacion.estado(), economia.estado(), bajas, salvados, presos, desenlace, informe.estado(), pelotones.estado()]
+	var estado: Array = [tick, humos, conquista.tanteo, zonas.estado(), combate.estado(), aviacion.estado(), economia.estado(), bajas, salvados, presos, desenlace, informe.estado(), pelotones.estado(), mando.estado()]
 	for actual in edificios:
 		estado.append_array([actual.id, actual.bando, actual.vida, actual.zona, actual.atacado_en,
 			actual.giro, actual.repite, actual.avance, actual.descubierto, actual.cola, actual.avance_recluta, actual.reunion, actual.repone, actual.repone_cual, actual.repone_pagado,
@@ -873,6 +884,7 @@ func huella() -> int:
 			actual.arrastra, actual.sujeta, actual.abrigo, actual.va_por,
 			actual.iniciativa, actual.contra, actual.calma_en, actual.piensa_en,
 			actual.patrulla, actual.equipo, actual.sin_fuego, actual.frente, actual.lanza_en, actual.escuadra,
+			actual.alerta, actual.alerta_hasta, actual.pedido, actual.pedido_hasta, actual.pide_en, actual.de_reserva, actual.encargo, actual.vuelve_a,
 			actual.tarea.resumen() if actual.tarea else [],
 			actual.pendientes.map(func(t: Tarea) -> Array: return t.resumen())])
 	return hash(estado)
@@ -897,6 +909,13 @@ func _aplicar(orden: Orden) -> void:
 		var candidata := unidad(id)
 		# Nadie da órdenes a unidades del otro bando.
 		if candidata and candidata.bando == orden.bando:
+			if orden.mando and not candidata.de_reserva and candidata.encargo == 0:
+				# Un comandante no toca a quien dirige el jugador.
+				continue
+			if not orden.mando and orden.tipo not in AL_PASO:
+				# Desde ahora la dirige él.
+				candidata.de_reserva = false
+				candidata.encargo = 0
 			obedecen.append(candidata)
 			if orden.tipo not in AL_PASO:
 				candidata.patrulla = 0
@@ -947,6 +966,22 @@ func _aplicar(orden: Orden) -> void:
 				asignar(actual, ir, orden.encadenar)
 		Orden.Tipo.REPLEGAR:
 			Repliegue.mandar(self, obedecen, _celdas_reservadas(obedecen))
+		Orden.Tipo.DESIGNAR:
+			var sede := edificio(orden.objetivo)
+			if sede and sede.bando == orden.bando:
+				mando.designar(self, sede, int(orden.destino.x))
+		Orden.Tipo.RELEVAR:
+			mando.relevar(orden.bando, orden.objetivo)
+		Orden.Tipo.PERMISO:
+			mando.permitir(orden.bando, orden.objetivo, int(orden.destino.x))
+		Orden.Tipo.CONTESTAR:
+			mando.contestar(self, orden.objetivo, orden.bando, orden.destino.x > 0.0)
+		Orden.Tipo.RESERVA:
+			for actual in obedecen:
+				actual.de_reserva = orden.objetivo == 1
+				actual.encargo = 0
+		Orden.Tipo.ALERTA:
+			mando.alerta[orden.bando] = orden.destino
 		Orden.Tipo.FORMAR:
 			var extremos := orden.trazo()
 			var lugares := Linea.repartir(self, obedecen, extremos[0], extremos[1], _celdas_reservadas(obedecen))

@@ -21,6 +21,8 @@ const PAUSA := 1.6
 const SILENCIO := 14.0
 ## Segundos sin que nadie diga nada antes de que alguien platique.
 const CALMA := 35.0
+## Lo que tarda en contestarle el compañero.
+const CONTESTA := 0.9
 ## Con la cámara más lejos que esto, los globos taparían el mapa.
 const ZOOM_MAXIMO := 58.0
 ## Segundos entre un vistazo y otro a quién está en apuros.
@@ -32,6 +34,8 @@ static var con_frases := true
 var _letreros: Array[Dictionary] = []
 ## {id, texto, edad}
 var _globos: Array[Dictionary] = []
+## Lo que alguien está por contestar: {id, tema, en}, en segundos de _reloj.
+var _por_contestar: Array[Dictionary] = []
 var _hablo_en: Dictionary[int, float] = {}
 var _reloj := 0.0
 var _ultima := -INF
@@ -59,16 +63,39 @@ func poner(lugar: Vector2, texto: String, color := COLOR_NEUTRO) -> void:
 
 ## Lo dice esa unidad si es propia, está a la vista y no habló hace poco. Devuelve si lo dijo.
 func decir(id: int, tema: StringName) -> bool:
+	var opciones: Array = Frases.TODAS[tema]
+	return decir_esto(id, opciones[randi() % opciones.size()])
+
+
+func decir_esto(id: int, texto: String) -> bool:
 	var quien := _simulacion.unidad(id)
 	if not con_frases or quien == null or quien.bando != ControlOrdenes.BANDO or quien.datos.es_vehiculo \
 			or _globos.size() >= FRASES_A_LA_VEZ or _reloj - _ultima < PAUSA \
 			or _reloj - _hablo_en.get(id, -INF) < SILENCIO or not _a_la_vista(quien.posicion):
 		return false
-	var opciones: Array = Frases.TODAS[tema]
-	_globos.append({id = id, texto = opciones[randi() % opciones.size()], edad = 0.0})
+	_globos.append({id = id, texto = texto, edad = 0.0})
 	_hablo_en[id] = _reloj
 	_ultima = _reloj
 	return true
+
+
+## Uno grita y otro le responde. La respuesta no espera su turno: sola no se entendería.
+func _conversar(voz: Dictionary) -> void:
+	var dijo := decir(voz.id, &"cubranme") if voz.clase == Voces.CUBRANME \
+		else decir_esto(voz.id, Frases.contacto(voz.hacia, voz.cuantos, voz.blindado))
+	if dijo and voz.contesta:
+		_por_contestar.append({id = voz.contesta, tema = &"te_cubro" if voz.clase == Voces.CUBRANME else &"enterado", en = _reloj + CONTESTA})
+
+
+func _contestar() -> void:
+	for respuesta in _por_contestar:
+		var quien := _simulacion.unidad(respuesta.id)
+		if _reloj >= respuesta.en and quien and not quien.datos.es_vehiculo and _a_la_vista(quien.posicion):
+			var opciones: Array = Frases.TODAS[respuesta.tema]
+			_globos.append({id = respuesta.id, texto = opciones[randi() % opciones.size()], edad = 0.0})
+			_hablo_en[respuesta.id] = _reloj
+			_ultima = _reloj
+	_por_contestar = _por_contestar.filter(func(r: Dictionary) -> bool: return _reloj < r.en)
 
 
 ## Lo dice el propio más próximo a ese lugar.
@@ -125,6 +152,9 @@ func atender(evento: Dictionary) -> void:
 			if quien and evento.bando == ControlOrdenes.BANDO:
 				poner(quien.posicion, "Ascenso", COLOR_ASCENSO)
 				decir(evento.id, &"ascenso")
+		Simulacion.Evento.VOZ:
+			if evento.bando == ControlOrdenes.BANDO:
+				_conversar(evento)
 		Simulacion.Evento.LANZA:
 			if evento.bando == ControlOrdenes.BANDO:
 				decir(evento.id, &"humo" if evento.humo else &"granada")
@@ -149,6 +179,7 @@ func actualizar(fraccion: float, delta: float) -> void:
 			globo.edad += delta
 		_letreros = _letreros.filter(func(l: Dictionary) -> bool: return l.edad < DURACION)
 		_globos = _globos.filter(func(g: Dictionary) -> bool: return g.edad < DURACION_FRASE and _simulacion.unidad(g.id) != null)
+		_contestar()
 		_falta -= delta
 		if _falta <= 0.0:
 			_falta = VISTAZO

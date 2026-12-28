@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="DatosOficial" format=3]
+
+[ext_resource type="Script" path="res://datos/oficiales/datos_oficial.gd" id="1"]
+[ext_resource type="Texture2D" path="res://arte/oficiales/quintero.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Cap. Elsa Quintero"
+rama = 1
+rasgo = "Cazadora"
+descripcion = "Busca la espalda de los blindados. No mete un vehículo donde haya visto un lanzacohetes."
+retrato = ExtResource("2")
+costo = 85
+respuesta = 2.5
+ventaja = 1.3
+guarda = 0
+teme_cohetes = true

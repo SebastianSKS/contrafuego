@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="DatosOficial" format=3]
+
+[ext_resource type="Script" path="res://datos/oficiales/datos_oficial.gd" id="1"]
+[ext_resource type="Texture2D" path="res://arte/oficiales/saldana.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Cap. Irene Saldaña"
+rama = 0
+rasgo = "Paciente"
+descripcion = "Junta más gente de la que hace falta antes de moverse. Perdió una compañía en el puente por no esperar."
+retrato = ExtResource("2")
+costo = 85
+respuesta = 4.5
+ventaja = 1.7
+ahorro = 200

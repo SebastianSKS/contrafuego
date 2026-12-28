@@ -39,3 +39,4 @@ recluta = Array[ExtResource("3")]([ExtResource("4"), ExtResource("5"), ExtResour
 icono = ExtResource("icono")
 escuadras = Array[ExtResource("esc")]([ExtResource("e_fusileros"), ExtResource("e_asalto"), ExtResource("e_antiblindaje"), ExtResource("e_morteros"), ExtResource("e_tiradores"), ExtResource("e_zapadores"), ExtResource("e_drones")])
 mejoras = Array[ExtResource("mej")]([ExtResource("m_turno_de_noche"), ExtResource("m_instruccion"), ExtResource("m_chalecos")])
+dirige_infanteria = true

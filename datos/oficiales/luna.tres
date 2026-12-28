@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="DatosOficial" format=3]
+
+[ext_resource type="Script" path="res://datos/oficiales/datos_oficial.gd" id="1"]
+[ext_resource type="Texture2D" path="res://arte/oficiales/luna.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+nombre = "«La Güera» Luna"
+rama = 0
+rasgo = "Arrojada"
+descripcion = "Entra primero y pregunta después. Los que quedan vivos la siguen a donde sea."
+retrato = ExtResource("2")
+costo = 45
+respuesta = 1.0
+ventaja = 1.0
+guarda = 0
+flanquea = false
+humo = false
+ahorro = 50

@@ -1,7 +1,7 @@
 # Progreso
 
-**Ahora:** pulir todo para superar a Defilade, sin esperar aprobación entre entregas (lo pidió el usuario). Listas la 26 (bandos parejos), la 27 (movimiento), la 28 (edificios), la 29 (combate), la 30 (tono sobrio y crudo) y la 31 (ritmo pausado). En curso, la 32 (radio y comandantes); luego la 33 a la 37, abajo en la tabla.
-**Sigue:** aprobar la 20 a la 31, las 19, las 18, 15a a 15c, 16 y 17. También falta aprobar la 8b, la 12c, la 10i-1, la 10i-2 y las siete de la lista del video (13c, 14a a 14e y 10j). Después: 8c-2 (tutorial) y 12d (Puerto Acero).
+**Ahora:** pulir todo para superar a Defilade, sin esperar aprobación entre entregas (lo pidió el usuario). Listas la 26 (bandos parejos), la 27 (movimiento), la 28 (edificios), la 29 (combate), la 30 (tono sobrio y crudo), la 31 (ritmo pausado) y la 32 (radio y comandantes). En curso, la 33 (vehículos); luego la 34 a la 37, abajo en la tabla.
+**Sigue:** aprobar la 20 a la 32, las 19, las 18, 15a a 15c, 16 y 17. También falta aprobar la 8b, la 12c, la 10i-1, la 10i-2 y las siete de la lista del video (13c, 14a a 14e y 10j). Después: 8c-2 (tutorial) y 12d (Puerto Acero).
 
 ## Entregas
 
@@ -104,8 +104,8 @@ El usuario pidió el 2026-12-25 sumarlas antes de agrandar las ciudades.
 | 29 | Fuego de supresión, restos de vehículos que cubren y dan chatarra, y explosiones, balas y cuerpos nuevos (lo pidió el usuario) | Con las ametralladoras barriendo, un asalto que se perdía se gana; los restos cubren y se desarman; las explosiones se ven como fuego y tierra, no como bolas | Por aprobar |
 | 30 | Tono sobrio y crudo: luz, clima, color, sangre, cuerpos que se quedan, menús y textos (lo pidió el usuario) | Nada parece caricatura ni parque; los dos bandos se distinguen de lejos | Por aprobar |
 | 31 | Ritmo pausado: tiempo para prepararse, combates más largos y ofensivas que se anuncian (lo pidió el usuario) | Da tiempo de construir, mejorar y acomodar a la tropa sin perder de vista el frente | Por aprobar |
-| 32 | Radio entre soldados y comandantes de infantería, mecanizados y aire que atienden sus peticiones (lo pidió el usuario) | Una petición de ayuda se resuelve sola y con criterio; tu orden siempre gana | En curso |
-| 33 | Vehículos rehechos del Mando Interior y nuevos para los dos (lo pidió el usuario) | Cada ejército se reconoce por sus vehículos | |
+| 32 | Radio entre soldados y comandantes de infantería, mecanizados y aire que atienden sus peticiones (lo pidió el usuario) | Una petición de ayuda se resuelve sola y con criterio; tu orden siempre gana | Por aprobar |
+| 33 | Vehículos rehechos del Mando Interior y nuevos para los dos (lo pidió el usuario) | Cada ejército se reconoce por sus vehículos | En curso |
 | 34 | Más edificios y tipos de base (lo pidió el usuario) | Cada edificio abre algo que antes no se podía | |
 | 35 | Sucesos al azar durante la partida (lo pidió el usuario) | Ninguna partida se siente igual y ninguno decide solo quién gana | |
 | 36 | Villa Salitre con todo el detalle (lo pidió el usuario) | Da miedo entrar, y sigue a 60 FPS | |
@@ -130,6 +130,16 @@ El multijugador no está: el juego es de una persona contra la computadora.
 | Disco C: con 92 GB libres | Alcanza de sobra; el proyecto será pequeño |
 
 ## Bitácora
+
+### 2026-12-28: Entrega 32, radio y comandantes
+- **La tropa pide ayuda por radio:** refuerzos, con qué parar un blindado, fuego de apoyo, un médico, un antiaéreo, un taller o que alguien defienda. Cada pelotón tiene su nombre, y se ve en el panel, en el mapa y en el minimapa.
+- **Comandantes de infantería, de blindados y de aire,** que se designan en el Cuartel, el Taller y el Puesto. Dieciocho candidatos con cara, costo y carácter propios: ninguno decide igual.
+- **Mandan solo lo que falta,** a cubierto y por donde menos los vean; clavan, tapan con humo, rodean, bombardean sin pegarles a los tuyos y sacan a quien ya no la libra. Al terminar, todos vuelven a su lugar.
+- **Tú decides cuánto:** que solo propongan, que muevan la reserva (Insert) o que hagan todo. Tu orden siempre gana, en el mismo tick.
+- **Los soldados se avisan entre ellos:** quien ve primero al enemigo lo canta y los de cerca se cubren de ese lado; a quien están clavando lo cubren sus compañeros. En los dos bandos.
+- **Resultado:** contra cuatro oleadas de tres pelotones, sin que toques nada, con comandantes caen 33 rivales en vez de 10, y se pierden 10 de los tuyos en vez de 7.
+- **Equilibrio:** en 48 partidas entre computadoras, la Guardia gana 25 y el Interior 23; duran 27 minutos en promedio y todas terminan.
+- **Pruebas:** las 685 pasan. Entre ellas, 42 partidas completas en las siete ciudades (la más larga, 42 minutos y medio); aparte, 9 por zonas, de 36 a 45 minutos. 112 a 115 FPS; la versión anterior, medida en la misma tanda, 116 a 119.
 
 ### 2026-12-28: Entrega 31, ritmo pausado
 - **Combates más largos:** las balas hieren 30 % menos a la gente; lo demás sigue igual. Tomar una posición con seis cubiertos pasa de 59 s a 94 s, y sin fuego de supresión, a 123 s.

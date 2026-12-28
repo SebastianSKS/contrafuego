@@ -53,6 +53,7 @@ const CATALOGO: Dictionary[StringName, Array] = {
 	&"viento": [-22.0, 1, 0], &"lluvia": [-22.0, 1, 0],
 	&"retumbo": [1.0, 2, 900], &"rafaga_lejos": [-9.0, 2, 500], &"crujido": [-13.0, 1, 1500],
 	&"recluta": [-14.0, 1, 400], &"orden": [-13.0, 1, 70], &"eleccion": [-17.0, 1, 60], &"negado": [-14.0, 1, 250],
+	&"radio_pide": [-14.0, 1, 2600], &"radio_contesta": [-16.0, 1, 2600],
 	&"listo": [-13.0, 1, 300], &"captura": [-10.0, 1, 300], &"perdido": [-10.0, 1, 300],
 	&"suministros": [-15.0, 1, 300], &"alarma": [-8.0, 1, 1000], &"victoria": [-6.0, 1, 0], &"derrota": [-6.0, 1, 0],
 }
@@ -402,6 +403,10 @@ func atender(evento: Dictionary, simulacion: Simulacion, unidades: VistaUnidades
 			tocar_interfaz(&"listo")
 		Simulacion.Evento.ZONA_ABIERTA, Simulacion.Evento.OLEADA_VIENE, Simulacion.Evento.CONTRAATAQUE:
 			tocar_interfaz(&"alarma")
+		Simulacion.Evento.RADIO:
+			if mio:
+				tocar_interfaz({Mando.Clase.PIDE: &"radio_pide", Mando.Clase.PROPONE: &"radio_pide", Mando.Clase.SE_PERDIO: &"perdido",
+					Mando.Clase.CAIDO: &"perdido", Mando.Clase.DESIGNADO: &"listo"}.get(evento.clase, &"radio_contesta"))
 		Simulacion.Evento.CAPTURA:
 			if mio:
 				tocar_interfaz(&"captura")

@@ -35,10 +35,12 @@ static func guardar(sim: Simulacion) -> Dictionary:
 		rendidos = sim.rendidos.map(campos),
 		presos = sim.presos,
 		pelotones = sim.pelotones.guardar(),
+		turnos = {turnos = sim.pelotones.turnos, salieron = sim.pelotones.salieron},
 		cuentas = sim.economia.cuentas,
 		informe = campos(sim.informe),
 		conquista = campos(sim.conquista),
 		zonas = sim.zonas.guardar(),
+		mando = sim.mando.guardar(),
 		patrullas = sim.patrullas.map(campos),
 		drones = sim.drones.map(campos),
 		naves = sim.aviacion.naves.map(campos),
@@ -179,6 +181,9 @@ static func restaurar(datos: Dictionary, mapa: MapaSim) -> Simulacion:
 	if not datos.has("pelotones"):
 		sim.pelotones.empezar_a_media(sim)
 	elif not sim.pelotones.restaurar(datos.pelotones):
+		return null
+	sim.pelotones.restaurar_turnos(sim, datos.get("turnos", {}))
+	if not sim.mando.restaurar(datos.get("mando", {})):
 		return null
 	sim._siguiente_id = datos.siguiente_id
 	sim.bajas = datos.bajas

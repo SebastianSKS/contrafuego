@@ -5,12 +5,25 @@ extends RefCounted
 
 ## Número de Unidad.escuadra: quiénes lo forman. Sin vehículos: a esos no los repone nadie.
 var lista: Dictionary[int, Array] = {}
+## Número de Unidad.escuadra: cuántos de su bando salieron antes. De ahí sale cómo se llama en
+## la radio: ver DatosFaccion.indicativo().
+var turnos: Dictionary[int, int] = {}
+## Los que ha habido de cada bando.
+var salieron: Array[int] = [0, 0]
 
 
 ## Desde ahora esos son un pelotón completo.
 func formar(sim: Simulacion, ids: PackedInt32Array, numero: int) -> void:
+	dar_turno(numero, sim.unidad(ids[0]).bando)
 	for id in ids:
 		sumar(numero, sim.unidad(id).datos)
+
+
+## Le toca su nombre en la radio, si no lo tenía.
+func dar_turno(numero: int, bando: int) -> void:
+	if not turnos.has(numero):
+		turnos[numero] = salieron[bando]
+		salieron[bando] += 1
 
 
 func sumar(numero: int, datos: DatosUnidad) -> void:
@@ -69,7 +82,13 @@ func atender(sim: Simulacion, hospital: Edificio) -> void:
 		return
 	var nuevo: Unidad = sim.unidades[-1]
 	nuevo.escuadra = hospital.repone
-	sim.ordenar(Orden.mover(hospital.bando, [nuevo.id], cerca.posicion))
+	# Queda a cargo de quien esté el resto.
+	nuevo.de_reserva = cerca.de_reserva
+	nuevo.encargo = cerca.encargo
+	nuevo.vuelve_a = cerca.vuelve_a
+	var alcanzarlos := Orden.mover(hospital.bando, [nuevo.id], cerca.posicion)
+	alcanzarlos.mando = nuevo.de_reserva or nuevo.encargo != 0
+	sim.ordenar(alcanzarlos)
 	sim.anotar({tipo = Simulacion.Evento.REFUERZO, id = nuevo.id, lugar = nuevo.posicion, bando = nuevo.bando,
 		escuadra = nuevo.escuadra, quien = Escalafon.tratamiento(nuevo)})
 	_soltar(hospital)
@@ -81,9 +100,10 @@ func limpiar(sim: Simulacion) -> void:
 	for grupo: Array[Unidad] in [sim.unidades, sim.heridos, sim.a_bordo, sim.rendidos]:
 		for unidad in grupo:
 			siguen[unidad.escuadra] = true
-	for numero in lista.keys():
-		if not siguen.has(numero):
-			lista.erase(numero)
+	for de_todos: Dictionary in [lista, turnos]:
+		for numero: int in de_todos.keys():
+			if not siguen.has(numero):
+				de_todos.erase(numero)
 
 
 ## Las partidas anteriores no lo traen: cada pelotón queda como está.
@@ -94,8 +114,8 @@ func empezar_a_media(sim: Simulacion) -> void:
 
 
 func estado() -> Array:
-	return lista.keys().map(func(n: int) -> Array:
-		return [n, lista[n].map(func(d: DatosUnidad) -> String: return d.resource_path)])
+	return [turnos, lista.keys().map(func(n: int) -> Array:
+		return [n, lista[n].map(func(d: DatosUnidad) -> String: return d.resource_path)])]
 
 
 func guardar() -> Dictionary:
@@ -112,6 +132,17 @@ func restaurar(guardados: Dictionary) -> bool:
 		if lista[numero].any(func(d: Resource) -> bool: return not d is DatosUnidad):
 			return false
 	return true
+
+
+## Las partidas anteriores a la radio no los traen: se reparten en el orden en que están.
+func restaurar_turnos(sim: Simulacion, guardados: Dictionary) -> void:
+	if guardados.is_empty():
+		for unidad in sim.unidades + sim.heridos + sim.a_bordo:
+			if unidad.escuadra:
+				dar_turno(unidad.escuadra, unidad.bando)
+		return
+	turnos.assign(guardados.turnos)
+	salieron.assign(guardados.salieron)
 
 
 func _empezar(sim: Simulacion, hospital: Edificio) -> void:

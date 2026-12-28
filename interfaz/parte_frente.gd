@@ -93,16 +93,15 @@ func actualizar(simulacion: Simulacion, comandante: Comandante) -> void:
 		_:
 			var espera := comandante.dificultad.segundos_de_descanso if parte.asaltos else comandante.dificultad.segundos_primer_asalto
 			avance = 1.0 - clampf(float(parte.faltan) / maxf(espera, 1.0), 0.0, 1.0)
-			titulo.text = "SE RETIRARON" if parte.asaltos and parte.lleva < RESPIRO else "FRENTE EN CALMA"
+			titulo.text = "SE PREPARAN" if parte.faltan == 0 else "SE RETIRARON" if parte.asaltos and parte.lleva < RESPIRO else "FRENTE EN CALMA"
 			detalle.text = "Otra ofensiva en unos %s, si juntan gente." % reloj(parte.faltan) if parte.asaltos and parte.faltan \
 				else "Primera ofensiva en unos %s." % reloj(parte.faltan) if parte.faltan \
 				else "Juntan gente. Pueden atacar en cualquier momento."
 			if parte.faltan == 0:
-				titulo.text = "SE PREPARAN"
 				color = Estilo.AMARILLO
-	titulo.add_theme_color_override(&"font_color", color.lightened(0.15))
-	_fondo.border_color = color
-	_relleno.bg_color = color
+	Estilo.entintar(titulo, color.lightened(0.15))
+	Estilo.orillar(_fondo, color)
+	Estilo.rellenar(_relleno, color)
 	_barra.value = avance
 	if primera or antes == parte.fase:
 		return

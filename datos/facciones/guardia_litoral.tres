@@ -21,6 +21,16 @@
 [ext_resource type="Resource" path="res://datos/escuadras/asalto.tres" id="p_asalto"]
 [ext_resource type="Resource" path="res://datos/edificios/torre.tres" id="torre"]
 [ext_resource type="Resource" path="res://datos/edificios/bunker.tres" id="bunker"]
+[ext_resource type="Script" path="res://datos/oficiales/datos_oficial.gd" id="oficial"]
+[ext_resource type="Resource" path="res://datos/oficiales/saldana.tres" id="o_saldana"]
+[ext_resource type="Resource" path="res://datos/oficiales/robles.tres" id="o_robles"]
+[ext_resource type="Resource" path="res://datos/oficiales/ibarra.tres" id="o_ibarra"]
+[ext_resource type="Resource" path="res://datos/oficiales/quintero.tres" id="o_quintero"]
+[ext_resource type="Resource" path="res://datos/oficiales/rosas.tres" id="o_rosas"]
+[ext_resource type="Resource" path="res://datos/oficiales/cedillo.tres" id="o_cedillo"]
+[ext_resource type="Resource" path="res://datos/oficiales/villasenor.tres" id="o_villasenor"]
+[ext_resource type="Resource" path="res://datos/oficiales/arce.tres" id="o_arce"]
+[ext_resource type="Resource" path="res://datos/oficiales/herran.tres" id="o_herran"]
 
 [resource]
 script = ExtResource("1")
@@ -36,3 +46,5 @@ suministros_iniciales = 240
 tropa_de_zonas = Array[ExtResource("unidad")]([ExtResource("z_fusilero"), ExtResource("z_ametrallador"), ExtResource("z_fusilero"), ExtResource("z_antiblindaje"), ExtResource("z_fusilero"), ExtResource("z_fusilero"), ExtResource("z_ametrallador"), ExtResource("z_fusilero"), ExtResource("z_tirador"), ExtResource("z_antiblindaje")])
 vehiculos_de_zonas = Array[ExtResource("unidad")]([ExtResource("z_camioneta"), ExtResource("z_camioneta"), ExtResource("z_blindado"), ExtResource("z_tanque")])
 pelotones_de_zonas = Array[ExtResource("escuadra")]([ExtResource("p_fusileros"), ExtResource("p_asalto")])
+oficiales = Array[ExtResource("oficial")]([ExtResource("o_saldana"), ExtResource("o_robles"), ExtResource("o_ibarra"), ExtResource("o_quintero"), ExtResource("o_rosas"), ExtResource("o_cedillo"), ExtResource("o_villasenor"), ExtResource("o_arce"), ExtResource("o_herran")])
+indicativos = PackedStringArray("Faro", "Marea", "Ancla", "Garza", "Roble", "Tizón", "Halcón", "Piedra", "Norte", "Lobo", "Sauce", "Bruma", "Yunque", "Brasa", "Cuña", "Farol")

@@ -177,6 +177,45 @@ El usuario pidió el 2026-12-27 un juego más pausado, como los de su género qu
 - **Cada ejército empieza con lo que le cuesta su primer pelotón:** 240 la Guardia y 200 el Mando Interior. Con lo mismo para los dos, a la Guardia le quedaba menos y juntaba el segundo casi un minuto después; se le notaba toda la partida.
 - **Ninguna partida se queda empatada:** pasado el minuto 22, la computadora deja de ir derecho al Puesto. Primero le quita al rival las banderas, para que deje de reponerse, y a un asalto que se traba le manda a los que vayan saliendo del cuartel.
 
+### Radio y comandantes (Entrega 32)
+
+El usuario pidió el 2026-12-27 que los soldados se comuniquen, y poder designar comandantes de infantería, de mecanizados y de aire a los que les lleguen las peticiones de ayuda y que decidan según lo que la tropa ocupe.
+
+**Lo que piden.** Cada pelotón tiene su nombre de radio (Faro, Garza, Ancla; Mina, Coyote, Zopilote) y llama solo cuando de verdad lo necesita:
+
+| Llamada | Cuándo | Quién puede contestar |
+|---|---|---|
+| Refuerzos | El enemigo a 45 m los supera por 20 % o más, o perdieron 4 de cada 10 | Infantería, blindados o aire |
+| Blindado enemigo | Lo tienen encima y no hay con qué pararlo | Los tres |
+| Fuego de apoyo | Los tienen clavados desde un lugar cubierto | Los tres |
+| Médico | Un herido se desangra y no hay médico a 14 m | Infantería |
+| Antiaéreo | Un helicóptero encima | Blindados |
+| Avería | Un vehículo con menos del 45 % de vida | Blindados |
+| Defender | Atacan un edificio o toman una bandera, y ahí no hay nadie | Los tres |
+
+**A quién se designa.** Desde el panel del edificio: infantería en el Cuartel, blindados en el Taller y aire en el Puesto de Mando. Cada ejército tiene tres candidatos por rama, dieciocho en total, con su cara, su costo y su manera de decidir. El arrojado contesta en un segundo y manda al primero que tenga; la paciente junta 70 % más fuerza que el enemigo antes de mover a nadie; el metódico clava, tapa con humo y rodea; la cazadora busca la espalda de los blindados y no se mete donde haya cohetes; el artillero tira primero con los morteros. Si cae el edificio, muere con él y hay que pagar otro.
+
+**Cómo deciden.** Cuentan la fuerza que hay enfrente, la que hay de este lado y la que ya va en camino, y mandan solo la que falta: la más próxima que sirva, a cubierto y por donde menos la vean. Dos pelotones no llegan por el mismo lado. Si ni con todo alcanza, no mandan a nadie a morir: piden que se replieguen. Al terminar, los que fueron vuelven a donde estaban, y los lastimados pasan antes por el hospital o el taller. **Solo saben lo que tu bando está viendo.**
+
+**Con quién cuentan.** Con los pelotones que dejes **en reserva** (Insert). Lo que puede hacer cada uno sin preguntarte se escoge en su panel:
+
+| Permiso | Qué hace solo |
+|---|---|
+| Nada | Propone, y espera a que digas que sí (Intro) o que no (Supr) |
+| La reserva (de fábrica) | Mueve a los que estén en reserva. Para lo demás, pregunta |
+| Todo | Además recluta, pide aviones y saca a pelotones que estén en calma |
+
+- **Tu orden siempre gana.** En cuanto le mandas algo a una unidad deja de estar a cargo del comandante, en el mismo tick. Ninguno toca a quien esté cumpliendo una orden tuya, y ninguno gasta los suministros que tiene por regla dejarte.
+- **Se ve y se oye:** el panel de la radio, bajo el parte del frente, dice quién llama, dónde está y qué le contestaron, con su clic para ir a verlo. En el mapa y en el minimapa hay una señal sobre quien pide, y una línea punteada de los que van.
+- Con una ofensiva anunciada, los comandantes adelantan a la reserva y la ponen a cubierto, viendo hacia donde van a llegar.
+
+**Lo que se gritan los soldados.** Lo hacen los dos bandos, sin que nadie deje su puesto ni una orden:
+
+- Quien descubre al enemigo tras un rato de calma lo canta: los que cuidan algo a menos de 30 m se cubren de ese lado antes de verlo.
+- A quien están clavando grita que lo cubran. Hasta tres compañeros con las manos libres le tiran, cada uno, a uno distinto de los que lo tienen así, y al saberse cubierto se repone un poco. Primero le tiraban todos al mismo, pero así ganaba casi siempre el bando con más gente.
+
+Sin comandantes el juego es el de siempre: las llamadas se oyen y las atiende el jugador. La computadora no los usa; dirige a su manera.
+
 ### Transporte de tropas y base avanzada (Entrega 11b)
 
 - **Subir:** clic derecho en un transporte propio con soldados elegidos. Caben 8 de cualquier tipo, a pie; suben los más próximos y el resto espera junto a él. Si el vehículo se mueve, lo siguen hasta donde se detenga.
@@ -708,6 +747,7 @@ Reglas que se comprueban con pruebas automáticas:
 - Si el destino es inalcanzable, va al punto alcanzable más cercano y lo indica.
 - Al llegar, cada soldado ocupa la mejor cobertura a menos de 4 m del punto pedido. No se aleja más. El médico y el ingeniero son la excepción: hasta 12 m por un herido o una obra, y vuelven. Desde la 11d también quien arrastra a un herido o va por un rendido, solo mientras lo hace y solo sin órdenes. Desde la 11g, hasta 15 m por iniciativa propia, con las mismas condiciones.
 - Sin órdenes, defiende su puesto y vuelve a él. No persigue por todo el mapa.
+- Un comandante solo dispone de la reserva o, con permiso para todo, de quien esté en calma y sin órdenes. Una orden del jugador le quita a la unidad en el mismo tick (Entrega 32).
 
 ## 8. Controles
 
@@ -764,6 +804,10 @@ Reglas que se comprueban con pruebas automáticas:
 | Volumen: 100, 60, 30 % y sin sonido | F10 |
 | Alto / mantener posición | S / H, o sus botones |
 | Replegarse a lo propio | Retroceso, o su botón |
+| Dejar en reserva, para los comandantes / sacar de ella | Insert, o su botón |
+| Designar a un comandante | Clic en el Cuartel, el Taller o el Puesto, y en Designar. También en su casilla de la radio |
+| Contestar a lo que propone un comandante | Intro, sí / Supr, no; o sus botones en la radio |
+| Ir a donde piden ayuda | Clic en la llamada, en la radio o en el minimapa |
 | Ver dónde se concentra el enemigo | Clic en el parte del frente, arriba a la izquierda |
 | Crear y llamar grupo | Ctrl + 1–9, o el botón + / 1–9, o clic en su icono. Dos veces: ir con él. Mayús + clic: sumarlo |
 | Mover cámara | Flechas, bordes o arrastrar con botón central |

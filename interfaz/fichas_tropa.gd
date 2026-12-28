@@ -17,12 +17,13 @@ const POR_FILA := 9
 const SUELTAS := 16
 const LADO_ICONO := 48.0
 const COLOR_GALON := Color(0.86, 0.7, 0.34)
+const RESERVA := preload("res://arte/iconos/orden_reserva.svg")
 ## Segundos entre una revisión y otra.
 const INTERVALO := 0.1
 ## Con menos de esta parte de su vida cuenta como "mal".
 const MAL := 0.6
 
-## De cada tarjeta: {ids, icono, vida, texto, color, rango, cuantos, ayuda}.
+## De cada tarjeta: {ids, icono, vida, texto, color, rango, cuantos, ayuda, reserva}.
 var fichas: Array[Dictionary] = []
 var _senalada := -1
 ## El de siempre y el de la señalada.
@@ -62,7 +63,7 @@ func _sueltas(simulacion: Simulacion, unidades: Array[Unidad]) -> Array[Dictiona
 		var quien := unidad.datos.nombre if unidad.datos.es_vehiculo \
 			else "%s, %s" % [Escalafon.tratamiento(unidad), unidad.datos.nombre.to_lower()]
 		salen.append({ids = PackedInt32Array([unidad.id]), icono = unidad.datos.icono, vida = snappedf(unidad.vida / unidad.datos.vida, 0.01),
-			texto = estado.texto, color = estado.color, rango = unidad.rango, cuantos = 0,
+			texto = estado.texto, color = estado.color, rango = unidad.rango, cuantos = 0, reserva = unidad.de_reserva or unidad.encargo != 0,
 			ayuda = "%s\nVida: %d de %d. %s" % [quien, ceili(unidad.vida), unidad.datos.vida, estado.texto]})
 	return salen
 
@@ -91,7 +92,7 @@ func _por_tipo(simulacion: Simulacion, unidades: Array[Unidad]) -> Array[Diction
 			texto = "%d mal" % suma.mal
 			color = EstadoTropa.COLOR_PELIGRO
 		salen.append({ids = suma.ids, icono = datos.icono, vida = snappedf(suma.vida / cuantos, 0.01), texto = texto, color = color,
-			rango = 0, cuantos = cuantos, ayuda = "%d %s\nCon poca vida: %d. Bajo fuego: %d" % [cuantos,
+			rango = 0, cuantos = cuantos, reserva = false, ayuda = "%d %s\nCon poca vida: %d. Bajo fuego: %d" % [cuantos,
 			datos.nombre if cuantos == 1 else datos.nombre_plural, suma.mal, suma.fuego]})
 	return salen
 
@@ -148,6 +149,8 @@ func _draw() -> void:
 			var donde := lugar.position + Vector2(8.0, 22.0)
 			draw_string_outline(Estilo.NEGRITA, donde, str(ficha.cuantos), HORIZONTAL_ALIGNMENT_LEFT, -1, 21, 6, Color(0.03, 0.03, 0.028))
 			draw_string(Estilo.NEGRITA, donde, str(ficha.cuantos), HORIZONTAL_ALIGNMENT_LEFT, -1, 21, Estilo.AMARILLO)
+		if ficha.reserva:
+			draw_texture_rect(RESERVA, Rect2(lugar.position + Vector2(4.0, 5.0), Vector2.ONE * 17.0), false, Estilo.AMARILLO)
 		for galon in ficha.rango:
 			var pico := lugar.position + Vector2(72.0, 8.0 + 6.0 * galon)
 			draw_polyline([pico + Vector2(-7.0, 5.0), pico, pico + Vector2(7.0, 5.0)], COLOR_GALON, 2.2, true)

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="DatosOficial" format=3]
+
+[ext_resource type="Script" path="res://datos/oficiales/datos_oficial.gd" id="1"]
+[ext_resource type="Texture2D" path="res://arte/oficiales/herran.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Cap. Lucio Herrán"
+rama = 2
+rasgo = "De rescate"
+descripcion = "Primero el helicóptero y los paracaidistas. Le importa más sacar a los suyos que matar a los otros."
+retrato = ExtResource("2")
+costo = 75
+respuesta = 2.0
+ventaja = 1.3
+vale = 220.0
+apoyo_primero = true

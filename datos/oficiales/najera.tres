@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="DatosOficial" format=3]
+
+[ext_resource type="Script" path="res://datos/oficiales/datos_oficial.gd" id="1"]
+[ext_resource type="Texture2D" path="res://arte/oficiales/najera.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+nombre = "«Tuercas» Nájera"
+rama = 1
+rasgo = "Cazador"
+descripcion = "Arreglaba tractores. Sabe por dónde se rompe un blindado: siempre es por atrás."
+retrato = ExtResource("2")
+costo = 65
+respuesta = 2.5
+ventaja = 1.3
+guarda = 0
+teme_cohetes = true

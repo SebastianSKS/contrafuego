@@ -21,6 +21,10 @@ extends Resource
 
 ## Los que saltan cuando este bando pide paracaidistas.
 @export var paracaidistas: Array[DatosUnidad]
+## A quiénes puede designar al frente de cada rama, tres por rama: ver Mando.
+@export var oficiales: Array[DatosOficial]
+## Cómo se llaman sus pelotones en la radio, en el orden en que salen.
+@export var indicativos: PackedStringArray
 
 @export_group("Comandante")
 ## Con un taller, quiere una camioneta por cada tantos soldados, hasta el máximo.
@@ -38,6 +42,12 @@ extends Resource
 
 func modelo_de(comun: PackedScene) -> PackedScene:
 	return modelos_propios.get(comun, comun)
+
+
+## El nombre del que salió después de "turno" pelotones. Cuando se acaban, vuelve a empezar: "Faro 2".
+func indicativo(turno: int) -> String:
+	var vuelta := floori(float(turno) / indicativos.size())
+	return indicativos[turno % indicativos.size()] + (" %d" % (vuelta + 1) if vuelta else "")
 
 
 func retrato_de(comun: Texture2D) -> Texture2D:

@@ -172,14 +172,15 @@ func prueba_avanzar_se_cubre_combate_y_llega() -> void:
 	verificar_igual(unidad.posicion, Vector2(5.5, 50.5), "y cumple la orden completa")
 
 
-## Órdenes al azar a los dos bandos en plena batalla. Anota cada incumplimiento.
+## Órdenes al azar a los dos bandos en plena batalla. Anota cada incumplimiento. Con más vida
+## aguantan toda la batalla; en las pares tienen menos, para que haya caídos a quienes ayudar.
 func _batalla(datos_mapa: DatosMapa, semilla: int) -> Dictionary:
 	var sim := Simulacion.new(MapaSim.desde_datos(datos_mapa), semilla)
 	var azar := RandomNumberGenerator.new()
 	azar.seed = semilla
 	for i in 60:
 		var datos: DatosUnidad = [FUSILERO, FUSILERO, AMETRALLADOR, ANTIBLINDAJE][i / 2 % 4].duplicate()
-		datos.vida *= 6.0
+		datos.vida *= 6.0 if semilla % 2 else 2.0
 		sim.crear_unidad(datos, i % 2, Vector2(52.5, 78.5) if i % 2 == 0 else Vector2(80.5, 56.5))
 	var r := {desobedece = 0, lejos = 0, movio = 0, sin_llegar = 0, cubiertos = 0, ordenes = 0, ayudaron = 0, iniciativas = 0}
 	var fijas: Dictionary[int, Vector2] = {}

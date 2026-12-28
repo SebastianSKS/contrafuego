@@ -34,6 +34,9 @@ extends Resource
 @export var junto_a_punto := false
 ## Lo que se le puede comprar ya terminado.
 @export var mejoras: Array[DatosMejora]
+## Desde aquí manda el comandante de infantería. El de vehículos, desde un taller, y el del
+## aire, desde el Puesto de Mando: ver Mando.rama_de().
+@export var dirige_infanteria := false
 
 
 ## Celdas que ocupa con esos cuartos de vuelta.

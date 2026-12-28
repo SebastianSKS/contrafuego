@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="DatosOficial" format=3]
+
+[ext_resource type="Script" path="res://datos/oficiales/datos_oficial.gd" id="1"]
+[ext_resource type="Texture2D" path="res://arte/oficiales/medina.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+nombre = "«Profe» Medina"
+rama = 0
+rasgo = "Paciente"
+descripcion = "Daba clases de historia hasta que le tumbaron la escuela. Cuenta a los suyos tres veces antes de moverlos."
+retrato = ExtResource("2")
+costo = 65
+respuesta = 4.5
+ventaja = 1.7
+ahorro = 200

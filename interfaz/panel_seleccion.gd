@@ -22,6 +22,7 @@ const ICONOS: Dictionary[StringName, Texture2D] = {
 	&"orden_atrincherar": preload("res://arte/iconos/orden_atrincherar.svg"),
 	&"orden_escuadra": preload("res://arte/iconos/orden_escuadra.svg"),
 	&"orden_replegar": preload("res://arte/iconos/orden_replegar.svg"),
+	&"orden_reserva": preload("res://arte/iconos/orden_reserva.svg"),
 }
 const SUPRIMIR := preload("res://arte/iconos/orden_suprimir.svg")
 const BOMBARDEAR := "Morteros y obuses tiran una salva a donde hagas clic, aunque nadie vea qué hay ahí"
@@ -47,6 +48,7 @@ var _callar: Casilla
 var _orientar: Casilla
 var _cavar: Casilla
 var _juntar: Casilla
+var _reserva: Casilla
 ## En el orden de Granadas: la que estalla y la de humo.
 var _lanzar: Array[Casilla] = []
 var _ordenes: Dictionary[StringName, Casilla] = {}
@@ -90,6 +92,7 @@ func _ready() -> void:
 	_cavar = _boton(ordenes, &"orden_atrincherar", "Atrincherar", "Cada soldado cava un pozo donde está y se queda en él: gratis, cubre por todos lados.\nSi los atacan, tiran mientras cavan. Con Mayús, al llegar a donde van")
 	_juntar = _boton(ordenes, &"orden_escuadra", "Pelotón", "Los elegidos quedan como un solo pelotón. Sirve para partir uno o juntar varios.\nPara elegir solo a algunos: Alt y clic en cada uno, o sus tarjetas")
 	_boton(ordenes, &"orden_replegar", "Replegarse", "Vuelven corriendo a tu hospital, taller o base más a la mano. No tiran, pero cuesta mucho darles.\nSirve para salvar a un pelotón antes de perderlo: junto a un hospital se cura y se completa solo")
+	_reserva = _boton(ordenes, &"orden_reserva", "Reserva", "Quedan a disposición de tus comandantes: los mandan a donde alguien pida ayuda por radio y luego los regresan.\nLos que reclutas entran solos a la reserva. En cuanto les das una orden, salen de ella")
 	_lanzar.append(_boton(de_combate, &"orden_granada", "Granada", "Uno la lanza a donde hagas clic, por encima de los muros. En una casa alcanza a todos los de adentro.\nCon Mayús sigues lanzando. El número dice cuántas hay listas"))
 	_lanzar.append(_boton(de_combate, &"orden_humo", "Humo", "Tapa la vista y los tiros de los dos bandos. Sirve para cruzar o para sacar a alguien.\nLos morteros tiran igual. El número dice cuántas hay listas"))
 	_callar = _boton(de_combate, &"orden_alto_el_fuego", "Alto el fuego", "No disparan hasta que les mandes pelear o vuelvas a pulsarlo. Para emboscar")
@@ -142,6 +145,7 @@ func actualizar(simulacion: Simulacion, seleccion: Seleccion, espera: StringName
 			return not Acarreo.es_camion(simulacion.unidad(id).datos))
 		_cavar.visible = Array(seleccion.ids()).any(func(id: int) -> bool: return not simulacion.unidad(id).datos.es_vehiculo)
 		_juntar.visible = _son_varias(simulacion, seleccion)
+		_poner_reserva(simulacion, seleccion)
 		_poner_de_combate(simulacion, seleccion)
 		_dron.visible = Array(seleccion.ids()).any(func(id: int) -> bool:
 			return simulacion.unidad(id).datos.dron != null)
@@ -151,6 +155,16 @@ func actualizar(simulacion: Simulacion, seleccion: Seleccion, espera: StringName
 			return Patrullas.puede(simulacion.unidad(id).datos))
 		_bajar.visible = Array(seleccion.ids()).any(func(id: int) -> bool:
 			return not Transporte.pasajeros(simulacion, simulacion.unidad(id)).is_empty())
+
+
+func _poner_reserva(simulacion: Simulacion, seleccion: Seleccion) -> void:
+	_reserva.visible = simulacion.mando.escucha[ControlOrdenes.BANDO] and _avanzar.visible
+	if not _reserva.visible:
+		return
+	var suyos: Array[Unidad] = []
+	for id in seleccion.ids():
+		suyos.append(simulacion.unidad(id))
+	_reserva.activa = Mando.a_su_cargo(suyos)
 
 
 ## Si con los elegidos se puede hacer una escuadra distinta de las que ya hay.
@@ -232,7 +246,16 @@ func _poner_botones(simulacion: Simulacion, seleccion: Seleccion) -> void:
 
 
 static func resumen(simulacion: Simulacion, seleccion: Seleccion) -> String:
-	return _elegidos(simulacion, seleccion) + _de_patrulla(simulacion, seleccion)
+	return _nombre_de_peloton(simulacion, seleccion) + _elegidos(simulacion, seleccion) + _de_patrulla(simulacion, seleccion)
+
+
+## Cómo se llama en la radio, si todos son del mismo pelotón.
+static func _nombre_de_peloton(simulacion: Simulacion, seleccion: Seleccion) -> String:
+	var primera := simulacion.unidad(seleccion.ids()[0])
+	if primera.datos.es_vehiculo or Array(seleccion.ids()).any(func(id: int) -> bool: return simulacion.unidad(id).escuadra != primera.escuadra):
+		return ""
+	var nombre := Radio.peloton(simulacion, primera.escuadra)
+	return nombre + ".   " if nombre else ""
 
 
 ## Cuánto lleva registrado la patrulla del primero que esté en una.

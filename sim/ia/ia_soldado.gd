@@ -105,10 +105,13 @@ func _elegir(sim: Simulacion, unidad: Unidad) -> void:
 func _elegir_sin_amenazas(sim: Simulacion, unidad: Unidad) -> void:
 	if not unidad.recien_llegada:
 		return
-	# Si le ordenaron cuidar un lado, no le basta cualquier muro.
-	var hacia := unidad.frente if unidad.frente != Vector2.ZERO else unidad.mirando
+	# Si le ordenaron cuidar un lado, o le avisaron que vienen por ahí, no le basta cualquier muro.
+	var avisado := sim.tick < unidad.alerta_hasta
+	var hacia := unidad.frente
+	if hacia == Vector2.ZERO:
+		hacia = unidad.alerta if avisado else unidad.mirando
 	var mejor := 0.0
-	if unidad.frente != Vector2.ZERO:
+	if unidad.frente != Vector2.ZERO or avisado:
 		mejor = abrigo(sim.mapa, Vector2i(unidad.posicion.floor()), hacia) * PUNTOS_PROTECCION
 	elif sim.mapa.mejor_cobertura(Vector2i(unidad.posicion.floor())):
 		unidad.motivo = "Se queda: ya está junto a una cobertura"

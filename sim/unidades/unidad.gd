@@ -146,6 +146,24 @@ var contra := 0
 var calma_en := 0
 var piensa_en := 0
 
+## --- Voces (las lleva Voces) ---
+## Hacia dónde le avisaron que hay enemigos, y hasta qué tick le importa.
+var alerta := Vector2.ZERO
+var alerta_hasta := -1
+## A quién le pidieron tirarle para cubrir a un compañero, y hasta qué tick.
+var pedido := 0
+var pedido_hasta := -1
+## Tick desde el que puede volver a gritar que lo cubran.
+var pide_en := 0
+
+## --- Comandantes (los lleva Mando) ---
+## El jugador no le ha mandado nada, o se lo dejó a ellos: pueden disponer de ella.
+var de_reserva := false
+## La petición a la que la mandaron, EstadoMayor.APOSTADO o 0 si nada.
+var encargo := 0
+## Dónde estaba antes de que la mandaran.
+var vuelve_a := Vector2.INF
+
 ## --- Patrulla (la lleva Patrullas) ---
 ## La patrulla de la que forma parte y su equipo en ella. 0 si ninguna.
 var patrulla := 0

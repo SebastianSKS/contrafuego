@@ -90,6 +90,19 @@ enum Tipo {
 	SUPRIMIR,
 	## Volver corriendo, sin tirar, al hospital, taller o base que más les convenga.
 	REPLEGAR,
+	## Poner al frente de la rama que se dirige desde el edificio "objetivo" al candidato
+	## "destino.x": ver Mando.
+	DESIGNAR,
+	## Quitar al comandante de la rama "objetivo".
+	RELEVAR,
+	## Desde ahora el de la rama "objetivo" decide por su cuenta hasta "destino.x": ver Oficial.Permiso.
+	PERMISO,
+	## Contestar a lo que propone un comandante para la petición "objetivo": sí (1) o no (0) en "destino.x".
+	CONTESTAR,
+	## Ponerlos a las órdenes de los comandantes ("objetivo" 1) o quitárselos (0).
+	RESERVA,
+	## Avisar a los comandantes de dónde viene una ofensiva. Con INF, que ya pasó.
+	ALERTA,
 }
 
 ## Ver construir().
@@ -102,6 +115,8 @@ var destino: Vector2
 var objetivo: int
 ## Si es verdadero, se cumple después de lo que la unidad ya tenía pendiente.
 var encadenar: bool
+## La da un comandante y no el jugador: solo la cumple quien está a su cargo. Ver Mando.
+var mando := false
 
 
 static func mover(de_bando: int, ids: PackedInt32Array, a: Vector2, encadenada := false) -> Orden:
@@ -232,6 +247,30 @@ static func replegar(de_bando: int, ids: PackedInt32Array) -> Orden:
 	return _crear(Tipo.REPLEGAR, de_bando, ids, Vector2.ZERO, 0, false)
 
 
+static func designar(de_bando: int, edificio: int, candidato: int) -> Orden:
+	return _crear(Tipo.DESIGNAR, de_bando, [], Vector2(candidato, 0), edificio, false)
+
+
+static func relevar(de_bando: int, rama: int) -> Orden:
+	return _crear(Tipo.RELEVAR, de_bando, [], Vector2.ZERO, rama, false)
+
+
+static func permiso(de_bando: int, rama: int, hasta: int) -> Orden:
+	return _crear(Tipo.PERMISO, de_bando, [], Vector2(hasta, 0), rama, false)
+
+
+static func contestar(de_bando: int, peticion: int, si: bool) -> Orden:
+	return _crear(Tipo.CONTESTAR, de_bando, [], Vector2(int(si), 0), peticion, false)
+
+
+static func reserva(de_bando: int, ids: PackedInt32Array, si: bool) -> Orden:
+	return _crear(Tipo.RESERVA, de_bando, ids, Vector2.ZERO, int(si), false)
+
+
+static func alerta(de_bando: int, viene_de: Vector2) -> Orden:
+	return _crear(Tipo.ALERTA, de_bando, [], viene_de, 0, false)
+
+
 static func mejorar(de_bando: int, edificio: int, cual: int) -> Orden:
 	return _crear(Tipo.MEJORAR, de_bando, [], Vector2(cual, 0), edificio, false)
 
@@ -263,12 +302,14 @@ static func reunir(de_bando: int, edificio: int, en: Vector2) -> Orden:
 
 func a_diccionario() -> Dictionary:
 	return {tipo = tipo, bando = bando, unidades = unidades, destino = destino,
-		objetivo = objetivo, encadenar = encadenar}
+		objetivo = objetivo, encadenar = encadenar, mando = mando}
 
 
 static func desde_diccionario(datos: Dictionary) -> Orden:
-	return _crear(datos.tipo, datos.bando, datos.unidades, datos.destino,
+	var orden := _crear(datos.tipo, datos.bando, datos.unidades, datos.destino,
 		datos.objetivo, datos.encadenar)
+	orden.mando = datos.get("mando", false)
+	return orden
 
 
 static func _crear(que: Tipo, de_bando: int, ids: PackedInt32Array, donde: Vector2,

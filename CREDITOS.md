@@ -35,6 +35,8 @@ Los originales no se guardan aquí. `herramientas/sonido/preparar.py` los recort
 | Retratos de unidades, edificios, aeronaves y defensas, y portadas del menú | `herramientas/iconos/retratar.gd` y `portada.gd`: fotos de nuestros propios modelos |
 | Ilustraciones de seis marcas (`arte/anuncios/originales/`) | Las dio el usuario el 2026-12-27. **Falta anotar con qué se hicieron y si su licencia permite vender el juego.** Una cruz roja se pintó de verde: es un emblema protegido |
 | Ilustraciones de tres mascotas políticas (`arte/privado/politicos/`, fuera del repositorio) | Las dio el usuario el 2026-12-27. **Falta lo mismo que en las anteriores.** No se usaron las siglas de partidos reales, el sello electoral ni lo que alude a víctimas |
+| Retratos de los dieciocho comandantes (`arte/oficiales/`) | `herramientas/blender/retratos.py`: cabezas hechas con números. Son personas inventadas |
+| Voces de la radio (`arte/sonido/radio_*.wav`) | `herramientas/sonido/radio.py`: sílabas calculadas, sin grabar a nadie. No dicen palabras |
 | Papel y rótulo de los menús (`arte/interfaz/`) | `herramientas/interfaz/papel.py`: ruido calculado y la letra Saira |
 | Marcas de los letreros (Salud Litoral, Salud Interior, comercios) | Inventadas. **Falta buscarlas en el IMPI antes de vender el juego** |
 

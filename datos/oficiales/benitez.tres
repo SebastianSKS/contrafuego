@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="DatosOficial" format=3]
+
+[ext_resource type="Script" path="res://datos/oficiales/datos_oficial.gd" id="1"]
+[ext_resource type="Texture2D" path="res://arte/oficiales/benitez.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+nombre = "«Cura» Benítez"
+rama = 2
+rasgo = "De rescate"
+descripcion = "Dejó los hábitos, no la costumbre de ir por los que se quedan."
+retrato = ExtResource("2")
+costo = 55
+respuesta = 2.0
+ventaja = 1.3
+vale = 220.0
+apoyo_primero = true

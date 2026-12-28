@@ -17,8 +17,22 @@ const TODAS: Dictionary[StringName, Array] = {
 	&"blindado": ["¡Blindado! ¡Al suelo!", "¡Se oyen orugas!"],
 	&"dron": ["¡Dron! ¡Nadie se mueva!", "¿Oyen el zumbido?", "¡Nos está viendo!"],
 	&"aire": ["¡Aire! ¡A cubierto!", "¡Viene del cielo!"],
+	&"cubranme": ["¡Cúbranme!", "¡Quítenmelo de encima!", "¡No puedo salir de aquí, cúbranme!"],
+	&"te_cubro": ["¡Te cubro!", "¡Ya lo tengo, quédate abajo!", "¡Aguanta, le tiro yo!", "¡Agáchate, va!"],
+	&"enterado": ["¡Lo veo!", "¡Enterado!", "¡Cubran ese lado!", "¡Pégate al muro!"],
 	&"rendido": ["¡Se rinde, no tiren!", "¡Las manos, que se vean!"],
 	&"ascenso": ["El anterior ya no está.", "Nadie más quería el puesto.", "A la orden."],
 	&"calma": ["Huele a quemado.", "Tres días sin dormir.", "Ya no siento los pies.", "Apaga eso, nos ven.", "¿Cuántos quedamos?",
 		"Mi jefa cree que manejo un camión.", "Cuando se calla es peor.", "Otra vez esos perros.", "Cuiden el agua.", "Ayer aquí éramos más."],
 }
+const CUANTOS: Array[String] = ["alguien", "uno", "dos", "tres", "cuatro", "cinco"]
+
+
+## Lo que grita el que los descubrió: por dónde y cuántos.
+static func contacto(hacia: Vector2, cuantos: int, blindado: bool) -> String:
+	var por := Radio.rumbo(hacia)
+	if blindado:
+		return "¡Blindado al %s!" % por
+	if cuantos < CUANTOS.size():
+		return ["¡Contacto al %s, %s!", "¡Al %s, veo %s!"][cuantos % 2] % [por, CUANTOS[maxi(cuantos, 0)]]
+	return "¡Al %s, son como %d!" % [por, roundi(cuantos / 5.0) * 5] if cuantos < 13 else "¡Al %s! ¡Vienen un montón!" % por

@@ -33,6 +33,9 @@ static func de(simulacion: Simulacion, unidad: Unidad) -> Dictionary:
 		return _es("Repara", COLOR_BIEN)
 	if unidad.dron:
 		return _es("Con dron", COLOR_BIEN)
+	if unidad.encargo:
+		return _es("A curarse" if unidad.encargo == EstadoMayor.CURANDOSE else "De apoyo" if unidad.encargo > 0 else "Va a su puesto"
+			if unidad.camina() else "Apostado", COLOR_BIEN)
 	var recarga := MotivoFuego.recarga(simulacion, unidad)
 	if recarga and not unidad.camina():
 		return _es(recarga, COLOR_BIEN)

@@ -210,11 +210,34 @@ func _dibujar_tropas() -> void:
 		for unidad in _simulacion.unidades:
 			if unidad.bando == bando and VistaUnidades.la_ve_el_jugador(_simulacion, unidad):
 				_unidad(unidad)
+	for cual in SenalesRadio.abiertas(_simulacion):
+		_dibujar_llamada(cual)
+	_poner_norte()
 	if _simulacion.zonas.activa:
 		_dibujar_zonas()
 	elif parte.get("lugar", Vector2.INF) != Vector2.INF:
 		var pulso := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 180.0)
 		_sello(_aro, en_plano(parte.lugar), 9.0 + 5.0 * pulso, COLOR_FUEGO if parte.fase == Comandante.Fase.ASALTO else Estilo.AMARILLO)
+
+
+## Alguien pide ayuda por radio: un cuadro hueco que late hasta que le contestan.
+func _dibujar_llamada(cual: Peticion) -> void:
+	var color: Color = Radio.respuesta(_simulacion, cual).color.lightened(0.25)
+	var medio := 6.0
+	if cual.estado in [Peticion.Estado.ABIERTA, Peticion.Estado.PROPUESTA]:
+		medio += 3.0 * (0.5 + 0.5 * sin(Time.get_ticks_msec() / 190.0))
+	var centro := en_plano(cual.lugar)
+	var marco := Rect2(centro - Vector2.ONE * medio, Vector2.ONE * medio * 2.0)
+	_tropas.draw_rect(marco.grow(1.5), COLOR_FILO, false, 4.0)
+	_tropas.draw_rect(marco, color, false, 2.0)
+
+
+## Los soldados dicen "al norte": aquí se ve cuál es.
+func _poner_norte() -> void:
+	var orilla := en_plano(Vector2(_tamano.x / 2.0, 0.0))
+	var base := orilla + en_plano(_tamano / 2.0).direction_to(orilla) * -11.0 + Vector2(-5.0, 5.0)
+	_tropas.draw_string_outline(Estilo.NEGRITA, base, "N", HORIZONTAL_ALIGNMENT_LEFT, -1, LETRA_ZONA, 5, COLOR_FILO)
+	_tropas.draw_string(Estilo.NEGRITA, base, "N", HORIZONTAL_ALIGNMENT_LEFT, -1, LETRA_ZONA, Estilo.SUAVE)
 
 
 ## El número de cada una en su punto, la que se está por abrir y por dónde vienen.

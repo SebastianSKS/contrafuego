@@ -150,7 +150,7 @@ func _mostrar_preparacion() -> void:
 	_barra.show()
 	var tope := zonas.datos.tope_de_produccion
 	_barra.value = float(zonas.producido) / tope
-	_relleno.bg_color = Estilo.AMARILLO
+	Estilo.rellenar(_relleno, Estilo.AMARILLO)
 	_detalle.text = "Sin límite de tiempo y sin ataques. Producción: %d de %d." % [zonas.producido, tope] if zonas.producido < tope \
 		else "Sin límite de tiempo y sin ataques. Ya produjiste los %d de esta fase." % tope
 
@@ -158,13 +158,15 @@ func _mostrar_preparacion() -> void:
 func _mostrar_ataque(zona: Zona) -> void:
 	var zonas := _simulacion.zonas
 	var perdida := zona.estado == Zona.Estado.PERDIDA
-	_titulo.text = ("RECUPERA: %s" if perdida else "ATAQUE: %s") % zona.nombre
+	var se_acomodan := zona.limpia and not zona.atacantes and not zona.en_disputa and zona.tregua > 0
+	_titulo.text = ("ACOMÓDATE: %s" if se_acomodan else "RECUPERA: %s" if perdida else "ATAQUE: %s") % zona.nombre
 	var falta := zonas.hace_falta(zona) - zona.avance
 	_reloj.text = Marcador.reloj(ceilf(float(zona.tregua if zona.tregua else falta) / Simulacion.TICKS_POR_SEGUNDO))
 	_barra.show()
-	_barra.value = float(zona.avance) / zonas.hace_falta(zona)
-	_relleno.bg_color = COLOR_ATAQUE if zona.en_disputa else _colores[ControlOrdenes.BANDO]
-	_reloj.add_theme_color_override(&"font_color", COLOR_ATAQUE if zona.en_disputa else Estilo.HUESO)
+	_barra.value = 1.0 - float(zona.tregua) / (zonas.datos.segundos_para_acomodarse * Simulacion.TICKS_POR_SEGUNDO) if se_acomodan \
+		else float(zona.avance) / zonas.hace_falta(zona)
+	Estilo.rellenar(_relleno, COLOR_ATAQUE if zona.en_disputa else Estilo.AMARILLO if se_acomodan else _colores[ControlOrdenes.BANDO])
+	Estilo.entintar(_reloj, COLOR_ATAQUE if zona.en_disputa else Estilo.HUESO)
 	if not zona.limpia:
 		var quedan := zonas.quedan(_simulacion, zona)
 		_detalle.text = "Elimina a los defensores: quedan %d." % quedan if quedan != 1 else "Elimina al último defensor."
@@ -175,9 +177,6 @@ func _mostrar_ataque(zona: Zona) -> void:
 	elif zona.en_disputa:
 		_detalle.text = "En pausa: hay enemigos en el punto. Sácalos."
 	elif zona.tregua > 0:
-		_titulo.text = "ACOMÓDATE: %s" % zona.nombre
-		_barra.value = 1.0 - float(zona.tregua) / (zonas.datos.segundos_para_acomodarse * Simulacion.TICKS_POR_SEGUNDO)
-		_relleno.bg_color = Estilo.AMARILLO
 		_detalle.text = "Todavía no vienen. Cubre las calles y deja a alguien en la bandera: sin nadie ahí, el tiempo no corre."
 	elif zona.avance == 0:
 		_detalle.text = "Mete tropas al círculo de la bandera y aguanta %d s." % (zonas.hace_falta(zona) / Simulacion.TICKS_POR_SEGUNDO)
