@@ -1,7 +1,7 @@
 class_name VistaDefensas
 extends Node3D
-## Dibuja costales, alambre, minas, trincheras y zanjas, y la silueta de lo que se va a
-## poner. Lo del rival solo aparece cuando el jugador ya lo descubrió.
+## Dibuja costales, alambre, minas, trincheras y zanjas, la silueta de lo que se va a poner y
+## los restos de vehículos. Lo del rival solo aparece cuando el jugador ya lo descubrió.
 
 const PLANEADA := Color(0.55, 0.8, 1.0, 0.3)
 const ALTURA_INICIAL := 0.15
@@ -13,6 +13,8 @@ var _hechas: Dictionary[int, Dictionary] = {}
 var _zanjas: Array[Dictionary] = [{}, {}]
 var _de_quien: Ingenieria
 var _cambios := -1
+## Por id de los restos: el modelo del vehículo que se acaba de destruir.
+var _recibidos: Dictionary[int, ModeloUnidad] = {}
 ## Una caja translúcida por cada defensa planeada y otra para la que se coloca.
 var _planeadas: Array[MeshInstance3D] = []
 ## Una por cada tramo que se está trazando.
@@ -22,7 +24,10 @@ var _siluetas: Array[MeshInstance3D] = []
 func actualizar(simulacion: Simulacion, facciones: Array[DatosFaccion]) -> void:
 	for id: int in _hechas.keys():
 		if simulacion.defensa(id) == null:
-			_hechas[id].nodo.queue_free()
+			if _hechas[id].nodo is ModeloVehiculo:
+				_aplastar(_hechas[id].nodo)
+			else:
+				_hechas[id].nodo.queue_free()
 			_hechas.erase(id)
 	if simulacion.ingenieria != _de_quien or simulacion.ingenieria.cambios != _cambios:
 		_de_quien = simulacion.ingenieria
@@ -39,11 +44,43 @@ func actualizar(simulacion: Simulacion, facciones: Array[DatosFaccion]) -> void:
 			_hechas[defensa.id].nodo.queue_free()
 			_hechas.erase(defensa.id)
 		if not _hechas.has(defensa.id):
-			_hechas[defensa.id] = {nodo = _crear(simulacion, defensa, facciones[defensa.bando].color), como = como}
+			_hechas[defensa.id] = {como = como, nodo = _crear_restos(defensa, facciones[defensa.fue_de].color) if defensa.es_resto()
+				else _crear(simulacion, defensa, facciones[defensa.bando].color)}
 		var nodo: Node3D = _hechas[defensa.id].nodo
 		nodo.visible = defensa.la_conoce(ControlOrdenes.BANDO)
 		nodo.scale.y = lerpf(ALTURA_INICIAL, 1.0, defensa.avance())
 	_mostrar_planeadas(simulacion)
+
+
+## Los restos se quedan con el modelo que ya estaba en el campo, como lo dejó el último tiro.
+func recibir(id_restos: int, modelo: ModeloUnidad) -> void:
+	if modelo:
+		_recibidos[id_restos] = modelo
+
+
+func _crear_restos(restos: Defensa, color: Color) -> Node3D:
+	var modelo: ModeloVehiculo = _recibidos.get(restos.id)
+	_recibidos.erase(restos.id)
+	if modelo:
+		modelo.reparent(self, false)
+		modelo.brillar()
+	else:
+		# De una partida cargada.
+		modelo = restos.vehiculo.modelo.instantiate()
+		add_child(modelo)
+		modelo.pintar(color)
+	modelo.position = Vector3(restos.lugar.x, 0.0, restos.lugar.y)
+	modelo.rotation.y = atan2(-restos.rumbo.x, -restos.rumbo.y)
+	modelo.caer()
+	return modelo
+
+
+## Un tanque les pasó encima, los deshizo un explosivo o los desarmaron.
+func _aplastar(modelo: ModeloVehiculo) -> void:
+	var fin := create_tween()
+	fin.tween_property(modelo, ^"scale:y", 0.12, 0.45).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	fin.tween_property(modelo, ^"position:y", -0.5, 1.6)
+	fin.tween_callback(modelo.queue_free)
 
 
 func nodo_de(id: int) -> Node3D:

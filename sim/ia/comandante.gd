@@ -179,6 +179,13 @@ const CAMBIO_DE_RUMBO := 8.0
 const HUMO_POR_DELANTE := 6.5
 const TIRO_LEJANO := 14.0
 
+## Cuántos cubiertos juntos vale la pena barrer, cuántos deben estar cerca para aprovecharlo y
+## a qué distancia. Dos ametralladoras no barren lugares más próximos que esto.
+const JUNTOS_PARA_SUPRIMIR := 2
+const APROVECHAN := 3
+const CERCA_PARA_APROVECHAR := 48.0
+const ENTRE_BARRIDOS := 3.0
+
 var bando: int
 var dificultad: DatosDificultad
 var fase := Fase.ESPERA
@@ -1678,6 +1685,8 @@ func _asaltar(sim: Simulacion, casa: Edificio, meta: Edificio, tropas: Array[Uni
 		sim.ordenar(Orden.avanzar(bando, libres, _blanco))
 	_abrir_tiro(sim, meta)
 	_sacar_de_casas(sim, meta)
+	if dificultad.suprime:
+		_suprimir(sim)
 
 
 ## A quien les tira desde una casa, los que llevan cohetes o cañón se la tiran
@@ -1719,6 +1728,43 @@ func _sacar_de_casas(sim: Simulacion, meta: Edificio) -> void:
 			sim.ordenar(orden)
 			sim.ordenar(Orden.avanzar(bando, orden.unidades, _blanco, true))
 			return
+
+
+## Las ametralladoras del asalto barren a quienes se cubren juntos, mientras los demás se les
+## acercan. Cada una un lugar distinto, y solo si hay quien lo aproveche.
+func _suprimir(sim: Simulacion) -> void:
+	var lugares: PackedVector2Array = []
+	for unidad in sim.unidades:
+		if unidad.bando == bando and unidad.tarea and unidad.tarea.tipo == Orden.Tipo.SUPRIMIR:
+			lugares.append(unidad.tarea.destino)
+	var cubiertos := sim.unidades.filter(func(u: Unidad) -> bool:
+		return u.bando != bando and not u.datos.es_vehiculo and not u.camina() and sim.es_visible(u) \
+			and (u.dentro != 0 or sim.mapa.mejor_cobertura(Vector2i(u.posicion.floor())) != MapaSim.Cobertura.NINGUNA))
+	for id in _grupo:
+		var unidad := sim.unidad(id)
+		var arma := unidad.datos.arma
+		if arma.barrido <= 0.0 or unidad.dentro or unidad.esta_suprimida() \
+				or (unidad.tarea and unidad.tarea.tipo != Orden.Tipo.AVANZAR):
+			continue
+		var mejor := JUNTOS_PARA_SUPRIMIR - 1
+		var donde := Vector2.INF
+		for rival: Unidad in cubiertos:
+			var punto := Combate.lo_que_barre(sim, unidad.posicion, rival.posicion)
+			var otros := Array(lugares).any(func(l: Vector2) -> bool: return l.distance_to(punto) < ENTRE_BARRIDOS)
+			if otros or not Combate.puede_barrer(sim, unidad, punto):
+				continue
+			var junta := cubiertos.filter(func(u: Unidad) -> bool: return u.posicion.distance_to(punto) <= arma.barrido).size()
+			if junta > mejor:
+				mejor = junta
+				donde = punto
+		if donde == Vector2.INF or Array(_grupo).filter(func(otro: int) -> bool:
+				var suyo := sim.unidad(otro)
+				return suyo.datos.arma.barrido <= 0.0 and suyo.datos.arma.dispara_en_marcha \
+					and suyo.posicion.distance_to(donde) < CERCA_PARA_APROVECHAR).size() < APROVECHAN:
+			continue
+		lugares.append(donde)
+		sim.ordenar(Orden.suprimir(bando, [id], donde))
+		sim.ordenar(Orden.avanzar(bando, [id], _blanco, true))
 
 
 ## Si una casa tapa el Puesto a quienes ya lo tienen a su alcance, la tiran y

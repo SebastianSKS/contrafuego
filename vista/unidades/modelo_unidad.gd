@@ -101,8 +101,13 @@ func asomar(_de_frente: bool) -> void:
 	pass
 
 
+## La animación que lleva puesta, o nada.
+func postura() -> StringName:
+	return &""
+
+
 ## Murió: cae al suelo y ya no se actualiza más.
-func caer() -> void:
+func caer(_empuje := Vector2.ZERO) -> void:
 	pass
 
 

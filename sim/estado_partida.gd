@@ -233,6 +233,9 @@ static func poner_campos(objeto: Object, guardados: Dictionary) -> bool:
 				if not String(valor).begins_with(CARPETA_DATOS) or not ResourceLoader.exists(valor):
 					return false
 				objeto.set(nombre, load(valor))
+			"vehiculo":
+				# Solo lo traen los restos: el de una defensa va vacío.
+				objeto.set(nombre, recurso(valor) as DatosUnidad)
 			"tarea":
 				objeto.set(nombre, _tarea(valor) if valor else null)
 			"pendientes":

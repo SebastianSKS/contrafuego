@@ -246,22 +246,31 @@ static func _en_sus_manos(simulacion: Simulacion, unidad: Unidad) -> Unidad:
 	return caido if caido and not unidad.camina() and Sanidad.puede_tocar(simulacion, unidad, caido) else null
 
 
-## Quita de la vista a quien murió, dejando su cuerpo un rato.
-func dar_de_baja(id: int) -> void:
-	var modelo: ModeloUnidad = _modelos.get(id)
+## Quita de la vista a quien murió, dejando su cuerpo un rato. "empuje": los metros que lo
+## avienta lo que lo mató.
+func dar_de_baja(id: int, empuje := Vector2.ZERO) -> void:
+	var modelo := ceder(id)
 	if modelo == null:
 		return
-	_modelos.erase(id)
-	_salen.erase(id)
-	_anillos[id].queue_free()
-	_anillos.erase(id)
 	if not modelo.visible:
 		modelo.queue_free()
 		return
 	if modelo.position.y > ALTURA_COSTALES:
 		modelo.position.y = 0.0
-	modelo.caer()
+	modelo.caer(empuje)
 	get_tree().create_timer(DURACION_CUERPO).timeout.connect(modelo.queue_free)
+
+
+## Deja de llevar esa unidad y entrega su modelo a quien lo pida, o null.
+func ceder(id: int) -> ModeloUnidad:
+	var modelo: ModeloUnidad = _modelos.get(id)
+	if modelo == null:
+		return null
+	_modelos.erase(id)
+	_salen.erase(id)
+	_anillos[id].queue_free()
+	_anillos.erase(id)
+	return modelo
 
 
 ## Subió a un vehículo: desaparece sin dejar cuerpo. Al bajar se crea otra vez.

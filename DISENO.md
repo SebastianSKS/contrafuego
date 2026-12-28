@@ -341,6 +341,28 @@ Pedido del usuario el 2026-12-26: dejarlos patrullando y que registren edificio 
 - Lanzar una granada y recargar tienen su propio gesto.
 - **Queda fuera:** avanzar por saltos, una mitad cubriendo a la otra. Se hizo, se midió y se quitó: llegaban más tarde y con más bajas.
 
+### Fuego de supresión (Entrega 29)
+
+- **Suprimir (W y clic)**, con ametralladoras de a pie o montadas en un vehículo: barren un círculo de 4 m durante unas doce ráfagas, haya o no alguien a la vista. Arrastrando, la línea se reparte entre las que elegiste. Si no alcanzan, se acercan.
+- **Para qué:** quien está ahí se queda clavado aunque tenga dónde cubrirse, y los demás pueden acercarse. Cinco fusileros y dos ametralladoras contra seis cubiertos ganan 6 de 42 combates sin la orden y 32 de 42 con ella.
+- **Por su cuenta** no barren, pero siguen tirando 3 s a donde se les escondió alguien.
+- Los que están clavados llevan su marca y su tarjeta lo dice. Cualquier otra orden la cancela en el mismo tick.
+- **La computadora** la usa en Normal y Difícil al asaltar: una ametralladora barre a dos o más que se cubren mientras al menos tres de los suyos avanzan.
+
+### Restos de vehículos (Entrega 29)
+
+- Un vehículo destruido **deja su casco**, que arde cerca de dos minutos y luego humea.
+- **Cobertura baja** alrededor. A pie y en vehículo se pasa más despacio; los tanques lo apartan y los explosivos lo deshacen.
+- **Chatarra:** un ingeniero lo desarma en 10 s (clic derecho) y recupera 15 % de lo que costaba, sea de quien sea.
+- Quedan 24 a la vez como mucho; después se quita el más viejo. No quedan en el agua.
+
+### Explosiones, balas y cuerpos (Entrega 29)
+
+- El fuego se vuelve humo, saltan tierra, astillas o nieve según el terreno, y el metal suelta chispas. Las balas pegan distinto en lámina, pared, tierra o cuerpo.
+- **Trazadoras** del color de cada ejército: se ve de quién es el fuego sin buscar al tirador.
+- Una explosión **avienta** a quien mata.
+- La cámara se sacude un poco con lo que truena cerca. Se apaga en Opciones.
+
 ### Tanque, mortero y obús (Entrega 10g)
 
 **Tanque**
@@ -690,6 +712,8 @@ Reglas que se comprueban con pruebas automáticas:
 | Atrincherarse | Coma, o su botón; con Mayús, al llegar a donde van |
 | Hacer una escuadra con los elegidos | Punto, o su botón |
 | Bombardear un lugar | Con un mortero o un obús elegido, W, o su botón, y clic |
+| Suprimir un lugar | Con ametralladoras elegidas, W, o su botón, y clic; arrastrando se reparten |
+| Desarmar los restos de un vehículo | Clic derecho en ellos con un ingeniero |
 | Lanzar una granada / humo | L / I, o su botón, y clic; con Mayús, varias |
 | Alto el fuego / fuego libre | Y, o su botón |
 | Cuidar un lado | O, o su botón, y clic hacia allá, o arrastrar |

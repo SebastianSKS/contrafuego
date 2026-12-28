@@ -53,6 +53,8 @@ var con_vision := false
 var lanza := -1
 ## Lo que va a abarcar la granada que se está apuntando: {centro, radio}. Vacía si ninguna.
 var caida_previa := {}
+## Lo que abarcarían los elegidos al tirarle a un área: el radio de cada lugar.
+var areas_previas: Dictionary[Vector2, float] = {}
 ## Hacia dónde quedarían los elegidos: {desde, hacia}. Vacía si no se está orientando.
 var frente_previo := {}
 
@@ -152,6 +154,8 @@ func actualizar(simulacion: Simulacion, elegidas: Seleccion, fraccion: float, de
 		_circulo(zona_previa.centro, zona_previa.radio)
 		for casa in Patrullas.casas_de(simulacion, zona_previa.centro, zona_previa.radio):
 			_marco(Rect2(casa.zona).grow(0.3), COLOR_PENDIENTE)
+	for lugar in areas_previas:
+		_circulo(lugar, areas_previas[lugar], ANCHO_MARCO * 1.5, COLOR_ATAQUE)
 	if caida_previa:
 		_circulo(caida_previa.centro, caida_previa.radio, ANCHO_MARCO * 1.5, COLOR_ATAQUE if lanza == Granadas.FRAGMENTACION else Color.WHITE, 1)
 	if aire_previo:
@@ -208,8 +212,8 @@ func actualizar(simulacion: Simulacion, elegidas: Seleccion, fraccion: float, de
 			_franja(anterior, tarea.destino, color)
 			_aro(tarea.destino, RADIO_DESTINO, color)
 			anterior = tarea.destino
-		if unidad.tarea.tipo == Orden.Tipo.BOMBARDEAR:
-			_circulo(unidad.tarea.destino, unidad.datos.arma.radio_explosion, ANCHO_MARCO, COLOR_ATAQUE)
+		if unidad.tarea.tipo == Orden.Tipo.BOMBARDEAR or unidad.tarea.tipo == Orden.Tipo.SUPRIMIR:
+			_circulo(unidad.tarea.destino, maxf(unidad.datos.arma.barrido, unidad.datos.arma.radio_explosion), ANCHO_MARCO, COLOR_ATAQUE)
 	if vuela:
 		for emisor: Variant in Vuelo.emisores(simulacion, 0, true):
 			if emisor is Edificio:

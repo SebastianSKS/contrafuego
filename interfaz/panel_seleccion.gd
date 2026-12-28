@@ -22,6 +22,9 @@ const ICONOS: Dictionary[StringName, Texture2D] = {
 	&"orden_atrincherar": preload("res://arte/iconos/orden_atrincherar.svg"),
 	&"orden_escuadra": preload("res://arte/iconos/orden_escuadra.svg"),
 }
+const SUPRIMIR := preload("res://arte/iconos/orden_suprimir.svg")
+const BOMBARDEAR := "Morteros y obuses tiran una salva a donde hagas clic, aunque nadie vea qué hay ahí"
+const BARRER := "Las ametralladoras barren el lugar donde hagas clic: quien esté ahí casi no se asoma ni dispara. Matan menos.\nArrastrando se reparten a lo largo"
 ## Con más tipos que estos, el renglón solo dice cuántos son: el resto está en las tarjetas.
 const TIPOS_EN_TEXTO := 3
 
@@ -90,7 +93,7 @@ func _ready() -> void:
 	_callar = _boton(de_combate, &"orden_alto_el_fuego", "Alto el fuego", "No disparan hasta que les mandes pelear o vuelvas a pulsarlo. Para emboscar")
 	_dron = _boton(de_combate, &"orden_dron", "Dron", "Vuela a donde hagas clic y vigila.\nPara estrellarlo: clic derecho en un enemigo")
 	_volar = _boton(de_combate, &"volar_dron", "Volar", "Lo manejas tú, viendo por su cámara")
-	_fuego = _boton(de_combate, &"orden_bombardear", "Bombardear", "Tiran una salva a donde hagas clic, aunque nadie vea qué hay ahí")
+	_fuego = _boton(de_combate, &"orden_bombardear", "Bombardear", BOMBARDEAR)
 	_bajar = _boton(de_combate, &"orden_bajar", "Bajar", "Bajan todos los que lleva")
 	add_to_group(Acciones.GRUPO)
 	hide()
@@ -142,8 +145,6 @@ func actualizar(simulacion: Simulacion, seleccion: Seleccion, espera: StringName
 			return simulacion.unidad(id).datos.dron != null)
 		_volar.visible = _dron.visible
 		_poner_botones(simulacion, seleccion)
-		_fuego.visible = Array(seleccion.ids()).any(func(id: int) -> bool:
-			return simulacion.unidad(id).datos.arma.indirecta)
 		_patrullar.visible = Array(seleccion.ids()).any(func(id: int) -> bool:
 			return Patrullas.puede(simulacion.unidad(id).datos))
 		_bajar.visible = Array(seleccion.ids()).any(func(id: int) -> bool:
@@ -177,8 +178,20 @@ func _poner_de_combate(simulacion: Simulacion, seleccion: Seleccion) -> void:
 		_lanzar[cual].visible = llevan[cual] > 0
 		_lanzar[cual].cantidad = listas[cual]
 		_lanzar[cual].self_modulate = Color.WHITE if listas[cual] else Estilo.COLOR_IMPEDIDO
+	_poner_fuego(simulacion, seleccion)
 	_callar.nombre = "Fuego libre" if callados else "Alto el fuego"
 	_callar.activa = callados
+
+
+## El mismo botón sirve a la artillería y a las ametralladoras: dice lo que harían los elegidos.
+func _poner_fuego(simulacion: Simulacion, seleccion: Seleccion) -> void:
+	var armas := Array(seleccion.ids()).map(func(id: int) -> DatosArma: return simulacion.unidad(id).datos.arma)
+	var bombardean := armas.any(func(a: DatosArma) -> bool: return a.indirecta)
+	var barren := armas.any(func(a: DatosArma) -> bool: return a.barrido > 0.0)
+	_fuego.visible = bombardean or barren
+	_fuego.imagen = ICONOS[&"orden_bombardear"] if bombardean else SUPRIMIR
+	_fuego.nombre = "Fuego al área" if bombardean and barren else "Suprimir" if barren else "Bombardear"
+	_fuego.explicar("%s.\n%s" % [BARRER, BOMBARDEAR] if bombardean and barren else BARRER if barren else BOMBARDEAR)
 
 
 func _poner_botones(simulacion: Simulacion, seleccion: Seleccion) -> void:
@@ -247,8 +260,8 @@ static func _elegidos(simulacion: Simulacion, seleccion: Seleccion) -> String:
 			return "%s%s\n%s" % [unidad.datos.nombre, _humo(simulacion, unidad), _pasaje(simulacion, unidad)]
 		if unidad.datos.arma.indirecta:
 			return "%s\n%s" % [unidad.datos.nombre, _tiro(simulacion, unidad)]
-		if unidad.datos.cortina:
-			return unidad.datos.nombre + _humo(simulacion, unidad)
+		if unidad.datos.cortina or unidad.datos.arma.barrido > 0.0:
+			return unidad.datos.nombre + _humo(simulacion, unidad) + _barrido(unidad)
 	var cuantos: Dictionary[DatosUnidad, int] = {}
 	for id in seleccion.ids():
 		var datos := simulacion.unidad(id).datos
@@ -355,13 +368,22 @@ static func _tiro(simulacion: Simulacion, unidad: Unidad) -> String:
 	return "Espera a que alguien vea un blanco, de %d a %d m" % [arma.alcance_minimo, arma.alcance]
 
 
+## Lo que lleva de una orden de suprimir. Nada si no tiene esa orden.
+static func _barrido(unidad: Unidad) -> String:
+	if unidad.tarea == null or unidad.tarea.tipo != Orden.Tipo.SUPRIMIR:
+		return ""
+	if not Combate.barre(unidad):
+		return "\nVa a donde alcance a suprimir ese lugar"
+	return "\nSuprime: ráfaga %d de %d. Ahí casi nadie se asoma" % [mini(unidad.tarea.objetivo / unidad.datos.arma.disparos_por_rafaga + 1, Combate.RAFAGAS), Combate.RAFAGAS]
+
+
 ## Qué está haciendo un ingeniero.
 static func _obra(simulacion: Simulacion, unidad: Unidad) -> String:
 	var defensa := simulacion.defensa(unidad.labora)
 	if defensa and not unidad.camina():
 		return "Construyendo %s: %d %%" % [defensa.datos.nombre.to_lower(), 100 * defensa.avance()] \
 			if defensa.bando == unidad.bando and defensa.retiro == 0.0 \
-			else "Quitando %s: %d %%" % [defensa.datos.nombre.to_lower(), 100 * defensa.retiro / Ingenieria.TICKS_AL_RETIRAR]
+			else "Quitando %s: %d %%" % [defensa.datos.nombre.to_lower(), 100 * defensa.retiro / Ingenieria.ticks_al_quitar(defensa)]
 	var casa := simulacion.casa(unidad.labora)
 	if casa and not unidad.camina():
 		return "Fortificando la casa: %d %%" % (100 * casa.obra / Casa.TICKS_OBRA)
@@ -382,6 +404,8 @@ static func _especialidad(simulacion: Simulacion, unidad: Unidad) -> String:
 	if unidad.tarea and unidad.tarea.tipo == Orden.Tipo.ATRINCHERARSE:
 		var pozo := simulacion.ingenieria.en_celda(Vector2i(unidad.tarea.destino.floor()))
 		return "\nCavando su pozo: %d %%" % (100 * pozo.avance()) if pozo else "\nVa a cavar su pozo"
+	if unidad.tarea and unidad.tarea.tipo == Orden.Tipo.SUPRIMIR:
+		return _barrido(unidad)
 	if unidad.en_azotea and unidad.datos.dron == null:
 		return "\nEn la azotea: ve y tira más lejos, pero todos lo ven"
 	if unidad.dentro and unidad.datos.dron == null and not Ingenieria.es_ingeniero(unidad.datos):

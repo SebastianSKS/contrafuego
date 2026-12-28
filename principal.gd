@@ -189,6 +189,9 @@ func _ready() -> void:
 	_niebla.preparar_frente(_frente.textura, facciones[0].color.lightened(0.15), facciones[1].color.lightened(0.15))
 	_vista_combate.edificios = _vista_edificios
 	_vista_combate.aire = _vista_aire
+	_vista_combate.colores = [facciones[0].color, facciones[1].color]
+	_vista_combate.retumba.connect(_camara.sacudir)
+	_rodadas.particulas = _vista_combate.particulas
 	$Interfaz.add_child(piloto)
 	_avisos.move_to_front()
 	$Interfaz/Panel.move_to_front()
@@ -336,6 +339,7 @@ func _process(delta: float) -> void:
 	if _invierno:
 		_invierno.actualizar(simulacion, _camara.punto_en_suelo(get_viewport().get_visible_rect().size / 2.0), delta_vista)
 	_vista_combate.humear(simulacion.edificios, delta_vista)
+	_vista_combate.consumir(simulacion.defensas, simulacion.tick, delta_vista)
 	_vista_combate.fabricar(delta_vista)
 	_vista_combate.nublar(simulacion.humos, simulacion.tick, delta_vista)
 	_vista_combate.arder(simulacion.aviacion.fuegos, simulacion.tick, delta_vista)
@@ -369,15 +373,20 @@ func _atender_eventos() -> void:
 	_avisar_tanque_enemigo()
 	_avisar_casas()
 	_avisar_conquista()
+	_vista_combate.empezar_tick()
 	for evento in simulacion.eventos:
 		_sonido.atender(evento, simulacion, _vista_unidades, _vista_drones)
 		_letreros.atender(evento)
 		match evento.tipo:
 			Simulacion.Evento.BAJA:
 				seleccion.olvidar(evento.id)
-				if evento.vehiculo and _vista_unidades.modelo_de(evento.id).visible:
+				var modelo := _vista_unidades.modelo_de(evento.id)
+				if evento.vehiculo and modelo and modelo.visible:
 					_vista_combate.explotar(evento.lugar, simulacion.mapa)
-				_vista_unidades.dar_de_baja(evento.id)
+				if evento.restos:
+					_vista_defensas.recibir(evento.restos, _vista_unidades.ceder(evento.id))
+				else:
+					_vista_unidades.dar_de_baja(evento.id, _vista_combate.empuje_en(evento.lugar, simulacion.mapa))
 				if evento.bando == ControlOrdenes.BANDO and evento.rango > 0:
 					_avisos.decir("Murió: %s." % evento.quien)
 				_avisar_camion_perdido(evento)
@@ -492,6 +501,9 @@ func _atender_eventos() -> void:
 			Simulacion.Evento.DEFENSA_IMPEDIDA:
 				if evento.bando == ControlOrdenes.BANDO:
 					_control.avisar_defensa(evento.motivo)
+			Simulacion.Evento.CHATARRA:
+				if evento.bando == ControlOrdenes.BANDO:
+					_avisos.decir("Tu ingeniero le sacó %d de chatarra: %s." % [evento.cantidad, evento.vehiculo.nombre.to_lower()])
 			Simulacion.Evento.DISPARO:
 				_avisar_tirador(simulacion.unidad(evento.id))
 				if evento.has("llega"):

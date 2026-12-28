@@ -80,6 +80,8 @@ var listo_en := 0
 var supresion := 0.0
 ## Último tick en que le pasó un disparo cerca.
 var bajo_fuego_en := -1000
+## Hasta este tick están barriendo el lugar donde está (Orden.SUPRIMIR).
+var barrida_hasta := 0
 ## Hasta este tick se avisa que le tiran por un lado que su cobertura no tapa.
 var flanqueada_hasta := -1
 ## Hasta este tick el bando rival sabe dónde está.
@@ -88,6 +90,10 @@ var visto_hasta := -1
 var refuerzo := 1.0
 ## Último tick en que disparó.
 var disparo_en := -1000
+## Una ametralladora: dónde estaba su último blanco al tirarle, y hasta qué tick le sigue
+## tirando a ese lugar aunque ya no lo vea.
+var insiste_en := Vector2.ZERO
+var insiste_hasta := 0
 
 ## Orden de no disparar.
 var sin_fuego := false
@@ -230,7 +236,7 @@ func camina() -> bool:
 ## Dónde terminará cuando cumpla todo lo que tiene ordenado.
 func destino_final() -> Vector2:
 	for i in range(pendientes.size() - 1, -1, -1):
-		if pendientes[i].tipo not in [Orden.Tipo.ATACAR, Orden.Tipo.BOMBARDEAR,
+		if pendientes[i].tipo not in [Orden.Tipo.ATACAR, Orden.Tipo.BOMBARDEAR, Orden.Tipo.SUPRIMIR,
 				Orden.Tipo.SUBIR, Orden.Tipo.BAJAR, Orden.Tipo.LANZAR]:
 			return pendientes[i].destino
 	return ruta[-1] if se_mueve() else puesto

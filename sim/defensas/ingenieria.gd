@@ -232,6 +232,19 @@ func avanzar(sim: Simulacion) -> void:
 		_pisar(sim, unidad)
 
 
+## Pone una que no levantó nadie: los restos de un vehículo.
+func poner(sim: Simulacion, nueva: Defensa) -> void:
+	nueva.id = sim.nuevo_id()
+	sim.defensas.append(nueva)
+	_marcar(nueva)
+	_asentar(sim, nueva, true)
+
+
+## Lo que tarda un ingeniero en quitarla.
+static func ticks_al_quitar(defensa: Defensa) -> int:
+	return Restos.TICKS_AL_DESARMAR if defensa.es_resto() else TICKS_AL_RETIRAR
+
+
 ## Pone una defensa en obra. Quien llame ya comprobó que cabe.
 func empezar(sim: Simulacion, datos: DatosDefensa, bando: int, zona: Rect2i, autor := 0) -> Defensa:
 	var nueva := Defensa.new()
@@ -567,9 +580,11 @@ func _construir(sim: Simulacion, unidad: Unidad, defensa: Defensa) -> void:
 func _desmontar(sim: Simulacion, unidad: Unidad, defensa: Defensa) -> void:
 	_encarar(unidad, defensa)
 	defensa.retiro += Escalafon.rapidez_al_atender(unidad)
-	if defensa.retiro >= TICKS_AL_RETIRAR:
+	if defensa.retiro >= ticks_al_quitar(defensa):
 		quitar(sim, defensa)
-		if defensa.bando != unidad.bando:
+		if defensa.es_resto():
+			Restos.aprovechar(sim, defensa, unidad)
+		elif defensa.bando != unidad.bando:
 			Escalafon.premiar(sim, unidad, Escalafon.POR_DEFENSA)
 
 
@@ -685,7 +700,7 @@ func _tocar(sim: Simulacion, unidad: Unidad, celda: Vector2i) -> void:
 	if defensa.datos.es_mina():
 		if defensa.terminada() and defensa.cargas.has(celda):
 			_estallar(sim, defensa, celda)
-	elif defensa.datos.aplastable and unidad.datos.blindado:
+	elif defensa.datos.aplastable and (unidad.datos.aplasta if defensa.es_resto() else unidad.datos.blindado):
 		_deshacer(sim, defensa)
 
 

@@ -108,6 +108,9 @@ var _eligiendo_casa := false
 var _inicio_frente := Vector2.INF
 ## Dónde se empezó a marcar, o INF.
 var _centro_zona := Vector2.INF
+## Dónde se empezó a arrastrar el fuego a un área, y lo que se lee entonces junto al cursor.
+var _inicio_fuego := Vector2.INF
+var rotulo_area := ""
 ## Edificio que se está colocando, según el catálogo. -1 si ninguno.
 var _colocando := -1
 ## Defensa que se está colocando, según el catálogo del ingeniero. -1 si ninguna.
@@ -155,8 +158,8 @@ func actualizar(fraccion: float) -> void:
 		_dejar_de_elegir()
 	if _eligiendo_dron and _operadores().is_empty():
 		_eligiendo_dron = false
-	if _eligiendo_fuego and _artilleros().is_empty():
-		_eligiendo_fuego = false
+	if _eligiendo_fuego and _de_area().is_empty():
+		_dejar_de_elegir()
 	if _eligiendo_zona and _patrulleros().is_empty():
 		_dejar_de_elegir()
 	if _eligiendo_casa and _ingenieros().is_empty():
@@ -167,8 +170,9 @@ func actualizar(fraccion: float) -> void:
 		_vista_ordenes.zona_previa = {radio = _radio_zona(bajo_cursor),
 			centro = bajo_cursor if _centro_zona == Vector2.INF else _centro_zona}
 	_apuntar_aire()
+	_apuntar_area()
 	_vista_ordenes.alcances = _operadores() if _eligiendo_dron \
-		else _artilleros() if _eligiendo_fuego else PackedInt32Array()
+		else _de_area() if _eligiendo_fuego else PackedInt32Array()
 	_vista_ordenes.con_vision = false
 	if not modo() and Input.is_key_pressed(KEY_CTRL) and not _seleccion.esta_vacia():
 		_vista_ordenes.con_vision = true
@@ -372,6 +376,7 @@ func _dejar_de_elegir() -> void:
 	_orientando = false
 	_eligiendo_casa = false
 	_inicio_frente = Vector2.INF
+	_inicio_fuego = Vector2.INF
 	_centro_zona = Vector2.INF
 
 
@@ -536,11 +541,12 @@ func _orientar_a(punto: Vector2) -> void:
 	_vista_ordenes.marcar(punto, VistaOrdenes.COLOR_ORDEN)
 
 
-## Pide el lugar que van a bombardear los morteros y obuses elegidos.
+## Pide el lugar al que van a tirarle: los morteros y obuses lo bombardean, y las
+## ametralladoras lo barren para que nadie ahí se asome.
 func bombardear() -> void:
-	if _artilleros().is_empty():
+	if _de_area().is_empty():
 		if not _seleccion.esta_vacia():
-			aviso.emit("Solo un mortero o un obús puede bombardear.")
+			aviso.emit("Solo morteros, obuses y ametralladoras le tiran a un área.")
 		return
 	_cancelar_caja()
 	dejar_de_colocar()
@@ -647,21 +653,84 @@ func _artilleros() -> PackedInt32Array:
 	return suyos
 
 
-func _bombardear_en(punto: Vector2, encadenar: bool) -> void:
-	var pueden: PackedInt32Array = []
-	var cerca := 0.0
-	for id in _artilleros():
+## Los que saben barrer un lugar, de entre los elegidos.
+func _ametralladoras() -> PackedInt32Array:
+	var suyos: PackedInt32Array = []
+	for id in _seleccion.ids():
 		var unidad := _simulacion.unidad(id)
+		if unidad and unidad.datos.arma.barrido > 0.0:
+			suyos.append(id)
+	return suyos
+
+
+## Los que pueden tirarle a un lugar aunque no vean a nadie ahí.
+func _de_area() -> PackedInt32Array:
+	return _artilleros() + _ametralladoras()
+
+
+## A dónde le tocaría tirar a cada quien, por su id. Con un clic, todos al mismo lugar;
+## arrastrando se reparten a lo largo, cada quien lo que le queda más de frente.
+func _reparto_de_area(hasta: Vector2) -> Dictionary[int, Vector2]:
+	var reparto: Dictionary[int, Vector2] = {}
+	var trazo := hasta - _inicio_fuego if _inicio_fuego != Vector2.INF else Vector2.ZERO
+	for grupo: PackedInt32Array in [_artilleros(), _ametralladoras()]:
+		var ids := Array(grupo)
+		if trazo.length() > TRAZO_MINIMO:
+			ids.sort_custom(func(a: int, b: int) -> bool:
+				return _simulacion.unidad(a).posicion.dot(trazo) < _simulacion.unidad(b).posicion.dot(trazo))
+		for i in ids.size():
+			reparto[ids[i]] = hasta if trazo.length() <= TRAZO_MINIMO else _inicio_fuego + trazo * ((i + 0.5) / ids.size())
+	return reparto
+
+
+## Lo que abarcaría cada quien con el cursor donde está y, junto a él, qué van a hacer.
+func _apuntar_area() -> void:
+	_vista_ordenes.areas_previas.clear()
+	if not _eligiendo_fuego:
+		if rotulo_area:
+			rotulo_area = ""
+			queue_redraw()
+		return
+	var reparto := _reparto_de_area(_camara.punto_en_suelo(_raton))
+	var lejos := 0
+	for id in reparto:
+		var unidad := _simulacion.unidad(id)
+		var arma := unidad.datos.arma
+		_vista_ordenes.areas_previas[reparto[id]] = maxf(arma.barrido, arma.radio_explosion)
+		if arma.barrido > 0.0:
+			lejos += int(not Combate.puede_barrer(_simulacion, unidad, Combate.lo_que_barre(_simulacion, unidad.posicion, reparto[id])))
+	if lejos == 0:
+		rotulo_area = "Clic: tiran ahí.  Arrastrando se reparten."
+	elif lejos == reparto.size():
+		rotulo_area = "Desde aquí no lo alcanzan: se acercarán."
+	else:
+		rotulo_area = "%d de %d se acercará%s para alcanzarlo." % [lejos, reparto.size(), "" if lejos == 1 else "n"]
+	queue_redraw()
+
+
+func _bombardear_en(punto: Vector2, encadenar: bool) -> void:
+	var reparto := _reparto_de_area(punto)
+	_inicio_fuego = Vector2.INF
+	var cerca := 0.0
+	var por_lugar: Dictionary[Vector2, PackedInt32Array] = {}
+	var barren: Dictionary[Vector2, PackedInt32Array] = {}
+	for id in reparto:
+		var arma := _simulacion.unidad(id).datos.arma
 		# Encadenada, saldrá de otro lugar: ahí se verá si puede.
-		if encadenar or unidad.posicion.distance_to(punto) >= unidad.datos.arma.alcance_minimo:
-			pueden.append(id)
+		if encadenar or _simulacion.unidad(id).posicion.distance_to(reparto[id]) >= arma.alcance_minimo:
+			var suyos := barren if arma.barrido > 0.0 else por_lugar
+			suyos[reparto[id]] = suyos.get(reparto[id], PackedInt32Array()) + PackedInt32Array([id])
 		else:
-			cerca = maxf(cerca, unidad.datos.arma.alcance_minimo)
-	if pueden.is_empty():
+			cerca = maxf(cerca, arma.alcance_minimo)
+	if por_lugar.is_empty() and barren.is_empty():
 		aviso.emit("Está muy cerca: no puede tirar a menos de %d m." % cerca)
 		return
-	_mandar(Orden.bombardear(BANDO, pueden, punto, encadenar))
-	_vista_ordenes.marcar(punto, VistaOrdenes.COLOR_ATAQUE)
+	for lugar in por_lugar:
+		_mandar(Orden.bombardear(BANDO, por_lugar[lugar], lugar, encadenar))
+		_vista_ordenes.marcar(lugar, VistaOrdenes.COLOR_ATAQUE)
+	for lugar in barren:
+		_mandar(Orden.suprimir(BANDO, barren[lugar], lugar, encadenar))
+		_vista_ordenes.marcar(lugar, VistaOrdenes.COLOR_ATAQUE)
 
 
 ## Los ingenieros elegidos.
@@ -993,6 +1062,10 @@ func _unhandled_input(evento: InputEvent) -> void:
 				_soltar_linea()
 			elif _inicio_frente != Vector2.INF:
 				_orientar_a(_camara.punto_en_suelo(boton.position))
+			elif _inicio_fuego != Vector2.INF:
+				_raton = boton.position
+				_eligiendo_fuego = boton.shift_pressed
+				_bombardear_en(_camara.punto_en_suelo(_raton), boton.shift_pressed)
 			elif _centro_zona != Vector2.INF:
 				_raton = boton.position
 				_patrullar_en(_centro_zona, _radio_zona(_camara.punto_en_suelo(_raton)), boton.shift_pressed)
@@ -1129,8 +1202,7 @@ func _empezar(boton: InputEventMouseButton) -> void:
 		_volar_a(_camara.punto_en_suelo(boton.position))
 		return
 	if _eligiendo_fuego:
-		_eligiendo_fuego = boton.shift_pressed
-		_bombardear_en(_camara.punto_en_suelo(boton.position), boton.shift_pressed)
+		_inicio_fuego = _camara.punto_en_suelo(boton.position)
 		return
 	if _lanzando != -1:
 		_lanzar_a(_blanco_de_granada(boton.position), boton.shift_pressed)
@@ -1192,6 +1264,7 @@ func con_su_escuadra(ids: PackedInt32Array) -> PackedInt32Array:
 func soltar_raton() -> void:
 	_cancelar_caja()
 	_centro_zona = Vector2.INF
+	_inicio_fuego = Vector2.INF
 	_inicio_frente = Vector2.INF
 	_inicio_franja = Vector2.INF
 	_inicio_trazo = Vector2.INF
@@ -1768,6 +1841,8 @@ func _draw() -> void:
 	if motivo_fuego:
 		_escribir_junto([motivo_fuego], [EstadoTropa.COLOR_NORMAL if motivo_fuego.contains("a tiro") or motivo_fuego == "A tiro"
 			else EstadoTropa.COLOR_FUEGO])
+	if rotulo_area:
+		_escribir_junto([rotulo_area], [EstadoTropa.COLOR_NORMAL])
 	if rotulo_obra:
 		_escribir_junto(rotulo_obra, [Estilo.AMARILLO,
 			Estilo.HUESO if rotulo_obra[1].begins_with("Clic") else EstadoTropa.COLOR_FUEGO])

@@ -38,7 +38,9 @@ enum Evento { DISPARO, IMPACTO, BAJA, DERRUMBE, CAPTURA, OBRA, OBRA_TERMINADA, D
 	## Un edificio terminó una mejora.
 	MEJORA_LISTA,
 	## Un vehículo dañado se tapó con humo.
-	CORTINA }
+	CORTINA,
+	## Un ingeniero desarmó los restos de un vehículo.
+	CHATARRA }
 ## Por qué no se puede construir en un lugar o reclutar en un edificio.
 enum Impedimento { NINGUNO, SIN_SUMINISTROS, OCUPADO, LEJOS, HAY_SOLDADOS, EN_PUNTO,
 	SIN_TERMINAR, COLA_LLENA, MUCHAS_TROPAS, CIERRA_PASO, SIN_SALIDA,
@@ -54,12 +56,15 @@ enum Impedimento { NINGUNO, SIN_SUMINISTROS, OCUPADO, LEJOS, HAY_SOLDADOS, EN_PU
 const CON_ENCARGADO: Array[Orden.Tipo] = [Orden.Tipo.ATACAR, Orden.Tipo.ATENDER, Orden.Tipo.FORTIFICAR,
 	Orden.Tipo.RETIRAR, Orden.Tipo.BOMBARDEAR, Orden.Tipo.ENTRAR, Orden.Tipo.REPARAR,
 	Orden.Tipo.SUBIR, Orden.Tipo.BAJAR, Orden.Tipo.ARRASTRAR, Orden.Tipo.LANZAR, Orden.Tipo.FORTIFICAR_CASA,
-	Orden.Tipo.ATRINCHERARSE]
+	Orden.Tipo.ATRINCHERARSE, Orden.Tipo.SUPRIMIR]
 ## Órdenes que no interrumpen lo que se estaba haciendo.
 const AL_PASO: Array[Orden.Tipo] = [Orden.Tipo.DRON, Orden.Tipo.LANZAR, Orden.Tipo.ALTO_EL_FUEGO, Orden.Tipo.ORIENTAR,
 	Orden.Tipo.AZOTEA, Orden.Tipo.HACER_ESCUADRA]
 ## Las que mandan pelear: levantan el alto el fuego.
-const DE_COMBATE: Array[Orden.Tipo] = [Orden.Tipo.AVANZAR, Orden.Tipo.ATACAR, Orden.Tipo.PATRULLAR, Orden.Tipo.BOMBARDEAR]
+const DE_COMBATE: Array[Orden.Tipo] = [Orden.Tipo.AVANZAR, Orden.Tipo.ATACAR, Orden.Tipo.PATRULLAR, Orden.Tipo.BOMBARDEAR,
+	Orden.Tipo.SUPRIMIR]
+## Las que se cumplen tirando desde donde ya se alcanza.
+const DE_FUEGO: Array[Orden.Tipo] = [Orden.Tipo.ATACAR, Orden.Tipo.BOMBARDEAR, Orden.Tipo.SUPRIMIR]
 
 ## Ganador cuando los dos bandos caen en el mismo tick.
 const EMPATE := -1
@@ -258,7 +263,7 @@ func impedimento(datos: DatosEdificio, bando: int, esquina: Vector2i, giro := 0)
 ## trinchera propia no estorba: la obra tapa lo que quede debajo.
 func _ocupada(zona: Rect2i, bando: int) -> bool:
 	return not mapa.esta_despejado(zona) or defensas.any(func(d: Defensa) -> bool:
-		return d.la_conoce(bando) and d.zona.intersects(zona) and not (d.bando == bando and d.datos.zanja))
+		return d.la_conoce(bando) and d.zona.intersects(zona) and not d.es_resto() and not (d.bando == bando and d.datos.zanja))
 
 
 ## De lo que ocuparía un edificio y el metro libre de alrededor, las celdas que lo impiden.
@@ -589,6 +594,10 @@ func punto_de_mira(id: int, desde: Vector2) -> Vector2:
 func mira_de(actual: Unidad) -> Vector2:
 	if Combate.bombardea(actual):
 		return actual.tarea.destino
+	if actual.objetivo == 0 and Combate.barre(actual):
+		return actual.tarea.destino
+	if actual.objetivo == 0 and tick < actual.insiste_hasta:
+		return actual.insiste_en
 	return punto_de_mira(actual.objetivo, actual.posicion) if actual.objetivo else Vector2.INF
 
 
@@ -720,7 +729,7 @@ func terminar_tarea(actual: Unidad) -> void:
 	# Lo que cuida desde ahora: donde le dijeron ir o, tras un ataque, donde está.
 	actual.ancla = actual.tarea.destino
 	var frente := actual.tarea.frente
-	if actual.tarea.tipo in [Orden.Tipo.ATACAR, Orden.Tipo.BOMBARDEAR]:
+	if actual.tarea.tipo in DE_FUEGO:
 		actual.ancla = actual.donde_pisa()
 		movimiento.detener(actual)
 	actual.recien_llegada = true
@@ -780,7 +789,9 @@ func dar_por_muerta(actual: Unidad) -> void:
 	var botin := roundi(actual.carga * Acarreo.BOTIN)
 	economia.mover(1 - actual.bando, "botin", botin)
 	informe.perdio(self, actual)
+	var restos := Restos.dejar(self, actual) if actual.datos.es_vehiculo else null
 	anotar({tipo = Evento.BAJA, id = actual.id, lugar = actual.posicion, bando = actual.bando,
+		restos = restos.id if restos else 0,
 		quien = Escalafon.tratamiento(actual), rango = actual.rango, vehiculo = actual.datos.es_vehiculo,
 		camion = Acarreo.es_camion(actual.datos), carga = actual.carga, botin = botin,
 		pasajeros = transporte.perder(self, actual) if Transporte.lleva_tropa(actual.datos) else 0})
@@ -839,7 +850,7 @@ func huella() -> int:
 			actual.bateria, actual.regresa, actual.cortado, actual.visto_hasta])
 	for actual in defensas:
 		estado.append_array([actual.id, actual.bando, actual.zona, actual.vida, actual.trabajo, actual.retiro,
-			actual.descubierta, actual.autor, actual.cargas, actual.huecos])
+			actual.descubierta, actual.autor, actual.cargas, actual.huecos, actual.lugar, actual.rumbo, actual.desde])
 	for actual in a_bordo:
 		estado.append_array([actual.id, actual.transporte, actual.vida, actual.experiencia, actual.dron_listo_en])
 	for actual in patrullas:
@@ -854,10 +865,10 @@ func huella() -> int:
 			actual.ruta, actual.puesto, actual.atasco, actual.plantada, actual.rapidez, actual.en_reversa, actual.compas, actual.objetivo,
 			actual.brinca, actual.brinco_hasta,
 			actual.disparos_restantes, actual.listo_en, actual.visto_hasta,
-			actual.supresion, actual.bajo_fuego_en, actual.flanqueada_hasta,
+			actual.supresion, actual.bajo_fuego_en, actual.barrida_hasta, actual.flanqueada_hasta,
 			actual.ancla, actual.mantener, actual.recien_llegada, actual.atiende,
 			actual.nombre, actual.experiencia, actual.rango, actual.derribados,
-			actual.disparo_en, actual.dron, actual.dron_listo_en,
+			actual.disparo_en, actual.insiste_en, actual.insiste_hasta, actual.dron, actual.dron_listo_en,
 			actual.dentro, actual.en_azotea, actual.refuerzo, actual.base, actual.acarrea, actual.punto, actual.carga, actual.faena, actual.labora, actual.repara_hasta,
 			actual.arrastra, actual.sujeta, actual.abrigo, actual.va_por,
 			actual.iniciativa, actual.contra, actual.calma_en, actual.piensa_en,
@@ -977,7 +988,8 @@ func _aplicar(orden: Orden) -> void:
 					actual.objetivo = 0
 					actual.disparos_restantes = 0
 					actual.pendientes = actual.pendientes.filter(func(t: Tarea) -> bool: return t.tipo not in DE_COMBATE)
-					if actual.tarea and actual.tarea.tipo in [Orden.Tipo.ATACAR, Orden.Tipo.BOMBARDEAR]:
+					actual.insiste_hasta = 0
+					if actual.tarea and actual.tarea.tipo in DE_FUEGO:
 						terminar_tarea(actual)
 		Orden.Tipo.ORIENTAR:
 			for actual in obedecen:
@@ -990,6 +1002,10 @@ func _aplicar(orden: Orden) -> void:
 		Orden.Tipo.BOMBARDEAR:
 			for actual in obedecen:
 				if actual.datos.arma.indirecta:
+					asignar(actual, Tarea.new(orden.tipo, orden.destino), orden.encadenar)
+		Orden.Tipo.SUPRIMIR:
+			for actual in obedecen:
+				if actual.datos.arma.barrido > 0.0:
 					asignar(actual, Tarea.new(orden.tipo, orden.destino), orden.encadenar)
 		Orden.Tipo.FORTIFICAR:
 			for actual in obedecen:
@@ -1191,9 +1207,18 @@ func _empezar(actual: Unidad, tarea: Tarea) -> void:
 	actual.recien_llegada = false
 	actual.atiende = 0
 	actual.labora = 0
+	actual.insiste_hasta = 0
 	_dejar_a_quien_ayuda(actual)
 	actual.frente = Vector2.ZERO
 	actual.tarea = tarea
+	if tarea.tipo == Orden.Tipo.SUPRIMIR:
+		tarea.destino = Combate.lo_que_barre(self, actual.posicion, tarea.destino)
+		# Si ya lo alcanza no se mueve, ni sale de la casa donde esté.
+		if Combate.puede_barrer(self, actual, tarea.destino):
+			movimiento.detener(actual)
+		else:
+			acercar(actual, tarea.destino)
+		return
 	if tarea.tipo == Orden.Tipo.LANZAR:
 		# Si no llega se acerca; Granadas lo detiene en cuanto pueda lanzarla.
 		if granadas.alcanza(self, actual, tarea.objetivo, tarea.destino):

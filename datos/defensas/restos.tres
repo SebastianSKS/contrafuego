@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="DatosDefensa" format=3]
+
+[ext_resource type="Script" path="res://datos/defensas/datos_defensa.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Restos"
+descripcion = "Lo que queda de un vehículo. Cobertura baja alrededor; los tanques los apartan y un ingeniero les saca chatarra."
+largo = 5
+costo = 0
+duracion = 1.0
+vida = 420.0
+freno = 0.2
+freno_vehiculos = 0.3
+parapeto = true
+aplastable = true

@@ -28,6 +28,8 @@ extends Resource
 @export var tropas_para_puntos_lejanos := 12
 ## Lo que deja pasar entre una granada, o un humo, y otra. Con 0 no usa.
 @export var segundos_entre_granadas := 30
+## Si sus ametralladoras barren a quienes se cubren mientras los demás se acercan.
+@export var suprime := true
 ## Si pide aviones y helicópteros.
 @export var pide_aire := true
 ## De cien soldados, cuántos deja metidos en casas.

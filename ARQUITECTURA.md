@@ -417,6 +417,18 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 - **Salir por la puerta:** lo hace `VistaUnidades._salen`. La simulación los sigue poniendo junto al edificio; la vista los trae desde la puerta el primer segundo.
 - **Siluetas:** `tapado.gdshader` va como `next_pass` del material de cada unidad. La unidad escribe un 1 en la plantilla (stencil) y la silueta se pinta solo donde no lo hay, una vez por punto. Todo material de unidad debe pasar por `Figuras.material_de_unidad(color)` o `material_de_asomado()`; si no, su silueta la taparía a ella misma.
 
+## 4zr. Supresión, restos y partículas (29)
+
+- **Suprimir** es una `Tarea` más: `destino` es el lugar y `objetivo` cuenta los tiros. `DatosArma.barrido` (metros) dice qué arma puede; en 0, ninguna. `Combate.lo_que_barre()` corrige el punto a donde de verdad llega el fuego y `puede_barrer()` lo usan también la interfaz y el comandante.
+- Un tiro de supresión lleva `susto`, el radio en que suprime, y casi no hiere. `Unidad.barrida_hasta` es lo que enseña la marca.
+- **Restos** son una `Defensa` de nadie (`bando` = `NADIE`) con `vehiculo`, `fue_de`, `lugar` y `rumbo`. Así heredan cobertura, freno, daño, guardado e ingenieros. `huecos` son las celdas de su zona que el casco no tapa.
+- Los eventos de baja traen `restos` con el id del casco: la vista le pasa el mismo modelo a `VistaDefensas` (`ceder` y `recibir`), para que no parpadee.
+- **Partículas:** `Particulas` tiene tres `GPUParticles3D` que nunca emiten solos; todo se suelta con `emit_particle()` y lo mueven `bocanada`, `pedazo` y `chispa.gdshader`. La transformación que recibe `emit_particle()` lleva los datos (duración, radios, freno, espera), no una posición girada.
+- `Particulas.espera` retrasa lo que se suelte: sirve para que el polvo salga al llegar la bala.
+- Una partícula empieza en la edad que se le pida. Por eso la nube de una partida cargada en pausa sale ya formada.
+- **Colores:** `humo.gdshader` recibe sRGB; `bala.gdshader`, lineal. Lo que pasa mucho de 1 se ve blanco por la curva de pantalla, no del color pedido.
+- `VistaCombate.empezar_tick()` va antes de los eventos: las explosiones del tick dicen a dónde sale aventado quien muere en él.
+
 ## 4zf. Mapa vivo
 
 - Todo es vista: nada entra a la simulación ni al guardado.
@@ -619,6 +631,19 @@ Los modelos cuestan cerca de un tercio de los FPS de media y bastante menos en e
 | Explosiones seguidas | 187 | 178 | |
 
 La simulación no cambió. El costo es de la tarjeta gráfica: texturas, árboles con hojas y mugre calculada en cada píxel.
+
+### Entrega 29 (combate)
+Las 635 pasaron. 50 contra 50 con blindados en Villa Salitre, vueltas alternadas con corriente: 115, 127, 125 y 124 FPS (el 1% peor, 60 a 63); la versión anterior en las mismas vueltas, 134, 130 y 128 (63 a 65). Con batería las dos bajan a la mitad: hay que medir siempre conectada.
+Difícil gana 3 de 3 y Fácil pierde 3 de 3. Por puntos, el jugador automático gana 5 de 24.
+
+| Computadora contra computadora | Litoral | Interior |
+|---|---|---|
+| Paso de Varn (16 partidas) | 8 | 8 |
+| Villa Salitre (7) | 3 | 4 |
+| Valle de Varn (17) | 8 | 9 |
+
+- **La supresión decide asaltos, no partidas:** en un asalto preparado pasa de 6 a 32 victorias de 42; entre dos computadoras, la que la usa gana 22 de 40 en Paso de Varn y 11 de 25 en Villa Salitre.
+- **Lo muy brillante se ve blanco:** la curva de tono lava cualquier color que pase mucho de 1. Las trazadoras van apenas arriba y con color saturado.
 
 ### Entrega 28 (edificios)
 Las 614 pasaron. 50 contra 50 con blindados en Villa Salitre, cinco vueltas alternadas: 128, 131, 129, 136 y 122 FPS (el 1% peor, 59 a 66); la versión anterior en las mismas vueltas, 124, 141, 134, 137 y 128 (63 a 67). Difícil gana 2 de 3 y Fácil pierde 3 de 3. Por zonas, el jugador automático gana 7 de 9.

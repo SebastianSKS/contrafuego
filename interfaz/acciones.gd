@@ -68,7 +68,7 @@ const NOMBRES: Dictionary[String, Dictionary] = {
 		&"orden_patrullar": "Patrullar una zona", &"orden_dron": "Mandar un dron",
 		&"volar_dron": "Volar tú el dron", &"apoyo_avion": "Pedir un ataque aéreo", &"apoyo_helicoptero": "Pedir un helicóptero",
 		&"apoyo_paracaidistas": "Pedir paracaidistas",
-		&"orden_bombardear": "Bombardear", &"orden_bajar": "Bajar del transporte",
+		&"orden_bombardear": "Bombardear o suprimir un lugar", &"orden_bajar": "Bajar del transporte",
 		&"orden_granada": "Lanzar una granada", &"orden_humo": "Lanzar humo",
 		&"orden_alto_el_fuego": "Alto el fuego / fuego libre", &"orden_orientar": "Orientar hacia un lado",
 		&"orden_atrincherar": "Atrincherarse donde están", &"orden_escuadra": "Hacer un pelotón con los elegidos",

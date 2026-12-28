@@ -12,7 +12,7 @@ const Grafica := preload("res://interfaz/grafica_tropas.gd")
 ## Concepto de Economia.cuentas y cómo se dice. "antes" solo sale en partidas viejas.
 const INGRESOS: Dictionary[String, String] = {
 	"antes": "Movido antes del informe", "base": "Pago del Puesto", "puntos": "Puntos capturados",
-	"camiones": "Entregas de camiones", "zonas": "Zonas tomadas", "botin": "Quitado a camiones", "presos": "Prisioneros"}
+	"camiones": "Entregas de camiones", "zonas": "Zonas tomadas", "botin": "Quitado a camiones", "chatarra": "Chatarra", "presos": "Prisioneros"}
 const GASTOS: Dictionary[String, String] = {
 	"tropas": "Reclutar", "edificios": "Construir", "defensas": "Fortificar", "aire": "Apoyo aéreo"}
 const EDIFICIOS_CONTADOS := 3

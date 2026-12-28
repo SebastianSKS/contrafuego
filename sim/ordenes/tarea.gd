@@ -5,7 +5,7 @@ extends RefCounted
 var tipo: Orden.Tipo
 ## Para ATACAR es el último lugar donde se vio al objetivo.
 var destino: Vector2
-## Para BOMBARDEAR, los tiros que ya hizo. Para LANZAR, cuál: ver Granadas.
+## Para BOMBARDEAR y SUPRIMIR, los tiros que ya hizo. Para LANZAR, cuál: ver Granadas.
 var objetivo := 0
 ## Perdió de vista al objetivo y va a donde lo vio por última vez.
 var buscando := false

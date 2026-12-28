@@ -224,23 +224,25 @@ func prueba_un_edificio_golpeado_se_ve_golpeado() -> void:
 	var puesto: Edificio = _juego.simulacion.nucleo(0)
 	var modelo: ModeloEdificio = _juego.get_node("VistaEdificios").modelo_de(puesto.id)
 	_avanzar(1.0)
-	verificar_igual(efectos._bolas.size(), 0, "sano no echa humo")
+	verificar_igual(efectos.particulas.bocanadas, 0, "sano no echa humo")
 	verificar_igual(modelo._dano, 0.0, "ni trae hollín")
 	puesto.datos = puesto.datos.duplicate()
 	puesto.datos.repara = false
 	puesto.vida = puesto.datos.vida * 0.65
 	_avanzar(1.0)
-	var poco := efectos._bolas.size()
+	var poco := efectos.particulas.bocanadas
 	verificar(poco > 0, "dañado echa humo")
 	verificar(absf(modelo._dano - 0.35) < 0.01, "y enseña su daño: %s" % modelo._dano)
 	verificar(not _sonido._fuentes.has(puesto.id), "todavía no arde")
 	puesto.vida = puesto.datos.vida * 0.2
 	_avanzar(1.0)
-	verificar(efectos._bolas.size() > poco * 2, "casi en ruinas echa mucho más")
+	verificar(efectos.particulas.bocanadas > poco * 3, "casi en ruinas echa mucho más")
 	verificar(_sonido._fuentes.has(puesto.id), "y se oye el fuego")
 	puesto.vida = puesto.datos.vida
-	_avanzar(5.0)
-	verificar_igual(efectos._bolas.size(), 0, "reparado deja de humear")
+	_avanzar(0.1)
+	var antes := efectos.particulas.bocanadas
+	efectos.humear(_juego.simulacion.edificios, 1.0)
+	verificar_igual(efectos.particulas.bocanadas, antes, "reparado deja de humear")
 	verificar_igual(modelo._dano, 0.0, "y se limpia")
 	_cerrar()
 
@@ -258,5 +260,5 @@ func prueba_una_obra_no_parece_danada_y_el_rival_oculto_no_humea() -> void:
 	ajeno.vida = ajeno.datos.vida * 0.2
 	_avanzar(1.0)
 	verificar(not VistaEdificios.lo_conoce_el_jugador(ajeno), "sigue sin descubrir")
-	verificar_igual(_juego.get_node("VistaCombate")._bolas.size(), 0, "el rival sin descubrir")
+	verificar_igual(_juego.get_node("VistaCombate").particulas.bocanadas, 0, "el rival sin descubrir")
 	_cerrar()

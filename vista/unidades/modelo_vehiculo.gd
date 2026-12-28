@@ -5,7 +5,8 @@ extends ModeloUnidad
 ## la tiene, apunta por su cuenta, y la carga, si la lleva, se ve cuando va lleno. Las piezas
 ## salen de herramientas/blender/(uno por vehículo; los del Interior, en vehiculos_interior.py).
 
-const COLOR_QUEMADO := Color(0.28, 0.26, 0.24)
+## Segundos que tarda el metal en dejar de brillar tras estallar.
+const SE_ENFRIA := 16.0
 const RAPIDEZ_TORRETA := 6.0
 const RETROCESO := 0.07
 ## Altura sobre la que se mece el casco.
@@ -19,6 +20,10 @@ const RESORTE := 9.0
 const AMORTIGUADOR := 0.38
 ## Lo que brinca el casco al ir a toda velocidad.
 const BRINCO := 0.014
+## Uno de cada tantos con torreta la pierde de un estallido por dentro: lo que sube y lo que tarda.
+const VUELA_CADA := 2
+const SUBE_LA_TORRETA := 4.5
+const VUELO := 1.25
 ## Lo más que doblan las ruedas de adelante.
 const DOBLA_MAXIMO := 0.6
 
@@ -41,6 +46,7 @@ var _color := Color.WHITE
 var _torreta: MeshInstance3D
 var _boca: Node3D
 var _carga: MeshInstance3D
+static var _quemado: ShaderMaterial
 var _ruedas: Array[MeshInstance3D] = []
 var _lugar_torreta := Vector3.ZERO
 var _rodado := 0.0
@@ -156,16 +162,41 @@ func cargar(lleno: bool) -> void:
 		_carga.visible = lleno
 
 
-## Queda quemado donde estaba, con la torreta caída si la tiene.
-func caer() -> void:
-	_cubrir(Figuras.nuevo_material(COLOR_QUEMADO))
+## Queda quemado donde estaba, vencido hacia un lado. La torreta se le ladea o sale volando y
+## cae junto al casco: siempre igual para el mismo lugar, que es lo que se guarda en la partida.
+func caer(_empuje := Vector2.ZERO) -> void:
+	if _quemado == null:
+		_quemado = ShaderMaterial.new()
+		_quemado.shader = preload("res://vista/unidades/quemado.gdshader")
+		_quemado.set_shader_parameter(&"desgaste", preload("res://arte/texturas/desgaste.png"))
+	_cubrir(_quemado)
+	cargar(false)
+	var suerte := absi(hash(Vector2i((Vector2(position.x, position.z) * 4.0).round())))
+	var hacia := 1.0 if suerte % 2 else -1.0
 	var caida := create_tween().set_parallel().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
 	caida.tween_property(self, ^"position:y", -0.22, 0.5)
+	caida.tween_property(_cuerpo, ^"rotation:z", 0.09 * hacia, 0.5)
 	if _torreta == null:
-		caida.tween_property(self, ^"rotation:z", 0.12, 0.5)
 		return
-	caida.tween_property(_torreta, ^"rotation:z", 0.35, 0.5)
-	caida.tween_property(_torreta, ^"position", _lugar_torreta + Vector3(0.35, -0.12, 0.2), 0.5)
+	if suerte / 2 % VUELA_CADA or doblan:
+		caida.tween_property(_torreta, ^"rotation:z", 0.35 * hacia, 0.5)
+		caida.tween_property(_torreta, ^"position", _lugar_torreta + Vector3(0.35 * hacia, -0.12, 0.2), 0.5)
+		return
+	# Cae de lado, con el cañón apuntando a donde sea.
+	var desde := _torreta.position
+	var hasta := Vector3(hacia * (2.3 + suerte / 4 % 10 * 0.08), 0.35 - _cuerpo.position.y + 0.22, (suerte / 40 % 10 - 5) * 0.28)
+	var giro := _torreta.rotation
+	var gira := Vector3(PI * 0.93, giro.y + 1.0 + suerte / 400 % 5, hacia * 0.3)
+	caida.tween_method(func(parte: float) -> void:
+		_torreta.position = desde.lerp(hasta, parte) + Vector3.UP * SUBE_LA_TORRETA * 4.0 * parte * (1.0 - parte)
+		_torreta.rotation = giro.lerp(gira, minf(parte * 1.08, 1.0)), 0.0, 1.0, VUELO).set_trans(Tween.TRANS_LINEAR)
+
+
+## Recién quemado: el metal queda al rojo y se va enfriando.
+func brillar() -> void:
+	for pieza: MeshInstance3D in [_casco, _torreta] + _ruedas:
+		if pieza:
+			create_tween().tween_method(func(cuanto: float) -> void: pieza.set_instance_shader_parameter(&"al_rojo", cuanto), 1.0, 0.0, SE_ENFRIA)
 
 
 func boca_del_arma() -> Vector3:

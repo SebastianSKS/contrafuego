@@ -22,10 +22,9 @@ const TIERRAS: Dictionary[MapaSim.Celda, Vector2] = {
 	MapaSim.Celda.ESCOMBRO: Vector2(0.0, 0.9),
 }
 const COLOR_MARCA := Color(0.105, 0.078, 0.05)
-const COLOR_POLVO := Color(0.68, 0.57, 0.41)
-const COLOR_CALLE := Color(0.56, 0.54, 0.5)
-const COLOR_NIEVE := Color(0.86, 0.9, 0.96)
-const GRANOS := 1200
+const COLOR_POLVO := Color(0.72, 0.62, 0.46)
+const COLOR_CALLE := Color(0.62, 0.59, 0.54)
+const COLOR_NIEVE := Color(0.93, 0.95, 0.99)
 ## Metros por segundo desde los que se levanta polvo.
 const DESDE := 1.2
 ## Metros que avanza entre una bocanada y otra.
@@ -38,7 +37,8 @@ var _usados: Dictionary[Vector2i, int] = {}
 ## Dónde puso cada vehículo su última marca y cuánto lleva desde su última bocanada.
 var _ultimas: Dictionary[int, Vector2] = {}
 var _faltan: Dictionary[int, float] = {}
-var _polvo := GPUParticles3D.new()
+## Quien dibuja el polvo.
+var particulas: Particulas
 
 
 func _init() -> void:
@@ -62,24 +62,6 @@ func _init() -> void:
 	suelo.multimesh = _marcas
 	suelo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(suelo)
-	var humo := ShaderMaterial.new()
-	humo.shader = preload("res://vista/efectos/humo.gdshader")
-	humo.set_shader_parameter(&"hoja", preload("res://arte/texturas/humo.png"))
-	humo.render_priority = 4
-	var bocanada := QuadMesh.new()
-	bocanada.size = Vector2(3, 3)
-	bocanada.material = humo
-	var proceso := ShaderMaterial.new()
-	proceso.shader = preload("res://vista/efectos/polvo.gdshader")
-	_polvo.process_material = proceso
-	_polvo.draw_pass_1 = bocanada
-	_polvo.amount = GRANOS
-	_polvo.lifetime = 1.9
-	_polvo.emitting = false
-	_polvo.local_coords = false
-	_polvo.custom_aabb = AABB(Vector3(-500, -5, -500), Vector3(1500, 50, 1500))
-	_polvo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(_polvo)
 
 
 func preparar(mapa: MapaSim) -> void:
@@ -91,7 +73,6 @@ func marcas() -> int:
 
 
 func actualizar(simulacion: Simulacion, unidades: VistaUnidades, delta: float) -> void:
-	_polvo.speed_scale = 0.0 if delta <= 0.0 else Ritmo.valor
 	if delta <= 0.0:
 		return
 	for unidad in simulacion.unidades:
@@ -157,10 +138,8 @@ func _empolvar(unidad: Unidad, modelo: ModeloVehiculo, delta: float) -> void:
 	var atras := lugar - marcha * 1.7
 	for lado: float in [-1.0, 1.0]:
 		var de := atras + marcha.orthogonal() * lado * modelo.via * randf_range(0.6, 1.1)
-		_polvo.emit_particle(Transform3D(Basis(), Vector3(de.x, 0.25, de.y)),
-			Vector3(-marcha.x * 0.7 + randf_range(-0.4, 0.4), randf_range(0.25, 0.7), -marcha.y * 0.7 + randf_range(-0.4, 0.4)),
-			Color(tono, 0.9 * fuerza), Color(lerpf(0.65, 1.3, fuerza), 0.0, 0.0, 0.0),
-			GPUParticles3D.EMIT_FLAG_POSITION | GPUParticles3D.EMIT_FLAG_VELOCITY | GPUParticles3D.EMIT_FLAG_COLOR | GPUParticles3D.EMIT_FLAG_CUSTOM)
+		particulas.bocanada(Vector3(de.x, 0.25, de.y), 1.9, Color(tono, 0.62 * fuerza), 0.22, lerpf(0.62, 1.2, fuerza), 0.16, 0.0,
+			Vector3(-marcha.x * 0.7 + randf_range(-0.4, 0.4), randf_range(0.25, 0.7), -marcha.y * 0.7 + randf_range(-0.4, 0.4)), 1.9)
 
 
 func _tierra(lugar: Vector2) -> Vector2:

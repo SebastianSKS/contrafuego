@@ -17,6 +17,8 @@ static func de(simulacion: Simulacion, unidad: Unidad) -> Dictionary:
 		return _es("Flanqueado", COLOR_PELIGRO)
 	if le_tiran(simulacion, unidad):
 		return _es("Bajo fuego", COLOR_FUEGO)
+	if Combate.barre(unidad):
+		return _es("Suprimiendo", COLOR_FUEGO)
 	if simulacion.tick - unidad.disparo_en < TICKS_DISPARANDO:
 		return _es("Disparando", COLOR_FUEGO)
 	if unidad.sin_fuego:

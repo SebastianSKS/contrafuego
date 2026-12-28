@@ -1,6 +1,7 @@
 class_name Defensa
 extends RefCounted
-## Una línea de costales, alambre, minas o trinchera, terminada o en obra.
+## Una línea de costales, alambre, minas o trinchera, terminada o en obra. También lo que
+## queda de un vehículo destruido, que no es de nadie: ver Restos.
 
 var id: int
 var bando: int
@@ -17,8 +18,19 @@ var descubierta := false
 var autor := 0
 ## Celdas donde queda una mina sin estallar.
 var cargas: Array[Vector2i] = []
-## Celdas de su zona que en una trinchera no se cavaron o ya se vinieron abajo.
+## Celdas de su zona que en una trinchera no se cavaron o ya se vinieron abajo, y las que no
+## tapan los restos de un vehículo.
 var huecos: Array[Vector2i] = []
+## En unos restos: qué vehículo era, de quién, dónde quedó, hacia dónde veía y en qué tick.
+var vehiculo: DatosUnidad
+var fue_de := 0
+var lugar := Vector2.ZERO
+var rumbo := Vector2.UP
+var desde := 0
+
+
+func es_resto() -> bool:
+	return vehiculo != null
 
 
 func avance() -> float:

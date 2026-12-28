@@ -11,7 +11,11 @@ const ORDEN := Vector2(70.0, 56.0)
 const LETRA := 12
 const CAJA := preload("res://arte/iconos/suministros.svg")
 
-var imagen: Texture2D
+var imagen: Texture2D:
+	set(valor):
+		if imagen != valor:
+			imagen = valor
+			queue_redraw()
 var nombre := "":
 	set(valor):
 		if nombre != valor:
@@ -79,13 +83,18 @@ static func _nueva(cual: Texture2D, como: String, cuanto: int, ayuda: String, al
 	nueva.imagen = cual
 	nueva.nombre = como
 	nueva.costo = cuanto
-	nueva.tooltip_text = "%s\n%s" % [como, ayuda] if ayuda else como
+	nueva.explicar(ayuda)
 	nueva.custom_minimum_size = tamano
 	nueva.focus_mode = Control.FOCUS_NONE
 	nueva.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	nueva.clip_contents = true
 	nueva.pressed.connect(al_pulsar)
 	return nueva
+
+
+## Lo que se lee al dejarle el cursor encima.
+func explicar(ayuda: String) -> void:
+	tooltip_text = "%s\n%s" % [nombre, ayuda] if ayuda else nombre
 
 
 func _gui_input(evento: InputEvent) -> void:

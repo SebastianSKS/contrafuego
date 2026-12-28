@@ -55,7 +55,7 @@ enum Tipo {
 	## Uno de ellos lanza en "destino" una granada ("objetivo" 0) o una de humo (1).
 	LANZAR,
 	## Con "objetivo" 1 dejan de disparar; con 0 vuelven a hacerlo. No interrumpe nada.
-	## Avanzar, atacar, patrullar y bombardear también lo levantan.
+	## Avanzar, atacar, patrullar, bombardear y suprimir también lo levantan.
 	ALTO_EL_FUEGO,
 	## Quedar viendo hacia "destino", que es una dirección, al llegar o desde ahora.
 	ORIENTAR,
@@ -85,6 +85,9 @@ enum Tipo {
 	## Que el edificio "objetivo" pida "destino.x" otra vez cada que se quede sin nada que
 	## preparar. Con -1 deja de hacerlo.
 	REPETIR,
+	## Barrer a tiros el área alrededor de "destino", se vea o no a alguien, para que nadie ahí
+	## pueda asomarse. Solo la cumplen ametralladoras; si no la alcanzan, se acercan.
+	SUPRIMIR,
 }
 
 ## Ver construir().
@@ -157,6 +160,10 @@ static func retirar(de_bando: int, ids: PackedInt32Array, defensa: int, encadena
 
 static func bombardear(de_bando: int, ids: PackedInt32Array, a: Vector2, encadenada := false) -> Orden:
 	return _crear(Tipo.BOMBARDEAR, de_bando, ids, a, 0, encadenada)
+
+
+static func suprimir(de_bando: int, ids: PackedInt32Array, a: Vector2, encadenada := false) -> Orden:
+	return _crear(Tipo.SUPRIMIR, de_bando, ids, a, 0, encadenada)
 
 
 static func entrar(de_bando: int, ids: PackedInt32Array, casa: int, encadenada := false) -> Orden:

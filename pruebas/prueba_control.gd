@@ -986,7 +986,7 @@ func prueba_bombardear_con_w_y_clic() -> void:
 	_juego.seleccion.elegir([sim.unidades[0].id])
 	_avanzar(0.1)
 	_tecla(KEY_W)
-	verificar("Solo un mortero" in avisos.text, "sin artillería lo dice: %s" % avisos.text)
+	verificar("Solo morteros" in avisos.text, "sin artillería lo dice: %s" % avisos.text)
 	verificar(not panel._fuego.visible, "ni hay botón")
 	_juego.seleccion.elegir([mortero.id])
 	_avanzar(0.1)
@@ -1014,6 +1014,57 @@ func prueba_bombardear_con_w_y_clic() -> void:
 	_clic(_suelo(lejos), MOUSE_BUTTON_RIGHT)
 	_avanzar(0.1)
 	verificar(ordenes.alcances.is_empty() and mortero.tarea.tipo == Orden.Tipo.BOMBARDEAR, "clic derecho cancela la elección")
+	_juego.free()
+
+
+func prueba_suprimir_con_w_clic_o_arrastrando() -> void:
+	_abrir()
+	var sim: Simulacion = _juego.simulacion
+	var panel: Control = _juego.get_node("Interfaz/PanelSeleccion")
+	var ordenes: Node = _juego.get_node("VistaOrdenes")
+	var control: Node = _juego.get_node("Interfaz/Control")
+	_juego.comandante = null
+	var tirador: DatosUnidad = load("res://datos/unidades/ametrallador.tres")
+	var uno := sim.crear_unidad(tirador, 0, Vector2(26, 98))
+	var otro := sim.crear_unidad(tirador, 0, Vector2(30, 98))
+	var fusilero := sim.unidades[0]
+	_juego.seleccion.elegir([uno.id, fusilero.id])
+	_avanzar(0.1)
+	verificar_igual(panel._fuego.nombre, "Suprimir", "el botón dice lo que harían")
+	verificar(panel._fuego.imagen == panel.SUPRIMIR and "barren" in panel._fuego.tooltip_text, "con su símbolo y su explicación")
+	_tecla(KEY_W)
+	_avanzar(0.1)
+	verificar(ordenes.areas_previas.size() == 1 and control.rotulo_area != "", "enseña lo que abarca y qué va a pasar")
+	var lugar := Vector2(31, 90)
+	_clic(_suelo(lugar))
+	_avanzar(0.1)
+	verificar(uno.tarea != null and uno.tarea.tipo == Orden.Tipo.SUPRIMIR and uno.tarea.destino.distance_to(lugar) < 0.6, "W y clic: barre ahí")
+	verificar(fusilero.tarea == null, "el fusilero se queda como estaba")
+	verificar(ordenes.areas_previas.is_empty() and control.rotulo_area == "", "un clic, una orden")
+	_juego.seleccion.elegir([uno.id])
+	_avanzar(0.3)
+	verificar("Suprime: ráfaga" in panel._texto.text, "la ficha dice cuánto lleva: %s" % panel._texto.text)
+	verificar_igual(EstadoTropa.de(sim, uno).texto, "Suprimiendo", "y su tarjeta también")
+	# Arrastrando, a cada quien le toca la parte que le queda de frente.
+	_juego.seleccion.elegir([otro.id, uno.id])
+	_tecla(KEY_W)
+	_boton(MOUSE_BUTTON_LEFT, _suelo(Vector2(28, 90)), true)
+	_raton_a(_suelo(Vector2(36, 90)))
+	_avanzar(0.1)
+	verificar_igual(ordenes.areas_previas.size(), 2, "una parte para cada uno")
+	_boton(MOUSE_BUTTON_LEFT, _suelo(Vector2(36, 90)), false)
+	_avanzar(0.1)
+	verificar(uno.tarea.destino.distance_to(Vector2(30, 90)) < 0.7 and otro.tarea.destino.distance_to(Vector2(34, 90)) < 0.7,
+		"sin cruzarse: %s y %s" % [uno.tarea.destino, otro.tarea.destino])
+	# Con un mortero, el mismo clic sirve para los dos.
+	var mortero := sim.crear_unidad(load("res://datos/unidades/morterista.tres"), 0, Vector2(26, 100))
+	_juego.seleccion.elegir([uno.id, mortero.id])
+	_avanzar(0.1)
+	verificar_igual(panel._fuego.nombre, "Fuego al área", "juntos")
+	_tecla(KEY_W)
+	_clic(_suelo(Vector2(28, 76)))
+	_avanzar(0.1)
+	verificar(mortero.tarea.tipo == Orden.Tipo.BOMBARDEAR and uno.tarea.tipo == Orden.Tipo.SUPRIMIR, "cada quien a lo suyo")
 	_juego.free()
 
 
@@ -1089,10 +1140,11 @@ func prueba_el_blindado_se_elige_se_dibuja_y_estalla() -> void:
 	verificar(Vector2(canon.x, canon.z).normalized().dot(Vector2.UP) > 0.8, "la torreta mira al enemigo")
 	tanque.vida = 0.0
 	var marcas: int = _juego.get_node("VistaCombate").crateres()
+	var bocanadas: int = _juego.get_node("VistaCombate").particulas.bocanadas
 	_avanzar(0.1)
 	verificar(sim.unidad(tanque.id) == null and vista.modelo_de(tanque.id) == null, "se destruye")
 	verificar_igual(_elegidas(), [], "y deja de estar elegido")
-	verificar(_juego.get_node("VistaCombate")._bolas.size() >= 8, "con explosión")
+	verificar(_juego.get_node("VistaCombate").particulas.bocanadas >= bocanadas + 20, "con explosión")
 	verificar(_juego.get_node("VistaCombate").crateres() > marcas, "y queda la marca en el suelo")
 	_juego.free()
 
@@ -1792,7 +1844,7 @@ func prueba_granada_y_humo_con_tecla_boton_y_minimapa() -> void:
 	verificar(_juego._control.pulsar_minimapa(destino, false, false), "desde el minimapa")
 	_avanzar(3.0)
 	verificar_igual(sim.humos.size(), 1, "hay humo")
-	verificar(combate._bolas.size() > 40, "y se ve espeso: %d" % combate._bolas.size())
+	verificar(combate.particulas.bocanadas > 40, "y se ve espeso: %d" % combate.particulas.bocanadas)
 	_juego.seleccion.elegir([5])
 	_juego._process(0.0)
 	verificar(not panel._lanzar[0].visible and not panel._lanzar[1].visible, "un ametrallador no lleva")
@@ -1838,7 +1890,11 @@ func prueba_cada_unidad_y_orden_tiene_su_icono() -> void:
 	for carpeta: String in ["unidades", "edificios", "defensas", "aire"]:
 		for archivo in ResourceLoader.list_directory("res://datos/" + carpeta):
 			if archivo.ends_with(".tres"):
-				var icono: Texture2D = load("res://datos/%s/%s" % [carpeta, archivo]).icono
+				var datos: Resource = load("res://datos/%s/%s" % [carpeta, archivo])
+				if datos is DatosDefensa and datos.costo == 0:
+					# Los restos de vehículos no se construyen: no salen en ningún botón.
+					continue
+				var icono: Texture2D = datos.icono
 				verificar(icono != null, "%s: icono" % archivo)
 				if icono:
 					verificar(not vistos.has(icono.resource_path), "%s: es solo suyo, también entre ejércitos" % archivo)

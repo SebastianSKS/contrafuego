@@ -229,6 +229,22 @@ func ventana_para(sim: Simulacion, unidad: Unidad, blanco: int) -> Vector2:
 	return mejor
 
 
+## La ventana, la suya u otra libre, desde la que ve ese lugar y lo alcanza. INF si no hay.
+func ventana_hacia(sim: Simulacion, unidad: Unidad, lugar: Vector2) -> Vector2:
+	var casa := sim.casa(unidad.dentro)
+	var tomadas: PackedVector2Array = []
+	for otra in ocupantes(sim, casa):
+		if otra != unidad:
+			tomadas.append(otra.posicion)
+	var mejor := Vector2.INF
+	for ventana in casa.ventanas():
+		var lejos := ventana.distance_to(lugar)
+		if lejos <= unidad.alcance() and not tomadas.has(ventana) and sim.mapa.vista_libre(ventana, lugar) \
+				and (ventana == unidad.posicion or mejor == Vector2.INF or (mejor != unidad.posicion and lejos < mejor.distance_to(lugar))):
+			mejor = ventana
+	return mejor
+
+
 static func _alcanza(sim: Simulacion, unidad: Unidad, ventana: Vector2, blanco: int) -> bool:
 	var punto := sim.punto_de_mira(blanco, ventana)
 	return punto != Vector2.INF and ventana.distance_to(punto) <= unidad.alcance() \
@@ -237,7 +253,11 @@ static func _alcanza(sim: Simulacion, unidad: Unidad, ventana: Vector2, blanco: 
 
 ## Pasa a la ventana desde la que puede tirarle. Mientras camina no dispara.
 func asomarse(sim: Simulacion, unidad: Unidad, blanco: int) -> void:
-	var ventana := ventana_para(sim, unidad, blanco)
+	pasar_a(sim, unidad, ventana_para(sim, unidad, blanco))
+
+
+## Lo mismo a una ventana en particular. A la que ya tiene, o a ninguna, no hace nada.
+func pasar_a(sim: Simulacion, unidad: Unidad, ventana: Vector2) -> void:
 	if ventana == Vector2.INF or ventana == unidad.posicion:
 		return
 	var espera := ACOMODARSE + unidad.posicion.distance_to(ventana) / unidad.datos.velocidad

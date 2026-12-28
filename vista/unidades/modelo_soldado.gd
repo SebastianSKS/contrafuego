@@ -13,6 +13,9 @@ const MEZCLA_AL_SUELO := 0.32
 const MEZCLA_DE_GESTO := 0.08
 const RETROCESO := 0.05
 const COLOR_CAIDO := Color(0.66, 0.66, 0.66)
+## Lo que sube y lo que tarda en caer a quien avienta una explosión, por cada metro que lo mueve.
+const SUBE := 0.42
+const EN_EL_AIRE := 0.3
 const CARRERAS: Array[StringName] = [&"correr", &"avanzar", &"agazapado"]
 const EN_CICLO: Array[StringName] = [&"quieto", &"apuntar", &"agachado", &"correr", &"avanzar", &"agazapado", &"pecho_tierra",
 	&"herido", &"atender", &"pilotar", &"trabajar", &"arrastrar", &"rendido", &"preso"]
@@ -263,7 +266,8 @@ func postura() -> StringName:
 	return _animador.current_animation
 
 
-func caer() -> void:
+## Con "empuje", los metros que lo avienta una explosión: cae de espaldas hacia allá.
+func caer(empuje := Vector2.ZERO) -> void:
 	# Un caído no se ve a través de las casas: esa silueta es solo para los vivos.
 	if _material_caido == null:
 		_material_caido = Figuras.nuevo_material(COLOR_CAIDO)
@@ -274,7 +278,16 @@ func caer() -> void:
 		return
 	_animador.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
 	_animador.speed_scale = 1.0
-	_animador.play(&"caer_adelante" if get_instance_id() % 2 else &"caer_atras", 0.08)
+	if empuje == Vector2.ZERO:
+		_animador.play(&"caer_adelante" if get_instance_id() % 2 else &"caer_atras", 0.08)
+		return
+	_animador.play(&"caer_atras", 0.08)
+	rotation.y = atan2(empuje.x, empuje.y)
+	var desde := position
+	var hasta := Vector3(desde.x + empuje.x, 0.0, desde.z + empuje.y)
+	var alto := empuje.length() * SUBE
+	create_tween().tween_method(func(parte: float) -> void:
+		position = desde.lerp(hasta, parte) + Vector3.UP * alto * 4.0 * parte * (1.0 - parte), 0.0, 1.0, EN_EL_AIRE + 0.12 * empuje.length())
 
 
 func boca_del_arma() -> Vector3:

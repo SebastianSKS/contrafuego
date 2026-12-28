@@ -26,8 +26,9 @@ Los originales no se guardan aquí. `herramientas/sonido/preparar.py` los recort
 | Qué | De dónde sale |
 |---|---|
 | Soldados, animaciones, vehículos, dron, aviones, paracaídas, edificios, casas, defensas, árboles y objetos | Scripts de `herramientas/blender/`, sin modelos ni texturas de terceros |
-| Símbolos de atrincherarse y de hacer escuadra | Dibujados a mano en SVG para el juego |
+| Símbolos de atrincherarse, de hacer escuadra y de suprimir | Dibujados a mano en SVG para el juego |
 | Texturas de suelo, desgaste, camuflaje, humo y cráter | `herramientas/blender/texturas.py`: ruido calculado, sin fotos ni imágenes ajenas |
+| Bocanadas de humo y fuego | `herramientas/blender/efectos.py`: calculadas, sin fotos ni imágenes ajenas |
 | Tonos de aviso, radio de las órdenes, silbido, dron, fuego, ecos y granadas de mano | `herramientas/sonido/preparar.py`: calculados, sin grabaciones ajenas salvo los clics de la tabla de arriba |
 | Motores del avión y del helicóptero | `herramientas/sonido/aire.py`: calculados, sin grabaciones ajenas |
 | Retratos de unidades, edificios, aeronaves y defensas, y portadas del menú | `herramientas/iconos/retratar.gd` y `portada.gd`: fotos de nuestros propios modelos |

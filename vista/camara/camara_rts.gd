@@ -13,10 +13,14 @@ const MARGEN_BORDE := 10.0
 const VELOCIDAD := 1.1
 ## Rapidez con la que el movimiento alcanza su objetivo. Más alto, más seco.
 const SUAVIZADO := 14.0
+## Lo más que la mueve una explosión, en metros, y lo que se le quita por segundo.
+const SACUDIDA := 0.42
+const SE_CALMA := 1.9
 
 ## Lo que el jugador elige en las opciones.
 static var con_bordes := true
 static var rapidez := 1.0
+static var con_sacudidas := true
 
 ## Se apaga en las mediciones, para que el ratón real no mueva la cámara.
 var bordes_activos := true
@@ -31,6 +35,8 @@ var _cuartos := 0
 var _arrastrando := false
 ## Al abrir, Godot dice que el ratón está en (0, 0) aunque no sea cierto.
 var _raton_dentro := false
+## De 0 a 1.
+var _sacudida := 0.0
 
 
 func _ready() -> void:
@@ -54,6 +60,12 @@ func ir_a(punto: Vector2) -> void:
 
 func foco() -> Vector2:
 	return _foco
+
+
+## Algo tronó en ese lugar: 1 es un cohete. Se siente más entre más cerca del centro.
+func sacudir(lugar: Vector2, fuerza: float) -> void:
+	if con_sacudidas:
+		_sacudida = minf(_sacudida + fuerza * 0.3 * maxf(1.0 - lugar.distance_to(_foco) / size, 0.0), 1.0)
 
 
 ## Hacia dónde mira, en radianes.
@@ -117,6 +129,7 @@ func _process(delta: float) -> void:
 	_foco = _foco.lerp(_foco_meta, avance)
 	size = lerpf(size, _zoom_meta, avance)
 	_giro = lerpf(_giro, GIRO_INICIAL + _cuartos * PI / 2.0, avance)
+	_sacudida = maxf(_sacudida - SE_CALMA * delta, 0.0)
 	_colocar()
 
 
@@ -167,6 +180,10 @@ func _colocar() -> void:
 	far = lejos * 2.5
 	basis = Basis.from_euler(Vector3(-INCLINACION, _giro, 0.0))
 	position = Vector3(_foco.x, 0.0, _foco.y) + basis.z * lejos
+	if _sacudida > 0.0:
+		# Al cuadrado: las chicas casi no se notan y las grandes se apagan suave.
+		var cuanto := SACUDIDA * _sacudida * _sacudida
+		position += (basis.x * randf_range(-1.0, 1.0) + basis.y * randf_range(-1.0, 1.0)) * cuanto
 
 
 ## Para guardar la partida.

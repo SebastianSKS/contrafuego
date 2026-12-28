@@ -18,7 +18,7 @@ Atacar: clic derecho en un enemigo o su base
 Avanzar atacando: {orden_avanzar} y clic
 Granada: {orden_granada} y clic. Humo: {orden_humo} y clic
 Dejar de disparar, o volver a hacerlo: {orden_alto_el_fuego}
-Bombardear con mortero u obús: {orden_bombardear} y clic
+Bombardear o suprimir un lugar: {orden_bombardear} y clic, o arrastrar
 Hasta dónde tiran y ven: mantener Ctrl
 Por qué no le tiran: cursor sobre el enemigo
 Blindado y tanque: cohetes por un lado o por detrás

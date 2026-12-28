@@ -27,6 +27,8 @@ extends Resource
 @export var dispara_en_marcha := true
 ## Cuánto asusta cada disparo a quien le pasa cerca. Con 1 de una vez, queda suprimido.
 @export_range(0.0, 1.0) var supresion := 0.03
+## Metros a la redonda que barre con la orden de suprimir. Con 0 no sabe hacerlo.
+@export var barrido := 0.0
 ## Metros por segundo del proyectil. Con 0 el impacto es inmediato.
 @export var velocidad_proyectil := 0.0
 ## Metros a la redonda que daña el proyectil al estallar. Con 0, solo a quien le pega.

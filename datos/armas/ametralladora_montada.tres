@@ -13,5 +13,6 @@ disparos_por_rafaga = 6
 intervalo = 0.15
 pausa = 1.6
 supresion = 0.05
+barrido = 4.5
 contra_drones = true
 sonido = &"ametralladora_pesada"

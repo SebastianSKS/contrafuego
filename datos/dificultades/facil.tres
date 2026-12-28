@@ -13,6 +13,7 @@ segundos_de_descanso = 90
 segundos_de_respiro = 90
 puntos_que_busca = 1
 segundos_entre_granadas = 0
+suprime = false
 pide_aire = false
 tropas_de_zonas = 0.7
 descripcion_de_zonas = "Trae menos gente en cada defensa, oleada y contraataque."

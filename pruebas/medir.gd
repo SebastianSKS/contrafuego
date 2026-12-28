@@ -112,8 +112,8 @@ func _medir() -> void:
 			if toma.nombre == "19_explosiones" and Time.get_ticks_msec() >= siguiente:
 				siguiente += 700
 				var efectos: VistaCombate = juego.get_node("VistaCombate")
-				efectos._estallido(Vector3(59, 0.1, 67), 1.0)
-				efectos._estallido(Vector3(73, 0.1, 70), 1.0)
+				efectos._estallido(juego.simulacion.mapa, Vector2(59, 67), 1.0)
+				efectos._estallido(juego.simulacion.mapa, Vector2(73, 70), 1.0)
 				if siguiente > fin - 1200 and siguiente <= fin - 500:
 					efectos.explotar(Vector2(68, 70), juego.simulacion.mapa)
 			var ahora := Time.get_ticks_usec()
@@ -603,7 +603,10 @@ func _poblar(juego: Node3D, bando: int, cuantos: int, lugar: Vector2) -> PackedI
 	var ids: PackedInt32Array = []
 	for i in cuantos:
 		var datos := _duro(_de(bando, juego.unidades_iniciales[i % 8]))
-		ids.append(juego.simulacion.crear_unidad(datos, bando, lugar).id)
+		var nueva: Unidad = juego.simulacion.crear_unidad(datos, bando, lugar)
+		# Las tomas están pensadas para Paso de Varn: en otra ciudad, ahí puede haber una casa.
+		if nueva:
+			ids.append(nueva.id)
 	return ids
 
 
