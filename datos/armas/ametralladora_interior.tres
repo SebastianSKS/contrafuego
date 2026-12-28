@@ -7,6 +7,7 @@ script = ExtResource("1")
 nombre = "Ametralladora vieja"
 alcance = 38.0
 dano = 8.0
+contra_gente = 0.7
 precision = 0.26
 disparos_por_rafaga = 8
 intervalo = 0.1

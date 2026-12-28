@@ -61,7 +61,13 @@ func prueba_gana_quien_llega_a_la_meta() -> void:
 	_dar(parejos, 2, 1)
 	parejos.conquista.tanteo = [parejos.conquista.meta - 1, parejos.conquista.meta - 1]
 	_ticks(parejos, Conquista.TICKS_POR_CUENTA)
-	verificar_igual(parejos.desenlace.get("ganador"), Simulacion.EMPATE, "a la vez es empate")
+	verificar(parejos.desenlace.is_empty() and parejos.conquista.desempate(), "si llegan juntos, sigue")
+	verificar_igual(parejos.conquista.le_falta(parejos, 0), INF, "sumando lo mismo nadie está por ganar")
+	_dar(parejos, 1, 0)
+	verificar_igual([parejos.conquista.le_falta(parejos, 0), parejos.conquista.le_falta(parejos, 1)], [4.0, INF],
+		"con otra bandera se adelanta en una cuenta")
+	_ticks(parejos, Conquista.TICKS_POR_CUENTA)
+	verificar_igual(parejos.desenlace.get("ganador"), 0, "y gana")
 
 
 func prueba_perder_el_puesto_sigue_siendo_perder() -> void:

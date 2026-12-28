@@ -21,6 +21,7 @@ const ICONOS: Dictionary[StringName, Texture2D] = {
 	&"orden_orientar": preload("res://arte/iconos/orden_orientar.svg"),
 	&"orden_atrincherar": preload("res://arte/iconos/orden_atrincherar.svg"),
 	&"orden_escuadra": preload("res://arte/iconos/orden_escuadra.svg"),
+	&"orden_replegar": preload("res://arte/iconos/orden_replegar.svg"),
 }
 const SUPRIMIR := preload("res://arte/iconos/orden_suprimir.svg")
 const BOMBARDEAR := "Morteros y obuses tiran una salva a donde hagas clic, aunque nadie vea qué hay ahí"
@@ -88,6 +89,7 @@ func _ready() -> void:
 	_orientar = _boton(ordenes, &"orden_orientar", "Orientar", "Cuidan el lado hacia donde hagas clic o arrastres: se cubren de él, y un vehículo le da el frente.\nSi van en camino, lo hacen al llegar")
 	_cavar = _boton(ordenes, &"orden_atrincherar", "Atrincherar", "Cada soldado cava un pozo donde está y se queda en él: gratis, cubre por todos lados.\nSi los atacan, tiran mientras cavan. Con Mayús, al llegar a donde van")
 	_juntar = _boton(ordenes, &"orden_escuadra", "Pelotón", "Los elegidos quedan como un solo pelotón. Sirve para partir uno o juntar varios.\nPara elegir solo a algunos: Alt y clic en cada uno, o sus tarjetas")
+	_boton(ordenes, &"orden_replegar", "Replegarse", "Vuelven corriendo a tu hospital, taller o base más a la mano. No tiran, pero cuesta mucho darles.\nSirve para salvar a un pelotón antes de perderlo: junto a un hospital se cura y se completa solo")
 	_lanzar.append(_boton(de_combate, &"orden_granada", "Granada", "Uno la lanza a donde hagas clic, por encima de los muros. En una casa alcanza a todos los de adentro.\nCon Mayús sigues lanzando. El número dice cuántas hay listas"))
 	_lanzar.append(_boton(de_combate, &"orden_humo", "Humo", "Tapa la vista y los tiros de los dos bandos. Sirve para cruzar o para sacar a alguien.\nLos morteros tiran igual. El número dice cuántas hay listas"))
 	_callar = _boton(de_combate, &"orden_alto_el_fuego", "Alto el fuego", "No disparan hasta que les mandes pelear o vuelvas a pulsarlo. Para emboscar")
@@ -102,7 +104,7 @@ func _ready() -> void:
 func _renglon(en: Control) -> HBoxContainer:
 	var renglon := HBoxContainer.new()
 	renglon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	renglon.add_theme_constant_override(&"separation", 5)
+	renglon.add_theme_constant_override(&"separation", 4)
 	en.add_child(renglon)
 	return renglon
 

@@ -8,7 +8,8 @@ extends RefCounted
 ## junta tropas suficientes deja una guardia y lanza un asalto: reúne al grupo
 ## junto a un paso del río, cruza combatiendo y va por el Puesto. Si lo destrozan,
 ## se retira y prueba por otro lado. Tras MAXIMO_RETIRADAS lo arriesga todo,
-## guardia incluida: así ninguna partida queda en espera para siempre.
+## guardia incluida, y pasada PARTIDA_LARGA va por las banderas y manda refuerzos a los asaltos
+## que se traban: así ninguna partida queda en espera para siempre.
 
 enum Fase { ESPERA, REUNION, ASALTO }
 
@@ -16,9 +17,15 @@ enum Fase { ESPERA, REUNION, ASALTO }
 const TROPAS_MAS_POR_ASALTO := 3
 ## Si no logra juntarlos, ataca con lo que tenga tras esperar esto.
 const PACIENCIA := 120 * Simulacion.TICKS_POR_SEGUNDO
-## Pasado este rato va primero por el taller que ya conoce: mientras siga en pie, el Puesto
-## se repara entre un asalto y otro y dos bandos parejos no acaban nunca.
-const PARTIDA_LARGA := 18 * 60 * Simulacion.TICKS_POR_SEGUNDO
+## Pasado este rato ya no va derecho al Puesto: primero le quita al rival sus banderas, desde la
+## más cercana, y luego el taller que ya le conoce. Dos bandos parejos que cobran igual se
+## reponen igual entre un asalto y otro, y no acaban nunca.
+const PARTIDA_LARGA := 22 * 60 * Simulacion.TICKS_POR_SEGUNDO
+## Desde entonces, a un asalto que lleva este rato sin acabar se le suman los que sobran en casa,
+## si son bastantes, y otra vez al cabo de un tiempo.
+const ASALTO_TRABADO := 40 * Simulacion.TICKS_POR_SEGUNDO
+const ENTRE_REFUERZOS := 45 * Simulacion.TICKS_POR_SEGUNDO
+const REFUERZO_MINIMO := 4
 ## Por debajo de esto recluta antes que ahorrar para un edificio.
 const TROPAS_MINIMAS := 4
 ## Con tantos soldados ya se permite un taller.
@@ -111,8 +118,9 @@ const CASAS_REFORZADAS := 2
 ## Con cuántas tropas empieza a pedir apoyo aéreo.
 const TROPAS_PARA_AIRE := 10
 ## Cuando le toca pedir apoyo del aire, deja de reclutar hasta juntar lo que cuesta. Si en
-## ese tiempo no hubo a qué tirarle, lo gasta en otra cosa y espera a la siguiente.
-const PRIMER_APOYO := 7 * 60 * Simulacion.TICKS_POR_SEGUNDO
+## ese tiempo no hubo a qué tirarle, lo gasta en otra cosa y espera a la siguiente. El
+## primero no llega antes de que pueda salir su primer asalto. Más tarde tampoco conviene:
+## es lo que tiene un ejército chico contra uno numeroso.
 const ENTRE_APOYOS := 4 * 60 * Simulacion.TICKS_POR_SEGUNDO
 const AHORRA_PARA_EL_AIRE := 150 * Simulacion.TICKS_POR_SEGUNDO
 ## Lo que debe costar lo que quemaría un avión.
@@ -125,7 +133,7 @@ const SE_VE_CUIDADA := 22.0
 const DETRAS_DEL_ASALTO := 14.0
 const TROPAS_POR_ANTIAEREO := 20
 const ANTIAEREOS_MAXIMOS := 2
-const DEJA_DE_FORTIFICAR := 15 * 60 * Simulacion.TICKS_POR_SEGUNDO
+const DEJA_DE_FORTIFICAR := 19 * 60 * Simulacion.TICKS_POR_SEGUNDO
 ## Metros por delante de su base avanzada donde quiere el fortín, y desde cuán lejos manda a
 ## alguien a ocupar uno vacío.
 const DELANTE_DE_LA_AVANZADA := 11.0
@@ -136,7 +144,7 @@ const DELANTE_DE_OTRO_FORTIN := 14.0
 const TROPAS_PARA_ENCADENAR := [18, 26]
 ## Tropas con las que levanta un búnker, desde cuándo y a cuántos metros por delante de su Puesto.
 const TROPAS_PARA_BUNKER := 18
-const HORA_DEL_BUNKER := 9 * 60 * Simulacion.TICKS_POR_SEGUNDO
+const HORA_DEL_BUNKER := 12 * 60 * Simulacion.TICKS_POR_SEGUNDO
 const DELANTE_DEL_PUESTO := 13.0
 const CADENA_LEJOS_DEL_RIVAL := 45.0
 ## Un camión por cada punto que domine, hasta este número.
@@ -160,10 +168,16 @@ const ASALTO_LARGO := 240 * Simulacion.TICKS_POR_SEGUNDO
 ## Si alguien se retrasa, no se le espera más que esto.
 const ESPERA_MAXIMA := 40 * Simulacion.TICKS_POR_SEGUNDO
 const MAXIMO_RETIRADAS := 2
+## Con esta parte de su gente o menos, un pelotón al que le tiran está deshecho. Con menos de
+## esta parte de su vida, un blindado se va al taller.
+const PELOTON_DESHECHO := 0.4
+const BLINDADO_DANADO := 0.35
 ## Metros desde el Puesto propio donde un enemigo cuenta como invasor.
 const RADIO_DEFENSA := 45.0
 const SIN_LUGAR := Vector2i(-1, -1)
 const RADIO_REUNION := 10.0
+## Ticks desde el último tiro en que todavía cuenta que a alguien le están tirando.
+const BAJO_FUEGO := 3 * Simulacion.TICKS_POR_SEGUNDO
 ## Cohetes que deben tener la misma casa enfrente para que valga la pena tirarla.
 const DERRIBADORES := 2
 ## Hasta dónde se ocupa de una casa desde la que les tiran, y cuántos hacen falta
@@ -199,6 +213,8 @@ var _proximo_asalto: int
 var _fase_desde := 0
 var _grupo: PackedInt32Array = []
 var _tamano_inicial := 0
+## Tick desde el que puede mandarle más gente al asalto.
+var _otro_refuerzo := 0
 ## Los del asalto que van a bordo o a punto de subir. Al bajar vuelven al grupo.
 var _embarcados: PackedInt32Array = []
 var _paso := -1
@@ -221,9 +237,9 @@ var _camion_desde := 0
 var _vehiculos_vistos := 0
 ## Si ya vio a un tirador enemigo: pide un operador antes que nada.
 var _vio_tirador := false
-## Ya vio volar un avión o un helicóptero del rival.
 ## Desde cuándo le toca otro apoyo del aire.
-var _proximo_apoyo := PRIMER_APOYO
+var _proximo_apoyo := 0
+## Ya vio volar un avión o un helicóptero del rival.
 var _vio_aire := false
 ## Cuántas defensas ya encargó en cada punto de suministro. -1 es el Puesto.
 var _fortificado: Dictionary[int, int] = {}
@@ -242,6 +258,7 @@ func _init(que_bando: int, mapa: MapaSim, semilla: int, faccion := DatosFaccion.
 	bando = que_bando
 	dificultad = que_dificultad
 	_proximo_asalto = dificultad.segundos_primer_asalto * Simulacion.TICKS_POR_SEGUNDO
+	_proximo_apoyo = _proximo_asalto + dificultad.segundos_de_aviso * Simulacion.TICKS_POR_SEGUNDO
 	_tropas_por_camioneta = faccion.tropas_por_camioneta
 	_camionetas_maximas = faccion.camionetas_maximas
 	_azar.seed = semilla
@@ -276,6 +293,8 @@ func avanzar(sim: Simulacion) -> void:
 	_transportar(sim, casa, tropas)
 	if dificultad.segundos_entre_granadas > 0 and sim.tick >= _otra_granada and not _lanzar_granada(sim, tropas):
 		_tapar_con_humo(sim, tropas)
+	if dificultad.salva and retiradas < MAXIMO_RETIRADAS:
+		_salvar(sim, tropas)
 	if tropas.is_empty() or _defender(sim, casa, tropas):
 		return
 	_capturar(sim, casa, meta, tropas)
@@ -303,6 +322,21 @@ func avanzar(sim: Simulacion) -> void:
 			_esperar_al_grupo(sim, casa, meta)
 		Fase.ASALTO:
 			_asaltar(sim, casa, meta, tropas)
+
+
+## Lo que el rival alcanza a saber de sus planes. "faltan" son los segundos para que pueda
+## atacar, o para que salga si ya se está juntando; "lugar", de dónde sale o a dónde va, o INF.
+func parte(sim: Simulacion) -> Dictionary:
+	var casa := sim.nucleo(bando)
+	var faltan := _proximo_asalto - sim.tick
+	var lugar := Vector2.INF
+	if fase == Fase.REUNION:
+		faltan = _fase_desde + dificultad.segundos_de_aviso * Simulacion.TICKS_POR_SEGUNDO - sim.tick
+		lugar = _punto_de_reunion(casa) if casa else Vector2.INF
+	elif fase == Fase.ASALTO:
+		lugar = _blanco
+	return {fase = fase, faltan = maxi(ceili(float(faltan) / Simulacion.TICKS_POR_SEGUNDO), 0), lugar = lugar,
+		van = _grupo.size() + _embarcados.size(), lleva = (sim.tick - _fase_desde) / Simulacion.TICKS_POR_SEGUNDO, asaltos = asaltos}
 
 
 ## Para continuar una partida guardada.
@@ -1486,7 +1520,7 @@ func _defender(sim: Simulacion, casa: Edificio, tropas: Array[Unidad]) -> bool:
 		# Los que iban por puntos también vuelven a defender.
 		_equipos.clear()
 		# Los que están en casas siguen ahí: tiran mejor desde sus ventanas.
-		var defensores := _sin_grupo(_fuera_de_casas(tropas))
+		var defensores := _sin_grupo(_fuera_de_casas(tropas.filter(func(u: Unidad) -> bool: return not Repliegue.va(u))))
 		if not defensores.is_empty():
 			sim.ordenar(Orden.avanzar(bando, defensores, invasor.posicion))
 	# El asalto sigue su curso aunque en casa se combata.
@@ -1496,14 +1530,9 @@ func _defender(sim: Simulacion, casa: Edificio, tropas: Array[Unidad]) -> bool:
 func _reunir(sim: Simulacion, casa: Edificio, tropas: Array[Unidad]) -> void:
 	var a_todo := retiradas >= MAXIMO_RETIRADAS
 	# Se quedan de guardia los que ya están más cerca de casa.
-	var por_cercania := tropas.filter(func(u: Unidad) -> bool:
-		return a_todo or not (u.dentro or _en_equipo(u.id) or _es_cazadora(u) or u.datos.arma.alcance_aereo > 0.0 or Ingenieria.es_ingeniero(u.datos)))
+	var por_cercania := _del_mas_cercano(tropas.filter(func(u: Unidad) -> bool: return a_todo or not _tiene_su_tarea(u)), casa.centro())
 	if a_todo:
 		_equipos.clear()
-	por_cercania.sort_custom(func(a: Unidad, b: Unidad) -> bool:
-		var lejos_a := a.posicion.distance_squared_to(casa.centro())
-		var lejos_b := b.posicion.distance_squared_to(casa.centro())
-		return a.id < b.id if lejos_a == lejos_b else lejos_a < lejos_b)
 	# Los que cuidan desde las casas cuentan como guardia.
 	var en_casas := tropas.size() - _fuera_de_casas(tropas).size()
 	var guardia := 0 if a_todo else maxi(ceili((por_cercania.size() + en_casas) * dificultad.por_ciento_de_guardia / 100.0) - en_casas, 0)
@@ -1521,6 +1550,64 @@ func _reunir(sim: Simulacion, casa: Edificio, tropas: Array[Unidad]) -> void:
 	var cargan := _embarcar(sim)
 	_ordenar_mover(sim, PackedInt32Array(Array(_grupo).filter(func(id: int) -> bool: return not cargan.has(id))),
 		_punto_de_reunion(casa))
+
+
+## Cuida una casa, toma puntos, caza camiones, tira al cielo o construye: no va a los asaltos.
+func _tiene_su_tarea(unidad: Unidad) -> bool:
+	return unidad.dentro != 0 or _en_equipo(unidad.id) or _es_cazadora(unidad) or unidad.datos.arma.alcance_aereo > 0.0 \
+		or Ingenieria.es_ingeniero(unidad.datos)
+
+
+static func _del_mas_cercano(unidades: Array[Unidad], lugar: Vector2) -> Array[Unidad]:
+	unidades.sort_custom(func(a: Unidad, b: Unidad) -> bool:
+		var lejos_a := a.posicion.distance_squared_to(lugar)
+		var lejos_b := b.posicion.distance_squared_to(lugar)
+		return a.id < b.id if lejos_a == lejos_b else lejos_a < lejos_b)
+	return unidades
+
+
+## En una partida larga, los que salieron del cuartel después van a donde se trabó el asalto. Se
+## queda la guardia de siempre.
+func _reforzar(sim: Simulacion, casa: Edificio, tropas: Array[Unidad]) -> void:
+	if sim.tick < maxi(PARTIDA_LARGA, _otro_refuerzo) or sim.tick - _fase_desde < ASALTO_TRABADO:
+		return
+	var sobran := _del_mas_cercano(tropas.filter(func(u: Unidad) -> bool:
+		return not (_tiene_su_tarea(u) or _grupo.has(u.id) or _embarcados.has(u.id) or Repliegue.va(u))), casa.centro())
+	var van: PackedInt32Array = []
+	for unidad: Unidad in sobran.slice(ceili((sobran.size() + _grupo.size()) * dificultad.por_ciento_de_guardia / 100.0)):
+		van.append(unidad.id)
+	if van.size() < REFUERZO_MINIMO:
+		return
+	_otro_refuerzo = sim.tick + ENTRE_REFUERZOS
+	_grupo.append_array(van)
+	sim.ordenar(Orden.avanzar(bando, van, _blanco))
+
+
+## Antes de perderlos: un pelotón deshecho vuelve a completarse y un blindado muy dañado, al taller.
+func _salvar(sim: Simulacion, tropas: Array[Unidad]) -> void:
+	var vuelven: PackedInt32Array = []
+	var hay_hospital := sim.edificios.any(func(e: Edificio) -> bool:
+		return e.bando == bando and e.datos.cura and e.vida > 0.0 and e.terminado())
+	var taller := _taller(sim)
+	var quedan: Dictionary[int, Array] = {}
+	for unidad in tropas:
+		if Repliegue.va(unidad) or unidad.dentro or sim.tick - unidad.bajo_fuego_en > BAJO_FUEGO:
+			continue
+		if unidad.datos.blindado:
+			if taller and unidad.vida < unidad.datos.vida * BLINDADO_DANADO and not Economia.atendido(sim, unidad):
+				vuelven.append(unidad.id)
+		elif unidad.escuadra and not unidad.datos.es_vehiculo:
+			quedan.get_or_add(unidad.escuadra, []).append(unidad.id)
+	if hay_hospital:
+		for numero in quedan:
+			var completo: int = sim.pelotones.lista.get(numero, []).size()
+			if completo > 2 and quedan[numero].size() <= completo * PELOTON_DESHECHO \
+					and completo - sim.pelotones.faltan(sim, numero).size() <= completo * PELOTON_DESHECHO:
+				vuelven.append_array(PackedInt32Array(quedan[numero]))
+	if vuelven.is_empty():
+		return
+	sim.ordenar(Orden.replegar(bando, vuelven))
+	_grupo = PackedInt32Array(Array(_grupo).filter(func(id: int) -> bool: return not vuelven.has(id)))
 
 
 ## Los de a pie más cercanos a cada transporte del grupo suben a él. Devuelve los
@@ -1602,7 +1689,8 @@ func _esperar_al_grupo(sim: Simulacion, casa: Edificio, meta: Edificio) -> void:
 	var listos := 0
 	for id in _grupo:
 		listos += int(sim.unidad(id).posicion.distance_to(punto) <= RADIO_REUNION)
-	if (listos < _grupo.size() or _suben(sim)) and sim.tick - _fase_desde < ESPERA_MAXIMA:
+	var aviso := dificultad.segundos_de_aviso * Simulacion.TICKS_POR_SEGUNDO
+	if sim.tick - _fase_desde < (maxi(aviso, ESPERA_MAXIMA) if listos < _grupo.size() or _suben(sim) else aviso):
 		return
 	_cambiar_fase(sim, Fase.ASALTO)
 	_blanco = _a_donde(sim, casa, meta)
@@ -1638,10 +1726,17 @@ func _suben(sim: Simulacion) -> bool:
 ## convenga entre lo que suma y lo lejos que está.
 func _a_donde(sim: Simulacion, casa: Edificio, meta: Edificio) -> Vector2:
 	if not sim.conquista.activa:
-		if sim.tick >= PARTIDA_LARGA:
-			for edificio in sim.edificios:
-				if edificio.bando != bando and edificio.datos.repara and edificio.descubierto and edificio.vida > 0.0:
-					return edificio.centro()
+		if sim.tick < PARTIDA_LARGA:
+			return meta.centro()
+		var bandera := Vector2.INF
+		for punto in sim.economia.puntos:
+			if punto.bando == 1 - bando and punto.lugar.distance_to(casa.centro()) < bandera.distance_to(casa.centro()):
+				bandera = punto.lugar
+		if bandera != Vector2.INF:
+			return bandera
+		for edificio in sim.edificios:
+			if edificio.bando != bando and edificio.datos.repara and edificio.descubierto and edificio.vida > 0.0:
+				return edificio.centro()
 		return meta.centro()
 	var mejor := meta.centro()
 	var vale := 0.0
@@ -1672,10 +1767,11 @@ func _asaltar(sim: Simulacion, casa: Edificio, meta: Edificio, tropas: Array[Uni
 	if retiradas < MAXIMO_RETIRADAS and quedan * 2 <= _tamano_inicial \
 			and enemigos >= quedan:
 		retiradas += 1
-		_ordenar_mover(sim, _grupo, casa.centro())
+		sim.ordenar(Orden.replegar(bando, _grupo))
 		_descansar(sim)
 		return
 	_blanco = _a_donde(sim, casa, meta)
+	_reforzar(sim, casa, tropas)
 	# Quien se quedó sin órdenes vuelve a la carga.
 	var libres: PackedInt32Array = []
 	for id in _grupo:

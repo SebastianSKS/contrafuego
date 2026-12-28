@@ -127,7 +127,8 @@ func actualizar(simulacion: Simulacion, facciones: Array[DatosFaccion], elegidas
 		modelo.encarar(caido == null and unidad.dron == 0 and not unidad.sujeta and _apunta(simulacion, unidad))
 		modelo.agachar(_se_agacha(simulacion, unidad))
 		modelo.tirarse(_se_tira(simulacion, unidad))
-		modelo.apurar(simulacion.tick - unidad.bajo_fuego_en < TICKS_APURADO)
+		# Quien se repliega corre erguido, a todo lo que da.
+		modelo.apurar(simulacion.tick - unidad.bajo_fuego_en < TICKS_APURADO and not Repliegue.va(unidad))
 		modelo.brincar(unidad.brinco_dura * Simulacion.DURACION_TICK if unidad.brincando() else 0.0)
 		var rapidez := unidad.posicion.distance_to(unidad.posicion_anterior) * Simulacion.TICKS_POR_SEGUNDO
 		if sale > 0.0:

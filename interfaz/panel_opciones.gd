@@ -80,6 +80,9 @@ func _poner_generales(en: Control) -> void:
 	columna.add_child(HSeparator.new())
 	Estilo.seccion("Partida", columna)
 	_poner_ritmo(columna)
+	_interruptor(columna, "Pausar si el enemigo va a atacar", Ritmo.con_pausa, func(si: bool) -> void:
+		Ritmo.con_pausa = si
+		Ajustes.poner("partida", "pausa_al_atacar", si))
 	columna.add_child(HSeparator.new())
 	Estilo.seccion("Pantalla y cámara", columna)
 	_pantalla = _interruptor(columna, "Pantalla completa", get_window().mode == Window.MODE_FULLSCREEN,

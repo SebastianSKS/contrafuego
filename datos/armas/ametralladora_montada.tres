@@ -7,6 +7,7 @@ script = ExtResource("1")
 nombre = "Ametralladora montada"
 alcance = 36.0
 dano = 11.0
+contra_gente = 0.7
 contra_vehiculos = 0.25
 precision = 0.34
 disparos_por_rafaga = 6

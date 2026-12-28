@@ -166,7 +166,9 @@ func _mirar_apuros() -> void:
 				_vistos[unidad.id] = decir_cerca(unidad.posicion, &"blindado", 45.0)
 			continue
 		var apuro := &""
-		if unidad.esta_suprimida():
+		if Repliegue.va(unidad):
+			apuro = &"repliegue"
+		elif unidad.esta_suprimida():
 			apuro = &"suprimido"
 		elif unidad.flanqueada_hasta >= _simulacion.tick:
 			apuro = &"flanqueado"

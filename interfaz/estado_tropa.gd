@@ -1,16 +1,18 @@
 class_name EstadoTropa
 ## En una o dos palabras, qué le pasa a una unidad. Primero lo que pide atención.
 
-const COLOR_PELIGRO := Color(1.0, 0.42, 0.34)
-const COLOR_FUEGO := Color(1.0, 0.72, 0.25)
-const COLOR_BIEN := Color(0.55, 0.85, 1.0)
-const COLOR_NORMAL := Color(0.78, 0.82, 0.82)
+const COLOR_PELIGRO := Color(0.88, 0.38, 0.29)
+const COLOR_FUEGO := Color(0.88, 0.66, 0.31)
+const COLOR_BIEN := Color(0.62, 0.74, 0.8)
+const COLOR_NORMAL := Color(0.72, 0.71, 0.67)
 const TICKS_BAJO_FUEGO := 2 * Simulacion.TICKS_POR_SEGUNDO
 const TICKS_DISPARANDO := Simulacion.TICKS_POR_SEGUNDO
 
 
 ## Devuelve {texto, color}.
 static func de(simulacion: Simulacion, unidad: Unidad) -> Dictionary:
+	if Repliegue.va(unidad):
+		return _es("Se repliega", COLOR_FUEGO)
 	if unidad.esta_suprimida():
 		return _es("Suprimido", COLOR_PELIGRO)
 	if unidad.flanqueada_hasta >= simulacion.tick:
@@ -58,8 +60,8 @@ static func le_tiran(simulacion: Simulacion, unidad: Unidad) -> bool:
 
 static func color_de_vida(llena: float) -> Color:
 	if llena > 0.6:
-		return Color(0.42, 0.86, 0.45)
-	return Color(0.95, 0.75, 0.25) if llena > 0.3 else Color(0.95, 0.32, 0.25)
+		return Color(0.52, 0.67, 0.42)
+	return Color(0.84, 0.63, 0.26) if llena > 0.3 else Color(0.8, 0.23, 0.16)
 
 
 static func _es(texto: String, color: Color) -> Dictionary:

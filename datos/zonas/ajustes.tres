@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1")
-segundos_para_acomodarse = 75
+segundos_para_acomodarse = 90
 segundos_de_dominio = 120
 segundos_de_gracia = 5
 medida = PackedInt32Array(50, 75, 100)
@@ -18,9 +18,9 @@ recompensa = 200
 recompensa_por_zona = 50
 tope_de_produccion = 400
 contraataques_desde = 1
-segundos_primer_contraataque = 120
-segundos_entre_contraataques = 180
-segundos_de_alerta = 45
+segundos_primer_contraataque = 180
+segundos_entre_contraataques = 240
+segundos_de_alerta = 60
 segundos_para_perder = 20
 segundos_de_reconquista = 30
 contraataque = PackedInt32Array(4, 5, 6, 7, 8)

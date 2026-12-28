@@ -41,6 +41,8 @@ var _moviendo := false
 ## Quién dice qué zona se está por abrir y por dónde vienen. Null fuera del modo por zonas.
 var panel_zonas: PanelZonas
 var senales: SenalesZonas
+## De dónde sale o a dónde va la ofensiva enemiga. Ver Comandante.parte().
+var parte := {}
 
 
 func _ready() -> void:
@@ -210,6 +212,9 @@ func _dibujar_tropas() -> void:
 				_unidad(unidad)
 	if _simulacion.zonas.activa:
 		_dibujar_zonas()
+	elif parte.get("lugar", Vector2.INF) != Vector2.INF:
+		var pulso := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 180.0)
+		_sello(_aro, en_plano(parte.lugar), 9.0 + 5.0 * pulso, COLOR_FUEGO if parte.fase == Comandante.Fase.ASALTO else Estilo.AMARILLO)
 
 
 ## El número de cada una en su punto, la que se está por abrir y por dónde vienen.

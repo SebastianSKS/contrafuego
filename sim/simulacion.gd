@@ -945,6 +945,8 @@ func _aplicar(orden: Orden) -> void:
 				var ir := Tarea.new(orden.tipo, destinos[actual.id])
 				ir.grupo = grupo
 				asignar(actual, ir, orden.encadenar)
+		Orden.Tipo.REPLEGAR:
+			Repliegue.mandar(self, obedecen, _celdas_reservadas(obedecen))
 		Orden.Tipo.FORMAR:
 			var extremos := orden.trazo()
 			var lugares := Linea.repartir(self, obedecen, extremos[0], extremos[1], _celdas_reservadas(obedecen))

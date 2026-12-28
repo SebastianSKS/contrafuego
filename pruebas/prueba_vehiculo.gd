@@ -220,7 +220,7 @@ func prueba_el_blindaje_y_la_retaguardia() -> void:
 	verificar_igual(combate.dano_a(de_lado, tanque), 135.0, "de costado, igual")
 	verificar_igual(combate.dano_a(detras, tanque), 270.0, "por detrás, el doble")
 	verificar_igual(combate.dano_a(fusil, tanque), 1.0, "las balas casi no le hacen nada")
-	verificar_igual(combate.dano_a(tanque, fusil), 14.0, "él sí hiere a los soldados")
+	verificar_igual(combate.dano_a(tanque, fusil), 14.0 * tanque.datos.arma.contra_gente, "él sí hiere a los soldados")
 
 
 func prueba_los_cohetes_lo_frenan_y_las_balas_no() -> void:

@@ -1,7 +1,7 @@
 # Progreso
 
-**Ahora:** pulir todo para superar a Defilade, sin esperar aprobación entre entregas (lo pidió el usuario). Listas la 26 (bandos parejos), la 27 (movimiento), la 28 (edificios), la 29 (combate) y la 30 (tono sobrio y crudo). En curso, la 31 (ritmo pausado); luego la 32 a la 37, abajo en la tabla.
-**Sigue:** aprobar la 20 a la 30, las 19, las 18, 15a a 15c, 16 y 17. También falta aprobar la 8b, la 12c, la 10i-1, la 10i-2 y las siete de la lista del video (13c, 14a a 14e y 10j). Después: 8c-2 (tutorial) y 12d (Puerto Acero).
+**Ahora:** pulir todo para superar a Defilade, sin esperar aprobación entre entregas (lo pidió el usuario). Listas la 26 (bandos parejos), la 27 (movimiento), la 28 (edificios), la 29 (combate), la 30 (tono sobrio y crudo) y la 31 (ritmo pausado). En curso, la 32 (radio y comandantes); luego la 33 a la 37, abajo en la tabla.
+**Sigue:** aprobar la 20 a la 31, las 19, las 18, 15a a 15c, 16 y 17. También falta aprobar la 8b, la 12c, la 10i-1, la 10i-2 y las siete de la lista del video (13c, 14a a 14e y 10j). Después: 8c-2 (tutorial) y 12d (Puerto Acero).
 
 ## Entregas
 
@@ -103,8 +103,8 @@ El usuario pidió el 2026-12-25 sumarlas antes de agrandar las ciudades.
 | 28 | Girar edificios, obra con andamios y albañiles, ingenieros que apuran y reparan, pedidos que se repiten y edificios propios del Interior (lo pidió el usuario) | Un edificio cabe de lado donde no cabía de frente; con un ingeniero termina antes; un pedido se repite hasta que se cancela; los dos ejércitos tienen bases distintas | Por aprobar |
 | 29 | Fuego de supresión, restos de vehículos que cubren y dan chatarra, y explosiones, balas y cuerpos nuevos (lo pidió el usuario) | Con las ametralladoras barriendo, un asalto que se perdía se gana; los restos cubren y se desarman; las explosiones se ven como fuego y tierra, no como bolas | Por aprobar |
 | 30 | Tono sobrio y crudo: luz, clima, color, sangre, cuerpos que se quedan, menús y textos (lo pidió el usuario) | Nada parece caricatura ni parque; los dos bandos se distinguen de lejos | Por aprobar |
-| 31 | Ritmo pausado: tiempo para prepararse, combates más largos y ofensivas que se anuncian (lo pidió el usuario) | Da tiempo de construir, mejorar y acomodar a la tropa sin perder de vista el frente | En curso |
-| 32 | Radio entre soldados y comandantes de infantería, mecanizados y aire que atienden sus peticiones (lo pidió el usuario) | Una petición de ayuda se resuelve sola y con criterio; tu orden siempre gana | |
+| 31 | Ritmo pausado: tiempo para prepararse, combates más largos y ofensivas que se anuncian (lo pidió el usuario) | Da tiempo de construir, mejorar y acomodar a la tropa sin perder de vista el frente | Por aprobar |
+| 32 | Radio entre soldados y comandantes de infantería, mecanizados y aire que atienden sus peticiones (lo pidió el usuario) | Una petición de ayuda se resuelve sola y con criterio; tu orden siempre gana | En curso |
 | 33 | Vehículos rehechos del Mando Interior y nuevos para los dos (lo pidió el usuario) | Cada ejército se reconoce por sus vehículos | |
 | 34 | Más edificios y tipos de base (lo pidió el usuario) | Cada edificio abre algo que antes no se podía | |
 | 35 | Sucesos al azar durante la partida (lo pidió el usuario) | Ninguna partida se siente igual y ninguno decide solo quién gana | |
@@ -130,6 +130,19 @@ El multijugador no está: el juego es de una persona contra la computadora.
 | Disco C: con 92 GB libres | Alcanza de sobra; el proyecto será pequeño |
 
 ## Bitácora
+
+### 2026-12-28: Entrega 31, ritmo pausado
+- **Combates más largos:** las balas hieren 30 % menos a la gente; lo demás sigue igual. Tomar una posición con seis cubiertos pasa de 59 s a 94 s, y sin fuego de supresión, a 123 s.
+- **Replegarse** (Retroceso): el pelotón vuelve corriendo al hospital o a la base más próxima, sin tirar y más difícil de alcanzar. La computadora también lo usa.
+- **Parte del frente,** arriba a la izquierda: cuánto falta para la ofensiva, desde dónde sale y a dónde va. El primer asalto de Normal pasa de 4:30 a 7:50, con 50 s de aviso.
+- **Pausa sola** cuando el enemigo se concentra, si se prende en Opciones.
+- **Por zonas:** más tregua al llegar (90 s) y contraataques más espaciados y avisados (60 s antes).
+- **Bandos parejos otra vez:** la Guardia empieza con 240 y el Interior con 200, lo que a cada uno le cuesta su primer pelotón. Con lo mismo para los dos, en los dos mapas de Varn el Interior ganaba 24 de 31.
+- **Sin partidas eternas:** pasado el minuto 22 la computadora va primero por las banderas y refuerza los asaltos que se traban. De 16 partidas, antes una seguía empatada a la hora; ahora la más larga dura 47 minutos.
+- **Por puntos dura lo que debe:** la meta sube de 200 a 300 por bandera, para que quepan dos o tres ofensivas de cada lado, y ya no hay empates: si los dos llegan juntos, gana el primero que se adelante. Con el ritmo nuevo y la meta vieja, 4 de 24 partidas quedaban empatadas sin que nadie peleara una bandera.
+- **Botones de órdenes más angostos:** con todos a la vista, el panel ya no llega al minimapa.
+- **Equilibrio:** en 48 partidas entre computadoras, la Guardia gana 25 y el Interior 23; duran entre 23 y 30 minutos según el mapa y todas terminan. Por puntos, 28 partidas con el mismo ejército de los dos lados quedaron 13 a 15: la ventaja del lado de arriba, que venía de la 28, ya no está.
+- **Pruebas:** las 655 pasan. 42 partidas entre computadoras en siete mapas terminan todas, y las 9 por zonas se completan en 36 a 45 minutos. 118 y 119 FPS; la versión anterior, medida al mismo tiempo, 116 y 118.
 
 ### 2026-12-27: Entrega 30, tono sobrio y crudo
 - **Luz y clima:** cielo cerrado, llovizna, neblina, humo con ceniza o nieve, según el lugar. Casi sin color, con lodo, charcos, árboles quemados y viento que se lleva el humo.

@@ -15,6 +15,7 @@ func _partida(ciudad: DatosMapa, semilla: int) -> Array:
 	for bando in 2:
 		sim.crear_edificio(bandos[bando].puesto, bando, mapa.puesto_jugador if bando == 0 else mapa.puesto_enemigo)
 		sim.construibles[bando] = bandos[bando].edificios
+		sim.economia.empezar_con(bando, bandos[bando].suministros_iniciales)
 	for lugar in ciudad.puntos_suministro:
 		var punto := PuntoSuministro.new()
 		punto.lugar = lugar
@@ -73,7 +74,7 @@ func _comparar(sim: Simulacion, vistos: Dictionary, fuera: Dictionary, mal: Arra
 		var quedan := 0
 		for unidad: Unidad in sim.unidades + sim.heridos + sim.a_bordo + sim.rendidos:
 			quedan += int(unidad.bando == bando)
-		var caja := Economia.INICIALES
+		var caja := sim.economia.iniciales[bando]
 		for monto: int in sim.economia.cuentas[bando].values():
 			caja += monto
 		var cuentas := sim.economia.cuentas[bando]
@@ -124,6 +125,7 @@ func prueba_guardar_y_cargar_conserva_el_informe() -> void:
 	# Una partida de antes del informe: cuenta desde que se carga, y también cuadra.
 	datos.erase("informe")
 	datos.erase("cuentas")
+	datos.erase("iniciales")
 	copia = EstadoPartida.restaurar(datos, MapaSim.desde_datos(CIUDADES[0]))
 	verificar_igual(copia.informe.desde, sim.tick, "dice desde cuándo cuenta")
 	for bando in 2:

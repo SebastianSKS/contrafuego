@@ -40,7 +40,7 @@ En qué se distinguen: sección 6, "Bandos distintos".
 
 ## 4. Una partida
 
-Dura de 15 a 25 minutos.
+Dura de 20 a 35 minutos (Entrega 31; antes, de 15 a 25).
 
 1. Empiezas con un Puesto de Mando, 4 fusileros y suministros iniciales.
 2. Capturas **puntos de suministro** del mapa, que dan ingresos.
@@ -163,6 +163,19 @@ Con un edificio elegido, una fila de mejoras. Se prepara una a la vez, aparte de
 ### Ritmo (Entrega 24)
 
 Lento (50 %), normal (75 %), rápido (100 %) y muy rápido (150 %). De fábrica va en normal: a tres cuartos de como iba antes, porque se sentía muy aprisa. Solo cambia qué tan rápido pasa todo; los segundos que se leen son los del juego. Se recuerda.
+
+### Ritmo pausado (Entrega 31)
+
+El usuario pidió el 2026-12-27 un juego más pausado, como los de su género que se ganan acomodando a la tropa: que dé tiempo de mejorar, construir y organizarse **sin perder de vista el frente**.
+
+- **Combates más largos:** las balas hieren 30 % menos a la gente. Un tiroteo se decide por cubrirse, clavar y rodear, no por quién disparó primero. Los explosivos, los cañones y las balas contra vehículos y edificios siguen igual.
+- **Repliegue** (Retroceso, o su botón): el pelotón vuelve corriendo al hospital o al taller si le queda cerca, o a la base propia más próxima. Mientras corre no tira, va 30 % más aprisa y le aciertan 45 % menos. Cualquier otra orden lo corta. Sirve para no perder gente con rango: junto al hospital se curan y se completan solos.
+- **Ofensivas que se anuncian:** el enemigo primero se concentra, a la vista de todos, y luego sale. Arriba a la izquierda está el **parte del frente**: calma y cuánto falta, se concentran y desde dónde, ofensiva y hacia dónde, se retiraron. Un clic lleva la cámara. Los tiempos van redondeados a medio minuto.
+- **Más tiempo entre una y otra,** según la dificultad (ver la tabla). El primer apoyo aéreo nunca llega antes que el primer asalto.
+- **La computadora también cuida a su gente:** en Normal y Difícil saca a los pelotones deshechos y a los blindados con menos del 35 % de vida. En Fácil los pierde.
+- **Pausa sola, si la quieres:** en Opciones, "Pausar si el enemigo va a atacar". En pausa se pueden dar órdenes.
+- **Cada ejército empieza con lo que le cuesta su primer pelotón:** 240 la Guardia y 200 el Mando Interior. Con lo mismo para los dos, a la Guardia le quedaba menos y juntaba el segundo casi un minuto después; se le notaba toda la partida.
+- **Ninguna partida se queda empatada:** pasado el minuto 22, la computadora deja de ir derecho al Puesto. Primero le quita al rival las banderas, para que deje de reponerse, y a un asalto que se traba le manda a los que vayan saliendo del cuartel.
 
 ### Transporte de tropas y base avanzada (Entrega 11b)
 
@@ -432,9 +445,11 @@ Cambia cómo decide el rival. **En ninguna cobra más ni ve de más.**
 | | Fácil | Normal | Difícil |
 |---|---|---|---|
 | Puntos que busca | 1 | Todos | Todos, y va antes por los lejanos |
-| Primer asalto, desde | 6:00 | 4:30 | 3:00 |
-| Descanso entre asaltos, al menos | 90 s | 60 s | 40 s |
-| Espera antes de ir por una bandera recién tomada | 90 s | 60 s | 30 s |
+| Primer asalto, desde | 10:00 | 7:50 | 5:30 |
+| Descanso entre asaltos, al menos | 210 s | 150 s | 90 s |
+| Avisa que se concentra, antes de salir | 75 s | 50 s | 30 s |
+| Espera antes de ir por una bandera recién tomada | 150 s | 110 s | 60 s |
+| Retira a los pelotones deshechos | No | Sí | Sí |
 | Tropas para el primer asalto | 8 | 8 | 11 |
 | Tropas que junta como máximo | 24 | 24 | 30 |
 | Revisa la batalla cada | 4 s | 2 s | 1 s |
@@ -532,6 +547,7 @@ Al terminar, además del resultado:
 
 - Todas las teclas se cambian, menos Esc, los números de los grupos y Mayús, Ctrl y Alt. Si la tecla ya se usaba, las dos se intercambian y se avisa.
 - Volumen general, del combate y de los avisos; pantalla completa; mover la cámara con los bordes y su rapidez.
+- Pausar solo cuando el enemigo se concentra para atacar o contraataca (Entrega 31). De fábrica va apagado.
 
 ### Pelotones (Entrega 20)
 
@@ -595,7 +611,7 @@ Quienes probaron el juego pidieron que la tropa no saliera de uno en uno. El Pue
 - **Paracaidistas** (Entrega 19d): F12 y clic. Cuestan 330, esperan 200 s y piden taller y lugar para 5 tropas. Caen dos fusileros, ametrallador, antiblindaje y médico, ya en escuadra, a más de 45 m del Puesto enemigo y nunca en un techo o en el agua. Si derriban el avión antes, se pierden los que falten por saltar. Cada ejército tiene su avión.
 - **Antiaéreo:** séptimo vehículo del taller, 170 (140 el del Interior). Alcanza a 62 m todo lo que vuela y lo prefiere sobre cualquier otro blanco. Los fusiles y las ametralladoras también tiran hacia arriba, hasta 32 m y solo si no tienen a nadie enfrente.
 - **Volar el dron:** F8 o su botón, con un operador elegido. Se ve por la cámara del dron: W y S avanzan y retroceden, A y D giran, clic lo estrella contra el enemigo marcado, F8 o Esc lo sueltan. La batería y la señal son las de siempre y la partida sigue corriendo.
-- **La computadora** pide las dos cosas en Normal y Difícil, contra lo que ha visto, y compra antiaéreos si le mandaste algo. Desde el minuto 7 y cada 4 deja de reclutar para juntar lo que cuestan. En Fácil no los pide. En Villa Salitre se ven varios por partida; en los mapas chicos, con menos ingresos, en cerca de la mitad de las partidas.
+- **La computadora** pide las dos cosas en Normal y Difícil, contra lo que ha visto, y compra antiaéreos si le mandaste algo. Desde que puede salir su primer asalto (7:50 en Normal, 5:30 en Difícil) y cada 4 minutos deja de reclutar para juntar lo que cuestan. En Fácil no los pide. En Villa Salitre se ven varios por partida; en los mapas chicos, con menos ingresos, en cerca de la mitad de las partidas.
 - **Queda fuera:** bombas guiadas, minas desde el aire, subir tropas al helicóptero, tirarle a quien va cayendo, aeropuertos y combates entre aviones.
 
 ### Por zonas (Entregas 15a a 15c)
@@ -603,13 +619,13 @@ Quienes probaron el juego pidieron que la tropa no saliera de uno en uno. El Pue
 - El mapa tiene 6 zonas. Empiezas con la de tu base; las demás tienen niebla y nadie entra, ni a pie, ni en vehículo, ni construyendo.
 - **Preparación:** sin límite de tiempo y sin ataques. Se construye, recluta y acomoda. Cada preparación produce hasta 400 suministros.
 - **Desbloquear siguiente zona:** solo las pegadas a una tuya. Si hay varias, eliges, la cámara te la enseña y confirmas.
-- **Tregua** (Entrega 18a): al llegar al punto ya sin defensores hay 75 s para acomodarse, con la cuenta en pantalla. Corre solo mientras alguien tuyo esté ahí. Mientras corre tampoco avanza el contraataque. Quien no la necesite pulsa "Estamos listos: que vengan". Si pierdes el punto, la siguiente vez vuelve a haberla.
+- **Tregua** (Entrega 18a): al llegar al punto ya sin defensores hay 90 s para acomodarse, con la cuenta en pantalla. Corre solo mientras alguien tuyo esté ahí. Mientras corre tampoco avanza el contraataque. Quien no la necesite pulsa "Estamos listos: que vengan". Si pierdes el punto, la siguiente vez vuelve a haberla.
 - **Arranque** (Entrega 21): empiezas con dos pelotones, fusileros y asalto. La primera zona trae la mitad de defensores y de oleadas, y solo de fusileros; la segunda, tres cuartos; y desde la tercera vienen completas.
 - **Ataque:** elimina a los defensores y aguanta 2 minutos en el círculo de la bandera. A los 15, 55 y 95 s del contador llegan 3 oleadas, cada una mayor, avisadas 10 s antes con una flecha roja en la pantalla y en el minimapa.
 - **Una oleada a la vez** (Entrega 21): mientras quede alguien de la que llegó, el contador se detiene y no viene otra. Al caer el último hay unos 40 s hasta la siguiente. A los 20 s, los que sigan tirando de lejos cargan al punto, para que no haya que buscarlos; si pasan 90 s, los que queden se van. Mientras peleas con una oleada tampoco avanza el contraataque.
 - **El contador** se detiene con un enemigo dentro del círculo. Si te quedas sin nadie ahí 5 s, vuelve a empezar y la oleada se repliega.
 - **Premio:** 200 suministros por la primera zona y 50 más por cada una siguiente.
-- **Contraataques:** desde la segunda zona y solo mientras atacas. Avisan 45 s antes y dicen a cuál van: siempre una que dé al enemigo. Si el enemigo se queda solo 20 s en el punto, la pierdes. Se recupera eliminándolo y aguantando 30 s, y hasta entonces no hay preparación.
+- **Contraataques:** desde la segunda zona y solo mientras atacas. El primero, a los 3 minutos, y luego uno cada 4. Avisan 60 s antes y dicen a cuál van: siempre una que dé al enemigo. Si el enemigo se queda solo 20 s en el punto, la pierdes. Se recupera eliminándolo y aguantando 30 s, y hasta entonces no hay preparación.
 - **Ganas** al tener las 6. **Pierdes** si cae tu Puesto de Mando, que solo se ataca si una zona vecina no es tuya.
 - El enemigo no construye, no recluta ni cobra: llega con cada zona, oleada y contraataque. La dificultad cambia cuántos son.
 - **Queda fuera:** ataques aéreos del enemigo y misiones distintas por zona.
@@ -641,7 +657,7 @@ Quienes probaron el juego pidieron que la tropa no saliera de uno en uno. El Pue
 - **Es un fortín más duro:** cinco soldados con ametralladora pesada, trinchera propia, relevos y puesto especial (observador, mortero o enfermería). También sostiene a otros fortines, y vacío es de quien llegue.
 - **El concreto deja pasar** 8 % de una bala, 30 % de un cohete y 20 % de lo que estalla encima. Una granada de mano entra completa por la aspillera.
 - **Medido:** 8 fusileros no lo callan en tres minutos, ni 3 antiblindaje, ni un tanque solo. Lo tumban o vacían 6 antiblindaje en 67 s, 2 tanques en 98 s y 2 obuses en 68 s.
-- **La computadora** levanta uno frente a su Puesto desde el minuto 9, si tiene 18 soldados y nada más urgente que pagar. Medido entre dos computadoras: en Villa Salitre lo hizo alguna en las 16 partidas; en Paso de Varn, en 3 de 16.
+- **La computadora** levanta uno frente a su Puesto desde el minuto 12, si tiene 18 soldados y nada más urgente que pagar. Medido entre dos computadoras: en Villa Salitre lo hizo alguna en las 16 partidas; en Paso de Varn, en 3 de 16.
 
 ### Casas por dentro (Entrega 14c)
 
@@ -658,13 +674,13 @@ Quienes probaron el juego pidieron que la tropa no saliera de uno en uno. El Pue
 - **Fortificada**, la casa entera para el 90 % de las balas y la dañada, el 75 %. Con el tirador en la puerta todavía para la mitad. Le entra el 60 % del daño.
 - **Azotea:** clic derecho en la casa donde ya están los elegidos: suben, y otro clic los baja. Tardan 2 s. Solo las casas de techo plano y enteras tienen azotea; las bodegas y las de teja, no. Si la casa se daña, bajan a una ventana.
 - **Arriba** ven 25 % más lejos y tiran 20 % más lejos. A cambio, no se esconden, el pretil solo para la mitad de las balas (65 % si está fortificada) y ningún techo los cuida de los morteros.
-- **La computadora** fortifica las casas donde ya tiene gente. Sus soldados vigilan desde arriba y bajan cuando el fuego los clava. Refuerza dos casas de su lado como mucho y, a los 15 minutos, deja de reforzar y de subir: si los dos se atrincheran, la partida no se acaba.
+- **La computadora** fortifica las casas donde ya tiene gente. Sus soldados vigilan desde arriba y bajan cuando el fuego los clava. Refuerza dos casas de su lado como mucho y, a los 19 minutos, deja de reforzar y de subir: si los dos se atrincheran, la partida no se acaba.
 - **Queda fuera:** morteros en azoteas y ver por encima de los muros.
 
 ### Conquista (Entrega 14a)
 
 - Se elige en el inicio, en "Se gana por". Lo de siempre se llama ahora Destrucción.
-- Cada 4 segundos, cada bandera dominada suma 1 punto y la central, 3. Gana quien llegue primero a la meta: 200 por cada bandera del mapa. Destruir el Puesto de Mando rival también gana.
+- Cada 4 segundos, cada bandera dominada suma 1 punto y la central, 3. Gana quien llegue primero a la meta: 300 por cada bandera del mapa; si llegan juntos, el primero que se adelante. Destruir el Puesto de Mando rival también gana.
 - **La central** es la bandera más pareja entre los dos Puestos. En los mapas sin una en medio son las dos más parejas, una de cada lado.
 - Arriba al centro se ve cuánto lleva cada bando, lo que suma y quién gana si nada cambia. Avisa cuando al rival le falta menos de un minuto.
 - **La computadora** toma primero la central, manda un equipo de captura más y dirige sus asaltos a la bandera ajena que más le conviene. Si ya tiene todas, va por el Puesto.
@@ -747,6 +763,8 @@ Reglas que se comprueban con pruebas automáticas:
 | Guardar / cargar rápido | F5 / F9 |
 | Volumen: 100, 60, 30 % y sin sonido | F10 |
 | Alto / mantener posición | S / H, o sus botones |
+| Replegarse a lo propio | Retroceso, o su botón |
+| Ver dónde se concentra el enemigo | Clic en el parte del frente, arriba a la izquierda |
 | Crear y llamar grupo | Ctrl + 1–9, o el botón + / 1–9, o clic en su icono. Dos veces: ir con él. Mayús + clic: sumarlo |
 | Mover cámara | Flechas, bordes o arrastrar con botón central |
 | Acercar / girar | Rueda / Q y E |

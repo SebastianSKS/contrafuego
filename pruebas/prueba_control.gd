@@ -531,7 +531,8 @@ func prueba_los_dos_bandos_empiezan_con_lo_mismo_y_en_espejo() -> void:
 	var lado := Vector2(_juego.mapa.ancho, _juego.mapa.alto)
 	for i in 4:
 		verificar((lado - lugares[0][i]).distance_to(lugares[1][i]) < 1.5, "en lugares opuestos")
-	verificar_igual(_juego.simulacion.economia.suministros[0], _juego.simulacion.economia.suministros[1], "y el mismo dinero")
+	for bando in 2:
+		verificar_igual(_juego.simulacion.economia.suministros[bando], _juego.facciones[bando].suministros_iniciales, "y con lo que a cada uno le cuesta empezar")
 	_juego.free()
 
 

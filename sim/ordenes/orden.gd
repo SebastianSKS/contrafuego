@@ -88,6 +88,8 @@ enum Tipo {
 	## Barrer a tiros el área alrededor de "destino", se vea o no a alguien, para que nadie ahí
 	## pueda asomarse. Solo la cumplen ametralladoras; si no la alcanzan, se acercan.
 	SUPRIMIR,
+	## Volver corriendo, sin tirar, al hospital, taller o base que más les convenga.
+	REPLEGAR,
 }
 
 ## Ver construir().
@@ -224,6 +226,10 @@ static func alto(de_bando: int, ids: PackedInt32Array) -> Orden:
 
 static func mantener(de_bando: int, ids: PackedInt32Array) -> Orden:
 	return _crear(Tipo.MANTENER, de_bando, ids, Vector2.ZERO, 0, false)
+
+
+static func replegar(de_bando: int, ids: PackedInt32Array) -> Orden:
+	return _crear(Tipo.REPLEGAR, de_bando, ids, Vector2.ZERO, 0, false)
 
 
 static func mejorar(de_bando: int, edificio: int, cual: int) -> Orden:

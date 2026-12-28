@@ -9,6 +9,7 @@ alcance = 34.0
 alcance_aereo = 62.0
 contra_drones = true
 dano = 12.0
+contra_gente = 0.7
 contra_vehiculos = 0.3
 precision = 0.36
 disparos_por_rafaga = 10

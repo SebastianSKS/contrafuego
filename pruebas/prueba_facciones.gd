@@ -46,6 +46,9 @@ func prueba_cada_bando_tiene_lo_suyo_y_en_el_mismo_orden() -> void:
 	for faccion: DatosFaccion in [LITORAL, INTERIOR]:
 		verificar(faccion.puesto.es_nucleo and faccion.puesto.recluta[0].captura, "%s empieza con quien captura" % faccion.nombre)
 		verificar(not faccion.descripcion.is_empty(), "%s dice en qué se distingue" % faccion.nombre)
+	var sobra := [LITORAL, INTERIOR].map(func(f: DatosFaccion) -> int:
+		return f.suministros_iniciales - f.puesto.escuadras[0].costo())
+	verificar(absi(sobra[0] - sobra[1]) <= 10 and sobra.min() > 0, "tras el primer pelotón les queda lo mismo: %s" % [sobra])
 	var del_litoral: Array = [LITORAL.puesto] + LITORAL.edificios
 	var del_interior: Array = [INTERIOR.puesto] + INTERIOR.edificios
 	for i in del_litoral.size():
@@ -63,7 +66,8 @@ func prueba_cada_bando_tiene_lo_suyo_y_en_el_mismo_orden() -> void:
 
 func prueba_uno_a_uno_gana_el_litoral_y_por_el_mismo_dinero_estan_parejos() -> void:
 	var duelos := _por_semilla(200, func(s: int) -> bool: return _combate(s, 1, 1))
-	verificar(duelos >= 140 and duelos <= 185, "de 200 duelos el fusilero gana %d" % duelos)
+	# Como cada bala hiere menos, un duelo dura más y la suerte pesa menos.
+	verificar(duelos >= 140 and duelos <= 195, "de 200 duelos el fusilero gana %d" % duelos)
 	# 400 de cada lado.
 	var parejos := _por_semilla(60, func(s: int) -> bool: return _combate(s, 8, 400 / MILICIANO.costo))
 	print("         duelos: %d de 200. Con 400 cada uno, el Litoral gana %d de 60" % [duelos, parejos])

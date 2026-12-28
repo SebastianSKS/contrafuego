@@ -187,6 +187,8 @@ var ascendio_en := -1000
 
 ## Metros por segundo a los que puede ir ahora.
 func velocidad() -> float:
+	if Repliegue.va(self) and not datos.es_vehiculo:
+		return datos.velocidad * Repliegue.PRISA * (1.0 - FRENO_POR_SUPRESION * Repliegue.LE_PESA * supresion)
 	return (minf(compas, paso_maximo()) if compas > 0.0 else datos.velocidad) \
 		* (1.0 - FRENO_POR_SUPRESION * supresion) * (CON_UN_HERIDO if sujeta else 1.0)
 

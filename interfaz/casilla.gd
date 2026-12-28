@@ -7,8 +7,10 @@ extends Button
 signal otro_clic
 
 const RETRATO := Vector2(86.0, 82.0)
-const ORDEN := Vector2(70.0, 56.0)
+const ORDEN := Vector2(62.0, 56.0)
 const LETRA := 12
+## Las teclas de nombre largo, como vienen escritas en muchos teclados: enteras taparían el dibujo.
+const TECLAS_CORTAS: Dictionary[String, String] = {"Retroceso": "Retr", "Insertar": "Ins", "Suprimir": "Supr", "Espacio": "Esp", "Escape": "Esc"}
 const CAJA := preload("res://arte/iconos/suministros.svg")
 
 var imagen: Texture2D:
@@ -132,7 +134,9 @@ func _draw() -> void:
 		if costo:
 			draw_texture_rect(CAJA, Rect2(desde - 14.0, pie - 15.0, 12.0, 12.0), false, Estilo.AMARILLO)
 	if tecla:
-		_sombreado(tecla, Vector2(8.0, 16.0), 13, Estilo.HUESO if _es_orden else Color.WHITE)
+		var corta: String = TECLAS_CORTAS.get(tecla, tecla if tecla.length() <= 5 else tecla.left(4) + ".")
+		var chica := corta.length() > 2
+		_sombreado(corta, Vector2(5.0 if chica else 8.0, 14.0 if chica else 16.0), 11 if chica else 13, Estilo.HUESO if _es_orden else Color.WHITE)
 	if cantidad >= 0:
 		_sombreado(str(cantidad), Vector2(size.x - 16.0, 17.0), 15, Estilo.AMARILLO if cantidad else Estilo.SUAVE)
 	if repite:

@@ -7,6 +7,7 @@ script = ExtResource("1")
 nombre = "Ametralladora de helicóptero"
 alcance = 26.0
 dano = 13.0
+contra_gente = 0.7
 contra_vehiculos = 0.45
 contra_edificios = 0.5
 precision = 0.36

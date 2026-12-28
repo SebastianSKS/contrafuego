@@ -9,8 +9,8 @@ const TALLER := preload("res://datos/edificios/taller.tres")
 const MAPA := preload("res://datos/mapas/paso_de_varn.tres")
 const FACCION := preload("res://datos/facciones/mando_interior.tres")
 const PARTIDAS := 8
-## DISENO.md pide de 15 a 25 minutos; con 16 partidas la media se mueve unos 2.
-const MEDIA_MAXIMA := 28.0
+## DISENO.md pide de 20 a 35 minutos; con 16 partidas la media se mueve unos 3.
+const MEDIA_MAXIMA := 38.0
 ## Una hora de juego: ninguna partida debe llegar. Las parejas a veces pasan de 40 minutos.
 const TICKS_MAXIMOS := 60 * 60 * Simulacion.TICKS_POR_SEGUNDO
 

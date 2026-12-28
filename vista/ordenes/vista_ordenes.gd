@@ -387,7 +387,7 @@ func _contorno(edificio: Edificio, radio: float, color: Color) -> void:
 func _color_de(tarea: Tarea) -> Color:
 	return COLOR_CAMINO if tarea.tipo in [Orden.Tipo.MOVER, Orden.Tipo.ENTRAR, Orden.Tipo.ATENDER,
 		Orden.Tipo.FORTIFICAR, Orden.Tipo.RETIRAR, Orden.Tipo.REPARAR, Orden.Tipo.FORTIFICAR_CASA,
-		Orden.Tipo.SUBIR, Orden.Tipo.BAJAR, Orden.Tipo.ARRASTRAR, Orden.Tipo.LANZAR] else COLOR_CAMINO_ATAQUE
+		Orden.Tipo.SUBIR, Orden.Tipo.BAJAR, Orden.Tipo.ARRASTRAR, Orden.Tipo.LANZAR, Orden.Tipo.REPLEGAR] else COLOR_CAMINO_ATAQUE
 
 
 func _franja(desde: Vector2, hasta: Vector2, color: Color, ancho := ANCHO_FRANJA) -> void:

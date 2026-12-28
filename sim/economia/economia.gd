@@ -2,6 +2,7 @@ class_name Economia
 extends RefCounted
 ## Suministros de cada bando, puntos que los dan, obras y reclutas en marcha.
 
+## Con lo que empieza quien no diga otra cosa: ver DatosFaccion.suministros_iniciales.
 const INICIALES := 200
 ## Cada cuánto se cobra.
 const TICKS_POR_PAGO := 4 * Simulacion.TICKS_POR_SEGUNDO
@@ -25,10 +26,17 @@ const TICKS_SIN_FUEGO := 6 * Simulacion.TICKS_POR_SEGUNDO
 const VIDA_DE_OBRA := 0.1
 
 var suministros: Array[int] = [INICIALES, INICIALES]
+## Con cuánto empezó cada bando.
+var iniciales: Array[int] = [INICIALES, INICIALES]
 var puntos: Array[PuntoSuministro] = []
-## Por bando y concepto, lo que entró o salió. Con INICIALES suma lo que hay en caja.
+## Por bando y concepto, lo que entró o salió. Con los iniciales suma lo que hay en caja.
 var cuentas: Array[Dictionary] = [{}, {}]
 var convoyes := Convoyes.new()
+
+
+func empezar_con(bando: int, cuanto: int) -> void:
+	iniciales[bando] = cuanto
+	suministros[bando] = cuanto
 
 
 ## Única forma de cobrar o gastar: así el informe final siempre cuadra.

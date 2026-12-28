@@ -9,6 +9,8 @@ extends Resource
 @export var descripcion: String
 ## Con lo que empieza. Los soldados iniciales son los primeros que recluta.
 @export var puesto: DatosEdificio
+## Suministros con los que empieza: le debe quedar lo mismo que al otro después de su primer pelotón.
+@export var suministros_iniciales := 200
 ## Lo que puede construir, en el orden en que se muestra.
 @export var edificios: Array[DatosEdificio]
 

@@ -137,7 +137,7 @@ func prueba_el_nido_defiende_la_base() -> void:
 	var sin := _asalto("")
 	var con := _asalto("nido")
 	verificar_igual(sin, 0.0, "sin nido no les pasa nada")
-	verificar(con > 60.0, "con nido les cuesta: %.0f de vida" % con)
+	verificar(con > 40.0, "con nido les cuesta: %.0f de vida" % con)
 
 
 ## Cuánta vida pierden tres del rival parados a 25 m de una base sin nadie.

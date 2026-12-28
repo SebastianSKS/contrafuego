@@ -9,6 +9,7 @@ const TODAS: Dictionary[StringName, Array] = {
 	&"captura": ["Punto tomado. Abajo todos.", "Es nuestro. Por ahora.", "Cuenten quién falta."],
 	&"suprimido": ["¡No puedo levantar la cabeza!", "¡Nos tienen clavados!", "¡Nos van a matar aquí!", "¡Que alguien los calle!"],
 	&"flanqueado": ["¡Por el costado!", "¡Nos tiran de lado!", "¡Este muro no cubre nada!"],
+	&"repliegue": ["¡Atrás, todos atrás!", "¡Corran, no se paren!", "¡Nos vamos, déjenlo!", "¡No volteen!", "¡A la base, ya!"],
 	&"granada": ["¡Granada!", "¡Va una, al suelo!"],
 	&"humo": ["¡Humo fuera!", "¡Muévanse con el humo!"],
 	&"casa": ["Casa limpia.", "Aquí ya no vive nadie.", "Despejado. Dejaron la mesa puesta.", "Hay muertos en la cocina."],

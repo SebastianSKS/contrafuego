@@ -39,7 +39,8 @@ func actualizar(simulacion: Simulacion) -> void:
 	_meta = conquista.meta
 	var mio := conquista.le_falta(simulacion, 0)
 	var suyo := conquista.le_falta(simulacion, 1)
-	texto = "Captura banderas para sumar" if mio == INF and suyo == INF \
+	texto = "Desempate: gana quien se adelante" if conquista.desempate() \
+		else "Captura banderas para sumar" if mio == INF and suyo == INF \
 		else "Ganas en %s" % reloj(mio) if mio < suyo \
 		else "El enemigo gana en %s" % reloj(suyo) if suyo < mio else "Van parejos"
 	queue_redraw()
@@ -55,7 +56,7 @@ func _draw() -> void:
 	var largo := medio - 14.0
 	for bando in 2:
 		# Las dos crecen hacia el centro: gana la que lo toque.
-		var parte := float(_tanteo[bando]) / _meta
+		var parte := minf(float(_tanteo[bando]) / _meta, 1.0)
 		var desde := 10.0 if bando == 0 else TAMANO.x - 10.0 - largo
 		draw_rect(Rect2(desde, 34.0, largo, ALTO_BARRA), Color(1, 1, 1, 0.12))
 		draw_rect(Rect2(desde if bando == 0 else desde + largo * (1.0 - parte), 34.0, largo * parte, ALTO_BARRA), _colores[bando])

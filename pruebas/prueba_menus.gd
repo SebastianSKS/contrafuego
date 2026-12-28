@@ -268,7 +268,8 @@ func prueba_la_dificultad_cambia_como_decide_no_lo_que_cobra() -> void:
 	var mapa := MapaSim.desde_datos(load("res://datos/mapas/paso_de_varn.tres"))
 	var normal: DatosDificultad = load("res://datos/dificultades/normal.tres")
 	var de_fabrica := DatosDificultad.new()
-	for propiedad in ["segundos_entre_decisiones", "segundos_primer_asalto", "segundos_de_descanso", "tropas_primer_asalto",
+	for propiedad in ["segundos_entre_decisiones", "segundos_primer_asalto", "segundos_de_descanso", "segundos_de_aviso",
+			"segundos_de_respiro", "salva", "tropas_primer_asalto",
 			"tropas_para_asaltar", "tropas_maximas", "equipos_de_captura", "puntos_que_busca",
 			"tropas_para_puntos_lejanos", "por_ciento_en_casas", "por_ciento_de_guardia"]:
 		verificar_igual(normal.get(propiedad), de_fabrica.get(propiedad), "Normal es la de siempre: %s" % propiedad)

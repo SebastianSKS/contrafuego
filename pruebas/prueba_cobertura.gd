@@ -55,7 +55,7 @@ func _aciertos(pared: String, desde: Vector2) -> float:
 		sim.avanzar()
 		for evento in sim.eventos:
 			disparos += int(evento.tipo == Simulacion.Evento.DISPARO and evento.id == tirador.id)
-	return (blanco.datos.vida - blanco.vida) / FUSILERO.arma.dano / maxi(disparos, 1)
+	return (blanco.datos.vida - blanco.vida) / (FUSILERO.arma.dano * FUSILERO.arma.contra_gente) / maxi(disparos, 1)
 
 
 func prueba_el_muro_bajo_quita_la_mitad_de_impactos_solo_de_frente() -> void:

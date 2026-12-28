@@ -114,7 +114,7 @@ func prueba_asaltar_con_fuego_de_supresion_cuesta_menos() -> void:
 		else:
 			sim.ordenar(Orden.avanzar(0, cubren, Vector2(58.5, 20.5)))
 		sim.ordenar(Orden.avanzar(0, van, Vector2(58.5, 20.5)))
-		_segundos(sim, 70.0)
+		_segundos(sim, 105.0)
 		var quedan := [0, 0]
 		for unidad in sim.unidades:
 			quedan[unidad.bando] += 1

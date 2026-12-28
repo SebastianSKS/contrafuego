@@ -78,8 +78,7 @@ func mostrar(simulacion: Simulacion, facciones: Array[DatosFaccion], dificultad:
 		_titulo.add_theme_color_override(&"font_color", COLOR_DERROTA)
 		_motivo.text = "Tu Puesto de Mando ya no existe."
 	if final.get("por_puntos", false):
-		_motivo.text = "Llegaron juntos a la meta." if final.ganador == Simulacion.EMPATE \
-			else "Llegaste primero a la meta de puntos." if final.ganador == ControlOrdenes.BANDO \
+		_motivo.text = "Llegaste primero a la meta de puntos." if final.ganador == ControlOrdenes.BANDO \
 			else "El enemigo llegó primero a la meta de puntos."
 	if final.get("por_zonas", false):
 		_motivo.text = "Tomaste las %d zonas del mapa." % simulacion.zonas.lista.size()
@@ -118,7 +117,7 @@ func _poner_comparacion() -> void:
 	_fila(tabla, "Edificios perdidos", informe.derrumbados)
 	_encabezado(columna, "Suministros")
 	tabla = _tabla(columna, ["", "Tú", "Enemigo"])
-	_fila(tabla, "Al empezar", [Economia.INICIALES, Economia.INICIALES])
+	_fila(tabla, "Al empezar", economia.iniciales)
 	for conceptos: Dictionary[String, String] in [INGRESOS, GASTOS]:
 		for concepto in conceptos:
 			var montos: Array = economia.cuentas.map(func(c: Dictionary) -> int: return c.get(concepto, 0))

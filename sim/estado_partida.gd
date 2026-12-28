@@ -22,6 +22,7 @@ static func guardar(sim: Simulacion) -> Dictionary:
 		en_vuelo = sim.combate._en_vuelo,
 		humos = sim.humos,
 		suministros = sim.economia.suministros,
+		iniciales = sim.economia.iniciales,
 		convoyes = sim.economia.convoyes.activos,
 		puntos = sim.economia.puntos.map(campos),
 		edificios = sim.edificios.map(campos),
@@ -161,6 +162,7 @@ static func restaurar(datos: Dictionary, mapa: MapaSim) -> Simulacion:
 		poner_campos(punto, guardado)
 		sim.economia.puntos.append(punto)
 	sim.economia.suministros.assign(datos.suministros)
+	sim.economia.iniciales.assign(datos.get("iniciales", sim.economia.iniciales))
 	# Las anteriores a los camiones de la retaguardia siguen sin ellos.
 	sim.economia.convoyes.activos = datos.get("convoyes", false)
 	if datos.has("informe"):
@@ -169,7 +171,7 @@ static func restaurar(datos: Dictionary, mapa: MapaSim) -> Simulacion:
 	else:
 		sim.informe.empezar_a_media(sim)
 		for bando in 2:
-			sim.economia.cuentas[bando]["antes"] = sim.economia.suministros[bando] - Economia.INICIALES
+			sim.economia.cuentas[bando]["antes"] = sim.economia.suministros[bando] - sim.economia.iniciales[bando]
 	# Las anteriores a este modo se ganan destruyendo el Puesto.
 	poner_campos(sim.conquista, datos.get("conquista", {}))
 	for guardada: Dictionary in datos.ordenes:

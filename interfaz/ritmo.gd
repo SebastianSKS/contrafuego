@@ -7,10 +7,13 @@ const NOMBRES: Array[String] = ["Lento", "Normal", "Rápido", "Muy rápido"]
 const _DE_FABRICA := 0.75
 
 static var valor := _DE_FABRICA
+## Si la partida se pone en pausa sola cuando el enemigo empieza a juntarse para atacar.
+static var con_pausa := false
 
 
 static func leer() -> void:
 	valor = PASOS[_lugar_de(Ajustes.leer("partida", "ritmo", _DE_FABRICA))]
+	con_pausa = Ajustes.leer("partida", "pausa_al_atacar", false)
 
 
 static func nombre() -> String:

@@ -19,6 +19,7 @@ Avanzar atacando: {orden_avanzar} y clic
 Granada: {orden_granada} y clic. Humo: {orden_humo} y clic
 Dejar de disparar, o volver a hacerlo: {orden_alto_el_fuego}
 Bombardear o suprimir un lugar: {orden_bombardear} y clic, o arrastrar
+Sacarlos de ahí antes de perderlos: {orden_replegar}
 Hasta dónde tiran y ven: mantener Ctrl
 Por qué no le tiran: cursor sobre el enemigo
 Blindado y tanque: cohetes por un lado o por detrás

@@ -253,7 +253,7 @@ func _mirar(unidad: Unidad) -> void:
 			edificio.descubierto = lugar.distance_to(fachada) <= vision \
 				and _sim.mapa.vista_libre(lugar, fachada)
 	var antes := _sim.unidad(unidad.objetivo)
-	if unidad.sin_fuego:
+	if unidad.sin_fuego or Repliegue.va(unidad):
 		unidad.objetivo = 0
 	elif unidad.datos.arma.indirecta:
 		unidad.objetivo = _elegir_blanco_lejano(unidad, enemigos)
@@ -261,7 +261,8 @@ func _mirar(unidad: Unidad) -> void:
 		unidad.objetivo = _elegir_blanco(unidad, enemigos, candidatos)
 	if casa and unidad.objetivo:
 		_sim.guarnicion.asomarse(_sim, unidad, unidad.objetivo)
-	if unidad.objetivo == 0 and antes and antes.vida > 0.0 and unidad.datos.arma.barrido > 0.0 and not unidad.sin_fuego:
+	if unidad.objetivo == 0 and antes and antes.vida > 0.0 and unidad.datos.arma.barrido > 0.0 and not unidad.sin_fuego \
+			and not Repliegue.va(unidad):
 		unidad.insiste_hasta = _sim.tick + TICKS_INSISTE
 
 
@@ -434,16 +435,16 @@ static func blindaje(vehiculo: Unidad, tirador: Vector2) -> float:
 
 
 ## Lo que un arma le hace a un vehículo o a un soldado, sin contar por dónde le pega.
-static func _efecto(contra_vehiculos: float, blanco: Unidad) -> float:
+static func _efecto(contra_vehiculos: float, contra_gente: float, blanco: Unidad) -> float:
 	if not blanco.datos.es_vehiculo:
-		return 1.0
+		return contra_gente
 	return contra_vehiculos if blanco.datos.blindado else maxf(contra_vehiculos, 1.0)
 
 
 ## Lo que su proyectil hace al estallar, en datos sueltos para que se pueda guardar.
 static func _explosion(arma: DatosArma, desde: Vector2) -> Dictionary:
 	return {} if arma.radio_explosion == 0.0 else {radio = arma.radio_explosion, dano = arma.dano,
-		contra_vehiculos = arma.contra_vehiculos, contra_casas = arma.contra_casas,
+		contra_vehiculos = arma.contra_vehiculos, contra_gente = arma.contra_gente, contra_casas = arma.contra_casas,
 		contra_edificios = arma.contra_edificios, de_arriba = arma.indirecta,
 		desde = desde}
 
@@ -451,7 +452,7 @@ static func _explosion(arma: DatosArma, desde: Vector2) -> Dictionary:
 ## Daño de un acierto de esa unidad a ese blanco, tal como están ahora.
 func dano_a(unidad: Unidad, blanco: Unidad) -> float:
 	var arma := unidad.datos.arma
-	return arma.dano * _efecto(arma.contra_vehiculos, blanco) \
+	return arma.dano * _efecto(arma.contra_vehiculos, arma.contra_gente, blanco) \
 		* (blindaje(blanco, unidad.posicion) if blanco.datos.es_vehiculo else 1.0)
 
 
@@ -800,6 +801,8 @@ func probabilidad(unidad: Unidad, distancia: float) -> float:
 func cubierta_contra(unidad: Unidad, tirador: Vector2) -> float:
 	if unidad.dentro:
 		return Guarnicion.proteccion(_sim, unidad, tirador)
+	if Repliegue.va(unidad) and unidad.camina() and not unidad.datos.es_vehiculo:
+		return Repliegue.ESQUIVA
 	return 0.0 if unidad.camina() or unidad.datos.es_vehiculo else _sim.mapa.proteccion(unidad.posicion, tirador)
 
 
@@ -882,7 +885,7 @@ func _estallar(impacto: Dictionary, explosion: Dictionary) -> void:
 		if unidad.vida <= 0.0 or lejos > explosion.radio \
 				or (impacto.acierta and unidad.id == impacto.objetivo):
 			continue
-		var dano: float = explosion.dano * _efecto(explosion.contra_vehiculos, unidad) * _merma(lejos, explosion)
+		var dano: float = explosion.dano * _efecto(explosion.contra_vehiculos, explosion.get("contra_gente", 1.0), unidad) * _merma(lejos, explosion)
 		if not unidad.datos.es_vehiculo:
 			if not explosion.de_arriba:
 				# Vuela raso: los costales paran las esquirlas aunque caiga justo encima de ellos.
@@ -945,7 +948,7 @@ func _atender_fortin(fortin: Edificio) -> void:
 		hasta += Vector2.from_angle(_azar.randf() * TAU) * _azar.randf_range(0.4, DESVIO)
 	_sim.anotar({tipo = Simulacion.Evento.DISPARO, id = fortin.id, desde = desde, hasta = hasta,
 		blanco = blanco.id, velocidad = 0.0})
-	_impactar({objetivo = blanco.id, dano = arma.dano * _efecto(arma.contra_vehiculos, blanco) * (blindaje(blanco, desde) if blanco.datos.es_vehiculo else 1.0),
+	_impactar({objetivo = blanco.id, dano = arma.dano * _efecto(arma.contra_vehiculos, arma.contra_gente, blanco) * (blindaje(blanco, desde) if blanco.datos.es_vehiculo else 1.0),
 		acierta = acierta, hasta = hasta, en_cobertura = tirada < atina and (not acierta or blanco.datos.es_vehiculo),
 		autor = 0, desde = desde, bando = fortin.bando, supresion = arma.supresion, proyectil = false})
 
@@ -1028,9 +1031,9 @@ func _atender_helicoptero(nave: Aeronave) -> void:
 	var acierta := pared != null
 	var dano := arma.dano
 	if blanco:
+		dano *= _efecto(arma.contra_vehiculos, arma.contra_gente, blanco)
 		if blanco.datos.es_vehiculo:
 			atina = minf(atina * PUNTERIA_A_VEHICULO, 1.0)
-			dano *= _efecto(arma.contra_vehiculos, blanco)
 		elif blanco.dentro and not blanco.en_azotea:
 			atina *= 1.0 - cubierta_contra(blanco, nave.posicion)
 		elif _sim.mapa.es_zanja(Vector2i(blanco.posicion.floor())):

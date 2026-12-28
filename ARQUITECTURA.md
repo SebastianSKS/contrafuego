@@ -319,7 +319,7 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 - **Quién alcanza qué:** `DatosArma.alcance_aereo`. Lo resuelve `Combate._volador_a_tiro()`.
 - `VistaAire` dibuja los aparatos y `VistaCombate.arder()`, el fuego. La franja la pinta `VistaOrdenes`.
 - **Piloto:** `PilotoDron` (`interfaz/`) tiene su propia cámara en perspectiva y solo manda las órdenes de siempre: ir a un punto por delante y estrellarse. Por eso no hay nada suyo en la simulación. Mientras está activo, `Principal` esconde los paneles y las teclas no llegan a la tropa.
-- En Puerto Coral una partida no acababa en 60 min: el taller reparaba el Puesto entre asaltos. Desde el minuto 18 la computadora va primero por el taller que ya vio (`Comandante.PARTIDA_LARGA`).
+- En Puerto Coral una partida no acababa en 60 min: el taller reparaba el Puesto entre asaltos. Desde el minuto 22 (18 antes de la 31) la computadora va primero por el taller que ya vio (`Comandante.PARTIDA_LARGA`).
 - `Comandante._ahorra_para_el_aire()` existe porque sin eso gastaba todo en tropa y en 14 partidas no pidió ni uno.
 - Los sonidos de motores salen de `herramientas/sonido/aire.py`, calculados.
 
@@ -441,6 +441,15 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 - **`Crateres.sembrar()`** pone los hoyos viejos en lugares fijos del `MultiMesh`; los de la partida reciclan los demás. `crater.png` trae cuatro dibujos con su relieve en R y G; `crater.gdshader` los alumbra y los llena de agua según `mojado`.
 - **`Informe.caidos`:** por bando, `{quien, oficio, tick, como}`, hasta 400. `como` es "sangre", "estallido", "a bordo" o "preso"; las frases son de `PantallaFinal.FINALES`.
 - **A lo lejos:** `Sonido.LEJOS` dice cada cuántos segundos suena algo que no es de la partida y a qué distancia. No sale de ningún evento.
+
+## 4zt. Ritmo: repliegue, aviso y parte del frente (31)
+
+- **`Repliegue`** (`sim/unidades/`) no guarda nada: es una `Tarea` de tipo `REPLEGAR`. `Unidad.velocidad()` y `Combate` preguntan `Repliegue.va(unidad)`. Un pelotón va completo al mismo lugar aunque a alguno le quede más cerca otro.
+- **`DatosArma.contra_gente`** multiplica el daño a quien va a pie. Está en 0.7 en las once armas de bala y en 1 en las demás. Se cambia ahí y no en `dano` porque el mismo daño vale contra vehículos, casas y edificios.
+- **El aviso es de verdad, no un adorno:** `Comandante` no sale de la reunión antes de `segundos_de_aviso`, aunque ya estén todos. `Comandante.parte()` dice fase, segundos, lugar y cuántos van; `ParteFrente` lo pinta y avisa al cambiar de fase. En el modo por zonas no hay comandante y el panel no sale.
+- **`Ritmo.con_pausa`** viene de `Ajustes`. Solo `principal.gd` pausa: la simulación no sabe de pausas.
+- **Con qué empieza cada quien pesa más de lo que parece:** con 300 suministros en vez de 200, el Interior ganaba 7 de 7 en Paso de Varn. Lo que decide es lo que sobra tras el primer pelotón: 20 a la Guardia (cuesta 180) y 55 al Interior (145). Por eso va en `DatosFaccion.suministros_iniciales` y `Economia.empezar_con()` lo reparte; una prueba avisa si a uno le sobra más que al otro.
+- **Fin de los empates** (`Comandante.PARTIDA_LARGA`, 22 min): `_a_donde()` va por las banderas rivales antes que por el Puesto y `_reforzar()` suma a los libres a un asalto de más de 40 s. Dos bandos que cobran igual se reponen igual entre un asalto y otro. Se midieron seis maneras con las mismas 16 partidas; contraatacar tras rechazar un asalto y juntar a más gente antes de salir sirvieron menos.
 
 ## 4zf. Mapa vivo
 
@@ -644,6 +653,20 @@ Los modelos cuestan cerca de un tercio de los FPS de media y bastante menos en e
 | Explosiones seguidas | 187 | 178 | |
 
 La simulación no cambió. El costo es de la tarjeta gráfica: texturas, árboles con hojas y mugre calculada en cada píxel.
+
+### Entrega 31 (ritmo)
+655 pruebas, 0 fallas. 50 contra 50 con blindados en Villa Salitre, alternando versiones con la PC libre y conectada: 118 y 119 FPS de media, y 58 y 57 en el peor 1 %. La versión anterior, en la misma tanda, 116 y 118, y 50 y 62: el ritmo no cuesta cuadros. Las dos dan menos que la noche de la 30 porque la PC venía de varias horas de pruebas.
+
+| Computadora contra computadora | Litoral | Interior | Duración media |
+|---|---|---|---|
+| Villa Salitre (16 partidas) | 9 | 7 | 30 min |
+| Valle de Varn (16) | 11 | 5 | 23 min |
+| Paso de Varn (16) | 5 | 11 | 26 min |
+| Por puntos, Paso de Varn (28) | 16 | 12 | 18 min |
+| Por puntos, Valle de Varn (12) | 7 | 5 | 18 min |
+
+- **Lo que alarga una partida es que nadie ataque las banderas del otro.** Mandar el asalto a la bandera rival más próxima después del minuto 22 y reforzar el que se traba bajó la más larga de más de 60 minutos a 47, y la media de 34 a 29, en las 16 partidas más parejas.
+- **Una ventaja de lado puede ser de la regla y no del mapa.** Por puntos ganaba 19 de 24 el lado de arriba. El mapa es simétrico (286 contra 284 m de camino a las banderas): lo que pasaba es que la partida acababa antes de la segunda ofensiva y una sola bandera decidía. Con la meta en 300, 13 a 15.
 
 ### Entrega 30 (tono)
 50 contra 50 con blindados en Villa Salitre, alternando versiones con la PC libre y conectada: 134 y 137 FPS de media, y 67 y 68 en el peor 1 %. Antes del cambio, 135 y 138, y 66 y 66. El clima, la sangre, los cuerpos y los hoyos no se notan.

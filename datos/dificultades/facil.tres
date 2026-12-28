@@ -6,14 +6,16 @@
 script = ExtResource("1")
 nombre = "Fácil"
 descripcion = "Se conforma con un punto de suministro y reacciona más lento. No usa granadas, humo ni aviones.
-Primer asalto: desde el minuto 6:00."
+Primer asalto: desde el minuto 10:00."
 segundos_entre_decisiones = 4
-segundos_primer_asalto = 360
-segundos_de_descanso = 90
-segundos_de_respiro = 90
+segundos_primer_asalto = 525
+segundos_de_descanso = 210
+segundos_de_aviso = 75
+segundos_de_respiro = 150
 puntos_que_busca = 1
 segundos_entre_granadas = 0
 suprime = false
+salva = false
 pide_aire = false
 tropas_de_zonas = 0.7
 descripcion_de_zonas = "Trae menos gente en cada defensa, oleada y contraataque."

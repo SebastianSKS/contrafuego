@@ -10,11 +10,14 @@ extends Resource
 ## Cada cuánto revisa la batalla y da órdenes.
 @export var segundos_entre_decisiones := 2
 ## Tiempo para que el jugador se acomode antes del primer asalto.
-@export var segundos_primer_asalto := 270
+@export var segundos_primer_asalto := 420
 ## Lo que descansa entre un asalto y otro.
-@export var segundos_de_descanso := 60
+@export var segundos_de_descanso := 150
+## Lo que tarda cuando menos en salir desde que empieza a juntar a su gente: es lo que tiene
+## el jugador desde que se entera hasta que le caen encima.
+@export var segundos_de_aviso := 50
 ## Lo que tarda en ir por una bandera que el jugador acaba de tomar.
-@export var segundos_de_respiro := 60
+@export var segundos_de_respiro := 110
 ## Soldados que quiere tener antes de atacar: más en cada asalto, hasta un tope.
 @export var tropas_primer_asalto := 8
 @export var tropas_para_asaltar := 24
@@ -30,6 +33,8 @@ extends Resource
 @export var segundos_entre_granadas := 30
 ## Si sus ametralladoras barren a quienes se cubren mientras los demás se acercan.
 @export var suprime := true
+## Si saca del combate a los pelotones deshechos y a los blindados muy dañados antes de perderlos.
+@export var salva := true
 ## Si pide aviones y helicópteros.
 @export var pide_aire := true
 ## De cien soldados, cuántos deja metidos en casas.

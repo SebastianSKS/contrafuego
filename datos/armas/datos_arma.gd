@@ -5,6 +5,9 @@ extends Resource
 ## Metros.
 @export var alcance := 30.0
 @export var dano := 10.0
+## Por cuánto se multiplica el daño contra soldados. En las balas va por debajo de 1 para que un
+## tiroteo se decida por cubrirse, clavar y rodear, y no por quién disparó primero.
+@export var contra_gente := 1.0
 ## Por cuánto se multiplica el daño contra edificios.
 @export var contra_edificios := 0.5
 ## Por cuánto se multiplica el daño contra las casas del pueblo. Con 0 no les hace nada.

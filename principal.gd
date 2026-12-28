@@ -62,6 +62,7 @@ var _explico_granadas := false
 var _explico_humo := false
 var _explico_aire := false
 var _panel_zonas := PanelZonas.new()
+var _parte := ParteFrente.new()
 var _senales_zonas := SenalesZonas.new()
 var _explico_helicoptero := false
 ## Mientras se vuela un dron. Va sobre la interfaz.
@@ -207,6 +208,10 @@ func _ready() -> void:
 	_vista_combate.retumba.connect(_camara.sacudir)
 	_rodadas.particulas = _vista_combate.particulas
 	_rescoldos.particulas = _vista_combate.particulas
+	$Interfaz.add_child(_parte)
+	$Interfaz.move_child(_parte, _marcador.get_index() + 1)
+	_parte.ver.connect(_camara.ir_a)
+	_parte.aviso.connect(_dar_parte)
 	$Interfaz.add_child(piloto)
 	_avisos.move_to_front()
 	$Interfaz/Panel.move_to_front()
@@ -244,6 +249,7 @@ func _empezar_partida() -> void:
 		var esquina := mapa.puesto_jugador if bando == ControlOrdenes.BANDO else mapa.puesto_enemigo
 		var puesto := simulacion.crear_edificio(facciones[bando].puesto, bando, esquina)
 		assert(puesto, "El Puesto de Mando no cabe en %s" % esquina)
+		simulacion.economia.empezar_con(bando, facciones[bando].suministros_iniciales)
 	simulacion.economia.convoyes.activos = true
 	for lugar in datos_mapa.puntos_suministro:
 		var punto := PuntoSuministro.new()
@@ -327,7 +333,7 @@ func _process(delta: float) -> void:
 		if _desde_el_final >= PAUSA_FINAL:
 			_final.mostrar(simulacion, facciones, dificultad)
 			# Se transparentan, no se ocultan: algunos deciden solos si se ven.
-			for panel: Control in [_panel_economia, _panel_seleccion, _panel_edificio, _grupos, _barras, _letreros, _marcador, _panel_zonas, _senales_zonas,
+			for panel: Control in [_panel_economia, _panel_seleccion, _panel_edificio, _grupos, _barras, _letreros, _marcador, _parte, _panel_zonas, _senales_zonas,
 					_decisiones, _minimapa, $Interfaz/Panel]:
 				panel.modulate.a = 0.0
 	var fraccion := _acumulado / Simulacion.DURACION_TICK
@@ -374,6 +380,8 @@ func _process(delta: float) -> void:
 		_senales_zonas.actualizar()
 		# Los avisos van debajo, mida lo que mida.
 		_avisos.offset_top = maxf(116.0, _panel_zonas.get_rect().end.y + 12.0)
+	_parte.actualizar(simulacion, comandante)
+	_minimapa.parte = _parte.parte
 	_minimapa.actualizar(delta)
 	_decisiones.actualizar(simulacion, seleccion, _camara, fraccion)
 	_panel_seleccion.actualizar(simulacion, seleccion, _control.modo(), delta)
@@ -565,6 +573,8 @@ func _atender_zona(evento: Dictionary) -> void:
 			_avisos.decir("Oleada %d rechazada. %s" % [evento.oleada, "La siguiente, en %d s." % ceili(espera) if espera >= 0.0 else "Era la última: aguanta un poco más."])
 		Simulacion.Evento.CONTRAATAQUE:
 			_avisos.decir("Contraataque. Van por %s en %d s. Decide a quién dejas ahí." % [zona.nombre, simulacion.zonas.datos.segundos_de_alerta])
+			if Ritmo.con_pausa:
+				_pausar(true)
 		Simulacion.Evento.ZONA_PERDIDA:
 			_avisos.decir("Perdiste %s. Puedes recuperarla." % zona.nombre)
 		Simulacion.Evento.ZONA_TOMADA:
@@ -616,7 +626,7 @@ func _dejar_de_pilotar() -> void:
 
 
 func _tapados() -> Array[Control]:
-	return [_panel_economia, _panel_seleccion, _panel_edificio, _grupos, _barras, _letreros, _marcador, _panel_zonas, _senales_zonas, _decisiones,
+	return [_panel_economia, _panel_seleccion, _panel_edificio, _grupos, _barras, _letreros, _marcador, _parte, _panel_zonas, _senales_zonas, _decisiones,
 		_minimapa, _control, $Interfaz/Panel]
 
 
@@ -798,6 +808,15 @@ func _unhandled_input(evento: InputEvent) -> void:
 func _cambiar_ritmo(hacia: int) -> void:
 	Ritmo.poner(Ritmo.lugar() + hacia)
 	_avisos.decir("Ritmo: %s." % Ritmo.nombre().to_lower())
+
+
+## La ofensiva enemiga cambió de fase.
+func _dar_parte(texto: String, urge: bool) -> void:
+	_avisos.decir(texto)
+	if urge:
+		_sonido.tocar_interfaz(&"alarma")
+	if Ritmo.con_pausa and _parte.parte.fase == Comandante.Fase.REUNION:
+		_pausar(true)
 
 
 func _pausar(si: bool) -> void:

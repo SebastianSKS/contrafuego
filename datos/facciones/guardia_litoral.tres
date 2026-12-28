@@ -32,6 +32,7 @@ descripcion = "Ejército regular, con buena puntería y mejores blindados.
 Sus camiones traen más en los viajes largos.
 Pero todo les cuesta más."
 puesto = ExtResource("6")
+suministros_iniciales = 240
 tropa_de_zonas = Array[ExtResource("unidad")]([ExtResource("z_fusilero"), ExtResource("z_ametrallador"), ExtResource("z_fusilero"), ExtResource("z_antiblindaje"), ExtResource("z_fusilero"), ExtResource("z_fusilero"), ExtResource("z_ametrallador"), ExtResource("z_fusilero"), ExtResource("z_tirador"), ExtResource("z_antiblindaje")])
 vehiculos_de_zonas = Array[ExtResource("unidad")]([ExtResource("z_camioneta"), ExtResource("z_camioneta"), ExtResource("z_blindado"), ExtResource("z_tanque")])
 pelotones_de_zonas = Array[ExtResource("escuadra")]([ExtResource("p_fusileros"), ExtResource("p_asalto")])

@@ -289,6 +289,7 @@ func pedir(cual: StringName) -> void:
 		&"orden_orientar": pedir_orientar()
 		&"orden_atrincherar": atrincherar()
 		&"orden_escuadra": hacer_escuadra()
+		&"orden_replegar": replegar()
 		TECLA_CASA: pedir_casa()
 
 
@@ -838,6 +839,21 @@ func atrincherar(encadenar := false) -> void:
 	aviso.emit("Cavan donde están: %d s cada quien. Cualquier orden los detiene." % Ingenieria.POZO.duracion)
 
 
+## Vuelven corriendo, sin tirar, al hospital o a la base que más les convenga.
+func replegar() -> void:
+	var elegidos := _elegidos()
+	if elegidos.is_empty():
+		return
+	_dejar_de_elegir()
+	var refugio := Repliegue.refugio(_simulacion, elegidos[0])
+	if refugio == null:
+		aviso.emit("No queda a dónde replegarse.")
+		return
+	_mandar(Orden.replegar(BANDO, _seleccion.ids()))
+	_vista_ordenes.marcar(refugio.fachada(elegidos[0].posicion), VistaOrdenes.COLOR_ORDEN)
+	aviso.emit("Se repliegan: %s. No tiran hasta llegar; cualquier orden los detiene." % refugio.datos.nombre)
+
+
 ## Los elegidos quedan como una sola escuadra: así se parte una o se juntan varias.
 func hacer_escuadra() -> void:
 	var ids := _seleccion.ids()
@@ -1127,6 +1143,8 @@ func _unhandled_input(evento: InputEvent) -> void:
 		atrincherar(tecla != null and tecla.shift_pressed)
 	elif evento.is_action_pressed(&"orden_escuadra"):
 		hacer_escuadra()
+	elif evento.is_action_pressed(&"orden_replegar"):
+		replegar()
 	elif evento.is_action_pressed(&"orden_bajar"):
 		bajar(tecla != null and tecla.shift_pressed)
 	elif evento.is_action_pressed(&"cancelar"):

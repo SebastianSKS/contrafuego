@@ -203,7 +203,7 @@ func prueba_atacar_persigue_y_prefiere_al_ordenado() -> void:
 	verificar_igual(unidad.objetivo, cercano.id, "sin orden le tira al cercano")
 	sim.ordenar(Orden.atacar(0, [unidad.id], lejano.id))
 	var tirados_al_lejano := 0
-	for i in 90 * Simulacion.TICKS_POR_SEGUNDO:
+	for i in 150 * Simulacion.TICKS_POR_SEGUNDO:
 		sim.avanzar()
 		for evento in sim.eventos:
 			if evento.tipo == DISPARO and evento.id == unidad.id and evento.blanco == lejano.id:
@@ -294,7 +294,7 @@ func prueba_la_punteria_es_la_que_dicen_los_datos() -> void:
 	manso.arma.alcance = 1.0
 	var blanco := sim.crear_unidad(manso, 1, Vector2(35, 15))
 	var disparos := _disparos_de(sim, tirador.id, 600.0)
-	var aciertos := (blanco.datos.vida - blanco.vida) / FUSILERO.arma.dano
+	var aciertos := (blanco.datos.vida - blanco.vida) / (FUSILERO.arma.dano * FUSILERO.arma.contra_gente)
 	var esperada := FUSILERO.arma.precision * (1.0 - 0.5 * 15.0 / FUSILERO.arma.alcance)
 	verificar(disparos > 800, "muestra suficiente: %d" % disparos)
 	verificar(absf(aciertos / disparos - esperada) < 0.05,
