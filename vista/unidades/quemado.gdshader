@@ -21,7 +21,8 @@ void vertex() {
 
 // El mismo dibujo por los tres lados, sin que se estire en ninguno.
 vec3 mancha(float por_metro) {
-	vec3 peso = pow(abs(normalize(cara)), vec3(4.0));
+	// Donde se juntan dos caras opuestas, la dirección puede salir en cero.
+	vec3 peso = pow(abs(normalize(cara + vec3(0.0, 0.001, 0.0))) + 0.001, vec3(4.0));
 	peso /= peso.x + peso.y + peso.z;
 	return texture(desgaste, lugar.zy * por_metro).rgb * peso.x + texture(desgaste, lugar.xz * por_metro).rgb * peso.y
 		+ texture(desgaste, lugar.xy * por_metro).rgb * peso.z;
@@ -31,7 +32,8 @@ void fragment() {
 	vec3 grande = mancha(0.31);
 	vec3 chica = mancha(1.3);
 	// De la pintura solo queda lo claro y lo oscuro, casi negros.
-	float tono = dot(pow(COLOR.rgb, vec3(2.2)), vec3(0.3, 0.6, 0.1));
+	// En la orilla de una cara, el suavizado puede dar un color apenas menor que cero.
+	float tono = dot(pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2)), vec3(0.3, 0.6, 0.1));
 	vec3 color = HOLLIN + vec3(0.10, 0.092, 0.08) * tono;
 	float pelado = smoothstep(0.46, 0.60, grande.r * 0.75 + chica.g * 0.25);
 	color = mix(color, mix(OXIDO, OXIDO_CLARO, smoothstep(0.4, 0.75, chica.r)) * (0.35 + 1.1 * sqrt(tono)), pelado * 0.9);

@@ -26,8 +26,10 @@ extends Resource
 
 @export_group("Aspecto")
 ## Piezas que salen donde hay un árbol, al azar. Repetir una la hace más común.
-@export var arboles: PackedStringArray = ["arbol_pino", "arbol_pino", "arbol_roble", "arbol_roble", "arbol_roble",
-	"arbol_roble", "arbol_roble", "arbol_alamo", "arbol_alamo", "arbol_pino", "arbol_jacaranda", "arbol_quemado"]
+@export var arboles: PackedStringArray = ["arbol_pino", "arbol_pino", "arbol_ralo", "arbol_ralo", "arbol_ralo",
+	"arbol_seco", "arbol_seco", "arbol_seco", "arbol_roble", "arbol_alamo", "arbol_quemado", "arbol_partido"]
+## Su luz y su aire. Vacío, cielo cerrado, o nieve si está nevado.
+@export var clima: DatosClima
 ## El agua es de mar y no de río.
 @export var mar := false
 ## Familia de los letreros y anuncios de toda la ciudad (ver VistaCasas.MARCAS). Vacía,

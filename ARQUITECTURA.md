@@ -129,12 +129,12 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 
 ## 4i. Texturas y desgaste
 
-- `texturas.py` calcula cinco imágenes en `arte/texturas/`. Se rehacen con `GENERAR_MODELOS.bat`, como los modelos.
+- `texturas.py` calcula las imágenes de `arte/texturas/`, menos las bocanadas y las manchas, que son de `efectos.py`. Se rehacen con `GENERAR_MODELOS.bat`, como los modelos.
 - **Suelo** (`suelo.gdshader`): `VistaMapa` hace una imagen con un píxel por celda que dice qué hay (tierra, pasto, cemento, tablas o agua). El shader mezcla ahí el dibujo fino de `suelo.png`. Ese dibujo trae la sombra del relieve ya pintada para el sol de `principal.tscn`: si se gira el sol, hay que cambiar `SOL` en el script.
 - **Casas, árboles y edificios** (`superficie.gdshader`): grano, manchas, chorreaduras y mugre según el lugar en el mundo, así dos piezas iguales no se ven igual. Las piezas con `Malla.pared` llevan alfa 0 en los vértices: esas se descascaran hasta el ladrillo.
 - **Unidades:** usan el material normal de Godot, que hace falta para la silueta tras las casas. El camuflaje es una textura; su orilla izquierda es blanca y ahí apunta todo lo que no es tela.
 - **Humo** (`humo.gdshader`): planos que miran a la cámara, todos en un `MultiMesh`.
-- **Cráteres** (`Crateres`): hasta 256; el más nuevo reemplaza al más viejo. Son de la vista: no se guardan ni cambian la simulación.
+- **Cráteres** (`Crateres`): hasta 256 de la partida; el más nuevo reemplaza al más viejo. Los que ya estaban, en la 4zs. Son de la vista: no se guardan ni cambian la simulación.
 
 **Anuncios ilustrados.** Los originales están en `arte/anuncios/originales/`. `python herramientas/anuncios/preparar.py` los recorta y los junta en `hoja.png`, y anota en `hoja.json` dónde quedó cada uno. `marcas.py` los pega con `Malla.imagen()`, que corre la U en 2: así sabe `superficie.gdshader` que esa cara va con la hoja y no con color por vértice. No agrega materiales ni órdenes de dibujo. Los tres carteles políticos están aparte, en `arte/privado/politicos/`, que Git ignora: traen siglas reales. Sin ellos el juego funciona igual; solo no se puede rehacer la hoja. Una marca nueva: su imagen en `originales/`, su recorte en `preparar.py`, su renglón en `ILUSTRADAS` y el número en `VistaCasas.MARCAS`.
 
@@ -327,7 +327,7 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 
 - `DatosMapa.nieve` lo activa todo: en esos mapas el agua se vuelve `Celda.HIELO`, que se pisa a pie y no en vehículo, y `MapaSim` frena fuera de los caminos.
 - `herramientas/mapas/invierno.py` hace el mapa a partir de Paso de Varn. Si cambia el original, se vuelve a correr.
-- La nieve se pinta en los shaders con el parámetro global `nieve`; `Invierno` (`vista/mapa/`) pone la luz, los copos y la textura de huellas.
+- La nieve se pinta en los shaders con el parámetro global `nieve`; `Invierno` (`vista/mapa/`) lleva la textura de huellas. La luz y los copos son del clima (4zs).
 
 ## 4zj. Fortín
 
@@ -429,6 +429,19 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 - **Colores:** `humo.gdshader` recibe sRGB; `bala.gdshader`, lineal. Lo que pasa mucho de 1 se ve blanco por la curva de pantalla, no del color pedido.
 - `VistaCombate.empezar_tick()` va antes de los eventos: las explosiones del tick dicen a dónde sale aventado quien muere en él.
 
+## 4zs. Tono: clima, sangre y caídos (30)
+
+- Todo es vista, salvo la lista de muertos, que es de `Informe`.
+- **Clima:** `DatosClima` (`datos/climas/`) trae luz, tono de la imagen, bruma, viento, mojado y lo que cae. `DatosMapa.clima` dice cuál; sin él, cielo cerrado o nieve. `Ambiente` lo pone en pantalla. Un clima nuevo es un `.tres` y nada más.
+- **Parámetros globales de los shaders:** `mojado` (charcos y lodo), `lluvia` y `viento`. El viento mueve humo, bruma y rescoldos: se fija en un solo lugar.
+- El tono de la imagen es una curva de color (`Environment.adjustment_color_correction`): lo oscuro tira a frío y lo claro a cálido. `orillas.gdshader` oscurece las orillas y pone grano; va debajo de la interfaz.
+- **`Manchas`:** un `MultiMesh` con toda la sangre. 360 lugares son de salpicaduras y 540 de charcos y rastros, para que una balacera no borre los charcos.
+- **`Caidos`** se hace cargo del modelo de quien muere. Al quedar quieto, `ModeloSoldado.quieta()` calca su postura en una malla sin esqueleto que comparten los que cayeron igual. Sin pantalla no se puede calcar: las pruebas ponen una malla cualquiera.
+- **`Rescoldos`** elige coches y troncos con un orden fijo por mapa y solo echa humo cerca de lo que se ve. Al llegar la cámara, suelta la columna entera con edades distintas.
+- **`Crateres.sembrar()`** pone los hoyos viejos en lugares fijos del `MultiMesh`; los de la partida reciclan los demás. `crater.png` trae cuatro dibujos con su relieve en R y G; `crater.gdshader` los alumbra y los llena de agua según `mojado`.
+- **`Informe.caidos`:** por bando, `{quien, oficio, tick, como}`, hasta 400. `como` es "sangre", "estallido", "a bordo" o "preso"; las frases son de `PantallaFinal.FINALES`.
+- **A lo lejos:** `Sonido.LEJOS` dice cada cuántos segundos suena algo que no es de la partida y a qué distancia. No sale de ningún evento.
+
 ## 4zf. Mapa vivo
 
 - Todo es vista: nada entra a la simulación ni al guardado.
@@ -439,9 +452,9 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 ## 4zd. Menús, teclas y dificultad
 
 - **Aspecto:** colores, letras y placas salen de `Estilo`. `herramientas/interfaz/tema.gd` los vuelca en dos temas: `interfaz/tema.tres`, el de la partida, e `interfaz/papel.tres`, el de los menús. Tras cambiar `Estilo` hay que correrlo.
-- **Papel:** `Estilo.de_papel(panel)` cambia de tema un panel y todo lo que lleva dentro; `Estilo.ficha()` da un recorte. La barda, el rótulo, el papel y los carteles los pinta `python herramientas/interfaz/papel.py` en `arte/interfaz/`.
+- **Papel:** `Estilo.de_papel(panel)` cambia de tema un panel y todo lo que lleva dentro; `Estilo.ficha()` da un recorte. El rótulo y el papel los pinta `python herramientas/interfaz/papel.py` en `arte/interfaz/`.
 - `Estilo.acento` es el color del ejército y se fija antes de crear los paneles.
-- **Inicio:** `inicio.gd` arma la portada y "Nueva partida". Una ciudad más en `ciudades` sale sola en la lista. Las portadas las toma `herramientas/iconos/portada.gd` en una calle de Villa Salitre.
+- **Inicio:** `inicio.gd` arma la portada y "Nueva partida". Una ciudad más en `ciudades` sale sola en la lista. Las portadas las toma `herramientas/iconos/portada.gd` en una calle de Villa Salitre, una por ejército, más `lejos.png`, que dice qué tan lejos está cada punto: con ella `portada.gdshader` mueve la foto como si tuviera fondo.
 - `MenuPausa` es el último nodo de `Interfaz`: recibe las teclas primero y, abierto, no deja pasar ninguna. `PanelPartidas` y `PanelOpciones` se usan también en el inicio.
 - **Teclas:** `Acciones.TECLAS` trae las originales y `Acciones.tecla()`, la actual. Ningún texto debe escribir una tecla a mano: se usa `{accion}` con `Acciones.con_teclas()`, o el grupo `con_teclas` y su función `poner_teclas()`. Una acción nueva va también en `NOMBRES`, o no pasa las pruebas.
 - `Estilo.boton_seguro` es para todo lo que borra o abandona algo: el primer clic pregunta.
@@ -632,8 +645,13 @@ Los modelos cuestan cerca de un tercio de los FPS de media y bastante menos en e
 
 La simulación no cambió. El costo es de la tarjeta gráfica: texturas, árboles con hojas y mugre calculada en cada píxel.
 
+### Entrega 30 (tono)
+50 contra 50 con blindados en Villa Salitre, alternando versiones con la PC libre y conectada: 134 y 137 FPS de media, y 67 y 68 en el peor 1 %. Antes del cambio, 135 y 138, y 66 y 66. El clima, la sangre, los cuerpos y los hoyos no se notan.
+- **Los cuerpos salen casi gratis** porque al quedar quietos se calca su postura en una malla sin esqueleto, que comparten todos los que cayeron igual.
+- **Un color negativo elevado a una potencia da NaN**, y con suavizado de bordes una sola muestra así se vuelve un destello blanco. En los sombreadores se recorta a 0 antes de `pow`.
+
 ### Entrega 29 (combate)
-Las 635 pasaron. 50 contra 50 con blindados en Villa Salitre, vueltas alternadas con corriente: 115, 127, 125 y 124 FPS (el 1% peor, 60 a 63); la versión anterior en las mismas vueltas, 134, 130 y 128 (63 a 65). Con batería las dos bajan a la mitad: hay que medir siempre conectada.
+Las 636 pasaron. 50 contra 50 con blindados en Villa Salitre, vueltas alternadas con corriente: 115, 127, 125 y 124 FPS (el 1% peor, 60 a 63); la versión anterior en las mismas vueltas, 134, 130 y 128 (63 a 65). Con batería las dos bajan a la mitad: hay que medir siempre conectada.
 Difícil gana 3 de 3 y Fácil pierde 3 de 3. Por puntos, el jugador automático gana 5 de 24.
 
 | Computadora contra computadora | Litoral | Interior |

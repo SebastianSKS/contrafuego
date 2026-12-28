@@ -3,7 +3,7 @@ extends Control
 ## Por dónde vienen las oleadas y los contraataques: una flecha roja en el lugar o, si queda
 ## fuera de la pantalla, en la orilla y apuntando hacia allá.
 
-const COLOR := Color(1.0, 0.3, 0.22)
+const COLOR := Color(0.87, 0.18, 0.12)
 ## Lo que ocupan los paneles: arriba e izquierda, abajo y derecha. Ahí la flecha no se vería.
 const MARGEN := Vector2(90, 200)
 const MARGEN_FINAL := Vector2(400, 190)

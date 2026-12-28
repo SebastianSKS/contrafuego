@@ -46,10 +46,13 @@ const LUGARES: PackedStringArray = ["San Isidro", "Santa Rita", "El Mezquite", "
 const CON_AGUA: PackedStringArray = ["del Río", "del Vado", "de la Ribera", "del Puente"]
 const SIN_AGUA: PackedStringArray = ["del Llano", "del Monte", "de la Sierra", "del Camino"]
 const VEGETACION: Array[PackedStringArray] = [
-	["arbol_pino", "arbol_pino", "arbol_pino", "arbol_roble", "arbol_quemado"],
-	["arbol_roble", "arbol_roble", "arbol_alamo", "arbol_jacaranda", "arbol_pino"],
-	["palmera", "palmera", "arbol_roble", "arbol_jacaranda"],
+	["arbol_pino", "arbol_pino", "arbol_pino", "arbol_seco", "arbol_quemado", "arbol_partido"],
+	["arbol_ralo", "arbol_ralo", "arbol_seco", "arbol_seco", "arbol_alamo", "arbol_quemado"],
+	["palmera", "palmera", "arbol_seco", "arbol_partido"],
 ]
+## Solo cambian cómo se ve.
+const CLIMAS: Array[DatosClima] = [preload("res://datos/climas/nublado.tres"), preload("res://datos/climas/humareda.tres"),
+	preload("res://datos/climas/llovizna.tres"), preload("res://datos/climas/neblina.tres")]
 
 var _azar := RandomNumberGenerator.new()
 var _celdas: PackedStringArray = []
@@ -75,6 +78,11 @@ static func crear(numero: int) -> DatosMapa:
 		if datos and sirve(datos):
 			return datos
 	return null
+
+
+## Va aparte del resto del trazo: no cambia ningún mapa.
+static func clima_de(numero: int) -> DatosClima:
+	return CLIMAS[hash([numero, "clima"]) % CLIMAS.size()]
 
 
 ## Si caben las bases y todo se alcanza, a pie y en vehículo.
@@ -141,6 +149,7 @@ func _trazar(numero: int, intento: int) -> DatosMapa:
 		datos.puntos_suministro.append(Vector2(LADO, LADO) - punto)
 	datos.adornos = _adornos
 	datos.arboles = VEGETACION[_azar.randi() % VEGETACION.size()]
+	datos.clima = clima_de(numero)
 	var apellidos := CON_AGUA if con_rio else SIN_AGUA
 	datos.nombre = "%s %s" % [LUGARES[_azar.randi() % LUGARES.size()], apellidos[_azar.randi() % apellidos.size()]]
 	datos.descripcion = "%s. %d casas%s." % ["Un río que se cruza por cinco puentes" if con_rio else "Campo abierto, sin río",

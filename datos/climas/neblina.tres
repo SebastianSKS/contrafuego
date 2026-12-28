@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="DatosClima" format=3]
+
+[ext_resource type="Script" path="res://datos/climas/datos_clima.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Neblina de mar"
+sol = Color(0.85, 0.88, 0.9, 1)
+fuerza_sol = 0.85
+altura_sol = 34.0
+sombra = 0.5
+cielo = Color(0.6, 0.66, 0.7, 1)
+fuerza_cielo = 0.78
+saturacion = 0.66
+bruma = 0.62
+color_bruma = Color(0.55, 0.6, 0.62, 1)
+viento = Vector2(0.3, 0.05)
+mojado = 0.55
+exposicion = 1.12

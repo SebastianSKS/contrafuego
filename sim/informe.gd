@@ -9,6 +9,8 @@ const TICKS_ENTRE_MUESTRAS := 10 * Simulacion.TICKS_POR_SEGUNDO
 const DESTACADOS := 3
 ## Muestras que abarca la peor racha: un minuto.
 const RACHA := 6
+## Nombres de caídos que se guardan de cada bando.
+const LISTA_MAXIMA := 400
 enum { LLEGARON, PERDIDOS, DERRIBOS }
 
 ## Desde qué tick cuenta. Solo es mayor que 0 si la partida guardada no traía informe.
@@ -27,6 +29,9 @@ var muestras: Array[Array] = []
 var momentos: Array[Dictionary] = []
 ## Los mejores de cada bando que ya no están: {quien, experiencia, derribados, fin}.
 var ausentes: Array[Array] = [[], []]
+## Los que no volvieron, por bando y en orden: {quien, oficio, tick, como}. "como" es "sangre",
+## "estallido", "a bordo" o "preso".
+var caidos: Array[Array] = [[], []]
 
 
 func llego(unidad: Unidad) -> void:
@@ -38,6 +43,9 @@ func perdio(sim: Simulacion, unidad: Unidad, preso := false) -> void:
 	if total(unidad.bando, PERDIDOS) == 0:
 		momentos.append({tick = sim.tick, bando = unidad.bando, edificio = ""})
 	_de(unidad)[PERDIDOS] += 1
+	if not unidad.datos.es_vehiculo and caidos[unidad.bando].size() < LISTA_MAXIMA:
+		caidos[unidad.bando].append({quien = Escalafon.tratamiento(unidad), oficio = unidad.datos.nombre, tick = sim.tick,
+			como = "preso" if preso else "a bordo" if unidad.transporte else "sangre" if unidad.muere_en >= 0 else "estallido"})
 	if unidad.experiencia > 0.0:
 		ausentes[unidad.bando].append(_ficha(unidad, "preso" if preso else "murió"))
 		_recortar(ausentes[unidad.bando])
@@ -117,7 +125,7 @@ func estado() -> Array:
 		tipos.sort()
 		for tipo: String in tipos:
 			cuentas.append([bando, tipo, tropas[bando][tipo]])
-	return [cuentas, derribadas, levantados, derrumbados, capturas, muestras.size(), momentos.size()]
+	return [cuentas, derribadas, levantados, derrumbados, capturas, muestras.size(), momentos.size(), caidos[0].size(), caidos[1].size()]
 
 
 func _de(unidad: Unidad) -> Array:

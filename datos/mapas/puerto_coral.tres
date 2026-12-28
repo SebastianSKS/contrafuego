@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="DatosMapa" format=3]
 
 [ext_resource type="Script" path="res://datos/mapas/datos_mapa.gd" id="1"]
+[ext_resource type="Resource" path="res://datos/climas/neblina.tres" id="clima"]
 
 [resource]
 script = ExtResource("1")
@@ -19,7 +20,8 @@ zonas = Dictionary[String, Vector2]({
 "Muelle nuevo": Vector2(113.5, 87.5),
 "Base enemiga": Vector2(107.5, 38.5)
 })
-arboles = PackedStringArray("palmera", "palmera", "palmera", "arbol_roble")
+arboles = PackedStringArray("palmera", "palmera", "palmera", "arbol_seco", "arbol_partido")
+clima = ExtResource("clima")
 mar = true
 adornos = Dictionary[String, PackedVector3Array]({
 "grua": PackedVector3Array(53, 15.5, 0, 75, 112.5, 180, 53, 31.5, 0, 75, 96.5, 180),

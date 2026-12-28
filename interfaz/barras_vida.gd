@@ -13,21 +13,21 @@ const TAMANO_EDIFICIO := Vector2(110.0, 9.0)
 const TICKS_BARRA_CASA := 8 * Simulacion.TICKS_POR_SEGUNDO
 ## Cuánto dice "Bajo fuego" un edificio propio desde el último golpe.
 const TICKS_ALARMA := 4 * Simulacion.TICKS_POR_SEGUNDO
-const COLOR_OBRA := Color(0.55, 0.8, 1.0)
-const COLOR_DISPUTA := Color(1.0, 0.72, 0.25)
+const COLOR_OBRA := Color(0.62, 0.74, 0.8)
+const COLOR_DISPUTA := Color(0.85, 0.62, 0.26)
 const TAMANO_PUNTO := Vector2(80.0, 8.0)
-const COLOR_FONDO := Color(0.03, 0.04, 0.04, 0.85)
-const COLOR_SANO := Color(0.42, 0.86, 0.45)
-const COLOR_HERIDO := Color(0.95, 0.75, 0.25)
-const COLOR_GRAVE := Color(0.95, 0.32, 0.25)
-const COLOR_SUPRESION := Color(1.0, 0.85, 0.2)
-const COLOR_ESCUDO := Color(0.6, 0.85, 1.0)
+const COLOR_FONDO := Color(0.035, 0.035, 0.033, 0.85)
+const COLOR_SANO := Color(0.52, 0.67, 0.42)
+const COLOR_HERIDO := Color(0.84, 0.63, 0.26)
+const COLOR_GRAVE := Color(0.8, 0.23, 0.16)
+const COLOR_SUPRESION := Color(0.9, 0.74, 0.26)
+const COLOR_ESCUDO := Color(0.62, 0.74, 0.8)
 const TAMANO_LETRERO := 15
 const ALTO_SUPRESION := 3.0
 const RADIO_RELOJ := 10.0
 ## Metros sobre el suelo donde va la señal de un herido.
 const ALTO_HERIDO := 1.3
-const COLOR_GALON := Color(1.0, 0.82, 0.3)
+const COLOR_GALON := Color(0.86, 0.7, 0.34)
 ## Cuánto se ve la barra de quien acaba de ascender.
 const TICKS_ASCENSO := 4 * Simulacion.TICKS_POR_SEGUNDO
 const ESCUDO: PackedVector2Array = [Vector2(-5, -6), Vector2(5, -6), Vector2(5, 1), Vector2(0, 7), Vector2(-5, 1)]

@@ -395,7 +395,7 @@ func prueba_un_medico_salva_a_un_herido_con_un_clic() -> void:
 	_avanzar(1.0)
 	verificar_igual(_elegidas(), [3], "el herido no obedece: sale de la selección")
 	verificar_igual(barras.heridos_visibles(), 1, "se señala cuánto le queda")
-	verificar_igual(String(vista.modelo_de(2).postura()), "herido", "está en el suelo")
+	verificar(String(vista.modelo_de(2).postura()).begins_with("herido"), "está en el suelo")
 	_tecla(KEY_4)
 	verificar_igual(_elegidas(), [3], "llamar al grupo elige a los que están en pie")
 	_clic(_suelo(caido.posicion), MOUSE_BUTTON_RIGHT)
@@ -414,7 +414,7 @@ func prueba_un_medico_salva_a_un_herido_con_un_clic() -> void:
 	verificar(se_arrodillo, "se arrodilla a atenderlo")
 	verificar(sim.unidad(2) == caido, "lo salva")
 	_avanzar(1.5)
-	verificar(String(vista.modelo_de(2).postura()) != "herido", "se pone de pie")
+	verificar(not String(vista.modelo_de(2).postura()).begins_with("herido"), "se pone de pie")
 	verificar_igual(barras.heridos_visibles(), 0, "y desaparece la señal")
 	_tecla(KEY_4)
 	verificar_igual(_elegidas(), [2, 3], "sigue en su grupo")
@@ -1139,13 +1139,13 @@ func prueba_el_blindado_se_elige_se_dibuja_y_estalla() -> void:
 	var canon := modelo.global_position.direction_to(modelo.boca_del_arma())
 	verificar(Vector2(canon.x, canon.z).normalized().dot(Vector2.UP) > 0.8, "la torreta mira al enemigo")
 	tanque.vida = 0.0
-	var marcas: int = _juego.get_node("VistaCombate").crateres()
+	var marcas: int = _juego.get_node("VistaCombate").crateres.cuantos()
 	var bocanadas: int = _juego.get_node("VistaCombate").particulas.bocanadas
 	_avanzar(0.1)
 	verificar(sim.unidad(tanque.id) == null and vista.modelo_de(tanque.id) == null, "se destruye")
 	verificar_igual(_elegidas(), [], "y deja de estar elegido")
 	verificar(_juego.get_node("VistaCombate").particulas.bocanadas >= bocanadas + 20, "con explosión")
-	verificar(_juego.get_node("VistaCombate").crateres() > marcas, "y queda la marca en el suelo")
+	verificar(_juego.get_node("VistaCombate").crateres.cuantos() > marcas, "y queda la marca en el suelo")
 	_juego.free()
 
 
@@ -1558,7 +1558,7 @@ func prueba_llevarse_a_un_herido_con_un_clic() -> void:
 	_avanzar(0.5)
 	verificar(lleva.sujeta, "lo tiene agarrado")
 	verificar_igual(String(vista.modelo_de(lleva.id).postura()), "arrastrar", "se ve que tira de él")
-	verificar_igual(String(vista.modelo_de(2).postura()), "herido", "y al otro en el suelo")
+	verificar(String(vista.modelo_de(2).postura()).begins_with("herido"), "y al otro en el suelo")
 	verificar(vista.modelo_de(2).position.distance_to(Vector3(caido.posicion.x, 0, caido.posicion.y)) < 0.3, "va con él")
 	_juego.free()
 
@@ -1977,7 +1977,7 @@ func prueba_derribos_se_ven_y_se_avisan() -> void:
 		nave.vida = 0.0
 		_avanzar(0.1)
 		verificar(aire.modelo_de(nave.id) == null, "deja de volar")
-		verificar(["Derribaron tu", "¡Derribaste un"][bando] in _juego.get_node("Interfaz/Avisos").text, "y se dice")
+		verificar(["Derribaron tu", "Derribaste un"][bando] in _juego.get_node("Interfaz/Avisos").text, "y se dice")
 	_juego.free()
 
 

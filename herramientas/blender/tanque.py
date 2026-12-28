@@ -5,7 +5,7 @@ from comun import BANDO, BANDO_OSCURO, TELA, TELA_CLARA, TELA_OSCURA, color, exp
 from ligeros import BAJOS, FARO, GOMA, LONA, METAL, VIDRIO, nueva
 
 ACERO = color("4d5552")
-COSTAL = color("9a8660")
+COSTAL = color("776a50")
 
 TORRETA = (0, 1.34, 0.12)
 RADIO_RUEDA = 0.33

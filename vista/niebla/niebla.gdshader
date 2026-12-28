@@ -21,7 +21,13 @@ uniform vec3 color_suyo : source_color = vec3(0.9, 0.5, 0.2);
 uniform sampler2D cerrado_antes : filter_linear, repeat_disable, hint_default_black;
 uniform sampler2D cerrado : filter_linear, repeat_disable, hint_default_black;
 uniform float apertura = 1.0;
-uniform vec3 color_cerrado : source_color = vec3(0.36, 0.41, 0.44);
+uniform vec3 color_cerrado : source_color = vec3(0.33, 0.325, 0.31);
+
+// Jirones de bruma que corren pegados al suelo.
+uniform sampler2D nubes : filter_linear_mipmap, repeat_enable;
+uniform float bruma = 0.0;
+uniform vec3 color_bruma : source_color = vec3(0.5);
+uniform vec2 deriva = vec2(0.3, 0.1);
 
 void vertex() {
 	POSITION = vec4(VERTEX.xy, 1.0, 1.0);
@@ -45,16 +51,30 @@ void fragment() {
 	vec3 color = de_quien > 0.0 ? color_mio : color_suyo;
 	// Las dos capas, el velo sobre lo oscuro, en una sola.
 	ALPHA = 1.0 - (1.0 - oscuro) * (1.0 - velo);
-	vec3 mezclado = vec3(0.02, 0.035, 0.05) * oscuro * (1.0 - velo) + color * velo;
-	// Sobre lo cerrado, un banco de humo rayado que apenas deja adivinar las casas, con orilla clara.
+	vec3 mezclado = vec3(0.022, 0.024, 0.025) * oscuro * (1.0 - velo) + color * velo;
+	// Sobre lo cerrado, un banco de humo que se arrastra y apenas deja adivinar las casas, con orilla.
 	float tapado = mix(texture(cerrado_antes, uv).r, texture(cerrado, uv).r, apertura) * dentro;
 	float banco = smoothstep(0.35, 0.75, tapado);
-	float raya = smoothstep(0.35, 0.65, abs(fract((lugar.x + lugar.z) / 7.0) * 2.0 - 1.0));
-	float filo = smoothstep(0.35, 0.48, tapado) * (1.0 - smoothstep(0.52, 0.65, tapado));
-	float cubre = banco * 0.86;
-	mezclado = mezclado * (1.0 - cubre) + color_cerrado * (0.88 + 0.12 * raya) * cubre;
-	ALPHA = 1.0 - (1.0 - ALPHA) * (1.0 - cubre);
-	mezclado = mix(mezclado, vec3(0.75, 0.42, 0.06), filo * 0.6);
-	ALPHA = mix(ALPHA, 1.0, filo * 0.6);
+	// Solo al ras del suelo: en las copas de los árboles salía a pedazos.
+	float filo = smoothstep(0.38, 0.48, tapado) * (1.0 - smoothstep(0.52, 0.62, tapado)) * (1.0 - smoothstep(0.35, 0.8, lugar.y));
+	float cubre = 0.0;
+	if (banco > 0.0) {
+		vec2 va = lugar.xz - deriva * TIME * 1.4;
+		float espeso = textureLod(nubes, va / 97.0, 2.5).r * 0.6 + textureLod(nubes, (va.yx - deriva * TIME) / 38.0 + 0.3, 2.5).g * 0.4;
+		cubre = banco * mix(0.8, 0.97, espeso);
+		mezclado = mezclado * (1.0 - cubre) + color_cerrado * mix(0.34, 1.0, espeso) * cubre;
+		ALPHA = 1.0 - (1.0 - ALPHA) * (1.0 - cubre);
+	}
+	mezclado = mix(mezclado, vec3(0.42, 0.3, 0.12), filo * 0.75);
+	ALPHA = mix(ALPHA, 1.0, filo * 0.75);
+	if (bruma > 0.0) {
+		vec2 corre = deriva * TIME;
+		float jiron = textureLod(nubes, (lugar.xz - corre * 0.8) / 83.0, 2.0).g * 0.62 + textureLod(nubes, (lugar.zx - corre * 1.7) / 31.0 + 0.4, 2.0).g * 0.38;
+		// Baja en lo hondo de las calles; los techos asoman.
+		float baja = exp(-max(lugar.y, 0.0) * 0.42);
+		float niebla = bruma * baja * (0.18 + 0.82 * smoothstep(0.35, 0.8, jiron)) * dentro * (1.0 - cubre);
+		mezclado = mezclado * (1.0 - niebla) + color_bruma * mix(0.45, 1.0, visto) * niebla;
+		ALPHA = 1.0 - (1.0 - ALPHA) * (1.0 - niebla);
+	}
 	ALBEDO = mezclado / max(ALPHA, 0.001);
 }

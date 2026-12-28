@@ -3,9 +3,9 @@ extends Node3D
 ## Dibuja los edificios de la simulación y la silueta del que se va a colocar.
 ## Los del rival aparecen al descubrirlos y desde entonces se ven siempre.
 
-const COLOR_PERMITIDO := Color(0.45, 1.0, 0.6, 0.4)
-const COLOR_IMPEDIDO := Color(1.0, 0.35, 0.28, 0.4)
-const COLOR_ALCANCE := Color(0.6, 1.0, 0.75, 0.35)
+const COLOR_PERMITIDO := Color(0.72, 0.8, 0.56, 0.4)
+const COLOR_IMPEDIDO := Color(0.86, 0.22, 0.14, 0.4)
+const COLOR_ALCANCE := Color(0.84, 0.86, 0.74, 0.35)
 const ALBANIL := preload("res://arte/edificios/albanil.glb")
 ## Cada cuántos ticks se vuelve a ver qué celdas estorban a lo que se va a colocar.
 const TICKS_POR_REVISION := 4

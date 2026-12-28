@@ -10,7 +10,7 @@ CAMBIOS = {
     "descripcion": '"El mismo pueblo, nevado. El río se congeló: a pie se cruza por donde sea, despacio y sin cubierta. Los vehículos siguen necesitando los puentes."',
 }
 NUEVOS = '''nieve = true
-arboles = PackedStringArray("arbol_pino", "arbol_pino", "arbol_pino", "arbol_pino", "arbol_quemado", "arbol_alamo")
+arboles = PackedStringArray("arbol_pino", "arbol_pino", "arbol_pino", "arbol_pino", "arbol_seco", "arbol_seco", "arbol_quemado", "arbol_partido")
 '''
 
 texto = open(ORIGEN, encoding="utf-8").read()

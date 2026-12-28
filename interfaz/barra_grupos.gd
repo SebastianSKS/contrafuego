@@ -18,8 +18,8 @@ var grupos: Array[Dictionary] = []
 var libre := 0
 var _senalado := -1
 ## El de siempre, el del señalado y el de los elegidos.
-var _fondos: Array[StyleBoxFlat] = [Estilo.placa(Estilo.COLOR_PANEL, Estilo.COLOR_BORDE, 7),
-	Estilo.placa(Estilo.COLOR_CASILLA, Estilo.HUESO, 7), Estilo.placa(Color(0.3, 0.255, 0.14), Estilo.AMARILLO, 7)]
+var _fondos: Array[StyleBoxFlat] = [Estilo.placa(Estilo.COLOR_PANEL, Estilo.COLOR_BORDE),
+	Estilo.placa(Estilo.COLOR_CASILLA, Estilo.HUESO), Estilo.placa(Estilo.COLORES_BOTON[&"pressed"][0], Estilo.AMARILLO)]
 ## Segundos para volver a mirar cómo están, si siguen elegidos los mismos.
 var _falta := 0.0
 var _elegidos: PackedInt32Array = []

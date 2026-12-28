@@ -16,7 +16,7 @@ const POR_FILA := 9
 ## Con más elegidos que esto se juntan por tipo.
 const SUELTAS := 16
 const LADO_ICONO := 48.0
-const COLOR_GALON := Color(1.0, 0.82, 0.3)
+const COLOR_GALON := Color(0.86, 0.7, 0.34)
 ## Segundos entre una revisión y otra.
 const INTERVALO := 0.1
 ## Con menos de esta parte de su vida cuenta como "mal".
@@ -26,7 +26,7 @@ const MAL := 0.6
 var fichas: Array[Dictionary] = []
 var _senalada := -1
 ## El de siempre y el de la señalada.
-var _fondos: Array[StyleBoxFlat] = [Estilo.placa(Estilo.COLOR_CASILLA, Estilo.COLOR_BORDE, 7), Estilo.placa(Estilo.COLOR_CASILLA.lightened(0.12), Estilo.HUESO, 7)]
+var _fondos: Array[StyleBoxFlat] = [Estilo.placa(Estilo.COLOR_CASILLA, Estilo.COLOR_BORDE), Estilo.placa(Estilo.COLOR_CASILLA.lightened(0.12), Estilo.HUESO)]
 ## Segundos para volver a mirar cómo están, si siguen elegidos los mismos.
 var _falta := 0.0
 var _de_quienes: PackedInt32Array = []
@@ -146,7 +146,7 @@ func _draw() -> void:
 		draw_texture_rect(ficha.icono, Rect2(lugar.position + Vector2((TAMANO.x - LADO_ICONO) / 2.0, 3.0), Vector2.ONE * LADO_ICONO), false)
 		if ficha.cuantos:
 			var donde := lugar.position + Vector2(8.0, 22.0)
-			draw_string_outline(Estilo.NEGRITA, donde, str(ficha.cuantos), HORIZONTAL_ALIGNMENT_LEFT, -1, 21, 6, Color(0.03, 0.04, 0.045))
+			draw_string_outline(Estilo.NEGRITA, donde, str(ficha.cuantos), HORIZONTAL_ALIGNMENT_LEFT, -1, 21, 6, Color(0.03, 0.03, 0.028))
 			draw_string(Estilo.NEGRITA, donde, str(ficha.cuantos), HORIZONTAL_ALIGNMENT_LEFT, -1, 21, Estilo.AMARILLO)
 		for galon in ficha.rango:
 			var pico := lugar.position + Vector2(72.0, 8.0 + 6.0 * galon)
@@ -157,5 +157,5 @@ func _draw() -> void:
 
 
 static func barra(lienzo: Control, lugar: Rect2, llena: float) -> void:
-	lienzo.draw_rect(lugar, Color(0.03, 0.04, 0.04))
+	lienzo.draw_rect(lugar, Color(0.03, 0.03, 0.028))
 	lienzo.draw_rect(Rect2(lugar.position, Vector2(lugar.size.x * clampf(llena, 0.0, 1.0), lugar.size.y)), EstadoTropa.color_de_vida(llena))

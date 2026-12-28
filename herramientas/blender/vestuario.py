@@ -1,7 +1,8 @@
 """Cómo viste cada ejército. Aquí está la malla de los soldados; soldado.py pone esqueleto y animaciones.
 
-Guardia del Litoral: tropa regular y pareja, de gris marino, con placas, casco de corte alto y guantes.
-Mando Interior: gente de la sierra con lo que tiene: gabán, sombrero de palma, mezclilla, cuero y cananas.
+Guardia del Litoral: tropa regular y pareja, de gris de humo, con placas, casco de corte alto y guantes.
+Mando Interior: tropa irregular de invierno: capote, gorro tejido, ropa de trabajo, cuero y cananas. Todo
+apagado y sucio: lo único con color es la cinta del bando.
 """
 import math
 
@@ -12,37 +13,36 @@ ACERO = color("8a9094")
 POLIMERO = color("2f3538")
 LENTE = color("16252c")
 PANTALLA = color("4f9fa8")
-BLANCO = color("e4e0d2")
-AMARILLO = color("cf9f35")
+BLANCO = color("b9b5a8")
+AMARILLO = color("77673a")
 COHETE = color("7b5a35")
 HIERBA = color("6d6a3a")
 HIERBA_SECA = color("93824f")
 MANGO = color("9a7a4c")
 
 # Litoral
-PLACA = color("43514f")
-CORREA = color("28312f")
-GUANTE = color("2b3130")
-BOTA = color("4d4a40")
-CAJA_MUNICION = color("4a5750")
+PLACA = color("3b4341")
+CORREA = color("262b2a")
+GUANTE = color("272a2a")
+BOTA = color("3f3c35")
+CAJA_MUNICION = color("434a45")
 
 # Interior
-MEZCLILLA = color("44566b")
-MEZCLILLA_VIEJA = color("6d7b86")
-GAMUZA = color("7d6442")
-CUERO = color("54371f")
-CUERO_OSCURO = color("33231a")
-LONA = color("8a7a55")
-PALMA = color("d0b479")
-MANTA = color("cbbd9b")
-GABAN = color("7a3b2c")
-GABAN_RAYA = color("d3b878")
-GABAN_OSCURO = color("3d2a26")
-MADERA = color("7b4f2c")
-LATON = color("c09a48")
-OXIDO = color("7d5237")
-FRANELA = color("7c3a32")
-FRANELA_GRIS = color("5d6260")
+MEZCLILLA = color("3c4144")
+MEZCLILLA_VIEJA = color("51544f")
+GAMUZA = color("574b39")
+CUERO = color("3d2d20")
+CUERO_OSCURO = color("29201a")
+LONA = color("625a45")
+MANTA = color("87806c")
+CAPOTE = color("454034")
+CAPOTE_LODO = color("5b5040")
+CAPOTE_OSCURO = color("322c26")
+MADERA = color("5f4330")
+LATON = color("957b43")
+OXIDO = color("5f4434")
+FRANELA = color("4e3531")
+FRANELA_GRIS = color("4a4c49")
 
 PIELES = [color("a87855"), color("8e6040"), color("b98a66"), color("7b5138")]
 CEJA = color("2a1d17")
@@ -382,7 +382,7 @@ def granadas_de_mortero(m, cuerpo_granada, franja):
 # (pantalón, camisa, antebrazo o None si es la manga, barba)
 ROPA = {"fusilero": (MEZCLILLA, TELA, None, None), "ametrallador": (GAMUZA, TELA_OSCURA, "piel", CEJA),
         "antiblindaje": (MEZCLILLA_VIEJA, MANTA, None, CEJA), "medico": (GAMUZA, FRANELA_GRIS, "piel", None),
-        "tirador": (LONA, TELA, None, CEJA), "operador_dron": (MEZCLILLA, tono(GABAN_OSCURO, 1.3), None, None),
+        "tirador": (LONA, TELA, None, CEJA), "operador_dron": (MEZCLILLA, tono(CAPOTE_OSCURO, 1.3), None, None),
         "ingeniero": (MEZCLILLA, FRANELA, "piel", CEJA), "morterista": (LONA, TELA, "piel", None)}
 
 
@@ -398,11 +398,11 @@ def interior(m, tipo, piel):
     m.hueso = "torso"
     ancho = 1.12 if pesado else 1.0
     tronco(m, camisa, ancho, 0.03 if pesado else 0.0)
-    {"fusilero": interior_miliciano, "ametrallador": interior_cananas, "antiblindaje": interior_gaban, "medico": interior_partera,
+    {"fusilero": interior_miliciano, "ametrallador": interior_cananas, "antiblindaje": interior_capote, "medico": interior_partera,
      "tirador": interior_cazador, "operador_dron": interior_cables, "ingeniero": interior_herrero, "morterista": interior_mortero}[tipo](m)
     m.hueso = "cabeza"
     craneo(m, piel, barba)
-    {"fusilero": tapado, "ametrallador": panuelo, "antiblindaje": sombrero, "medico": gorra_cruz, "tirador": sombrero_roto,
+    {"fusilero": tapado, "ametrallador": con_cinta, "antiblindaje": capucha_de_capote, "medico": gorra_cruz, "tirador": sombrero_roto,
      "operador_dron": capuchon, "ingeniero": careta, "morterista": casco_viejo}[tipo](m)
     brazos(m, camisa, CUERO if tipo in ("ingeniero", "tirador") else piel, 1.16 if pesado else 1.0, piel if manga == "piel" else None)
     if manga == "piel":
@@ -440,7 +440,7 @@ def interior_miliciano(m):
     m.caja((0.27, 0.3, 0.12), (0, 1.15, 0.195), LONA, 0.04)
     m.caja((0.24, 0.12, 0.04), (0, 1.24, 0.25), tono(LONA, 0.8), 0.014)
     m.caja((0.13, 0.06, 0.02), (0, 1.12, 0.262), BANDO, 0.005)
-    rollo(m, 1.37, 0.2, 0.19, 0.06, GABAN, CUERO)
+    rollo(m, 1.37, 0.2, 0.19, 0.06, CAPOTE, CUERO)
     m.caja((0.05, 0.14, 0.12), (-0.2, 1.0, 0.05), MANTA, 0.02)
 
 
@@ -456,11 +456,11 @@ def interior_cananas(m):
     cartuchos(m, [((0.12 + 0.012 * i, 1.31 + 0.05 * math.sin(i * 0.45), 0.2 - 0.026 * i), 0.2) for i in range(9)], 0.06)
 
 
-def interior_gaban(m):
-    """Gabán de lana con franjas: la silueta más reconocible del Interior."""
+def interior_capote(m):
+    """Capote de lona hasta la rodilla, con el lodo seco en la orilla: la silueta más reconocible del Interior."""
     capas = [(0.8, 0.255, 0.215), (0.86, 0.262, 0.222), (1.0, 0.25, 0.208), (1.05, 0.247, 0.203), (1.09, 0.243, 0.198), (1.24, 0.228, 0.177),
              (1.28, 0.224, 0.172), (1.38, 0.205, 0.147), (1.46, 0.12, 0.105), (1.49, 0.075, 0.08)]
-    franjas = [GABAN_OSCURO, GABAN, GABAN_RAYA, GABAN_OSCURO, GABAN, BANDO, GABAN, GABAN, GABAN_OSCURO]
+    franjas = [CAPOTE_LODO, CAPOTE_LODO, CAPOTE, CAPOTE, CAPOTE, BANDO, CAPOTE, CAPOTE, CAPOTE_OSCURO]
     for i in range(len(franjas)):
         m.anillos([capas[i], capas[i + 1]], (0, 0, 0.012), franjas[i])
     for x, alto in ((-0.11, 0.0), (0.0, 0.06), (0.11, 0.0)):
@@ -562,18 +562,25 @@ def capucha(m, tela, tapa):
     m.caja((0.09, 0.025, 0.09), (0, 1.842, 0.03), BANDO, 0.008)
 
 
+def gorro(m, tela, doblez=None):
+    """Tejido y con la orilla doblada."""
+    m.anillos([(1.7, 0.086, 0.106), (1.75, 0.087, 0.107), (1.79, 0.072, 0.09), (1.815, 0.042, 0.054), (1.824, 0.012, 0.018)], (0, 0, 0.004), tela)
+    m.anillos([(1.672, 0.088, 0.107), (1.68, 0.093, 0.113), (1.716, 0.094, 0.114), (1.724, 0.088, 0.108)], (0, 0, 0.004), doblez or tono(tela, 0.8))
+
+
 def tapado(m):
-    """Gorra y el paliacate subido a la nariz."""
-    gorra(m, MEZCLILLA, tono(MEZCLILLA, 0.7))
+    """Gorro tejido y el trapo subido a la nariz."""
+    gorro(m, tono(MEZCLILLA, 0.8))
     m.anillos([(1.5, 0.05, 0.058), (1.53, 0.066, 0.084), (1.6, 0.079, 0.102), (1.612, 0.077, 0.099)], (0, 0, -0.012), BANDO)
     m.anillos([(1.57, 0.074, 0.08), (1.69, 0.082, 0.096)], (0, 0, 0.02), CEJA)
 
 
-def panuelo(m):
-    m.anillos([(1.685, 0.082, 0.104), (1.72, 0.087, 0.11), (1.765, 0.08, 0.1), (1.795, 0.05, 0.064), (1.803, 0.015, 0.02)], (0, 0, -0.004), BANDO)
-    m.caja((0.04, 0.05, 0.03), (0.0, 1.7, 0.112), BANDO_OSCURO, 0.01)
+def con_cinta(m):
+    """Gorro tejido con la cinta del bando amarrada."""
+    gorro(m, CAPOTE_OSCURO, BANDO)
+    m.caja((0.04, 0.05, 0.03), (0.0, 1.7, 0.116), BANDO_OSCURO, 0.01)
     for lado in (-1, 1):
-        m.caja((0.03, 0.14, 0.01), (0.025 * lado, 1.63, 0.125), BANDO_OSCURO, 0.003, girar(z=0.22 * lado, x=0.15))
+        m.caja((0.03, 0.14, 0.01), (0.025 * lado, 1.63, 0.128), BANDO_OSCURO, 0.003, girar(z=0.22 * lado, x=0.15))
 
 
 def ala(m, y, ancho, fondo, copa, tinte, cinta, caida=0.0):
@@ -583,10 +590,15 @@ def ala(m, y, ancho, fondo, copa, tinte, cinta, caida=0.0):
     m.anillos([(y + 0.008, 0.097, 0.116), (y + 0.042, 0.095, 0.113)], (0, 0, 0.004), cinta)
 
 
-def sombrero(m):
-    """De palma y ala ancha: desde arriba se distingue de los cascos al instante."""
-    ala(m, 1.7, 0.225, 0.245, 0.14, PALMA, BANDO, -0.02)
-    m.anillos([(1.7, 0.19, 0.21), (1.702, 0.192, 0.212)], (0, 0, 0.004), tono(PALMA, 0.8))
+def capucha_de_capote(m):
+    """La capucha puesta y una máscara con su filtro: por el humo."""
+    m.anillos([(1.42, 0.15, 0.14), (1.54, 0.12, 0.134), (1.68, 0.119, 0.138), (1.78, 0.096, 0.116), (1.835, 0.05, 0.068), (1.85, 0.014, 0.02)], (0, 0, 0.026), CAPOTE)
+    m.anillos([(1.735, 0.112, 0.13), (1.765, 0.108, 0.125)], (0, 0, 0.022), BANDO)
+    m.caja((0.17, 0.09, 0.07), (0, 1.73, -0.086), CAPOTE, 0.026)
+    m.caja((0.15, 0.2, 0.08), (0, 1.59, -0.088), POLIMERO, 0.03)
+    for lado in (-1, 1):
+        m.tubo((0.036 * lado, 1.652, -0.118), (0.036 * lado, 1.652, -0.142), 0.03, 0.026, LENTE, 9)
+    m.tubo((0, 1.555, -0.12), (0, 1.53, -0.18), 0.036, 0.04, tono(LONA, 0.8), 10)
 
 
 def sombrero_roto(m):
@@ -602,7 +614,7 @@ def gorra_cruz(m):
 
 def capuchon(m):
     """Sudadera con el gorro puesto y gafas de vuelo hechas con una careta."""
-    tela = tono(GABAN_OSCURO, 1.3)
+    tela = tono(CAPOTE_OSCURO, 1.3)
     m.anillos([(1.44, 0.12, 0.12), (1.54, 0.098, 0.115), (1.68, 0.1, 0.12), (1.77, 0.086, 0.104), (1.815, 0.045, 0.058), (1.825, 0.012, 0.016)], (0, 0, 0.022), tela)
     m.caja((0.16, 0.09, 0.09), (0, 1.76, -0.105), POLIMERO, 0.018, girar(x=0.35))
     m.caja((0.12, 0.05, 0.01), (0, 1.774, -0.152), PANTALLA, 0.004, girar(x=0.35))

@@ -90,7 +90,7 @@ func prueba_lo_que_pasa_se_escribe_en_su_lugar() -> void:
 	var huella := _sim.huella()
 	var mio: Unidad = _sim.unidades.filter(func(u: Unidad) -> bool: return u.bando == 0)[0]
 	letreros.atender({tipo = Simulacion.Evento.CAPTURA, punto = 0, bando = 0})
-	verificar("¡Capturado!" in letreros.textos(), "la captura se escribe: %s" % letreros.textos())
+	verificar("Tomado" in letreros.textos(), "la captura se escribe: %s" % letreros.textos())
 	letreros.atender({tipo = Simulacion.Evento.LANZA, bando = 0, id = mio.id, humo = true})
 	verificar_igual(letreros.frases().size(), 1, "quien lanza humo avisa")
 	verificar(letreros.frases()[0] in Frases.TODAS[&"humo"], "con una frase de humo")

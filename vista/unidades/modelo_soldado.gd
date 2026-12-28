@@ -1,5 +1,9 @@
+class_name ModeloSoldado
 extends ModeloUnidad
 ## Soldado con esqueleto. Malla y animaciones salen de herramientas/blender/soldado.py.
+
+## Terminó de caer y ya no se va a mover.
+signal quedo_quieto
 
 ## Metros por segundo a los que se grabó la carrera: 1.9 m de zancada en 0.8 s.
 const VELOCIDAD_GRABADA := 1.9 / 0.8
@@ -18,10 +22,13 @@ const SUBE := 0.42
 const EN_EL_AIRE := 0.3
 const CARRERAS: Array[StringName] = [&"correr", &"avanzar", &"agazapado"]
 const EN_CICLO: Array[StringName] = [&"quieto", &"apuntar", &"agachado", &"correr", &"avanzar", &"agazapado", &"pecho_tierra",
-	&"herido", &"atender", &"pilotar", &"trabajar", &"arrastrar", &"rendido", &"preso"]
+	&"herido", &"herido_de_lado", &"atender", &"pilotar", &"trabajar", &"arrastrar", &"rendido", &"preso"]
 ## Del tobillo a la punta y al talón de la bota.
 const PUNTA := Vector3(0, 0, -0.2)
 const TALON := Vector3(0, 0, 0.08)
+const CAIDAS: Array[StringName] = [&"caer_adelante", &"caer_atras", &"caer_de_rodillas", &"caer_de_lado"]
+## Lo que tarda en aflojarse quien muere ya tirado.
+const SE_AFLOJA := 0.7
 ## Segundos que tarda en ponerse de pie quien estaba herido.
 const LEVANTARSE := 0.8
 ## Quien se tira al suelo se queda ahí al menos esto, para no andar subiendo y bajando.
@@ -35,6 +42,8 @@ const ANTES_DE_RECARGAR := 0.5
 const SIN_ARMA := Vector3.ONE * 0.001
 
 static var _material_caido: StandardMaterial3D
+## Por malla y manera de caer, la figura ya sin esqueleto.
+static var _quietas: Dictionary[Array, ArrayMesh] = {}
 
 var _cuerpo: Node3D
 var _malla: MeshInstance3D
@@ -43,6 +52,9 @@ var _esqueleto: Skeleton3D
 var _animador: AnimationPlayer
 var _boca := -1
 var _arma := -1
+var _torso := -1
+var _cabeza := -1
+var _caida := &""
 ## De cada pie: su hueso, y dónde le quedan la punta y el talón.
 var _pies: Array[Array] = []
 ## Cuánto falta para que termine de echarse al suelo o de levantarse.
@@ -82,6 +94,8 @@ func _preparar() -> void:
 	_animador = _cuerpo.find_child("AnimationPlayer", true, false)
 	_boca = _esqueleto.find_bone("boca")
 	_arma = _esqueleto.find_bone("arma")
+	_torso = _esqueleto.find_bone("torso")
+	_cabeza = _esqueleto.find_bone("cabeza")
 	for nombre: String in ["pie_d", "pie_i"]:
 		var hueso := _esqueleto.find_bone(nombre)
 		var reposo := _esqueleto.get_bone_global_rest(hueso)
@@ -250,8 +264,10 @@ func tender(herido: bool) -> void:
 	_tendido = herido
 	_animador.speed_scale = 1.0
 	if herido:
-		_animador.play(&"caer_atras", 0.08)
-		_animador.queue(&"herido")
+		# Unos quedan boca arriba y otros de lado.
+		_caida = [&"caer_atras", &"caer_de_lado"].pick_random()
+		_animador.play(_caida, 0.08)
+		_animador.queue(&"herido" if _caida == &"caer_atras" else &"herido_de_lado")
 	else:
 		_animador.clear_queue()
 		_animador.play(&"quieto", LEVANTARSE)
@@ -266,28 +282,56 @@ func postura() -> StringName:
 	return _animador.current_animation
 
 
-## Con "empuje", los metros que lo avienta una explosión: cae de espaldas hacia allá.
+## Con "empuje", los metros que lo avienta una explosión: cae hacia allá, de espaldas o de cara.
 func caer(empuje := Vector2.ZERO) -> void:
 	# Un caído no se ve a través de las casas: esa silueta es solo para los vivos.
 	if _material_caido == null:
 		_material_caido = Figuras.nuevo_material(COLOR_CAIDO)
 	_malla.material_override = _material_caido
-	if _tendido:
-		# Ya estaba en el suelo.
-		_animador.pause()
-		return
 	_animador.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
 	_animador.speed_scale = 1.0
-	if empuje == Vector2.ZERO:
-		_animador.play(&"caer_adelante" if get_instance_id() % 2 else &"caer_atras", 0.08)
+	if _tendido:
+		# Ya estaba en el suelo: solo se le aflojan los brazos.
+		_animador.play(_caida, SE_AFLOJA)
+		_animador.seek(_animador.get_animation(_caida).length)
+		_avisar_en(SE_AFLOJA)
 		return
-	_animador.play(&"caer_atras", 0.08)
-	rotation.y = atan2(empuje.x, empuje.y)
+	_caida = (CAIDAS if empuje == Vector2.ZERO else CAIDAS.slice(0, 2) as Array[StringName]).pick_random()
+	_animador.play(_caida, 0.08)
+	var dura := _animador.get_animation(_caida).length
+	if empuje == Vector2.ZERO:
+		_avisar_en(dura)
+		return
+	_avisar_en(maxf(dura, EN_EL_AIRE + 0.12 * empuje.length()))
+	rotation.y = atan2(empuje.x, empuje.y) + (PI if _caida == &"caer_adelante" else 0.0)
 	var desde := position
 	var hasta := Vector3(desde.x + empuje.x, 0.0, desde.z + empuje.y)
 	var alto := empuje.length() * SUBE
 	create_tween().tween_method(func(parte: float) -> void:
 		position = desde.lerp(hasta, parte) + Vector3.UP * alto * 4.0 * parte * (1.0 - parte), 0.0, 1.0, EN_EL_AIRE + 0.12 * empuje.length())
+
+
+func _avisar_en(segundos: float) -> void:
+	var espera := create_tween()
+	espera.tween_interval(segundos + 0.1)
+	espera.tween_callback(quedo_quieto.emit)
+
+
+## Su figura tal como cayó, sin esqueleto. La comparten todos los que cayeron igual.
+func quieta() -> ArrayMesh:
+	var clave := [_malla.mesh, _caida]
+	if not _quietas.has(clave):
+		_quietas[clave] = _malla.bake_mesh_from_current_skeleton_pose()
+	return _quietas[clave]
+
+
+func lugar_de_la_malla() -> Transform3D:
+	return _malla.global_transform
+
+
+## Dónde le queda el pecho.
+func pecho() -> Vector3:
+	return _esqueleto.global_transform * _esqueleto.get_bone_global_pose(_torso).origin.lerp(_esqueleto.get_bone_global_pose(_cabeza).origin, 0.4)
 
 
 func boca_del_arma() -> Vector3:

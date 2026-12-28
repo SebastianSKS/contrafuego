@@ -32,6 +32,7 @@
 [ext_resource type="Script" path="res://interfaz/letreros_mapa.gd" id="letreros"]
 [ext_resource type="Script" path="res://interfaz/marcador.gd" id="marcador"]
 [ext_resource type="Script" path="res://interfaz/menu_pausa.gd" id="menu"]
+[ext_resource type="Shader" path="res://vista/ambiente/orillas.gdshader" id="orillas"]
 
 [sub_resource type="Environment" id="1"]
 background_mode = 1
@@ -58,6 +59,9 @@ glow_hdr_scale = 1.0
 adjustment_enabled = true
 adjustment_contrast = 1.08
 adjustment_saturation = 0.92
+
+[sub_resource type="ShaderMaterial" id="orillas"]
+shader = ExtResource("orillas")
 
 [node name="Principal" type="Node3D"]
 script = ExtResource("1")
@@ -109,6 +113,16 @@ script = ExtResource("2")
 
 [node name="Sonido" type="Node3D" parent="."]
 script = ExtResource("sonido")
+
+[node name="Orillas" type="CanvasLayer" parent="."]
+layer = 0
+
+[node name="Velo" type="ColorRect" parent="Orillas"]
+material = SubResource("orillas")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
 
 [node name="Interfaz" type="CanvasLayer" parent="."]
 

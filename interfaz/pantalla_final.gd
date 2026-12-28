@@ -16,12 +16,23 @@ const INGRESOS: Dictionary[String, String] = {
 const GASTOS: Dictionary[String, String] = {
 	"tropas": "Reclutar", "edificios": "Construir", "defensas": "Fortificar", "aire": "Apoyo aéreo"}
 const EDIFICIOS_CONTADOS := 3
+## Cómo murió cada quien. Hay varias maneras de decirlo para que la lista no suene a trámite.
+const FINALES: Dictionary[String, Array] = {
+	"sangre": ["Se desangró esperando ayuda.", "Nadie llegó a tiempo.", "Murió donde cayó.", "Pidió ayuda cuarenta y cinco segundos."],
+	"estallido": ["Murió en una explosión.", "No quedó qué enterrar.", "Le cayó el proyectil encima."],
+	"a bordo": ["Murió dentro del vehículo.", "No alcanzó a salir."],
+	"preso": ["Cayó en manos del enemigo.", "Se rindió. No se supo más."]}
+const NOMBRES_POR_FILA := 3
+const NOMBRES_A_LA_VISTA := 240
+const ALTO_LISTA := 470.0
 
 var grafica: Control
 
 var _simulacion: Simulacion
 var _bando_tropas := ControlOrdenes.BANDO
 var _tropas: VBoxContainer
+var _lista := ScrollContainer.new()
+var _ver_lista: Button
 
 @onready var _titulo: Label = $Columna/Titulo
 @onready var _motivo: Label = $Columna/Motivo
@@ -37,6 +48,18 @@ func _ready() -> void:
 		(load("res://principal.gd") as GDScript).set(&"otra_ciudad", true)
 		get_tree().change_scene_to_file("res://inicio.tscn"))
 	$Columna/Botones/Salir.pressed.connect(func() -> void: get_tree().quit())
+	_lista.name = "Caidos"
+	_lista.custom_minimum_size = Vector2(1250.0, ALTO_LISTA)
+	_lista.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_lista.hide()
+	$Columna.add_child(_lista)
+	$Columna.move_child(_lista, _informe.get_index() + 1)
+	_ver_lista = Estilo.boton("", func() -> void: _poner_lista(not _lista.visible))
+	_ver_lista.name = "VerCaidos"
+	_ver_lista.custom_minimum_size = Vector2(270, 46)
+	_ver_lista.add_theme_font_size_override(&"font_size", 18)
+	$Columna/Botones.add_child(_ver_lista)
+	$Columna/Botones.move_child(_ver_lista, 0)
 
 
 func mostrar(simulacion: Simulacion, facciones: Array[DatosFaccion], dificultad: DatosDificultad) -> void:
@@ -49,11 +72,11 @@ func mostrar(simulacion: Simulacion, facciones: Array[DatosFaccion], dificultad:
 	elif final.ganador == ControlOrdenes.BANDO:
 		_titulo.text = "VICTORIA"
 		_titulo.add_theme_color_override(&"font_color", COLOR_VICTORIA)
-		_motivo.text = "Destruiste el Puesto de Mando enemigo."
+		_motivo.text = "El Puesto de Mando enemigo ya no existe."
 	else:
 		_titulo.text = "DERROTA"
 		_titulo.add_theme_color_override(&"font_color", COLOR_DERROTA)
-		_motivo.text = "El enemigo destruyó tu Puesto de Mando."
+		_motivo.text = "Tu Puesto de Mando ya no existe."
 	if final.get("por_puntos", false):
 		_motivo.text = "Llegaron juntos a la meta." if final.ganador == Simulacion.EMPATE \
 			else "Llegaste primero a la meta de puntos." if final.ganador == ControlOrdenes.BANDO \
@@ -61,6 +84,7 @@ func mostrar(simulacion: Simulacion, facciones: Array[DatosFaccion], dificultad:
 	if final.get("por_zonas", false):
 		_motivo.text = "Tomaste las %d zonas del mapa." % simulacion.zonas.lista.size()
 	_motivo.text += "   Duración: %s   Dificultad: %s" % [Grafica.reloj(final.tick), dificultad.nombre]
+	_motivo.text += "\n" + cuantos_murieron(simulacion.informe)
 	if simulacion.informe.desde:
 		_motivo.text += "\nEsta partida se guardó antes de que hubiera informe: cuenta desde %s." \
 			% Grafica.reloj(simulacion.informe.desde)
@@ -68,6 +92,8 @@ func mostrar(simulacion: Simulacion, facciones: Array[DatosFaccion], dificultad:
 	_poner_momentos(facciones)
 	_tropas = _columna(330)
 	_llenar_tropas()
+	_llenar_lista()
+	_poner_lista(false)
 	show()
 	$Columna/Botones/Otra.grab_focus()
 
@@ -122,6 +148,49 @@ func _poner_momentos(facciones: Array[DatosFaccion]) -> void:
 			{"": "", "murió": "   Murió en combate", "preso": "   Cayó prisionero"}[ficha.fin]])
 	if mejores.is_empty():
 		_texto(columna, "Nadie llegó a ganar experiencia.", SUAVE)
+
+
+static func cuantos_murieron(informe: Informe) -> String:
+	var mios := informe.caidos[ControlOrdenes.BANDO].size()
+	var suyos := informe.caidos[ControlOrdenes.RIVAL].size()
+	if mios == 0:
+		return "Todos los tuyos volvieron. De ellos, faltan %d." % suyos if suyos else "Nadie murió hoy."
+	return "%s de los tuyos. De ellos, %d." % ["Murió uno" if mios == 1 else "Murieron %d" % mios, suyos]
+
+
+## La lista de nombres ocupa el lugar del informe.
+func _poner_lista(si: bool) -> void:
+	_lista.visible = si
+	_informe.visible = not si
+	_ver_lista.text = "Volver al informe" if si else "Los que no volvieron"
+	_ver_lista.visible = not _simulacion.informe.caidos[ControlOrdenes.BANDO].is_empty()
+
+
+func _llenar_lista() -> void:
+	var caidos: Array = _simulacion.informe.caidos[ControlOrdenes.BANDO]
+	var hoja := VBoxContainer.new()
+	hoja.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_lista.add_child(hoja)
+	var tabla := GridContainer.new()
+	tabla.columns = NOMBRES_POR_FILA
+	tabla.add_theme_constant_override(&"h_separation", 24)
+	tabla.add_theme_constant_override(&"v_separation", 14)
+	hoja.add_child(tabla)
+	for caido: Dictionary in caidos.slice(0, NOMBRES_A_LA_VISTA):
+		var ficha := VBoxContainer.new()
+		ficha.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		ficha.add_theme_constant_override(&"separation", -2)
+		tabla.add_child(ficha)
+		_texto(ficha, caido.quien).add_theme_font_override(&"font", Estilo.NEGRITA)
+		_texto(ficha, "%s   %s. %s" % [Grafica.reloj(caido.tick), caido.oficio, como_murio(caido)], SUAVE).add_theme_font_size_override(&"font_size", 14)
+	if caidos.size() > NOMBRES_A_LA_VISTA:
+		_texto(hoja, "Y %d más." % (caidos.size() - NOMBRES_A_LA_VISTA), SUAVE)
+
+
+## Siempre lo mismo para la misma persona.
+static func como_murio(caido: Dictionary) -> String:
+	var maneras := FINALES[caido.como]
+	return maneras[absi(hash(caido.quien)) % maneras.size()]
 
 
 ## Lo más importante, en el orden en que pasó.

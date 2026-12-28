@@ -4,7 +4,10 @@
 [ext_resource type="Resource" path="res://datos/mapas/valle_de_varn.tres" id="valle_de_varn"]
 [ext_resource type="Resource" path="res://datos/mapas/valle_nevado.tres" id="valle_nevado"]
 [ext_resource type="Script" path="res://inicio.gd" id="1"]
-[ext_resource type="Texture2D" path="res://arte/interfaz/barda.webp" id="barda"]
+[ext_resource type="Texture2D" path="res://arte/portada/litoral.webp" id="portada"]
+[ext_resource type="Shader" path="res://interfaz/portada.gdshader" id="movimiento"]
+[ext_resource type="Texture2D" path="res://arte/portada/lejos.png" id="lejos"]
+[ext_resource type="Shader" path="res://vista/ambiente/orillas.gdshader" id="grano"]
 [ext_resource type="Script" path="res://datos/mapas/datos_mapa.gd" id="2"]
 [ext_resource type="Resource" path="res://datos/mapas/paso_de_varn.tres" id="3"]
 [ext_resource type="Resource" path="res://datos/mapas/puerto_coral.tres" id="4"]
@@ -17,6 +20,16 @@
 [ext_resource type="Resource" path="res://datos/dificultades/normal.tres" id="10"]
 [ext_resource type="Resource" path="res://datos/dificultades/dificil.tres" id="11"]
 
+[sub_resource type="ShaderMaterial" id="de_la_portada"]
+shader = ExtResource("movimiento")
+shader_parameter/lejos = ExtResource("lejos")
+shader_parameter/apagada = 0.0
+
+[sub_resource type="ShaderMaterial" id="del_grano"]
+shader = ExtResource("grano")
+shader_parameter/orilla = 0.0
+shader_parameter/grano = 0.07
+
 [node name="Inicio" type="Control"]
 layout_mode = 3
 anchors_preset = 15
@@ -28,11 +41,20 @@ facciones = Array[ExtResource("5")]([ExtResource("6"), ExtResource("7")])
 dificultades = Array[ExtResource("8")]([ExtResource("9"), ExtResource("10"), ExtResource("11")])
 
 [node name="Fondo" type="TextureRect" parent="."]
+material = SubResource("de_la_portada")
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
-texture = ExtResource("barda")
+texture = ExtResource("portada")
 expand_mode = 1
 stretch_mode = 6
+
+[node name="Grano" type="ColorRect" parent="."]
+material = SubResource("del_grano")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2

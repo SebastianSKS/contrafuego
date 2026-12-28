@@ -27,14 +27,15 @@ Los originales no se guardan aquí. `herramientas/sonido/preparar.py` los recort
 |---|---|
 | Soldados, animaciones, vehículos, dron, aviones, paracaídas, edificios, casas, defensas, árboles y objetos | Scripts de `herramientas/blender/`, sin modelos ni texturas de terceros |
 | Símbolos de atrincherarse, de hacer escuadra y de suprimir | Dibujados a mano en SVG para el juego |
-| Texturas de suelo, desgaste, camuflaje, humo y cráter | `herramientas/blender/texturas.py`: ruido calculado, sin fotos ni imágenes ajenas |
-| Bocanadas de humo y fuego | `herramientas/blender/efectos.py`: calculadas, sin fotos ni imágenes ajenas |
+| Texturas de suelo, desgaste, camuflaje, humo y cráteres | `herramientas/blender/texturas.py`: ruido calculado, sin fotos ni imágenes ajenas |
+| Bocanadas de humo y fuego, y manchas de sangre | `herramientas/blender/efectos.py`: calculadas, sin fotos ni imágenes ajenas |
 | Tonos de aviso, radio de las órdenes, silbido, dron, fuego, ecos y granadas de mano | `herramientas/sonido/preparar.py`: calculados, sin grabaciones ajenas salvo los clics de la tabla de arriba |
 | Motores del avión y del helicóptero | `herramientas/sonido/aire.py`: calculados, sin grabaciones ajenas |
+| Artillería y ráfagas a lo lejos, lámina que rechina y lluvia | `herramientas/sonido/guerra.py`: calculados, sin grabaciones ajenas |
 | Retratos de unidades, edificios, aeronaves y defensas, y portadas del menú | `herramientas/iconos/retratar.gd` y `portada.gd`: fotos de nuestros propios modelos |
 | Ilustraciones de seis marcas (`arte/anuncios/originales/`) | Las dio el usuario el 2026-12-27. **Falta anotar con qué se hicieron y si su licencia permite vender el juego.** Una cruz roja se pintó de verde: es un emblema protegido |
 | Ilustraciones de tres mascotas políticas (`arte/privado/politicos/`, fuera del repositorio) | Las dio el usuario el 2026-12-27. **Falta lo mismo que en las anteriores.** No se usaron las siglas de partidos reales, el sello electoral ni lo que alude a víctimas |
-| Barda, papel, rótulo y carteles de los menús (`arte/interfaz/`) | `herramientas/interfaz/papel.py`: ruido calculado, la letra Saira y los anuncios de arriba |
+| Papel y rótulo de los menús (`arte/interfaz/`) | `herramientas/interfaz/papel.py`: ruido calculado y la letra Saira |
 | Marcas de los letreros (Salud Litoral, Salud Interior, comercios) | Inventadas. **Falta buscarlas en el IMPI antes de vender el juego** |
 
 ## Fuentes permitidas (revisadas el 2026-12-25)

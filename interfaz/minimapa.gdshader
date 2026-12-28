@@ -18,6 +18,6 @@ void fragment() {
 	float de_quien = texture(frente, UV).r * 2.0 - 1.0;
 	COLOR = vec4(mix(suelo, de_quien > 0.0 ? color_mio : color_suyo, smoothstep(0.05, 0.4, abs(de_quien)) * 0.3), 1.0);
 	float tapado = texture(cerrado, UV).r;
-	COLOR.rgb = mix(COLOR.rgb, vec3(0.13, 0.15, 0.16) + COLOR.rgb * 0.12, smoothstep(0.35, 0.75, tapado));
-	COLOR.rgb = mix(COLOR.rgb, vec3(0.85, 0.62, 0.22), smoothstep(0.2, 0.45, tapado) * (1.0 - smoothstep(0.55, 0.8, tapado)) * 0.7);
+	COLOR.rgb = mix(COLOR.rgb, vec3(0.105, 0.104, 0.1) + COLOR.rgb * 0.12, smoothstep(0.35, 0.75, tapado));
+	COLOR.rgb = mix(COLOR.rgb, vec3(0.6, 0.47, 0.25), smoothstep(0.2, 0.45, tapado) * (1.0 - smoothstep(0.55, 0.8, tapado)) * 0.7);
 }

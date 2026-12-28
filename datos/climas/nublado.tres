@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="DatosClima" format=3]
+
+[ext_resource type="Script" path="res://datos/climas/datos_clima.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Cielo cerrado"
+bruma = 0.12
+mojado = 0.35
+pavesas = 90
+exposicion = 1.16

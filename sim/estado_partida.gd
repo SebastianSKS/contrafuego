@@ -236,6 +236,8 @@ static func poner_campos(objeto: Object, guardados: Dictionary) -> bool:
 			"vehiculo":
 				# Solo lo traen los restos: el de una defensa va vacío.
 				objeto.set(nombre, recurso(valor) as DatosUnidad)
+			"clima":
+				objeto.set(nombre, recurso(valor) as DatosClima)
 			"tarea":
 				objeto.set(nombre, _tarea(valor) if valor else null)
 			"pendientes":

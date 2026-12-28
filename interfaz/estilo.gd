@@ -1,41 +1,41 @@
 class_name Estilo
-## Aspecto común de los paneles y botones. En la partida: placas oscuras con dos esquinas
-## cortadas y el color del ejército que diriges. En los menús: papel, tinta y sello, sobre la
-## barda de la portada. Los dos temas (tema.tres y papel.tres) salen de
+## Aspecto común de los paneles y botones. En la partida: placas lisas casi negras, sin brillo ni
+## adorno; el color se guarda para lo que hay que atender. En los menús: papel sucio, tinta y sello,
+## sobre la foto de la portada. Los dos temas (tema.tres y papel.tres) salen de
 ## herramientas/interfaz/tema.gd, y las texturas, de herramientas/interfaz/papel.py.
 
 const TITULAR := preload("res://arte/letra/SairaStencilOne-Regular.ttf")
 const NEGRITA := preload("res://arte/letra/SairaSemiCondensed-Bold.ttf")
 
 const TEMA_PAPEL := "res://interfaz/papel.tres"
-const TINTA := Color(0.15, 0.13, 0.12)
-const TINTA_SUAVE := Color(0.36, 0.31, 0.26)
-const SELLO := Color(0.6, 0.12, 0.1)
-const COLOR_PANEL := Color(0.066, 0.082, 0.086, 0.93)
-const COLOR_CASILLA := Color(0.135, 0.162, 0.166)
-const COLOR_BORDE := Color(0.27, 0.32, 0.32)
-const HUESO := Color(0.93, 0.9, 0.83)
-const SUAVE := Color(0.66, 0.67, 0.62)
+const TINTA := Color(0.09, 0.085, 0.08)
+const TINTA_SUAVE := Color(0.25, 0.23, 0.205)
+const SELLO := Color(0.41, 0.07, 0.06)
+const COLOR_PANEL := Color(0.05, 0.051, 0.049, 0.92)
+const COLOR_CASILLA := Color(0.112, 0.114, 0.109)
+const COLOR_BORDE := Color(0.235, 0.236, 0.222)
+const HUESO := Color(0.865, 0.845, 0.785)
+const SUAVE := Color(0.6, 0.59, 0.55)
 ## Suministros y lo que está elegido.
-const AMARILLO := Color(0.94, 0.73, 0.27)
-const COLOR_ALERTA := Color(0.87, 0.3, 0.22)
+const AMARILLO := Color(0.82, 0.645, 0.31)
+const COLOR_ALERTA := Color(0.79, 0.25, 0.18)
 ## Botón que ahora no se puede usar. Sigue respondiendo: al pulsarlo se explica por qué.
 const COLOR_IMPEDIDO := Color(1.0, 1.0, 1.0, 0.45)
 const COLOR_PREGUNTA := Color(1.6, 0.75, 0.65)
-const CORTE := 9
+const CORTE := 0
 const COLORES_BOTON: Dictionary[StringName, Array] = {
-	&"normal": [Color(0.165, 0.198, 0.203), COLOR_BORDE],
-	&"hover": [Color(0.235, 0.28, 0.284), Color(0.62, 0.62, 0.55)],
-	&"pressed": [Color(0.3, 0.255, 0.14), AMARILLO],
-	&"hover_pressed": [Color(0.36, 0.3, 0.16), AMARILLO],
-	&"disabled": [Color(0.12, 0.14, 0.14), Color(0.2, 0.23, 0.23)],
+	&"normal": [Color(0.132, 0.134, 0.128), COLOR_BORDE],
+	&"hover": [Color(0.2, 0.2, 0.188), Color(0.52, 0.505, 0.45)],
+	&"pressed": [Color(0.235, 0.195, 0.115), AMARILLO],
+	&"hover_pressed": [Color(0.285, 0.235, 0.135), AMARILLO],
+	&"disabled": [Color(0.09, 0.091, 0.087), Color(0.165, 0.166, 0.157)],
 }
 
 ## El color del ejército que se dirige. Lo ponen el inicio y la partida al abrirse.
-static var acento := Color(0.1, 0.52, 0.56)
+static var acento := Color(0.17, 0.4, 0.45)
 
 
-## Una placa con dos esquinas cortadas.
+## Una placa lisa. Con "corte", dos esquinas salen en diagonal.
 static func placa(relleno: Color, borde: Color, corte := CORTE, margen := 10) -> StyleBoxFlat:
 	var nueva := StyleBoxFlat.new()
 	nueva.bg_color = relleno
@@ -51,8 +51,8 @@ static func placa(relleno: Color, borde: Color, corte := CORTE, margen := 10) ->
 
 static func fondo_panel() -> StyleBoxFlat:
 	var fondo := placa(COLOR_PANEL, COLOR_BORDE, CORTE, 12)
-	fondo.border_width_top = 3
-	fondo.border_color = acento.lerp(COLOR_BORDE, 0.25)
+	fondo.border_width_top = 2
+	fondo.border_color = acento.lerp(COLOR_BORDE, 0.55)
 	return fondo
 
 
@@ -75,7 +75,7 @@ static func ficha(cual: String) -> StyleBoxTexture:
 
 
 static func fondo_boton(estado: StringName) -> StyleBoxFlat:
-	var fondo := placa(COLORES_BOTON[estado][0], COLORES_BOTON[estado][1], 7, 6)
+	var fondo := placa(COLORES_BOTON[estado][0], COLORES_BOTON[estado][1], CORTE, 6)
 	fondo.content_margin_left = 14
 	fondo.content_margin_right = 14
 	return fondo

@@ -20,7 +20,7 @@ zonas = Dictionary[String, Vector2]({
 "Varn de Abajo": Vector2(76.5, 177.5)
 })
 nieve = true
-arboles = PackedStringArray("arbol_pino", "arbol_pino", "arbol_pino", "arbol_pino", "arbol_quemado", "arbol_alamo")
+arboles = PackedStringArray("arbol_pino", "arbol_pino", "arbol_pino", "arbol_pino", "arbol_seco", "arbol_seco", "arbol_quemado", "arbol_partido")
 adornos = Dictionary[String, PackedVector3Array]({
 "bicicleta": PackedVector3Array(71, 198, 180, 185, 58, 0, 80, 153, 0, 176, 103, 180, 106, 201, 270, 150, 55, 90, 198, 151, 270, 58, 105, 90, 228, 146, 180, 28, 110, 0, 104, 215, 270, 152, 41, 90),
 "coche_1": PackedVector3Array(99, 188, 90, 157, 68, 270, 98, 220, 0, 158, 36, 180),

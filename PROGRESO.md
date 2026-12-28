@@ -1,7 +1,7 @@
 # Progreso
 
-**Ahora:** pulir todo para superar a Defilade, sin esperar aprobación entre entregas (lo pidió el usuario). Listas la 26 (bandos parejos), la 27 (movimiento), la 28 (edificios) y la 29 (combate). En curso, la 30 (tono sobrio y crudo); luego la 31 a la 37, abajo en la tabla.
-**Sigue:** aprobar la 20, la 21, la 22, la 23, la 24, la 25, la 26, la 27, la 28, la 29, las 19, las 18, 15a a 15c, 16 y 17. También falta aprobar la 8b, la 12c, la 10i-1, la 10i-2 y las siete de la lista del video (13c, 14a a 14e y 10j). Después: 8c-2 (tutorial) y 12d (Puerto Acero).
+**Ahora:** pulir todo para superar a Defilade, sin esperar aprobación entre entregas (lo pidió el usuario). Listas la 26 (bandos parejos), la 27 (movimiento), la 28 (edificios), la 29 (combate) y la 30 (tono sobrio y crudo). En curso, la 31 (ritmo pausado); luego la 32 a la 37, abajo en la tabla.
+**Sigue:** aprobar la 20 a la 30, las 19, las 18, 15a a 15c, 16 y 17. También falta aprobar la 8b, la 12c, la 10i-1, la 10i-2 y las siete de la lista del video (13c, 14a a 14e y 10j). Después: 8c-2 (tutorial) y 12d (Puerto Acero).
 
 ## Entregas
 
@@ -102,8 +102,8 @@ El usuario pidió el 2026-12-25 sumarlas antes de agrandar las ciudades.
 | 27 | Vehículos con peso, pelotones que marchan juntos, formarse en línea arrastrando, brincar bardas y tirarse al suelo (lo pidió el usuario) | Un pelotón llega junto; los vehículos frenan, dan reversa y no se atoran; los soldados brincan bardas; todas las órdenes se siguen obedeciendo | Por aprobar |
 | 28 | Girar edificios, obra con andamios y albañiles, ingenieros que apuran y reparan, pedidos que se repiten y edificios propios del Interior (lo pidió el usuario) | Un edificio cabe de lado donde no cabía de frente; con un ingeniero termina antes; un pedido se repite hasta que se cancela; los dos ejércitos tienen bases distintas | Por aprobar |
 | 29 | Fuego de supresión, restos de vehículos que cubren y dan chatarra, y explosiones, balas y cuerpos nuevos (lo pidió el usuario) | Con las ametralladoras barriendo, un asalto que se perdía se gana; los restos cubren y se desarman; las explosiones se ven como fuego y tierra, no como bolas | Por aprobar |
-| 30 | Tono sobrio y crudo: luz, clima, color, sangre, cuerpos que se quedan, menús y textos (lo pidió el usuario) | Nada parece caricatura ni parque; los dos bandos se distinguen de lejos | En curso |
-| 31 | Ritmo pausado: tiempo para prepararse, combates más largos y ofensivas que se anuncian (lo pidió el usuario) | Da tiempo de construir, mejorar y acomodar a la tropa sin perder de vista el frente | |
+| 30 | Tono sobrio y crudo: luz, clima, color, sangre, cuerpos que se quedan, menús y textos (lo pidió el usuario) | Nada parece caricatura ni parque; los dos bandos se distinguen de lejos | Por aprobar |
+| 31 | Ritmo pausado: tiempo para prepararse, combates más largos y ofensivas que se anuncian (lo pidió el usuario) | Da tiempo de construir, mejorar y acomodar a la tropa sin perder de vista el frente | En curso |
 | 32 | Radio entre soldados y comandantes de infantería, mecanizados y aire que atienden sus peticiones (lo pidió el usuario) | Una petición de ayuda se resuelve sola y con criterio; tu orden siempre gana | |
 | 33 | Vehículos rehechos del Mando Interior y nuevos para los dos (lo pidió el usuario) | Cada ejército se reconoce por sus vehículos | |
 | 34 | Más edificios y tipos de base (lo pidió el usuario) | Cada edificio abre algo que antes no se podía | |
@@ -131,13 +131,22 @@ El multijugador no está: el juego es de una persona contra la computadora.
 
 ## Bitácora
 
+### 2026-12-27: Entrega 30, tono sobrio y crudo
+- **Luz y clima:** cielo cerrado, llovizna, neblina, humo con ceniza o nieve, según el lugar. Casi sin color, con lodo, charcos, árboles quemados y viento que se lleva el humo.
+- **Lo que dejó la guerra:** hoyos de bombas viejas con relieve (se llenan de agua si llueve), coches ardiendo, y cañones y ráfagas a lo lejos.
+- **Los muertos:** sangre que salpica y encharca, cuerpos que se quedan en el campo, cuatro maneras de caer, y al final la lista con el nombre de cada uno y cómo murió. Sangre y cuerpos se apagan en Opciones.
+- **Menús y textos nuevos:** portada con los soldados de tu ejército, paneles casi negros, frases secas. Se quitaron la barda, los carteles y los signos de admiración.
+- **Ropa del Mando Interior:** capotes, gorros y capuchas en lugar de sombreros y mezclilla. Los retratos se volvieron a tomar con esa luz.
+- **Los mapas generados** también traen su clima, y se guarda con la partida.
+- **Pruebas:** 10 pruebas nuevas; las 646 pasan. Difícil le gana 3 de 3 a Normal y Fácil pierde 3 de 3. Con 100 soldados peleando, 134 y 137 FPS de media y 67 a 68 en el peor 1 %; la versión anterior, medida al mismo tiempo, 135 y 138, y 66. Por puntos, el lado de arriba gana 19 de 24: ya venía de la 28 y se empareja en la 31.
+
 ### 2026-12-27: Entrega 29, combate
 - **Fuego de supresión:** elige ametralladoras o vehículos que las traen, W y clic. Barren un área entre ocho y doce segundos aunque no vean a nadie, y lo que esté ahí se agacha y tira peor. Con la orden, un asalto que se ganaba 6 de 42 veces se gana 32. La computadora también la usa, menos en Fácil.
 - **Restos de vehículos:** quedan quemándose donde murieron, estorban, cubren y un ingeniero les saca chatarra.
 - **Explosiones de verdad:** fuego que se vuelve humo negro, tierra y escombro que saltan según el suelo, chispas, luz y cuerpos aventados. La cámara se sacude (se apaga en Opciones).
 - **Balas:** trazadoras delgadas con la cola que se apaga, cada impacto según lo que toca, y la sangre a la altura de donde pegó.
 - **Bandos parejos sin tocar precios:** en Paso de Varn 8 a 8, en Villa Salitre 3 a 4 y en Valle de Varn 8 a 9. Lo que faltaba en Valle de Varn desde la 26 se arregló solo.
-- **Pruebas:** las 635 pasan. 115 a 127 FPS; la versión anterior, medida al mismo tiempo, 128 a 134.
+- **Pruebas:** las 636 pasan. 115 a 127 FPS; la versión anterior, medida al mismo tiempo, 128 a 134.
 
 ### 2026-12-27: Entrega 28, edificios
 - **Girar:** R antes de poner un edificio. En rojo salen solo las celdas que estorban, y junto al cursor se lee el motivo.

@@ -324,7 +324,7 @@ func _preparar_toma(juego: Node3D, nombre: String) -> void:
 			var efectos: VistaCombate = juego.get_node("VistaCombate")
 			for lugar: Vector2 in [Vector2(65, 66.5), Vector2(67.5, 67), Vector2(70, 65.5), Vector2(58, 66), Vector2(73, 70),
 					Vector2(63, 73), Vector2(75, 64)]:
-				efectos._crateres.marcar(mapa, lugar, 1.1)
+				efectos.crateres.marcar(mapa, lugar, 1.1)
 		"20_heridos":
 			_limpiar(juego)
 			var medico: DatosUnidad = load("res://datos/unidades/medico.tres")

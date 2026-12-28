@@ -6,11 +6,11 @@ extends Control
 
 const LADO := 226.0
 const MARGEN := 16.0
-const COLOR_BORDE := Color(0.05, 0.07, 0.08, 0.9)
-const COLOR_FILO := Color(0.03, 0.04, 0.04, 0.9)
-const COLOR_FUEGO := Color(1.0, 0.25, 0.18)
+const COLOR_BORDE := Color(0.05, 0.05, 0.048, 0.92)
+const COLOR_FILO := Color(0.03, 0.03, 0.028, 0.9)
+const COLOR_FUEGO := Color(0.88, 0.22, 0.14)
 ## Cuánto se señala a quien recibió fuego.
-const COLOR_HUMO := Color(0.86, 0.88, 0.9, 0.8)
+const COLOR_HUMO := Color(0.78, 0.77, 0.74, 0.8)
 const TICKS_ALERTA := 2 * Simulacion.TICKS_POR_SEGUNDO
 ## Segundos entre un dibujo de las tropas y otro. Hacerlo en cada cuadro costaba 3 ms.
 const INTERVALO := 0.1

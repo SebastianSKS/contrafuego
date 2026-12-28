@@ -54,7 +54,7 @@ void fragment() {
 		// Se deshace por donde es más delgada, no toda a la vez.
 		float corte = edad * edad * 1.1;
 		float resto = smoothstep(corte - 0.32, corte + 0.32, p.b * 0.5 + min(p.g * 1.5, 1.0) * 0.5);
-		vec3 humo = pow(COLOR.rgb, vec3(2.2)) * (0.42 + 0.92 * p.r);
+		vec3 humo = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2)) * (0.42 + 0.92 * p.r);
 		// Arde más donde es más gruesa, con vetas más frías.
 		float calor = datos.z * 1.5 - (1.0 - min(p.g / 0.6, 1.0)) * 0.9 + ((p.r - 0.55) * 0.7 + (p.b - 0.5) * 0.5) * min(datos.z * 3.0, 1.0);
 		ALBEDO = mix(humo, brasa(calor), smoothstep(0.0, 0.22, calor));

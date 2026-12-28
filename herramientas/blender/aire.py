@@ -12,8 +12,8 @@ VIDRIO = color("33474d")
 FUEGO = color("d9a35a")
 BOMBA = color("6b6f45")
 PALA = color("26292a")
-BLANCO = color("cfcabb")
-AMARILLO = color("cf9f35")
+BLANCO = color("9d9a90")
+AMARILLO = color("8a7038")
 
 
 def nueva(ejercito, camuflaje):

@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="DatosClima" format=3]
+
+[ext_resource type="Script" path="res://datos/climas/datos_clima.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Humo y ceniza"
+sol = Color(0.93, 0.86, 0.76, 1)
+fuerza_sol = 1.15
+altura_sol = 38.0
+sombra = 0.68
+cielo = Color(0.6, 0.62, 0.64, 1)
+fuerza_cielo = 0.62
+saturacion = 0.78
+claros = Color(1, 0.97, 0.9, 1)
+bruma = 0.26
+color_bruma = Color(0.47, 0.46, 0.44, 1)
+viento = Vector2(0.55, 0.2)
+mojado = 0.3
+pavesas = 420
+exposicion = 1.14

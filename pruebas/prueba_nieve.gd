@@ -95,8 +95,7 @@ func prueba_quien_pasa_deja_huellas_y_solo_si_se_ve() -> void:
 	var suelo := VistaMapa.new()
 	suelo.dibujar(mapa, datos)
 	var invierno := Invierno.new()
-	var sol := DirectionalLight3D.new()
-	invierno.preparar(mapa, suelo, sol, Environment.new())
+	invierno.preparar(mapa, suelo)
 	var sim := Simulacion.new(mapa, 1)
 	var mio := sim.crear_unidad(FUSILERO, 0, Vector2(4.5, 4.5))
 	var suyo := sim.crear_unidad(FUSILERO, 1, Vector2(44.5, 34.5))
@@ -104,7 +103,7 @@ func prueba_quien_pasa_deja_huellas_y_solo_si_se_ve() -> void:
 	sim.ordenar(Orden.mover(1, [suyo.id], Vector2(44.5, 20.5)))
 	for i in 160:
 		sim.avanzar()
-		invierno.actualizar(sim, Vector2.ZERO, 0.05)
+		invierno.actualizar(sim, 0.05)
 	var huellas := [0, 0]
 	for y in range(20, 35):
 		for x in 16:
@@ -117,4 +116,3 @@ func prueba_quien_pasa_deja_huellas_y_solo_si_se_ve() -> void:
 	Invierno.cubrir(false)
 	invierno.free()
 	suelo.free()
-	sol.free()

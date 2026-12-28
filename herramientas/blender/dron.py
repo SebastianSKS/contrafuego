@@ -13,9 +13,9 @@ OJIVA = color("8a5a33")
 LENTE = color("4f8f98")
 BRAZO = 0.42
 MADERA = color("9a7a4c")
-TUBO = color("cfcabb")
-CINTA = color("cf9f35")
-BOTELLA = color("5d7a4a")
+TUBO = color("a5a195")
+CINTA = color("8a7038")
+BOTELLA = color("4b5c40")
 
 
 def nueva(ejercito):

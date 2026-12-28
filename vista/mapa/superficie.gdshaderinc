@@ -8,8 +8,12 @@ uniform sampler2D anuncios : source_color, filter_linear_mipmap_anisotropic, rep
 uniform vec4 tinte : source_color = vec4(1.0);
 // De 0 a 1: hollín y boquetes de un edificio golpeado.
 uniform float dano = 0.0;
+// Cuánto le queda de su color a la pintura: el sol, la lluvia y el humo se la comieron.
+uniform float viveza = 0.42;
 // 1 en los mapas nevados. Lo pone Invierno.
 global uniform float nieve;
+// De 0 a 1: qué tan mojado está todo. Lo pone Ambiente.
+global uniform float mojado;
 #ifdef ABIERTA
 // Metros del suelo hasta los que va la obra: arriba de ahí no se dibuja nada.
 uniform float corte = 1000.0;
@@ -18,8 +22,8 @@ const float MANCHADO = 0.36;
 // Metros entre un hoyo posible y otro.
 const float ENTRE_HOYOS = 1.9;
 #endif
-const vec3 POLVO = vec3(0.36, 0.29, 0.20);
-const vec3 LODO = vec3(0.13, 0.10, 0.07);
+const vec3 POLVO = vec3(0.25, 0.225, 0.185);
+const vec3 LODO = vec3(0.085, 0.07, 0.054);
 
 varying vec3 lugar;
 varying vec3 cara;
@@ -36,7 +40,7 @@ vec3 tabique(vec2 plano) {
 	vec2 junta = abs(fract(hilada) - 0.5);
 	float mezcla = max(smoothstep(0.42, 0.48, junta.x), smoothstep(0.36, 0.46, junta.y));
 	float cual = fract(sin(dot(floor(hilada), vec2(12.99, 78.23))) * 437.5);
-	return mix(vec3(0.27, 0.115, 0.07) * (0.7 + 0.6 * cual), vec3(0.30, 0.27, 0.23), mezcla);
+	return mix(vec3(0.195, 0.10, 0.072) * (0.7 + 0.6 * cual), vec3(0.23, 0.215, 0.19), mezcla);
 }
 
 #ifdef ABIERTA
@@ -84,16 +88,18 @@ void fragment() {
 	if (UV.x > 1.5) {
 		color = textureGrad(anuncios, UV - vec2(2.0, 0.0), dx, dy).rgb;
 	}
+	float gris = dot(color, vec3(0.30, 0.56, 0.14));
+	color = mix(gris * vec3(1.0, 0.975, 0.925), color, viveza) * 0.88;
 	float bajo = pared * smoothstep(1.7, 0.0, lugar.y + (d.g - 0.5) * 1.6);
 
 	if (COLOR.a < 0.5 && pared > 0.5) {
 		// Primero se cae la pintura y luego el aplanado, hasta ver el ladrillo.
 		float falta = texture(desgaste, plano / 6.0, 2.5).g + bajo * 0.1 + (d.g - 0.5) * 0.06;
-		vec3 aplanado = vec3(0.40, 0.36, 0.30) * (0.8 + 0.35 * grano);
-		color = mix(color, aplanado, smoothstep(0.80, 0.815, falta));
+		vec3 aplanado = vec3(0.30, 0.285, 0.26) * (0.8 + 0.35 * grano);
+		color = mix(color, aplanado, smoothstep(0.76, 0.775, falta));
 		// La orilla de lo que se cayó proyecta una sombra delgada.
-		color *= 1.0 - 0.45 * smoothstep(0.025, 0.0, abs(falta - 0.925));
-		color = mix(color, tabique(plano) * (0.75 + 0.4 * grano), smoothstep(0.92, 0.93, falta));
+		color *= 1.0 - 0.45 * smoothstep(0.025, 0.0, abs(falta - 0.895));
+		color = mix(color, tabique(plano) * (0.75 + 0.4 * grano), smoothstep(0.89, 0.90, falta));
 	}
 #ifdef ABIERTA
 	// Lo recién levantado todavía no se aplana ni se pinta.
@@ -104,7 +110,10 @@ void fragment() {
 	}
 #endif
 	color *= mix(0.72, 1.2, grano) * mix(1.12, 0.84, d.g);
-	color *= 1.0 - pared * 0.5 * d.b;
+	color *= 1.0 - pared * 0.62 * d.b;
+	// Humo viejo que subió por la fachada, en columnas.
+	float humo = pared * smoothstep(0.60, 0.92, texture(desgaste, vec2(plano.x / 5.3, plano.y / 34.0) + 0.23).g);
+	color = mix(color, color * 0.30, humo * 0.8);
 	// Charcos secos y tizne en las azoteas.
 	float arriba = smoothstep(0.7, 1.0, cara.y);
 	color *= 1.0 - arriba * 0.5 * smoothstep(0.55, 0.95, texture(desgaste, plano / 13.0 + 0.2).g);
@@ -135,7 +144,7 @@ void fragment() {
 		// Se asienta en lo que mira hacia arriba y se queda algo al pie de las paredes.
 		float cubre = smoothstep(0.35, 0.75, tendido + (d.g - 0.5) * 0.35) * smoothstep(1.02, 0.86, d.g * 0.7 + grano * 0.3 + dano * 0.4);
 		cubre = max(cubre, pared * smoothstep(0.35, 0.0, lugar.y + (d.g - 0.5) * 0.5) * 0.8);
-		color = mix(color, mix(vec3(0.52, 0.57, 0.66), vec3(0.74, 0.77, 0.82), grano), cubre * 0.94);
+		color = mix(color, mix(vec3(0.38, 0.41, 0.46), vec3(0.60, 0.62, 0.65), grano), cubre * 0.94);
 	}
 #ifdef ABIERTA
 	// Por dentro, en penumbra.
@@ -143,7 +152,7 @@ void fragment() {
 		color = mix(vec3(0.16, 0.14, 0.12), color, 0.25) * (0.55 + 0.6 * grano);
 	}
 #endif
-	ALBEDO = color * tinte.rgb;
-	ROUGHNESS = 0.95;
-	SPECULAR = 0.2;
+	ALBEDO = color * tinte.rgb * (1.0 - 0.24 * mojado * mix(0.6, 1.0, arriba));
+	ROUGHNESS = mix(0.95, 0.5, mojado * arriba);
+	SPECULAR = mix(0.2, 0.45, mojado * arriba);
 }

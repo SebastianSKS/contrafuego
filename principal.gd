@@ -84,6 +84,9 @@ var _por_caer: Dictionary[int, bool] = {}
 @onready var _vista_combate: VistaCombate = $VistaCombate
 ## Solo en un mapa nevado.
 var _invierno: Invierno
+var _ambiente := Ambiente.new()
+var _manchas := Manchas.new()
+var _rescoldos := Rescoldos.new()
 var _rodadas := Rodadas.new()
 @onready var _niebla: NieblaGuerra = $Niebla
 @onready var _sonido: Sonido = $Sonido
@@ -137,10 +140,17 @@ func _ready() -> void:
 		return
 	# Antes de poner edificios y de cargar: aquí el pueblo está entero.
 	_vista_mapa.dibujar(mapa, datos_mapa)
+	add_child(_ambiente)
+	_ambiente.preparar(Ambiente.clima_de(datos_mapa), _sol, $Ambiente.environment, _niebla)
+	_sonido.poner_clima(_ambiente.clima)
+	add_child(_rescoldos)
+	_rescoldos.preparar(mapa, datos_mapa)
+	_rescoldos.viento = _ambiente.clima.viento
+	_vista_combate.crateres.sembrar(mapa)
 	if datos_mapa.nieve:
 		_invierno = Invierno.new()
 		add_child(_invierno)
-		_invierno.preparar(mapa, _vista_mapa, $Sol, $Ambiente.environment)
+		_invierno.preparar(mapa, _vista_mapa)
 	add_child(_rodadas)
 	_rodadas.preparar(mapa)
 	_camara.preparar(Rect2(0, 0, mapa.ancho, mapa.alto), Vector2(mapa.inicio_jugador))
@@ -187,11 +197,16 @@ func _ready() -> void:
 	_niebla.preparar(mapa)
 	_frente = Frente.new(mapa)
 	_niebla.preparar_frente(_frente.textura, facciones[0].color.lightened(0.15), facciones[1].color.lightened(0.15))
+	add_child(_manchas)
+	_vista_unidades.manchas = _manchas
+	_vista_unidades.caidos.manchas = _manchas
+	_vista_combate.manchas = _manchas
 	_vista_combate.edificios = _vista_edificios
 	_vista_combate.aire = _vista_aire
 	_vista_combate.colores = [facciones[0].color, facciones[1].color]
 	_vista_combate.retumba.connect(_camara.sacudir)
 	_rodadas.particulas = _vista_combate.particulas
+	_rescoldos.particulas = _vista_combate.particulas
 	$Interfaz.add_child(piloto)
 	_avisos.move_to_front()
 	$Interfaz/Panel.move_to_front()
@@ -336,8 +351,11 @@ func _process(delta: float) -> void:
 	_panel_economia.actualizar(simulacion)
 	_marcador.actualizar(simulacion)
 	_vista_ordenes.actualizar(simulacion, seleccion, fraccion, delta)
+	_manchas.actualizar(delta_vista)
+	_ambiente.actualizar(_camara.punto_en_suelo(get_viewport().get_visible_rect().size / 2.0), delta_vista)
+	_rescoldos.actualizar(Rect2(_camara.foco() - _camara.a_la_vista() / 2.0, _camara.a_la_vista()), delta_vista)
 	if _invierno:
-		_invierno.actualizar(simulacion, _camara.punto_en_suelo(get_viewport().get_visible_rect().size / 2.0), delta_vista)
+		_invierno.actualizar(simulacion, delta_vista)
 	_vista_combate.humear(simulacion.edificios, delta_vista)
 	_vista_combate.consumir(simulacion.defensas, simulacion.tick, delta_vista)
 	_vista_combate.fabricar(delta_vista)
@@ -386,7 +404,8 @@ func _atender_eventos() -> void:
 				if evento.restos:
 					_vista_defensas.recibir(evento.restos, _vista_unidades.ceder(evento.id))
 				else:
-					_vista_unidades.dar_de_baja(evento.id, _vista_combate.empuje_en(evento.lugar, simulacion.mapa))
+					_vista_unidades.dar_de_baja(evento.id, simulacion.mapa, _vista_combate.empuje_en(evento.lugar, simulacion.mapa),
+						simulacion.aviacion.fuegos.any(func(fuego: Dictionary) -> bool: return fuego.lugar.distance_to(evento.lugar) < fuego.radio + 0.5))
 				if evento.bando == ControlOrdenes.BANDO and evento.rango > 0:
 					_avisos.decir("Murió: %s." % evento.quien)
 				_avisar_camion_perdido(evento)
@@ -545,11 +564,11 @@ func _atender_zona(evento: Dictionary) -> void:
 			var espera := simulacion.zonas.falta_oleada(zona)
 			_avisos.decir("Oleada %d rechazada. %s" % [evento.oleada, "La siguiente, en %d s." % ceili(espera) if espera >= 0.0 else "Era la última: aguanta un poco más."])
 		Simulacion.Evento.CONTRAATAQUE:
-			_avisos.decir("¡Contraataque! Van por %s en %d s. Decide a quién dejas ahí." % [zona.nombre, simulacion.zonas.datos.segundos_de_alerta])
+			_avisos.decir("Contraataque. Van por %s en %d s. Decide a quién dejas ahí." % [zona.nombre, simulacion.zonas.datos.segundos_de_alerta])
 		Simulacion.Evento.ZONA_PERDIDA:
 			_avisos.decir("Perdiste %s. Puedes recuperarla." % zona.nombre)
 		Simulacion.Evento.ZONA_TOMADA:
-			_avisos.decir("¡Tomaste %s! +%d suministros." % [zona.nombre, evento.premio] if evento.premio else "Recuperaste %s." % zona.nombre)
+			_avisos.decir("%s es tuya. +%d suministros." % [zona.nombre, evento.premio] if evento.premio else "Recuperaste %s." % zona.nombre)
 			if evento.premio:
 				_panel_economia.sumar(evento.premio)
 
@@ -607,10 +626,10 @@ func _avisar_aire(evento: Dictionary) -> void:
 			"Helicóptero en camino. Tira solo; pídelo otra vez para moverlo.",
 			"Paracaidistas en camino. Al caer quedan en un pelotón."][evento.cual])
 	elif evento.cual == Aviacion.PARACAIDISTAS:
-		_avisos.decir("¡Paracaidistas enemigos! Van a caer detrás de tus líneas: cuida tus banderas.")
+		_avisos.decir("Paracaidistas enemigos. Van a caer detrás de tus líneas: cuida tus banderas.")
 	elif evento.cual == Aviacion.AVION:
-		_avisos.decir("¡Ataque aéreo! Sal de la franja roja." if _explico_aire
-			else "¡Ataque aéreo! Sal de la franja roja. Una camioneta antiaérea, del taller, puede derribarlo antes.")
+		_avisos.decir("Ataque aéreo. Sal de la franja roja." if _explico_aire
+			else "Ataque aéreo. Sal de la franja roja. Una camioneta antiaérea, del taller, puede derribarlo antes.")
 		_explico_aire = true
 
 
@@ -628,7 +647,7 @@ func _atender_derribo(evento: Dictionary) -> void:
 		_vista_combate.averia(evento.lugar, altura)
 	var que := "helicóptero" if evento.cual == Aviacion.HELICOPTERO else "avión"
 	var con := " Iban %d por saltar." % evento.perdidos if evento.perdidos else ""
-	_avisos.decir(("Derribaron tu %s." % que if evento.bando == ControlOrdenes.BANDO else "¡Derribaste un %s!" % que) + con)
+	_avisos.decir(("Derribaron tu %s." % que if evento.bando == ControlOrdenes.BANDO else "Derribaste un %s." % que) + con)
 
 
 ## La primera vez que aparece uno se dice cómo responder.
@@ -681,7 +700,7 @@ func _avisar_casas() -> void:
 		var casa := simulacion.casa(unidad.dentro)
 		if casa.vida < casa.vida_maxima() * CASA_POR_CAER and not _por_caer.has(casa.id):
 			_por_caer[casa.id] = true
-			_avisos.decir("¡Una casa con tus soldados está por caer! Sácalos.")
+			_avisos.decir("Una casa con tu gente adentro está por caer. Sácalos.")
 
 
 func _avisar_conquista() -> void:
@@ -691,7 +710,7 @@ func _avisar_conquista() -> void:
 	var apuros := conquista.le_falta(simulacion, ControlOrdenes.RIVAL) <= Marcador.APURO \
 		and conquista.le_falta(simulacion, ControlOrdenes.BANDO) > conquista.le_falta(simulacion, ControlOrdenes.RIVAL)
 	if apuros and not _en_apuros:
-		_avisos.decir("¡El enemigo está por ganar! Quítale banderas, sobre todo la central.")
+		_avisos.decir("El enemigo está por ganar. Quítale banderas, sobre todo la central.")
 	_en_apuros = apuros
 
 
@@ -701,7 +720,7 @@ func _avisar_caida(disparo: Dictionary) -> void:
 	_vista_ordenes.avisar_caida(disparo, simulacion.tick, enemiga)
 	if enemiga and not _explico_artilleria:
 		_explico_artilleria = true
-		_avisos.decir("¡Te bombardean! Sal del anillo rojo. Quien dispara queda a la vista: mándale un dron.")
+		_avisos.decir("Te bombardean. Sal del anillo rojo. Quien dispara queda a la vista: mándale un dron.")
 
 
 ## Las que estallan, con su anillo, igual que un mortero.
@@ -711,7 +730,7 @@ func _avisar_granada(evento: Dictionary) -> void:
 		_vista_ordenes.avisar_caida(evento, simulacion.tick, enemiga)
 		if enemiga and not _explico_granadas:
 			_explico_granadas = true
-			_avisos.decir("¡Granada! Sal del anillo rojo. Tú también tienes: {orden_granada} y clic.")
+			_avisos.decir("Granada. Sal del anillo rojo. Tú también tienes: {orden_granada} y clic.")
 	elif enemiga and not _explico_humo and VistaUnidades.la_ve_el_jugador(simulacion, simulacion.unidad(evento.id)):
 		_explico_humo = true
 		_avisos.decir("El enemigo lanzó humo: ahí nadie ve ni tira. Rodéalo o usa morteros.")
@@ -722,7 +741,7 @@ func _avisar_mina(de_quien: int) -> void:
 		_avisos.decir("El enemigo pisó tus minas.")
 	elif not _explico_minas:
 		_explico_minas = true
-		_avisos.decir("¡Minas enemigas! Un ingeniero las descubre a %d metros y las quita." % Ingenieria.DETECCION)
+		_avisos.decir("Minas enemigas. Un ingeniero las descubre a %d metros y las quita." % Ingenieria.DETECCION)
 
 
 func _avisar_tirador(quien: Unidad) -> void:

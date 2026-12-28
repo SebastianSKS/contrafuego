@@ -1,22 +1,23 @@
 class_name Frases
 ## Lo que dicen los soldados propios. Cortas, para leerlas de un vistazo, y siempre por
-## algo que está pasando: también avisan.
+## algo que está pasando: también avisan. Nadie hace chistes: tienen miedo, frío y sueño.
 
 const TODAS: Dictionary[StringName, Array] = {
-	&"herido": ["¡Hombre abajo!", "¡Le dieron!", "¡Médico, aquí!", "¡Aguanta, compa!"],
-	&"salvado": ["Gracias, doc.", "Todavía no me toca.", "De esta salgo."],
-	&"captura": ["¡Bandera nuestra!", "Este punto ya es nuestro.", "Listo, tomado."],
-	&"suprimido": ["¡No puedo asomarme!", "¡Agáchense!", "¡Nos tienen clavados!"],
-	&"flanqueado": ["¡Nos tiran de lado!", "¡Por el costado!", "¡Este muro no me tapa!"],
-	&"granada": ["¡Va granada!", "¡Cúbranse, va una!"],
-	&"humo": ["¡Humo fuera!", "¡Tápense con el humo!"],
-	&"casa": ["Casa limpia.", "Aquí no hay nadie.", "Despejado."],
-	&"baja_enemiga": ["Uno menos.", "¡Ese ya no se levanta!", "¡Le di!"],
-	&"blindado": ["¡Vehículo enemigo!", "¡Traen blindado!"],
-	&"dron": ["¡Dron arriba!", "¿Oyen ese zumbido?"],
-	&"aire": ["¡Viene del cielo!", "¡Aire enemigo!"],
-	&"rendido": ["¡Se rinde, no le tiren!", "¡Manos arriba!"],
-	&"ascenso": ["¡A la orden!", "Ya era hora."],
-	&"calma": ["Mucho silencio...", "¿Quién trae café?", "Otra noche sin dormir.", "Extraño los tacos de la esquina.",
-		"Ojos abiertos.", "Ya me anda de hambre.", "¿Alguien trae pilas?"],
+	&"herido": ["¡Médico! ¡Se está desangrando!", "¡Le dieron, le dieron!", "¡Aprieten ahí, no lo suelten!", "¡Que no se duerma!", "¡Hay que sacarlo de ahí!"],
+	&"muerto": ["Ya no respira.", "Se nos fue.", "Tápenlo con algo.", "Quítenle la placa.", "Nadie llegó."],
+	&"salvado": ["Pensé que ahí quedaba.", "No siento la mano.", "Regrésenme el fusil.", "¿Quién más cayó?"],
+	&"captura": ["Punto tomado. Abajo todos.", "Es nuestro. Por ahora.", "Cuenten quién falta."],
+	&"suprimido": ["¡No puedo levantar la cabeza!", "¡Nos tienen clavados!", "¡Nos van a matar aquí!", "¡Que alguien los calle!"],
+	&"flanqueado": ["¡Por el costado!", "¡Nos tiran de lado!", "¡Este muro no cubre nada!"],
+	&"granada": ["¡Granada!", "¡Va una, al suelo!"],
+	&"humo": ["¡Humo fuera!", "¡Muévanse con el humo!"],
+	&"casa": ["Casa limpia.", "Aquí ya no vive nadie.", "Despejado. Dejaron la mesa puesta.", "Hay muertos en la cocina."],
+	&"baja_enemiga": ["Uno menos.", "Ya no se mueve.", "Cayó.", "Era un chamaco.", "Todavía grita."],
+	&"blindado": ["¡Blindado! ¡Al suelo!", "¡Se oyen orugas!"],
+	&"dron": ["¡Dron! ¡Nadie se mueva!", "¿Oyen el zumbido?", "¡Nos está viendo!"],
+	&"aire": ["¡Aire! ¡A cubierto!", "¡Viene del cielo!"],
+	&"rendido": ["¡Se rinde, no tiren!", "¡Las manos, que se vean!"],
+	&"ascenso": ["El anterior ya no está.", "Nadie más quería el puesto.", "A la orden."],
+	&"calma": ["Huele a quemado.", "Tres días sin dormir.", "Ya no siento los pies.", "Apaga eso, nos ven.", "¿Cuántos quedamos?",
+		"Mi jefa cree que manejo un camión.", "Cuando se calla es peor.", "Otra vez esos perros.", "Cuiden el agua.", "Ayer aquí éramos más."],
 }

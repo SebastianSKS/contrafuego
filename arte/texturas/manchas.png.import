@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ci50kxss5chlf"
-path="res://.godot/imported/barda.webp-d1ae83f4b1ae089ed2d7709c62663521.ctex"
+uid="uid://ka2qq26u7w01"
+path="res://.godot/imported/manchas.png-6cdc43517b869a093dd8ea43b879afd9.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://arte/interfaz/barda.webp"
-dest_files=["res://.godot/imported/barda.webp-d1ae83f4b1ae089ed2d7709c62663521.ctex"]
+source_file="res://arte/texturas/manchas.png"
+dest_files=["res://.godot/imported/manchas.png-6cdc43517b869a093dd8ea43b879afd9.ctex"]
 
 [params]
 

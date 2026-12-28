@@ -566,7 +566,7 @@ def recargar(tipo):
 
 
 def caidas(tipo):
-    """Dos muertes: (segundo, postura)."""
+    """Cuatro muertes: (segundo, postura)."""
     tubo = 0.1 if tipo == "antiblindaje" else 0.0
     suelo = 0.09 - tubo * 0.2
     de_espaldas = [
@@ -604,7 +604,46 @@ def caidas(tipo):
                        pies_giro={"d": (-1.5, -0.4, 0), "i": (-1.5, 0.2, 0)},
                        rodillas={"d": (0.6, -1, 0), "i": (-0.2, -1, 0)})),
     ]
-    return {"caer_atras": de_espaldas, "caer_adelante": de_frente}
+    hincado = dict(pies={"d": (0.17, 0.15, 0.46), "i": (-0.17, 0.15, 0.44)}, pies_giro={"d": (-1.1, 0, 0), "i": (-1.1, 0, 0)},
+                   rodillas={"d": (0.3, -1, -0.8), "i": (-0.3, -1, -0.8)})
+    # Se le doblan las rodillas, se queda hincado un momento y se va de cara.
+    de_rodillas = [
+        (0.0, apuntar(tipo, 0)),
+        (0.3, Postura(pelvis=(0, 0.5, 0.12), torso=(-0.3, 0.12, 0.06), cabeza=(-0.5, 0.1, 0.1),
+                      arma_suelta=((0.4, 0.42, -0.36), (-0.6, 0.4, 0.8)),
+                      manos={"d": (0.3, 0.72, -0.24), "i": (-0.02, 0.86, -0.26)}, **hincado)),
+        (0.42, Postura(pelvis=(0, 0.44, 0.14), torso=(-0.22, 0.12, 0.04), cabeza=(-0.75, 0.1, 0.1),
+                       arma_suelta=((0.46, suelo, -0.46), (0, 0.7, 1.5)),
+                       manos={"d": (0.1, 0.72, -0.24), "i": (-0.04, 0.8, -0.26)}, **hincado)),
+        (1.2, Postura(pelvis=(0, 0.42, 0.13), torso=(-0.42, 0.16, 0.1), cabeza=(-1.0, 0.1, 0.16),
+                      arma_suelta=((0.46, suelo, -0.46), (0, 0.7, 1.5)),
+                      manos={"d": (0.14, 0.58, -0.3), "i": (-0.1, 0.62, -0.32)}, **hincado)),
+        (1.62, Postura(pelvis=(0.03, 0.2, 0.02), pelvis_giro=(-1.2, 0.1, 0), torso=(-1.46, -0.3, 0.1), cabeza=(-1.4, -0.7, 0),
+                       arma_suelta=((0.46, suelo, -0.46), (0, 0.7, 1.5)),
+                       manos={"d": (0.2, 0.07, -0.62), "i": (-0.4, 0.06, 0.02)},
+                       codos={"d": (1, 0.1, 0.4), "i": (-1, 0.2, 0)},
+                       pies={"d": (0.13, 0.12, 0.6), "i": (-0.26, 0.12, 0.46)},
+                       pies_giro={"d": (-1.5, -0.3, 0), "i": (-1.5, 0.5, 0)},
+                       rodillas={"d": (0.4, -1, 0), "i": (-0.7, -1, 0)})),
+    ]
+    # Le pegan de lado: gira y se va hecho bolita.
+    de_costado = [
+        (0.0, apuntar(tipo, 0)),
+        (0.18, Postura(pelvis=(0.06, 0.72, 0), pelvis_giro=(0, 0.2, -0.2), torso=(-0.3, 0.45, -0.35), cabeza=(-0.4, 0.3, -0.2),
+                       arma=(0.2, 1.2, -0.26), arma_giro=(-0.4, 0.5, -0.4))),
+        (0.46, Postura(pelvis=(0.16, 0.36, 0), pelvis_giro=(-0.2, 0.2, -0.9), torso=(-0.4, 0.4, -1.0), cabeza=(-0.4, 0.2, -0.9),
+                       arma_suelta=((0.66, 0.3, -0.62), (0.1, 0.9, 0.9)),
+                       manos={"d": (0.62, 0.22, -0.36), "i": (0.3, 0.5, -0.34)},
+                       pies={"d": (-0.1, 0.13, -0.22), "i": (-0.32, 0.18, 0.1)})),
+        (0.72, Postura(pelvis=(0.18, 0.19, 0.02), pelvis_giro=(-0.25, 0.15, -1.5), torso=(-0.34, 0.2, -1.5), cabeza=(-0.6, 0.2, -1.35),
+                       arma_suelta=((0.86, suelo, -0.7), (0, 1.2, 1.5)),
+                       manos={"d": (0.46, 0.08, -0.34), "i": (0.38, 0.16, -0.3)},
+                       codos={"d": (0.4, -0.2, -1), "i": (0.2, 0.6, -1)},
+                       pies={"d": (-0.18, 0.1, -0.2), "i": (-0.42, 0.16, 0.06)},
+                       pies_giro={"d": (0.2, 0.2, -1.4), "i": (-0.2, 0.2, -1.4)},
+                       rodillas={"d": (0.1, 0.1, -1), "i": (0.1, 0.3, -1)})),
+    ]
+    return {"caer_atras": de_espaldas, "caer_adelante": de_frente, "caer_de_rodillas": de_rodillas, "caer_de_lado": de_costado}
 
 
 def herido(tipo, t):
@@ -616,6 +655,18 @@ def herido(tipo, t):
     final.cabeza = (1.2 - 0.2 * pide, 0.5 - 0.5 * pide, 0)
     final.manos = {"d": (0.6 - 0.25 * pide, 0.12 + 0.55 * pide, 0.7), "i": (-0.02, 0.33 + 0.012 * aire, 0.62)}
     final.pies = {"d": (0.3, 0.1, -0.36 + 0.03 * aire), "i": (-0.2, 0.12, -0.12)}
+    return final
+
+
+def herido_de_lado(tipo, t):
+    """Hecho bolita, se mece y encoge las piernas."""
+    mece = math.sin(t * math.tau * 2)
+    aprieta = max(math.sin(t * math.tau), 0.0)
+    final = caidas(tipo)["caer_de_lado"][-1][1]
+    final.torso = (-0.34 - 0.10 * aprieta + 0.03 * mece, 0.2, -1.5)
+    final.cabeza = (-0.6 - 0.35 * aprieta, 0.2, -1.35)
+    final.manos = {"d": (0.46, 0.08, -0.34 + 0.02 * mece), "i": (0.38, 0.16 + 0.015 * mece, -0.3)}
+    final.pies = {"d": (-0.18 + 0.07 * aprieta, 0.1, -0.2 - 0.08 * aprieta), "i": (-0.42 + 0.12 * aprieta, 0.16, 0.06 - 0.1 * aprieta)}
     return final
 
 
@@ -704,6 +755,7 @@ def preso(tipo, t):
 CICLOS = {"arrastrar": (arrastrar, 0.7, 1), "rendido": (rendido, 3.0, 6), "preso": (preso, 0.6, 1),
           "quieto": (quieto, 4.0, 6), "apuntar": (apuntar, 2.4, 6), "agachado": (agachado, 2.4, 6),
           "correr": (correr, 0.8, 1), "avanzar": (avanzar, 0.8, 1), "herido": (herido, 4.0, 6),
+          "herido_de_lado": (herido_de_lado, 4.6, 6),
           "agazapado": (agazapado, 0.6, 1), "pecho_tierra": (pecho_tierra, 2.4, 6),
           "trabajar": (trabajar, 0.9, 3)}
 RECARGAN = ("fusilero", "ametrallador", "antiblindaje", "tirador", "ingeniero")
@@ -719,7 +771,7 @@ def animar(nodo, tipo, malla):
         nodo.animation_data.action = accion
         for cuadro, postura in posturas:
             movimientos = postura.movimientos(tipo)
-            if not nombre.startswith("caer") and nombre != "herido":
+            if not nombre.startswith(("caer", "herido")):
                 # El que cae sí se hunde: la mochila se aplasta y ya no se dibuja en silueta.
                 movimientos = asentar(movimientos, salientes)
             aplicar(nodo, movimientos, cuadro)

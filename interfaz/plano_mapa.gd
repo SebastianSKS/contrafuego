@@ -3,29 +3,29 @@ class_name PlanoMapa
 ## pantalla de inicio y el minimapa.
 
 const COLORES: Dictionary[MapaSim.Celda, Color] = {
-	MapaSim.Celda.SUELO: Color("5d5a36"),
-	MapaSim.Celda.CAMINO: Color("86694a"),
-	MapaSim.Celda.PUENTE: Color("a98a55"),
-	MapaSim.Celda.AGUA: Color("24464f"),
-	MapaSim.Celda.MURO_BAJO: Color("b3a67c"),
-	MapaSim.Celda.MURO_ALTO: Color("9c5a3c"),
-	MapaSim.Celda.EDIFICIO: Color("c9bfa8"),
-	MapaSim.Celda.ARBOL: Color("3c4a28"),
-	MapaSim.Celda.PATIO: Color("77736a"),
-	MapaSim.Celda.ASFALTO: Color("45454a"),
-	MapaSim.Celda.ESTORBO: Color("b58a2e"),
-	MapaSim.Celda.ESCOMBRO: Color("5b5047"),
-	MapaSim.Celda.VADO: Color("4c5f55"),
-	MapaSim.Celda.TRONCO: Color("55503a"),
-	MapaSim.Celda.HIELO: Color("8fb0bf"),
+	MapaSim.Celda.SUELO: Color("4a4639"),
+	MapaSim.Celda.CAMINO: Color("6b5b47"),
+	MapaSim.Celda.PUENTE: Color("8a7757"),
+	MapaSim.Celda.AGUA: Color("2b3a40"),
+	MapaSim.Celda.MURO_BAJO: Color("8d8674"),
+	MapaSim.Celda.MURO_ALTO: Color("7a5444"),
+	MapaSim.Celda.EDIFICIO: Color("a9a294"),
+	MapaSim.Celda.ARBOL: Color("333729"),
+	MapaSim.Celda.PATIO: Color("646158"),
+	MapaSim.Celda.ASFALTO: Color("38383a"),
+	MapaSim.Celda.ESTORBO: Color("7f6a3c"),
+	MapaSim.Celda.ESCOMBRO: Color("55493f"),
+	MapaSim.Celda.VADO: Color("46524e"),
+	MapaSim.Celda.TRONCO: Color("4a4536"),
+	MapaSim.Celda.HIELO: Color("84989f"),
 }
 ## Lo que cambia de color con la nieve.
 const NEVADOS: Dictionary[MapaSim.Celda, Color] = {
-	MapaSim.Celda.SUELO: Color("c3c9cf"),
-	MapaSim.Celda.CAMINO: Color("948a7e"),
-	MapaSim.Celda.AGUA: Color("8fb0bf"),
-	MapaSim.Celda.ARBOL: Color("4f6257"),
-	MapaSim.Celda.EDIFICIO: Color("8c7c68"),
+	MapaSim.Celda.SUELO: Color("aeb1b2"),
+	MapaSim.Celda.CAMINO: Color("80786e"),
+	MapaSim.Celda.AGUA: Color("7f959d"),
+	MapaSim.Celda.ARBOL: Color("4b554e"),
+	MapaSim.Celda.EDIFICIO: Color("75695a"),
 }
 
 

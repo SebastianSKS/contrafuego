@@ -9,23 +9,23 @@ from mathutils import Matrix
 from comun import (BANDO, BANDO_OSCURO, INTERIOR, TELA, TELA_CLARA, TELA_OSCURA, Malla, color, de_vehiculo, exportar, girar, limpiar, marca,
                    mover, tono)
 from ligeros import carga_de_redilas, guardabarros
-from vestuario import CUERO, GABAN, MANTA, PALMA, PIELES
+from vestuario import CAPOTE, CAPOTE_OSCURO, CUERO, GAMUZA, MANTA, MEZCLILLA, PIELES
 
 BAJOS = color("2e2a26")
 GOMA = color("2a2826")
 METAL = color("35322f")
-OXIDO = color("7a4a30")
-OXIDO_CLARO = color("9a6640")
-LAMINA = color("8b8a80")
+OXIDO = color("5d3b2a")
+OXIDO_CLARO = color("74503a")
+LAMINA = color("66665f")
 VIDRIO = color("1c2a2e")
-FARO = color("e8dcae")
-ROJO = color("a03a2a")
-MADERA = color("7f5632")
-MADERA_OSCURA = color("5b432b")
-LONA = color("8a7a55")
-COSTAL = color("a48f68")
-CREMA = color("c9b88f")
-LATON = color("b8913f")
+FARO = color("a9a184")
+ROJO = color("6e2c23")
+MADERA = color("5f4530")
+MADERA_OSCURA = color("453424")
+LONA = color("625a45")
+COSTAL = color("776a50")
+CREMA = color("8b826a")
+LATON = color("8d743f")
 ESCALA_CAMION = 0.86
 
 
@@ -82,9 +82,9 @@ def lamina(m, ancho, largo, centro, tinte=LAMINA, giro=None, ondas=9):
 
 
 def miliciano(m, x, y, z, sentado=False, cabeza=0):
-    """Quien maneja el arma: pañuelo o sombrero, chaleco y mangas arremangadas."""
+    """Quien maneja el arma: gorro tejido o cinta del bando, chaleco y mangas arremangadas."""
     piel = PIELES[cabeza % len(PIELES)]
-    pantalon = color("44566b") if cabeza % 2 else color("7d6442")
+    pantalon = MEZCLILLA if cabeza % 2 else GAMUZA
     for lado in (-1, 1):
         if sentado:
             m.tubo((x + 0.1 * lado, y - 0.42, z - 0.02), (x + 0.13 * lado, y - 0.42, z - 0.4), 0.088, 0.075, pantalon, 10)
@@ -100,9 +100,8 @@ def miliciano(m, x, y, z, sentado=False, cabeza=0):
     m.anillos([(y + 0.18, 0.115, 0.1), (y + 0.27, 0.075, 0.08)], (x, 0, z), BANDO)
     m.anillos([(y + 0.24, 0.05, 0.055), (y + 0.3, 0.05, 0.066), (y + 0.4, 0.077, 0.098), (y + 0.5, 0.07, 0.09), (y + 0.54, 0.03, 0.05)], (x, 0, z - 0.02), piel)
     if cabeza % 2:
-        m.anillos([(y + 0.445, 0.24, 0.26), (y + 0.457, 0.245, 0.265), (y + 0.465, 0.1, 0.12)], (x, 0, z - 0.01), PALMA)
-        m.anillos([(y + 0.45, 0.095, 0.115), (y + 0.56, 0.075, 0.095), (y + 0.585, 0.04, 0.06)], (x, 0, z - 0.01), PALMA)
-        m.anillos([(y + 0.462, 0.1, 0.12), (y + 0.495, 0.097, 0.117)], (x, 0, z - 0.01), BANDO)
+        m.anillos([(y + 0.46, 0.09, 0.111), (y + 0.52, 0.088, 0.109), (y + 0.565, 0.06, 0.075), (y + 0.585, 0.015, 0.02)], (x, 0, z - 0.012), CAPOTE_OSCURO)
+        m.anillos([(y + 0.43, 0.092, 0.113), (y + 0.475, 0.096, 0.118)], (x, 0, z - 0.012), CAPOTE)
     else:
         m.anillos([(y + 0.44, 0.083, 0.105), (y + 0.48, 0.088, 0.11), (y + 0.54, 0.06, 0.075), (y + 0.56, 0.015, 0.02)], (x, 0, z - 0.015), BANDO)
         m.caja((0.05, 0.13, 0.015), (x + 0.02, y + 0.39, z + 0.1), BANDO_OSCURO, 0.004, girar(z=0.2, x=0.2))
@@ -158,8 +157,8 @@ def camioneta():
     m.caja((1.7, 0.12, 0.12), (0, 0.6, 2.24), METAL, 0.02)
     m.caja((0.86, 0.025, 0.4), (0, 1.735, -0.03), BANDO, 0.008)
     # Garrafones y cobija atrás.
-    m.tubo((0.48, 0.76, 0.62), (0.48, 1.12, 0.62), 0.13, 0.13, color("5f87a0"), 12)
-    m.tubo((-0.55, 1.08, 1.95), (0.55, 1.08, 1.95), 0.09, 0.09, GABAN, 10)
+    m.tubo((0.48, 0.76, 0.62), (0.48, 1.12, 0.62), 0.13, 0.13, color("4b5a62"), 12)
+    m.tubo((-0.55, 1.08, 1.95), (0.55, 1.08, 1.95), 0.09, 0.09, CAPOTE, 10)
     return m
 
 
@@ -175,7 +174,7 @@ def ametralladora():
     m.tubo((0, 1.0, -0.4), (0, 1.0, -0.78), 0.05, 0.05, METAL, 10)
     m.tubo((0, 1.0, -0.76), (0, 1.0, -1.28), 0.026, 0.024, METAL, 10)
     m.tubo((0, 1.0, -1.24), (0, 1.0, -1.38), 0.046, 0.05, METAL, 10)
-    m.caja((0.2, 0.2, 0.28), (0.18, 0.93, -0.12), color("5f6146"), 0.02)
+    m.caja((0.2, 0.2, 0.28), (0.18, 0.93, -0.12), color("4a4b39"), 0.02)
     for lado in (-1, 1):
         m.pieza([(x * lado, y, z) for z in (-0.43, -0.4) for x, y in ((0.06, 0.72), (0.5, 0.78), (0.46, 1.16), (0.3, 1.3), (0.06, 1.24))],
                 [(0, 1, 2, 3, 4), (5, 6, 7, 8, 9)] + [(i, (i + 1) % 5, (i + 1) % 5 + 5, i + 5) for i in range(5)], OXIDO if lado > 0 else OXIDO_CLARO)
@@ -196,7 +195,7 @@ def doble_canon():
         m.tubo((0.14 * lado, 0.97, -0.25), (0.14 * lado, 1.2, -0.86), 0.045, 0.045, METAL, 10)
         m.tubo((0.14 * lado, 1.18, -0.8), (0.14 * lado, 1.52, -1.7), 0.027, 0.024, METAL, 10)
         m.tubo((0.14 * lado, 1.48, -1.6), (0.14 * lado, 1.55, -1.78), 0.04, 0.062, METAL, 10)
-        m.caja((0.24, 0.32, 0.44), (0.46 * lado, 0.72, 0.1), color("5f6146"), 0.02)
+        m.caja((0.24, 0.32, 0.44), (0.46 * lado, 0.72, 0.1), color("4a4b39"), 0.02)
         m.caja((0.25, 0.08, 0.45), (0.46 * lado, 0.9, 0.1), BANDO, 0.01)
         # Manivela: aquí todo se mueve a mano.
         m.tubo((0.34 * lado, 0.62, 0.36), (0.42 * lado, 0.62, 0.36), 0.09, 0.09, LAMINA, 10)
@@ -252,7 +251,7 @@ def camion():
         guardabarros(m, 0.96 * lado, 1.85, 0.5, 0.26, OXIDO)
         m.caja((0.16, 0.1, 0.05), (0.8 * lado, 0.86, 2.86), ROJO)
         for i, alto in enumerate((1.4, 1.62, 1.84, 2.06)):
-            m.caja((0.045, 0.16, 3.62), (1.05 * lado, alto, 0.98), [MADERA, color("9c4a35"), MADERA, color("3f6a72")][i], 0.008)
+            m.caja((0.045, 0.16, 3.62), (1.05 * lado, alto, 0.98), [MADERA, color("5c3a30"), MADERA, color("3f4c4f")][i], 0.008)
         for z in (-0.78, 0.1, 0.98, 1.86, 2.74):
             m.caja((0.07, 0.94, 0.07), (1.09 * lado, 1.64, z), OXIDO)
     m.tubo((-0.66, 0.68, -0.8), (-0.66, 0.68, -0.1), 0.2, 0.2, METAL, 12)
@@ -263,7 +262,7 @@ def camion():
     m.caja((2.0, 0.1, 0.12), (0, 0.76, 2.86), METAL, 0.02)
     for i, alto in enumerate((1.4, 1.62, 1.84, 2.06)):
         for z in (2.8, -0.84):
-            m.caja((2.05, 0.16, 0.045), (0, alto, z), [MADERA, color("9c4a35"), MADERA, color("3f6a72")][i], 0.008)
+            m.caja((2.05, 0.16, 0.045), (0, alto, z), [MADERA, color("5c3a30"), MADERA, color("3f4c4f")][i], 0.008)
     # Copete: las tablas suben sobre la cabina.
     m.caja((2.05, 0.3, 0.05), (0, 2.3, -0.86), TELA, 0.01)
     # Llanta de repuesto colgada y lona enrollada.
@@ -303,7 +302,7 @@ def obus():
     for i in range(6):
         # Granadas sueltas, unas sin pintar.
         x = -0.42 + i * 0.17
-        m.tubo((x, 1.12, -0.6), (x, 1.5, -0.6), 0.065, 0.065, OXIDO if i % 2 else color("5f6146"), 10)
+        m.tubo((x, 1.12, -0.6), (x, 1.5, -0.6), 0.065, 0.065, OXIDO if i % 2 else color("4a4b39"), 10)
         m.tubo((x, 1.5, -0.6), (x, 1.68, -0.6), 0.065, 0.012, LATON if i % 3 == 0 else METAL, 10)
     return m
 
@@ -384,9 +383,9 @@ def blindado():
     m.caja((1.1, 0.36, 0.06), (0, 1.14, 1.98), OXIDO, 0.01, girar(x=-0.3))
     for i in range(5):
         m.caja((1.0, 0.03, 0.05), (0, 1.02 + i * 0.06, 2.03 - i * 0.02), METAL)
-    m.caja((0.3, 0.3, 0.18), (-0.5, 1.64, 1.25), color("5f6146"), 0.03)
+    m.caja((0.3, 0.3, 0.18), (-0.5, 1.64, 1.25), color("4a4b39"), 0.03)
     m.caja((0.3, 0.3, 0.18), (-0.16, 1.64, 1.25), OXIDO, 0.03)
-    m.tubo((0.12, 1.6, 1.3), (0.72, 1.6, 1.3), 0.11, 0.11, GABAN, 10)
+    m.tubo((0.12, 1.6, 1.3), (0.72, 1.6, 1.3), 0.11, 0.11, CAPOTE, 10)
     return m
 
 
@@ -460,7 +459,7 @@ def transporte():
     m.caja((1.1, 0.025, 0.5), (0, 1.995, 1.02), BANDO, 0.008)
     # Lo que se sube al techo: costales, cobijas, una silla y tablas.
     costales(m, -0.62, 2.06, 1.5, 4, 0.4, 1.0, 0.38)
-    m.tubo((-0.3, 2.1, 0.55), (0.62, 2.1, 0.55), 0.09, 0.09, GABAN, 10)
+    m.tubo((-0.3, 2.1, 0.55), (0.62, 2.1, 0.55), 0.09, 0.09, CAPOTE, 10)
     for i in range(3):
         m.caja((0.16, 0.04, 1.5), (-0.6 + 0.02 * i, 2.02 + 0.045 * i, 0.72), tono(MADERA, 0.85 + 0.12 * i), 0, girar(y=0.05 * i))
     return m
@@ -477,7 +476,7 @@ def torreta_transporte():
     m.caja((0.11, 0.14, 0.44), (0, 0.38, -0.2), METAL, 0.015)
     m.tubo((0, 0.38, -0.4), (0, 0.38, -1.05), 0.028, 0.024, METAL, 10)
     m.tubo((0, 0.38, -0.98), (0, 0.38, -1.12), 0.04, 0.044, METAL, 10)
-    m.caja((0.14, 0.16, 0.2), (0.16, 0.32, -0.14), color("5f6146"), 0.015)
+    m.caja((0.14, 0.16, 0.2), (0.16, 0.32, -0.14), color("4a4b39"), 0.015)
     miliciano(m, 0, 0.42, 0.16, cabeza=2)
     return m
 
@@ -572,7 +571,7 @@ def torreta_tanque():
     lamina(m, 1.72, 0.92, (0, 1.24, 0.6), OXIDO_CLARO, girar(x=0.02), 13)
     m.caja((1.0, 0.02, 0.5), (0, 1.3, -0.33), BANDO, 0.004)
     m.tubo((-0.5, 0.45, 0.6), (-0.54, 2.0, 0.75), 0.013, 0.005, METAL, 5)
-    m.tubo((-0.5, 0.32, 1.0), (0.5, 0.32, 1.0), 0.12, 0.12, GABAN, 12)
+    m.tubo((-0.5, 0.32, 1.0), (0.5, 0.32, 1.0), 0.12, 0.12, CAPOTE, 12)
     return m
 
 

@@ -33,3 +33,15 @@ nieve={
 "type": "float",
 "value": 0.0
 }
+mojado={
+"type": "float",
+"value": 0.0
+}
+lluvia={
+"type": "float",
+"value": 0.0
+}
+viento={
+"type": "vec2",
+"value": Vector2(0.35, 0.1)
+}

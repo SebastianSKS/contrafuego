@@ -55,11 +55,19 @@ func preparar(mapa: MapaSim) -> void:
 	_material.render_priority = 1
 	_material.set_shader_parameter(&"tamano", Vector2(_ancho, _alto) * ESCALA)
 	material_override = _material
+	_material.set_shader_parameter(&"nubes", preload("res://arte/texturas/desgaste.png"))
 	var vacia: PackedByteArray = []
 	vacia.resize(_ancho * _alto * 2)
 	var textura := _crear_textura(vacia)
 	_material.set_shader_parameter(&"antes", textura)
 	_material.set_shader_parameter(&"ahora", textura)
+
+
+## La bruma pegada al suelo: de 0 a 1, su color y hacia dónde la lleva el viento.
+func poner_bruma(cuanta: float, color: Color, viento: Vector2) -> void:
+	_material.set_shader_parameter(&"bruma", cuanta)
+	_material.set_shader_parameter(&"color_bruma", color)
+	_material.set_shader_parameter(&"deriva", viento)
 
 
 ## Con qué se pinta el terreno de cada quien.

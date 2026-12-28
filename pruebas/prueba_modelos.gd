@@ -79,7 +79,7 @@ func prueba_un_herido_se_acuesta_y_se_levanta() -> void:
 		modelo.tender(true)
 		for i in 60:
 			modelo.animar(0.0, 0.05)
-		verificar_igual(String(modelo.postura()), "herido", nombre)
+		verificar(String(modelo.postura()).begins_with("herido"), nombre)
 		verificar(esqueleto.get_bone_global_pose(cabeza).origin.y < 0.6, "%s está en el suelo" % nombre)
 		modelo.tender(false)
 		for i in 30:
@@ -156,7 +156,7 @@ func prueba_ninguna_postura_se_mete_en_el_suelo() -> void:
 		var animador: AnimationPlayer = modelo.find_child("AnimationPlayer", true, false)
 		var salientes := _salientes(modelo)
 		for animacion in animador.get_animation_list():
-			if animacion.begins_with("caer") or animacion == "herido":
+			if animacion.begins_with("caer") or animacion.begins_with("herido"):
 				continue
 			for k in 5:
 				animador.play(animacion)

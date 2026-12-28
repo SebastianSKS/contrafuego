@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d23yqg2kt23bx"
-path="res://.godot/imported/carteles.webp-b63a47e6f55a704d7b4880efba763cb6.ctex"
+uid="uid://cwmhthihhlsp5"
+path="res://.godot/imported/lejos.png-495384586b868de4368f252286530c06.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://arte/interfaz/carteles.webp"
-dest_files=["res://.godot/imported/carteles.webp-b63a47e6f55a704d7b4880efba763cb6.ctex"]
+source_file="res://arte/portada/lejos.png"
+dest_files=["res://.godot/imported/lejos.png-495384586b868de4368f252286530c06.ctex"]
 
 [params]
 

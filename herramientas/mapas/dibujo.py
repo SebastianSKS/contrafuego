@@ -43,7 +43,7 @@ class Mapa:
                 if puestos == cuantos:
                     return
 
-    def guardar(self, archivo, nombre, descripcion, inicio, puesto, tamano_puesto, puntos, arboles=(), mar=False, marcas="", zonas=()):
+    def guardar(self, archivo, nombre, descripcion, inicio, puesto, tamano_puesto, puntos, arboles=(), mar=False, marcas="", zonas=(), clima=""):
         def par(clase, p):
             return "%s(%s)" % (clase, ", ".join("%g" % v for v in p))
         for x, y in list(puntos):
@@ -51,7 +51,8 @@ class Mapa:
             if opuesto not in puntos:
                 puntos.append(opuesto)
         lineas = ['[gd_resource type="Resource" script_class="DatosMapa" format=3]', "",
-                  '[ext_resource type="Script" path="res://datos/mapas/datos_mapa.gd" id="1"]', "", "[resource]",
+                  '[ext_resource type="Script" path="res://datos/mapas/datos_mapa.gd" id="1"]',
+                  *(['[ext_resource type="Resource" path="res://datos/climas/%s.tres" id="clima"]' % clima] if clima else []), "", "[resource]",
                   'script = ExtResource("1")', 'nombre = "%s"' % nombre, 'descripcion = "%s"' % descripcion,
                   "inicio_jugador = " + par("Vector2i", inicio),
                   "inicio_enemigo = " + par("Vector2i", (self.lado - 1 - inicio[0], self.lado - 1 - inicio[1])),
@@ -64,6 +65,8 @@ class Mapa:
                 '"%s": %s' % (n, par("Vector2", c)) for n, c in zonas))
         if arboles:
             lineas.append("arboles = PackedStringArray(%s)" % ", ".join('"%s"' % a for a in arboles))
+        if clima:
+            lineas.append('clima = ExtResource("clima")')
         if mar:
             lineas.append("mar = true")
         if marcas:

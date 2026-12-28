@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="DatosClima" format=3]
+
+[ext_resource type="Script" path="res://datos/climas/datos_clima.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Nieve"
+sol = Color(0.88, 0.92, 1, 1)
+fuerza_sol = 0.95
+altura_sol = 32.0
+sombra = 0.6
+cielo = Color(0.6, 0.67, 0.78, 1)
+fuerza_cielo = 0.6
+exposicion = 0.95
+saturacion = 0.66
+oscuros = Color(0.9, 0.99, 1.1, 1)
+claros = Color(0.97, 0.98, 1, 1)
+bruma = 0.24
+color_bruma = Color(0.6, 0.64, 0.7, 1)
+viento = Vector2(0.6, 0.2)
+mojado = 0.0
+copos = 1100

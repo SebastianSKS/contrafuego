@@ -8,11 +8,12 @@ const DURACION := 2.4
 const SUBIDA := 2.6
 const TAMANO := 17
 const TAMANO_FRASE := 15
-const COLOR_GANANCIA := Color(0.62, 1.0, 0.66)
-const COLOR_MALO := Color(1.0, 0.5, 0.4)
-const COLOR_NEUTRO := Color(1.0, 0.95, 0.8)
-const COLOR_GLOBO := Color(0.04, 0.05, 0.06, 0.86)
-const COLOR_TEXTO := Color(0.96, 0.97, 0.94)
+const COLOR_GANANCIA := Color(0.68, 0.78, 0.54)
+const COLOR_MALO := Color(0.88, 0.4, 0.3)
+const COLOR_NEUTRO := Color(0.9, 0.87, 0.78)
+const COLOR_ASCENSO := Color(0.86, 0.7, 0.34)
+const COLOR_GLOBO := Color(0.045, 0.045, 0.043, 0.88)
+const COLOR_TEXTO := Color(0.88, 0.87, 0.82)
 const DURACION_FRASE := 2.6
 const FRASES_A_LA_VEZ := 3
 ## Segundos entre una frase y otra, y lo que calla quien acaba de hablar.
@@ -98,7 +99,7 @@ func atender(evento: Dictionary) -> void:
 		Simulacion.Evento.CAPTURA:
 			var lugar := _simulacion.economia.puntos[evento.punto].lugar
 			if evento.bando == ControlOrdenes.BANDO:
-				poner(lugar, "¡Capturado!", COLOR_GANANCIA)
+				poner(lugar, "Tomado", COLOR_GANANCIA)
 				decir_cerca(lugar, &"captura", PuntoSuministro.RADIO)
 			elif evento.bando == ControlOrdenes.RIVAL:
 				poner(lugar, "Lo tomó el enemigo", COLOR_MALO)
@@ -113,6 +114,8 @@ func atender(evento: Dictionary) -> void:
 		Simulacion.Evento.BAJA:
 			if evento.bando == ControlOrdenes.BANDO:
 				poner(evento.lugar, "Destruido" if evento.vehiculo else "Murió", COLOR_MALO)
+				if not evento.vehiculo:
+					decir_cerca(evento.lugar, &"muerto")
 		Simulacion.Evento.SALVADO:
 			if evento.bando == ControlOrdenes.BANDO:
 				poner(evento.lugar, "A salvo", COLOR_GANANCIA)
@@ -120,7 +123,7 @@ func atender(evento: Dictionary) -> void:
 		Simulacion.Evento.ASCENSO:
 			var quien := _simulacion.unidad(evento.id)
 			if quien and evento.bando == ControlOrdenes.BANDO:
-				poner(quien.posicion, "Ascenso", Color(1.0, 0.82, 0.3))
+				poner(quien.posicion, "Ascenso", COLOR_ASCENSO)
 				decir(evento.id, &"ascenso")
 		Simulacion.Evento.LANZA:
 			if evento.bando == ControlOrdenes.BANDO:

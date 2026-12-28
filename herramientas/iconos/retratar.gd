@@ -10,6 +10,9 @@ const DESTINO := "res://arte/iconos/retratos/"
 const TOMA := 640
 const LADO := 192
 const MARGEN := 0.03
+## Los blancos y los colores de bando, apagados: el botón no debe brillar más que la guerra.
+const BRILLO := 0.8
+const SATURACION := 0.72
 const BANDOS := ["res://datos/facciones/guardia_litoral.tres", "res://datos/facciones/mando_interior.tres"]
 ## Del soldado se ve de la cintura para arriba: a este tamaño, lo que lo distingue.
 const ALTO_SOLDADO := 1.12
@@ -58,8 +61,10 @@ func _todos() -> void:
 			await _aeronave(datos, faccion, datos.resource_path.get_file().get_basename() + sufijo)
 			cuantos += 1
 		for archivo in ResourceLoader.list_directory("res://datos/defensas"):
-			if archivo.ends_with(".tres"):
-				await _defensa(load("res://datos/defensas/" + archivo), faccion.color, archivo.get_basename() + sufijo)
+			var defensa: DatosDefensa = load("res://datos/defensas/" + archivo) if archivo.ends_with(".tres") else null
+			# Los restos de un vehículo no se construyen: no llevan retrato.
+			if defensa and defensa.pieza:
+				await _defensa(defensa, faccion.color, archivo.get_basename() + sufijo)
 				cuantos += 1
 	for pieza: String in _piezas(ModeloEdificio.MEJORAS).map(func(m: MeshInstance3D) -> String: return m.name):
 		var suelta := MeshInstance3D.new()
@@ -82,14 +87,17 @@ func _armar_estudio() -> void:
 	ambiente.background_mode = Environment.BG_COLOR
 	ambiente.background_color = Color.BLACK
 	ambiente.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	ambiente.ambient_light_color = Color(0.72, 0.78, 0.86)
-	ambiente.ambient_light_energy = 0.75
+	ambiente.ambient_light_color = Color(0.74, 0.76, 0.78)
+	ambiente.ambient_light_energy = 0.7
 	ambiente.tonemap_mode = Environment.TONE_MAPPER_ACES
-	ambiente.tonemap_exposure = 1.25
+	ambiente.tonemap_exposure = 1.12
+	ambiente.adjustment_enabled = true
+	ambiente.adjustment_saturation = 0.55
+	ambiente.adjustment_contrast = 1.08
 	var aire := WorldEnvironment.new()
 	aire.environment = ambiente
 	_toma.add_child(aire)
-	_luz(Vector3(-38, 155, 0), Color(1.0, 0.93, 0.82), 2.6).shadow_enabled = true
+	_luz(Vector3(-38, 155, 0), Color(0.97, 0.94, 0.88), 2.3).shadow_enabled = true
 	_filo = _luz(Vector3(-18, -35, 0), Color.WHITE, 1.9)
 	_toma.add_child(_puesto)
 	_camara.projection = Camera3D.PROJECTION_PERSPECTIVE
@@ -215,8 +223,9 @@ func _tomar(nombre: String, ajustar: bool) -> void:
 		foto = cuadro
 	foto.fix_alpha_edges()
 	foto.resize(LADO, LADO, Image.INTERPOLATE_LANCZOS)
+	foto.adjust_bcs(BRILLO, 1.04, SATURACION)
 	if nombre in CON_CRUZ:
-		foto.fill_rect(Rect2i(134, 8, 50, 50), Color(0.8, 0.13, 0.12))
-		foto.fill_rect(Rect2i(152, 14, 14, 38), Color.WHITE)
-		foto.fill_rect(Rect2i(140, 26, 38, 14), Color.WHITE)
+		foto.fill_rect(Rect2i(134, 8, 50, 50), Color(0.55, 0.1, 0.09))
+		foto.fill_rect(Rect2i(152, 14, 14, 38), Color(0.87, 0.85, 0.79))
+		foto.fill_rect(Rect2i(140, 26, 38, 14), Color(0.87, 0.85, 0.79))
 	foto.save_png(DESTINO + nombre + ".png")

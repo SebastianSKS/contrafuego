@@ -3,7 +3,6 @@ extends Node3D
 ## Dibuja las unidades de la simulación y los anillos de las seleccionadas.
 
 const RAPIDEZ_GIRO := 12.0
-const DURACION_CUERPO := 25.0
 ## Sobre el escombro se camina un poco más arriba, para no hundirse en él.
 const ALTURA_ESCOMBRO := 0.38
 const ALTURA_TRONCO := 0.3
@@ -21,16 +20,20 @@ const EN_LA_VENTANA := Vector3(0.0, 0.28, 0.42)
 ## Sobre la parte de atrás de un tanque, y hacia dónde mira cada quien desde ahí.
 const ASIENTOS: Array[Vector3] = [Vector3(-0.98, 1.4, 1.95), Vector3(0.98, 1.4, 1.95), Vector3(-0.34, 1.4, 2.08), Vector3(0.34, 1.4, 2.08)]
 const MIRAN: Array[float] = [PI * 0.55, -PI * 0.55, PI * 0.9, -PI * 0.9]
-const COLOR_ANILLO := Color(0.55, 1.0, 0.75, 0.9)
+const COLOR_ANILLO := Color(0.86, 0.88, 0.77, 0.9)
 ## Segundos que tarda en salir de su edificio quien se acaba de reclutar, a pie o rodando, y
 ## los que espera a que salga el de adelante.
 const SALE_EN: Array[float] = [0.9, 1.5]
 const TURNO := 0.3
+## Segundos que tarda en verse la sangre debajo de un herido.
+const SANGRA_EN := 0.9
 ## Metros adentro de la fachada desde donde sale.
 const ADENTRO: Array[float] = [0.9, 1.8]
 ## Más lejos que esto de la fachada no salió de ahí.
 const JUNTO_A_LA_PUERTA := 3.5
 
+var manchas: Manchas
+var caidos := Caidos.new()
 var _modelos: Dictionary[int, ModeloUnidad] = {}
 var _anillos: Dictionary[int, MeshInstance3D] = {}
 var _malla_anillo: TorusMesh
@@ -40,6 +43,8 @@ var _puestos := MultiMesh.new()
 ## Los que van saliendo del edificio donde se reclutaron: de dónde vienen (x, y) y los
 ## segundos que llevan (z). Menos de 0: esperan su turno adentro.
 var _salen: Dictionary[int, Vector3] = {}
+## Segundos que lleva tirado cada herido.
+var _sangran: Dictionary[int, float] = {}
 ## El id más alto que ya se dibujó. 0 antes de la primera vez: a los que ya estaban al empezar
 ## o al cargar una partida no se les ve salir.
 var _mayor := 0
@@ -66,6 +71,7 @@ func _ready() -> void:
 	var nodo := MultiMeshInstance3D.new()
 	nodo.multimesh = _puestos
 	add_child(nodo)
+	add_child(caidos)
 
 
 ## "fraccion" es cuánto falta, de 0 a 1, para el siguiente tick.
@@ -145,10 +151,13 @@ func actualizar(simulacion: Simulacion, facciones: Array[DatosFaccion], elegidas
 			tendido.position = Vector3(va.x, 0.0, va.y)
 			tendido.rotation.y = lerp_angle(tendido.rotation.y, atan2(-herido.mirando.x, -herido.mirando.y),
 				1.0 - exp(-RAPIDEZ_GIRO * delta))
+			if tendido.visible:
+				manchas.arrastrar(simulacion.mapa, herido.id, va)
 		# Si el jugador lo vio caer, lo sigue viendo, como a los muertos.
 		_modelos[herido.id].tender(true)
 		_modelos[herido.id].animar(0.0, delta)
 		_anillos[herido.id].visible = false
+		_sangrar(simulacion.mapa, herido.id, delta)
 	for rendido in simulacion.rendidos:
 		if not _modelos.has(rendido.id):
 			_crear(rendido, facciones[rendido.bando].color)
@@ -168,6 +177,16 @@ func actualizar(simulacion: Simulacion, facciones: Array[DatosFaccion], elegidas
 		modelo.animar(rendido.posicion.distance_to(rendido.posicion_anterior)
 			* Simulacion.TICKS_POR_SEGUNDO, delta)
 		_anillos[rendido.id].visible = false
+
+
+## El charco de un herido empieza un momento después de que cae.
+func _sangrar(mapa: MapaSim, id: int, delta: float) -> void:
+	var antes: float = _sangran.get(id, 0.0)
+	_sangran[id] = antes + delta
+	var modelo := _modelos[id] as ModeloSoldado
+	if antes < SANGRA_EN and _sangran[id] >= SANGRA_EN and modelo and modelo.visible:
+		var pecho := modelo.pecho()
+		manchas.charco(mapa, Vector2(pecho.x, pecho.z), randf_range(0.75, 1.05), Manchas.DE_HERIDO)
 
 
 ## Si esa unidad se acaba de reclutar, empieza a salir del edificio del que viene, tras las que
@@ -246,9 +265,8 @@ static func _en_sus_manos(simulacion: Simulacion, unidad: Unidad) -> Unidad:
 	return caido if caido and not unidad.camina() and Sanidad.puede_tocar(simulacion, unidad, caido) else null
 
 
-## Quita de la vista a quien murió, dejando su cuerpo un rato. "empuje": los metros que lo
-## avienta lo que lo mató.
-func dar_de_baja(id: int, empuje := Vector2.ZERO) -> void:
+## Quita de la vista a quien murió y deja su cuerpo. "empuje": los metros que lo avienta lo que lo mató.
+func dar_de_baja(id: int, mapa: MapaSim, empuje := Vector2.ZERO, quemado := false) -> void:
 	var modelo := ceder(id)
 	if modelo == null:
 		return
@@ -257,8 +275,7 @@ func dar_de_baja(id: int, empuje := Vector2.ZERO) -> void:
 		return
 	if modelo.position.y > ALTURA_COSTALES:
 		modelo.position.y = 0.0
-	modelo.caer(empuje)
-	get_tree().create_timer(DURACION_CUERPO).timeout.connect(modelo.queue_free)
+	caidos.recibir(modelo, mapa, empuje, quemado)
 
 
 ## Deja de llevar esa unidad y entrega su modelo a quien lo pida, o null.
@@ -268,6 +285,7 @@ func ceder(id: int) -> ModeloUnidad:
 		return null
 	_modelos.erase(id)
 	_salen.erase(id)
+	_sangran.erase(id)
 	_anillos[id].queue_free()
 	_anillos.erase(id)
 	return modelo

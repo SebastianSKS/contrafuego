@@ -33,6 +33,8 @@ static func aplicar(ventana: Window) -> void:
 	CamaraRts.rapidez = clampf(Ajustes.leer("camara", "rapidez", 1.0), 0.5, 2.0)
 	CamaraRts.con_sacudidas = Ajustes.leer("camara", "sacudidas", true)
 	LetrerosMapa.con_frases = Ajustes.leer("pantalla", "frases", true)
+	Manchas.se_ven = Ajustes.leer("pantalla", "sangre", true)
+	Caidos.se_quedan = Ajustes.leer("pantalla", "cuerpos", true)
 	if Ajustes.leer("pantalla", "completa", false):
 		ventana.mode = Window.MODE_FULLSCREEN
 
@@ -91,6 +93,12 @@ func _poner_generales(en: Control) -> void:
 	_interruptor(columna, "Frases de los soldados", LetrerosMapa.con_frases, func(si: bool) -> void:
 		LetrerosMapa.con_frases = si
 		Ajustes.poner("pantalla", "frases", si))
+	_interruptor(columna, "Sangre", Manchas.se_ven, func(si: bool) -> void:
+		Manchas.se_ven = si
+		Ajustes.poner("pantalla", "sangre", si))
+	_interruptor(columna, "Los cuerpos se quedan", Caidos.se_quedan, func(si: bool) -> void:
+		Caidos.se_quedan = si
+		Ajustes.poner("pantalla", "cuerpos", si))
 	_deslizador(columna, "Rapidez de la cámara", 0.5, 2.0, CamaraRts.rapidez, func(valor: float) -> void:
 		CamaraRts.rapidez = valor
 		Ajustes.poner("camara", "rapidez", valor))

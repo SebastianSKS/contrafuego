@@ -92,8 +92,8 @@ ExtResource("r_trinchera"): ExtResource("r_trinchera_interior")
 edificios = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("7"), ExtResource("fortin"), ExtResource("torre"), ExtResource("bunker")])
 paracaidistas = Array[ExtResource("unidad")]([ExtResource("z_fusilero"), ExtResource("z_fusilero"), ExtResource("z_ametrallador"), ExtResource("z_antiblindaje"), ExtResource("p_medico")])
 nombre = "Mando Interior"
-color = Color(0.78, 0.42, 0.1, 1)
-color_grafica = Color(0.8157, 0.4549, 0.1412, 1)
+color = Color(0.6, 0.31, 0.12, 1)
+color_grafica = Color(0.74, 0.42, 0.18, 1)
 descripcion = "Son más, más baratos y con más camionetas.
 Pero apuntan peor y sus blindados aguantan menos."
 puesto = ExtResource("6")

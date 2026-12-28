@@ -2,6 +2,8 @@ shader_type particles;
 // Mueve una bocanada de humo, polvo o fuego. Se suelta desde Particulas, que mete sus datos en
 // lo que sería su forma: ver Particulas.bocanada().
 
+global uniform vec2 viento;
+
 float suerte(uint semilla) {
 	semilla = ((semilla >> 16u) ^ semilla) * 0x45d9f3bu;
 	semilla = ((semilla >> 16u) ^ semilla) * 0x45d9f3bu;
@@ -34,7 +36,7 @@ void process() {
 	}
 	VELOCITY *= max(1.0 - USERDATA2.x * DELTA, 0.0);
 	// Sube y se la lleva el viento.
-	TRANSFORM[3].xyz += espera ? vec3(0.0) : vec3(0.35, 1.0, 0.1) * USERDATA2.y * DELTA;
+	TRANSFORM[3].xyz += espera ? vec3(0.0) : vec3(viento.x, 1.0, viento.y) * USERDATA2.y * DELTA;
 	float talla = espera ? 0.0 : mix(USERDATA1.y, USERDATA1.z, pow(edad, 0.4)) * 1.25;
 	TRANSFORM[0].xyz = vec3(talla, 0.0, 0.0);
 	TRANSFORM[1].xyz = vec3(0.0, talla, 0.0);

@@ -1,5 +1,5 @@
 extends Control
-## Lo primero que se ve: la portada, pintada en una barda, y, al pedir una partida nueva, las
+## Lo primero que se ve: la portada, una calle que todavía arde, y, al pedir una partida nueva, las
 ## elecciones de ejército, reglas y ciudad.
 
 const JUEGO := "res://principal.tscn"
@@ -8,11 +8,12 @@ const LADO_VISTA := 330
 const LADO_MINIATURA := 52
 ## Por bando, la portada del menú.
 const PORTADAS: Array[Texture2D] = [preload("res://arte/portada/litoral.webp"), preload("res://arte/portada/interior.webp")]
-## Lo que dice su cartel de leva.
-const LEVAS: PackedStringArray = ["EL LITORAL TE LLAMA", "EL INTERIOR NO SE RINDE"]
-const PORTADA_EN := Vector2(84, 96)
-## La parte de la portada que sale en la tarjeta de cada ejército.
-const RECORTE := Rect2(560, 465, 1240, 318)
+## La tarjeta con que se elige cada ejército.
+const TARJETAS: Array[Texture2D] = [preload("res://arte/portada/tarjeta_litoral.webp"), preload("res://arte/portada/tarjeta_interior.webp")]
+const PORTADA_EN := Vector2(92, 150)
+const LEMA := "Varn. Cuatrocientos doce días de guerra."
+## Ceniza en el aire de la portada.
+const CENIZA := 150
 const ANCHO_COLUMNA := 430
 ## La licencia de los símbolos (CC BY 3.0) pide decirlo dentro del juego.
 const CREDITO := "Símbolos: Lorc, Delapouite, Skoll, Sbed y DarkZaitzev, de game-icons.net (CC BY 3.0), adaptados. Letra: Saira, de Omnibus-Type (OFL)."
@@ -23,6 +24,8 @@ const ELIGE := "Elige en qué ciudad pelear"
 @export var facciones: Array[DatosFaccion]
 @export var dificultades: Array[DatosDificultad]
 
+@onready var _fondo: TextureRect = $Fondo
+
 ## El mapa generado que se enseña, o null mientras se traza.
 var generado: DatosMapa
 ## La ciudad marcada en la lista. Con el mapa nuevo, null mientras se traza.
@@ -32,11 +35,8 @@ var _partidas := PanelPartidas.new()
 var _opciones := PanelOpciones.new()
 var _portada := VBoxContainer.new()
 var _nueva := PanelContainer.new()
-var _carteles := Control.new()
 var _credito: Label
-## Del cartel de leva: su foto y lo que dice.
-var _retrato: TextureRect
-var _leva: Label
+var _ceniza := GPUParticles2D.new()
 var _aviso_portada: Label
 var _aviso: Label
 var _continuar: Button
@@ -72,7 +72,7 @@ func _ready() -> void:
 	Principal.por_puntos = Ajustes.leer("partida", "conquista", false)
 	Principal.por_zonas = Ajustes.leer("partida", "zonas", false)
 	Estilo.acento = facciones[Principal.lado].color
-	_pegar_carteles()
+	_poner_ceniza()
 	_poner_portada()
 	_poner_nueva(cual)
 	var centro := CenterContainer.new()
@@ -115,8 +115,9 @@ func _unhandled_input(evento: InputEvent) -> void:
 
 
 func _ver(panel: Control, preparar: Callable) -> void:
-	for cosa: Control in [_portada, _carteles, _credito]:
+	for cosa: Control in [_portada, _credito]:
 		cosa.hide()
+	_apagar(1.0)
 	preparar.call()
 	panel.show()
 
@@ -125,56 +126,73 @@ func _volver() -> void:
 	for panel: Control in [_nueva, _partidas, _opciones]:
 		panel.hide()
 	_continuar.visible = not Guardado.lista().is_empty()
-	for cosa: Control in [_portada, _carteles, _credito]:
+	for cosa: Control in [_portada, _credito]:
 		cosa.show()
+	_apagar(0.0)
 
 
-## A la derecha de la barda, pegados: el cartel del ejército elegido y los de siempre.
-func _pegar_carteles() -> void:
-	_carteles.name = "Carteles"
-	_carteles.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_carteles.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	add_child(_carteles)
-	var otros := Estilo.simbolo(preload("res://arte/interfaz/carteles.webp"), 0.0, Color.WHITE, _carteles)
-	otros.size = Vector2(800, 457)
-	otros.position = Vector2(-812, -462)
-	var cartel := PanelContainer.new()
-	cartel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	Estilo.de_papel(cartel)
-	cartel.position = Vector2(-664, -862)
-	cartel.rotation_degrees = 1.6
-	_carteles.add_child(cartel)
-	var hoja := VBoxContainer.new()
-	hoja.add_theme_constant_override(&"separation", -4)
-	cartel.add_child(hoja)
-	_retrato = Estilo.simbolo(null, 0.0, Color.WHITE, hoja)
-	_retrato.custom_minimum_size = Vector2(530, 240)
-	_retrato.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	_leva = Estilo.titulo("", 40, hoja)
-	_leva.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_leva.add_theme_color_override(&"font_color", Estilo.SELLO)
+## Con un panel abierto, la foto se oscurece.
+func _apagar(cuanto: float) -> void:
+	create_tween().tween_property(_fondo.material, ^"shader_parameter/apagada", cuanto, 0.25)
+
+
+func _poner_ceniza() -> void:
+	var cae := ParticleProcessMaterial.new()
+	cae.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	cae.direction = Vector3(-0.55, 1.0, 0.0)
+	cae.spread = 12.0
+	cae.initial_velocity_min = 16.0
+	cae.initial_velocity_max = 62.0
+	cae.gravity = Vector3.ZERO
+	cae.scale_min = 0.12
+	cae.scale_max = 0.62
+	cae.turbulence_enabled = true
+	cae.turbulence_noise_strength = 1.6
+	cae.turbulence_noise_scale = 3.0
+	cae.turbulence_influence_min = 0.03
+	cae.turbulence_influence_max = 0.09
+	# Casi toda gris; alguna todavía encendida.
+	var tonos := Gradient.new()
+	tonos.set_color(0, Color(0.62, 0.6, 0.57, 0.55))
+	tonos.set_color(1, Color(1.0, 0.5, 0.2, 0.9))
+	tonos.add_point(0.86, Color(0.3, 0.29, 0.28, 0.6))
+	tonos.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CONSTANT
+	cae.color_initial_ramp = GradientTexture1D.new()
+	(cae.color_initial_ramp as GradientTexture1D).gradient = tonos
+	_ceniza.name = "Ceniza"
+	_ceniza.process_material = cae
+	_ceniza.texture = Ambiente.copo()
+	_ceniza.amount = CENIZA
+	_ceniza.lifetime = 24.0
+	_ceniza.preprocess = 24.0
+	add_child(_ceniza)
+
+
+func _medir_ceniza() -> void:
+	_ceniza.position = Vector2(size.x * 0.6, size.y * 0.35)
+	(_ceniza.process_material as ParticleProcessMaterial).emission_box_extents = Vector3(size.x * 0.62, size.y * 0.55, 0.0)
+	_ceniza.visibility_rect = Rect2(-size * 1.2, size * 2.4)
 
 
 func _poner_portada() -> void:
 	_portada.name = "Portada"
 	_portada.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	_portada.add_theme_constant_override(&"separation", 2)
-	Estilo.de_papel(_portada)
 	add_child(_portada)
 	_credito = Estilo.letrero(CREDITO, 13, self)
 	_credito.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	_credito.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_credito.position += Vector2(96, -14)
-	_credito.add_theme_color_override(&"font_color", Estilo.TINTA_SUAVE)
+	_credito.position += Vector2(PORTADA_EN.x, -18)
+	_credito.modulate = Color(Estilo.HUESO, 0.42)
 	_medir_portada()
 	resized.connect(_medir_portada)
 	var rotulo := Estilo.simbolo(preload("res://arte/interfaz/rotulo.png"), 0.0, Color.WHITE, _portada)
-	rotulo.custom_minimum_size = Vector2(780, 146)
+	rotulo.custom_minimum_size = Vector2(660, 78)
 	rotulo.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	var lema := Estilo.letrero("  Guerra sucia, calle por calle", 25, _portada)
-	lema.add_theme_font_override(&"font", Estilo.NEGRITA)
+	var lema := Estilo.letrero(LEMA, 21, _portada)
+	lema.modulate = Color(Estilo.HUESO, 0.66)
 	var aire := Control.new()
-	aire.custom_minimum_size.y = 38
+	aire.custom_minimum_size.y = 92
 	_portada.add_child(aire)
 	_continuar = _pinta("Continuar", func() -> void: _seguir(Guardado.lista()[0].ruta))
 	_pinta("Nueva partida", func() -> void: _ver(_nueva, _nueva.show))
@@ -182,6 +200,7 @@ func _poner_portada() -> void:
 	_pinta("Opciones", func() -> void: _ver(_opciones, _opciones.show))
 	_pinta("Salir", func() -> void: get_tree().quit())
 	_aviso_portada = Estilo.letrero("", 17, _portada)
+	_aviso_portada.add_theme_color_override(&"font_color", Estilo.COLOR_ALERTA.lightened(0.2))
 	_aviso_portada.custom_minimum_size.x = 420
 	_aviso_portada.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
@@ -191,27 +210,29 @@ func _medir_portada() -> void:
 	var cuanto := minf(size.x / 1600.0, size.y / 900.0)
 	_portada.scale = Vector2.ONE * cuanto
 	_portada.position = PORTADA_EN * cuanto
-	_carteles.scale = Vector2.ONE * cuanto
+	_medir_ceniza()
 	_credito.add_theme_font_size_override(&"font_size", maxi(roundi(13.0 * cuanto), 10))
 
 
-## Una opción pintada en la barda. Al señalarla, le cae un brochazo detrás.
+## Una opción de la portada: solo letra. Al señalarla se corre y le sale una raya al lado.
 func _pinta(texto: String, al_pulsar: Callable) -> Button:
-	var boton := Estilo.boton(texto.to_upper(), al_pulsar)
+	var boton := Estilo.boton(texto, al_pulsar)
 	boton.name = texto.get_slice(" ", 0)
-	boton.custom_minimum_size = Vector2(400, 60)
+	boton.custom_minimum_size = Vector2(400, 54)
 	boton.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	boton.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	boton.add_theme_font_override(&"font", Estilo.NEGRITA)
-	boton.add_theme_font_size_override(&"font_size", 33)
-	var brochazo := StyleBoxTexture.new()
-	brochazo.texture = preload("res://arte/interfaz/brochazo.png")
+	boton.add_theme_font_size_override(&"font_size", 31)
 	var nada := StyleBoxEmpty.new()
-	for caja: StyleBox in [brochazo, nada]:
-		caja.content_margin_left = 22
+	nada.content_margin_left = 2
+	var raya := StyleBoxFlat.new()
+	raya.bg_color = Color.TRANSPARENT
+	raya.border_color = Estilo.AMARILLO
+	raya.border_width_left = 4
+	raya.content_margin_left = 20
 	for estado: StringName in [&"normal", &"hover", &"pressed"]:
-		boton.add_theme_stylebox_override(estado, nada if estado == &"normal" else brochazo)
-	boton.add_theme_color_override(&"font_hover_color", Estilo.HUESO)
+		boton.add_theme_stylebox_override(estado, nada if estado == &"normal" else raya)
+	boton.add_theme_color_override(&"font_color", Color(Estilo.HUESO, 0.86))
 	_portada.add_child(boton)
 	return boton
 
@@ -266,10 +287,7 @@ func _tarjeta_de_ejercito(cual: int, grupo: ButtonGroup) -> Button:
 	tarjeta.custom_minimum_size = Vector2(ANCHO_COLUMNA, 146)
 	tarjeta.add_theme_font_override(&"font", Estilo.NEGRITA)
 	tarjeta.add_theme_font_size_override(&"font_size", 19)
-	var parte := AtlasTexture.new()
-	parte.atlas = PORTADAS[cual]
-	parte.region = RECORTE
-	tarjeta.icon = parte
+	tarjeta.icon = TARJETAS[cual]
 	tarjeta.expand_icon = true
 	tarjeta.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	tarjeta.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
@@ -370,11 +388,10 @@ func _poner_vista(columna: VBoxContainer) -> void:
 	columna.add_child(_jugar)
 
 
-## El ejército elegido, en el cartel de la barda.
+## El ejército elegido, en la foto de la portada.
 func _vestir() -> void:
 	Estilo.acento = facciones[Principal.lado].color
-	_retrato.texture = PORTADAS[Principal.lado]
-	_leva.text = LEVAS[Principal.lado]
+	_fondo.texture = PORTADAS[Principal.lado]
 
 
 func elegir_bando(cual: int) -> void:

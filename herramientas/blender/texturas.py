@@ -134,17 +134,17 @@ def camuflaje():
         r = parejo(ruido(azar, desde, hasta, 0.75, lado // tamano, (0.6, 1.0)))
         return np.kron((r > corte).astype(float), np.ones((tamano, tamano)))
 
-    # Litoral: gris de mar, en cuadros.
-    litoral = pintar((0.50, 0.57, 0.55), [(cuadros(4, 22, 0.55, 16), (0.36, 0.43, 0.43)), (cuadros(5, 40, 0.78, 8), (0.63, 0.68, 0.64)),
-                                          (cuadros(4, 26, 0.84, 16), (0.22, 0.28, 0.31)), (cuadros(12, 60, 0.95, 8), (0.22, 0.28, 0.31))])
+    # Litoral: gris de humo, en cuadros. Tonos cercanos: de lejos es una sola mancha apagada.
+    litoral = pintar((0.36, 0.39, 0.37), [(cuadros(4, 22, 0.55, 16), (0.27, 0.30, 0.29)), (cuadros(5, 40, 0.78, 8), (0.44, 0.46, 0.42)),
+                                          (cuadros(4, 26, 0.84, 16), (0.17, 0.19, 0.20)), (cuadros(12, 60, 0.95, 8), (0.17, 0.19, 0.20))])
     # Interior: ocre de tierra con brochazos dados a mano.
     brocha = parejo(ruido(azar, 30, 200, 0.4, lado, (0.12, 1.0)))
 
     def brochazo(desde, hasta, corte):
         r = parejo(ruido(azar, desde, hasta, 1.0, lado, (1.0, 2.1)))
         return np.clip((r - corte + (brocha - 0.5) * 0.10) * 22, 0, 1)
-    interior = pintar((0.68, 0.56, 0.37), [(brochazo(4, 16, 0.56), (0.40, 0.27, 0.16)), (brochazo(5, 18, 0.72), (0.36, 0.37, 0.22)),
-                                           (brochazo(8, 34, 0.9), (0.83, 0.74, 0.55))])
+    interior = pintar((0.47, 0.39, 0.27), [(brochazo(4, 16, 0.56), (0.28, 0.20, 0.13)), (brochazo(5, 18, 0.72), (0.27, 0.27, 0.17)),
+                                           (brochazo(8, 34, 0.9), (0.55, 0.48, 0.36))])
     trama = 0.92 + parejo(ruido(azar, 90, 480, 0.1, lado)) * 0.08
     mugre = 0.86 + parejo(ruido(azar, 2, 60, 1.2, lado)) * 0.14
     raspon = np.clip((parejo(ruido(azar, 14, 300, 0.75, lado, (0.35, 1.0))) - 0.985) * 90, 0, 1)
@@ -194,17 +194,47 @@ def humo():
 
 
 def crater():
-    """Tierra quemada y levantada. El centro es el hoyo; A dice cuánto tapa el suelo."""
+    """Cuatro hoyos de bomba. R y G, hacia dónde mira el suelo ahí; B, de quemado a tierra floja; A, cuánto tapa."""
     azar = np.random.default_rng(31)
     lado = 256
+    hoja = np.zeros((lado * 2, lado * 2, 4))
     yy, xx = np.mgrid[-1:1:lado * 1j, -1:1:lado * 1j]
-    r, a = np.hypot(xx, yy), np.arctan2(yy, xx)
-    rayos = sum(np.cos(a * k + azar.random() * 6.3) / k ** 0.5 for k in (3, 5, 8, 13, 21, 34)) * 0.09
-    r2 = r + rayos * np.clip(r * 1.6 - 0.35, 0, 1) + ruido(azar, 6, 60, 0.9, lado) * 0.035
-    altura = np.exp(-((r2 - 0.4) / 0.09) ** 2) * 14 - np.clip(0.4 - r2, 0, 1) * 45 + ruido(azar, 10, 90, 0.7, lado) * 0.9
-    tono = luz(altura, 0.35) * (0.3 + 0.55 * np.clip(r2 * 1.7 - 0.2, 0, 1))
-    tapa = np.clip((0.98 - r2) * 1.5, 0, 0.85) * np.clip((1 - r) * 8, 0, 1)
-    guardar("crater", tono * 1.0, tono * 0.86, tono * 0.7, tapa)
+    for k in range(4):
+        # Ninguno es redondo ni cae al centro.
+        u, v = xx * azar.uniform(0.92, 1.12) + azar.uniform(-0.05, 0.05), yy * azar.uniform(0.92, 1.12) + azar.uniform(-0.05, 0.05)
+        r, a = np.hypot(u, v), np.arctan2(v, u)
+        borde = 0.40 + 0.05 * sum(np.cos(a * n + azar.random() * 6.3) / n for n in (2, 3, 5, 7)) + ruido(azar, 4, 24, 0.9, lado) * 0.012
+        # El hoyo, el bordo de tierra levantada y lo que cayó alrededor, en terrones.
+        hondo = -np.clip(1 - (r / borde) ** 2, 0, 1) * 0.34
+        bordo = np.exp(-((r - borde * 1.08) / 0.085) ** 2) * (0.10 + 0.035 * ruido(azar, 3, 14, 0.8, lado))
+        terrones = piedras_sueltas(azar, lado, 170, borde)
+        altura = hondo + bordo + terrones * 0.055 + ruido(azar, 14, 90, 0.8, lado) * 0.0055
+        dx = (np.roll(altura, -1, 1) - np.roll(altura, 1, 1)) * lado / 4
+        dz = (np.roll(altura, -1, 0) - np.roll(altura, 1, 0)) * lado / 4
+        largo = np.sqrt(dx ** 2 + dz ** 2 + 1)
+        # Los rayos: lo que salió volando deja líneas de tierra y de tizne.
+        rayos = parejo(sum(np.cos(a * n + azar.random() * 6.3) / n ** 0.4 for n in (5, 9, 14, 23, 37)) + ruido(azar, 5, 40, 0.8, lado) * 0.5)
+        lejos = np.clip((0.97 - r - (1 - rayos) * 0.42) / 0.34, 0, 1)
+        tapa = np.maximum(np.clip((borde * 1.22 - r) / 0.10, 0, 1), lejos * 0.72 * np.clip((1 - r) * 6, 0, 1))
+        tapa = np.maximum(tapa, np.clip(terrones * 3, 0, 1) * np.clip((0.96 - r) * 9, 0, 1))
+        tono = np.clip((r / borde - 0.35) * 0.62, 0, 1) * (0.72 + 0.28 * parejo(ruido(azar, 6, 50, 0.9, lado))) + terrones * 0.35
+        y, x = k // 2 * lado, k % 2 * lado
+        hoja[y:y + lado, x:x + lado] = np.dstack((0.5 - dx / largo / 2, 0.5 + dz / largo / 2, tono, tapa))
+    guardar("crater", *(hoja[..., n] for n in range(4)))
+
+
+def piedras_sueltas(azar, lado, cuantas, borde):
+    """Bolas de tierra aventadas: muchas junto al bordo y cada vez menos."""
+    yy, xx = np.mgrid[-1:1:lado * 1j, -1:1:lado * 1j]
+    altura = np.zeros((lado, lado))
+    cerca = float(np.mean(borde))
+    for _ in range(cuantas):
+        a, r = azar.uniform(0, 2 * np.pi), cerca * 0.95 + azar.exponential(0.16)
+        radio = azar.uniform(0.010, 0.034)
+        if r < 0.92:
+            bola = 1 - ((xx - np.cos(a) * r) ** 2 + (yy - np.sin(a) * r) ** 2) / radio ** 2
+            altura = np.maximum(altura, np.sqrt(np.clip(bola, 0, 1)) * radio * 28)
+    return np.clip(altura, 0, 1)
 
 
 def crear():

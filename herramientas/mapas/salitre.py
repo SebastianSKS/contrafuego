@@ -487,7 +487,7 @@ if __name__ == "__main__":
               "Una ciudad de 512 metros partida por un río, con mina de sal y bodega de vino. Se pelea casa por casa.",
               (56, 276), (44, 272), 5,
               PUNTOS,
-              ("arbol_roble", "arbol_roble", "arbol_alamo", "arbol_alamo", "arbol_pino", "arbol_jacaranda", "arbol_quemado"),
+              ("arbol_ralo", "arbol_ralo", "arbol_seco", "arbol_seco", "arbol_seco", "arbol_alamo", "arbol_pino", "arbol_quemado", "arbol_quemado", "arbol_partido", "arbol_partido"),
               marcas="chusco",
               zonas=[("Tu base", (56.5, 276.5)), ("Barrio norte", (149, 76)), ("El centro", (177, 256)),
-                     ("La otra orilla", (335, 256)), ("Barrio sur", (363, 436)), ("Base enemiga", (455.5, 235.5))])
+                     ("La otra orilla", (335, 256)), ("Barrio sur", (363, 436)), ("Base enemiga", (455.5, 235.5))], clima="humareda")

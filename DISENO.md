@@ -363,6 +363,17 @@ Pedido del usuario el 2026-12-26: dejarlos patrullando y que registren edificio 
 - Una explosión **avienta** a quien mata.
 - La cámara se sacude un poco con lo que truena cerca. Se apaga en Opciones.
 
+### Clima, sangre y muertos (Entrega 30)
+
+Todo esto es solo cómo se ve y se oye: ninguna regla lo lee.
+
+- **Clima de cada lugar:** cielo cerrado, humo y ceniza (Villa Salitre), llovizna con lodo y charcos (Valle de Varn), neblina de mar (Puerto Coral) o nieve. Un mapa generado trae el suyo. El viento se lleva el humo hacia donde sopla.
+- **Lo que ya estaba:** hoyos de bombardeos viejos, coches y troncos que siguen ardiendo, artillería y ráfagas a lo lejos que no son de tu partida.
+- **Sangre:** salpica por donde sale la bala, hace charco bajo quien cae y rastro cuando arrastran a un herido.
+- **Los cuerpos se quedan** donde cayeron, hasta 220; después se van los más viejos. Quien murió en una explosión o entre llamas queda negro.
+- **Los que no volvieron:** al terminar, la lista de tus muertos, con nombre, oficio, minuto y cómo murió cada uno.
+- La sangre y los cuerpos se apagan en Opciones.
+
 ### Tanque, mortero y obús (Entrega 10g)
 
 **Tanque**
@@ -513,6 +524,7 @@ Al terminar, además del resultado:
 - **Gráfica** de tropas en el campo, con los edificios perdidos. Al pasar el cursor dice cuántas había.
 - **Momentos clave:** la primera baja de cada bando, el minuto con más bajas de cada uno y los últimos tres edificios perdidos.
 - **Tus más destacados:** los tres de más experiencia, aunque hayan muerto.
+- **Los que no volvieron:** cada muerto con su nombre y cómo murió (Entrega 30).
 - **Por tipo de tropa:** cuántos llegaron, cuántos se perdieron y a cuántos derribaron. Un botón enseña las del enemigo: la partida ya terminó y no hay nada que ocultar.
 - Derribar no es matar: a un derribado lo puede levantar un médico. "Quien ya había caído" son los derribos de una mina o un proyectil cuyo autor ya no estaba.
 
@@ -744,20 +756,22 @@ La cámara no usa WASD porque A y S son órdenes. La pausa con órdenes ayuda a 
 
 ## 9. Estilo visual y sonido
 
-Guerra sucia y creíble con modelos sencillos (cambiado en la 10a a pedido del usuario; antes era de colores planos). Tierra seca, polvo, pintura descascarada, humo negro y cráteres, con luz baja y sombras largas. Se comparte el tono del género, no el arte de nadie: modelos y texturas son propios.
+Guerra sucia y creíble con modelos sencillos (cambiado en la 10a a pedido del usuario; antes era de colores planos). Se comparte el tono del género, no el arte de nadie: modelos y texturas son propios.
+
+**Tono sobrio y crudo** (decisión del usuario, 2026-12-27, en la 30). Cielo cerrado, lodo, árboles quemados o partidos, humo de fondo y casi ningún color. El color fuerte queda para lo que hay que leer de un vistazo: de quién es cada tropa y qué está en peligro. La violencia se enseña con sus consecuencias, sin festejarla: nadie grita victoria, los muertos tienen nombre y se quedan donde cayeron. El mundo sigue siendo inventado: ningún país, símbolo ni víctima reales.
 
 Los soldados tienen proporciones de adulto. Cada tipo conserva una silueta distinta. **Cada ejército tiene sus propios soldados, vehículos y aeronaves** (decisión del usuario, 2026-12-26): no son el mismo modelo con otro color.
 
 | | Guardia del Litoral | Mando Interior |
 |---|---|---|
 | Quiénes son | Ejército regular, equipo parejo | Milicia numerosa, cada quien con lo suyo |
-| Ropa | Camuflaje digital gris azulado, casco, chaleco y rodilleras | Mezclilla, caqui y camuflaje de manchas; gorras, sombreros y paliacates |
+| Ropa | Camuflaje digital gris azulado, casco, chaleco y rodilleras | Caqui, lona y lana oscura: capotes, gorros, capuchas con máscara |
 | Vehículos | De fábrica, angulosos, con blindaje a medida | Viejos o adaptados: placas soldadas, jaulas contra drones, tambos |
-| Color | Turquesa en banda, brazaletes y paneles | Naranja en paliacates, brazaletes y paneles |
+| Color | Azul verdoso apagado en banda, brazaletes y paneles | Ocre en paños, brazaletes y paneles |
 
-**Interfaz** (2026-12-26). En la partida, placas oscuras de esquina cortada, con el borde del color de tu ejército. Amarillo solo para lo elegido y los encabezados. Títulos en letra de plantilla, como la pintada en cajas y blindados. Unidades y edificios se piden por su retrato, tomado de su modelo 3D; las órdenes, por un símbolo. Nombre, costo y tecla siempre a la vista.
+**Interfaz** (2026-12-26, más sobria desde la 30). En la partida, placas casi negras de esquina recta, con una línea delgada del color de tu ejército. Ocre solo para lo elegido y los encabezados. Títulos en letra de plantilla, como la pintada en cajas y blindados. Unidades y edificios se piden por su retrato, tomado de su modelo 3D; las órdenes, por un símbolo. Nombre, costo y tecla siempre a la vista.
 
-**Menús** (2026-12-27, porque los anteriores parecían hechos por una IA). La portada es una barda encalada y baleada con el nombre pintado como rótulo, las opciones a brocha y carteles pegados. Lo demás es papel sobre esa barda: tinta, sello rojo y recortes de orilla rota. Nada de placas brillantes ni bordes de neón.
+**Menús** (2026-12-27; rehechos en la 30). La portada es una calle destruida con cuatro soldados de tu ejército, humo que pasa y ceniza que cae; el nombre va en letra de plantilla gastada y las opciones son texto, sin cajas. Lo demás es papel sucio de lodo sobre esa calle a oscuras: tinta, sello rojo y orillas rotas. Nada de placas brillantes ni bordes de neón.
 
 **Campañas políticas** (ilustraciones del usuario, 2026-12-27). Tres partidos inventados con su mascota: El Dinosaurio, El Rabioso y El Águila. Se pintan en una de cada cinco bardas largas; otra de cada cuatro solo está encalada y las demás llevan marcas. No llevan siglas de partidos reales, el sello de la autoridad electoral ni alusiones a víctimas.
 

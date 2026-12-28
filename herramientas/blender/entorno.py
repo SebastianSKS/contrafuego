@@ -379,6 +379,46 @@ def arboles():
         m.tubo((x, y, z), (x * 1.25 + azar.uniform(-0.2, 0.2), y + azar.uniform(0.2, 0.5), z * 1.25 + azar.uniform(-0.2, 0.2)),
                0.025, 0.006, color("332e2a"), 4)
     m.objeto("arbol_quemado")
+    # Sin hojas: ramas que se vuelven a abrir hasta quedar en varas.
+    m = Malla()
+    vara = color("5a5048")
+    puntas = ramas(m, azar, 6, 1.7, 1.7, vara)
+    for x, y, z in puntas:
+        for _ in range(5):
+            a = math.atan2(z, x) + azar.uniform(-1.1, 1.1)
+            largo = azar.uniform(0.45, 0.95)
+            medio = (x + largo * 0.5 * math.cos(a), y + largo * azar.uniform(0.15, 0.5), z + largo * 0.5 * math.sin(a))
+            m.tubo((x, y, z), medio, 0.026, 0.014, vara, 3)
+            for lado in (-0.5, 0.45):
+                m.tubo(medio, (medio[0] + largo * 0.5 * math.cos(a + lado), medio[1] + largo * azar.uniform(0.1, 0.4), medio[2] + largo * 0.5 * math.sin(a + lado)),
+                       0.013, 0.004, vara, 3)
+    m.objeto("arbol_seco")
+    # Le quedan unas cuantas hojas cafés.
+    m = Malla()
+    puntas = ramas(m, azar, 5, 1.45, 1.45, TRONCO)
+    for x, y, z in puntas:
+        for _ in range(3):
+            a = azar.uniform(0, math.tau)
+            m.tubo((x, y, z), (x + 0.5 * math.cos(a), y + azar.uniform(0.15, 0.5), z + 0.5 * math.sin(a)), 0.02, 0.005, TRONCO, 3)
+        follaje(m, azar, x, y + 0.25, z, 0.55, 42, color("6b5a38"), hoja=0.085)
+    follaje(m, azar, 0, 2.5, 0, 0.7, 50, color("5f5234"), hoja=0.085)
+    m.objeto("arbol_ralo")
+    # Lo partió un proyectil: el tronco astillado y la copa tirada al lado.
+    m = Malla()
+    corteza, pulpa = color("4a4037"), color("a58a62")
+    m.tubo((0, -0.1, 0), (0.07, 1.55, 0.03), 0.2, 0.14, corteza, 7)
+    for k in range(9):
+        a = k * math.tau / 9
+        m.tubo((0.07 + 0.1 * math.cos(a), 1.45, 0.03 + 0.1 * math.sin(a)),
+               (0.1 + 0.13 * math.cos(a) + azar.uniform(-0.06, 0.06), 1.6 + azar.uniform(0.1, 0.65), 0.03 + 0.13 * math.sin(a)), 0.045, 0.004,
+               pulpa if k % 3 else corteza, 3)
+    m.tubo((0.42, 0.16, -0.25), (2.35, 0.34, -1.0), 0.14, 0.07, corteza, 6)
+    for k in range(9):
+        desde = 0.45 + 0.06 * k
+        base = (0.42 + 1.93 * desde, 0.2 + 0.18 * desde, -0.25 - 0.75 * desde)
+        a = azar.uniform(-1.3, 1.3)
+        m.tubo(base, (base[0] + 0.8 * math.cos(a), base[1] + azar.uniform(0.0, 0.7), base[2] - 0.3 + 0.8 * math.sin(a)), 0.045, 0.006, corteza, 4)
+    m.objeto("arbol_partido")
 
 
 def punto():

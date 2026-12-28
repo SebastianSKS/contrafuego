@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="DatosClima" format=3]
+
+[ext_resource type="Script" path="res://datos/climas/datos_clima.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Llovizna"
+sol = Color(0.78, 0.84, 0.9, 1)
+fuerza_sol = 0.72
+altura_sol = 55.0
+sombra = 0.42
+cielo = Color(0.56, 0.62, 0.68, 1)
+fuerza_cielo = 0.82
+saturacion = 0.68
+oscuros = Color(0.88, 1, 1.12, 1)
+claros = Color(0.98, 0.99, 0.98, 1)
+bruma = 0.3
+color_bruma = Color(0.46, 0.51, 0.55, 1)
+viento = Vector2(0.7, 0.25)
+mojado = 0.9
+gotas = 1500
+exposicion = 1.2

@@ -28,6 +28,10 @@ const FUNDIDO := 0.4
 const AVISO_SILBIDO := 1.3
 const PAUSA_ALARMA := 15.0
 const PAUSA_OBRA := 0.75
+## Lo que se oye de la guerra de los demás: segundos, al menos y a lo más, entre uno y otro, y a
+## cuántos metros. No son de nadie del mapa.
+const LEJOS: Dictionary[StringName, Array] = {
+	&"retumbo": [9.0, 32.0, 62.0, 84.0], &"rafaga_lejos": [14.0, 55.0, 60.0, 84.0], &"crujido": [16.0, 50.0, 14.0, 34.0]}
 ## Velocidad con la que un motor suena a todo lo que da.
 const MOTOR_A_FONDO := 7.0
 
@@ -46,7 +50,8 @@ const CATALOGO: Dictionary[StringName, Array] = {
 	&"obra": [-13.0, 3, 150], &"puerta": [-7.0, 2, 90],
 	&"motor_ligero": [-14.0, CONTINUOS, 0], &"motor_pesado": [-12.0, CONTINUOS, 0],
 	&"motor_oruga": [-9.0, CONTINUOS, 0], &"dron": [-17.0, CONTINUOS, 0], &"avion": [-2.0, CONTINUOS, 0], &"helicoptero": [-6.0, CONTINUOS, 0], &"fuego": [-13.0, CONTINUOS, 0],
-	&"viento": [-27.0, 1, 0],
+	&"viento": [-22.0, 1, 0], &"lluvia": [-22.0, 1, 0],
+	&"retumbo": [1.0, 2, 900], &"rafaga_lejos": [-9.0, 2, 500], &"crujido": [-13.0, 1, 1500],
 	&"recluta": [-14.0, 1, 400], &"orden": [-13.0, 1, 70], &"eleccion": [-17.0, 1, 60], &"negado": [-14.0, 1, 250],
 	&"listo": [-13.0, 1, 300], &"captura": [-10.0, 1, 300], &"perdido": [-10.0, 1, 300],
 	&"suministros": [-15.0, 1, 300], &"alarma": [-8.0, 1, 1000], &"victoria": [-6.0, 1, 0], &"derrota": [-6.0, 1, 0],
@@ -68,6 +73,9 @@ var _fuentes: Dictionary[int, AudioStreamPlayer3D] = {}
 var _por_caer: Array[Dictionary] = []
 var _oido := AudioListener3D.new()
 var _viento := AudioStreamPlayer.new()
+var _lluvia := AudioStreamPlayer.new()
+## Segundos que faltan para que se oiga cada cosa de LEJOS.
+var _faltan: Dictionary[StringName, float] = {}
 var _azar := RandomNumberGenerator.new()
 var _pausado := false
 var _ordeno := false
@@ -90,16 +98,19 @@ func _ready() -> void:
 		voz.bus = BUS_INTERFAZ
 		add_child(voz)
 		_voces_interfaz.append(voz)
-	_viento.bus = BUS_MUNDO
-	_viento.stream = grabaciones(&"viento")[0]
-	_viento.volume_db = CATALOGO[&"viento"][0]
-	add_child(_viento)
+	for par: Array in [[_viento, &"viento"], [_lluvia, &"lluvia"]]:
+		par[0].bus = BUS_MUNDO
+		par[0].stream = grabaciones(par[1])[0]
+		par[0].volume_db = CATALOGO[par[1]][0]
+		add_child(par[0])
 	_viento.play()
+	for nombre in LEJOS:
+		_faltan[nombre] = _azar.randf_range(LEJOS[nombre][0], LEJOS[nombre][1])
 
 
 ## Al salir se calla todo, para no dejar sonidos a medias.
 func _exit_tree() -> void:
-	for voz: Node in _voces + _continuos + _voces_interfaz + [_viento]:
+	for voz: Node in _voces + _continuos + _voces_interfaz + [_viento, _lluvia]:
 		voz.stop()
 
 
@@ -133,7 +144,16 @@ static func grabaciones(nombre: StringName) -> Array:
 
 
 static func es_continuo(nombre: StringName) -> bool:
-	return nombre.begins_with("motor_") or nombre in [&"dron", &"fuego", &"viento", &"avion", &"helicoptero"]
+	return nombre.begins_with("motor_") or nombre in [&"dron", &"fuego", &"viento", &"lluvia", &"avion", &"helicoptero"]
+
+
+## El viento sopla según el clima, y llueve si hay gotas.
+func poner_clima(clima: DatosClima) -> void:
+	_viento.volume_db = CATALOGO[&"viento"][0] + clampf((clima.viento.length() - 0.42) * 9.0, -4.0, 5.0)
+	if clima.gotas > 0 and not _lluvia.playing:
+		_lluvia.play()
+	elif clima.gotas == 0:
+		_lluvia.stop()
 
 
 # --- Volumen ---
@@ -179,6 +199,7 @@ func pausar(si: bool) -> void:
 	for voz: AudioStreamPlayer3D in _voces + _continuos:
 		voz.stream_paused = si
 	_viento.stream_paused = si
+	_lluvia.stream_paused = si
 
 
 # --- Tocar ---
@@ -409,12 +430,23 @@ func actualizar(simulacion: Simulacion, camara: CamaraRts, delta: float) -> void
 		return
 	_dejar_caer(simulacion.tick)
 	_martillar(simulacion, delta)
+	_oir_a_lo_lejos(delta)
 	_desde_la_alarma += delta
 	var puesto := simulacion.nucleo(ControlOrdenes.BANDO)
 	if puesto and simulacion.tick - puesto.atacado_en <= 1 and _desde_la_alarma >= PAUSA_ALARMA:
 		_desde_la_alarma = 0.0
 		tocar_interfaz(&"alarma")
 	_mantener(_por_oir(simulacion), delta)
+
+
+## Cañones y ráfagas de otro frente, y lámina que rechina entre las casas.
+func _oir_a_lo_lejos(delta: float) -> void:
+	for nombre in LEJOS:
+		_faltan[nombre] -= delta
+		if _faltan[nombre] <= 0.0:
+			var datos := LEJOS[nombre]
+			_faltan[nombre] = _azar.randf_range(datos[0], datos[1])
+			tocar(nombre, Vector2(_oido.position.x, _oido.position.z) + Vector2.from_angle(_azar.randf() * TAU) * _azar.randf_range(datos[2], datos[3]))
 
 
 ## El final de la partida.

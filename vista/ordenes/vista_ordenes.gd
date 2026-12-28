@@ -6,14 +6,14 @@ extends Node3D
 ## Repite una franja y un aro con MultiMesh. Armar los vértices en cada cuadro
 ## costaba 7 ms con 100 soldados seleccionados.
 
-const COLOR_ORDEN := Color(0.45, 1.0, 0.6)
+const COLOR_ORDEN := Color(0.84, 0.86, 0.74)
 ## Cuando el punto pedido no se puede pisar y se va al más cercano.
-const COLOR_DESVIO := Color(1.0, 0.72, 0.25)
-const COLOR_ATAQUE := Color(1.0, 0.36, 0.28)
-const COLOR_CAMINO_ATAQUE := Color(1.0, 0.5, 0.4, 0.45)
-const COLOR_CAMINO := Color(0.6, 1.0, 0.75, 0.4)
-const COLOR_COBERTURA_BAJA := Color(0.6, 0.85, 1.0, 0.55)
-const COLOR_COBERTURA_ALTA := Color(0.35, 0.65, 1.0, 0.95)
+const COLOR_DESVIO := Color(0.85, 0.62, 0.26)
+const COLOR_ATAQUE := Color(0.86, 0.22, 0.14)
+const COLOR_CAMINO_ATAQUE := Color(0.86, 0.36, 0.26, 0.45)
+const COLOR_CAMINO := Color(0.84, 0.86, 0.74, 0.38)
+const COLOR_COBERTURA_BAJA := Color(0.62, 0.74, 0.8, 0.55)
+const COLOR_COBERTURA_ALTA := Color(0.38, 0.58, 0.74, 0.95)
 ## Metros alrededor del cursor donde se enseña la cobertura.
 const RADIO_COBERTURA := 3
 const DURACION := 0.6
@@ -26,21 +26,21 @@ const LADOS_ARO := 20
 const LADOS_ALCANCE := 96
 
 ## Al trazar una línea: el lugar de cada quien y el de quien quedaría a cubierto.
-const COLOR_LINEA := Color(0.08, 0.95, 0.3, 0.95)
-const COLOR_LINEA_CUBIERTO := Color(0.03, 0.35, 1.0, 0.95)
+const COLOR_LINEA := Color(0.45, 0.62, 0.26, 0.95)
+const COLOR_LINEA_CUBIERTO := Color(0.13, 0.4, 0.72, 0.95)
 
 ## Casas de una patrulla: por registrar, en ello y ya registradas.
-const COLOR_PENDIENTE := Color(1.0, 0.72, 0.25, 0.75)
-const COLOR_EN_ELLO := Color(1.0, 1.0, 1.0, 0.95)
-const COLOR_REGISTRADA := Color(0.45, 1.0, 0.6, 0.75)
+const COLOR_PENDIENTE := Color(0.85, 0.62, 0.26, 0.75)
+const COLOR_EN_ELLO := Color(0.95, 0.93, 0.86, 0.95)
+const COLOR_REGISTRADA := Color(0.55, 0.66, 0.46, 0.75)
 
 ## Hasta dónde se corta la señal de los drones.
-const COLOR_INTERFERENCIA := Color(0.62, 0.12, 1.0, 0.95)
+const COLOR_INTERFERENCIA := Color(0.42, 0.2, 0.62, 0.95)
 ## Lo que une a los fortines, y el tramo que se cortó.
-const COLOR_CADENA := Color(0.05, 0.9, 0.3, 0.95)
-const COLOR_CADENA_ROTA := Color(1.0, 0.08, 0.04, 0.95)
-const COLOR_CAIDA := Color(0.95, 0.08, 0.04)
-const COLOR_CAIDA_PROPIA := Color(0.9, 0.6, 0.12)
+const COLOR_CADENA := Color(0.34, 0.55, 0.24, 0.95)
+const COLOR_CADENA_ROTA := Color(0.75, 0.08, 0.05, 0.95)
+const COLOR_CAIDA := Color(0.75, 0.08, 0.05)
+const COLOR_CAIDA_PROPIA := Color(0.72, 0.48, 0.14)
 
 ## Operadores de los que se enseña hasta dónde llega su dron, o artilleros de los
 ## que se enseña desde dónde y hasta dónde tiran.

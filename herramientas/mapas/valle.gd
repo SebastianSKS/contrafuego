@@ -11,6 +11,7 @@ func _initialize() -> void:
 	var datos := GeneradorMapas.crear(NUMERO)
 	# Hecho y revisado: ya no es uno al azar.
 	datos.numero = 0
+	datos.clima = preload("res://datos/climas/llovizna.tres")
 	datos.nombre = "Valle de Varn"
 	datos.descripcion = "Seis pueblos, huertas y potreros a los dos lados de un río con cinco puentes."
 	var centros := Zonas.de_mapa(datos)
@@ -22,7 +23,8 @@ func _initialize() -> void:
 	datos.nombre = "Valle nevado"
 	datos.descripcion = "El valle en enero. El río se congeló: a pie se cruza por donde sea, despacio y sin cubierta. Los vehículos siguen necesitando los puentes."
 	datos.nieve = true
-	datos.arboles = ["arbol_pino", "arbol_pino", "arbol_pino", "arbol_pino", "arbol_quemado", "arbol_alamo"]
+	datos.clima = null
+	datos.arboles = ["arbol_pino", "arbol_pino", "arbol_pino", "arbol_pino", "arbol_seco", "arbol_seco", "arbol_quemado", "arbol_partido"]
 	_guardar(datos, "valle_nevado")
 	quit()
 

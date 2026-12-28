@@ -9,8 +9,8 @@ signal ver(lugar: Vector2)
 signal empezar
 
 const ANCHO := 560.0
-const COLOR_CERRADA := Color(0.36, 0.4, 0.42)
-const COLOR_ATAQUE := Color(1.0, 0.45, 0.35)
+const COLOR_CERRADA := Color(0.31, 0.31, 0.29)
+const COLOR_ATAQUE := Color(0.87, 0.34, 0.25)
 
 ## La zona que se está considerando abrir, o -1. El minimapa la señala.
 var elegida := -1
@@ -171,7 +171,7 @@ func _mostrar_ataque(zona: Zona) -> void:
 	elif zona.atacantes:
 		_detalle.text = "Oleada %d de %d: %s %d. %s" % [zona.oleada, zonas.datos.oleadas_en.size(),
 			"queda" if zona.atacantes.size() == 1 else "quedan", zona.atacantes.size(),
-			"¡Están en el punto!" if zona.en_disputa else "No viene otra hasta que caiga el último."]
+			"Están en el punto." if zona.en_disputa else "No viene otra hasta que caiga el último."]
 	elif zona.en_disputa:
 		_detalle.text = "En pausa: hay enemigos en el punto. Sácalos."
 	elif zona.tregua > 0:
@@ -182,7 +182,7 @@ func _mostrar_ataque(zona: Zona) -> void:
 	elif zona.avance == 0:
 		_detalle.text = "Mete tropas al círculo de la bandera y aguanta %d s." % (zonas.hace_falta(zona) / Simulacion.TICKS_POR_SEGUNDO)
 	elif zona.sola > 0:
-		_detalle.text = "¡El punto está solo! Regresa o el contador vuelve a empezar."
+		_detalle.text = "El punto está solo. Regresa o el contador vuelve a empezar."
 	else:
 		_detalle.text = "Aguanta en el punto." + _de_la_oleada(zona)
 
@@ -205,7 +205,7 @@ func _mostrar_contraataque() -> void:
 	for i in zonas.lista.size():
 		var zona := zonas.lista[i]
 		if zona.asedio > 0:
-			lineas.append("¡Te quitan %s! La pierdes en %d s." % [zona.nombre,
+			lineas.append("Te quitan %s. La pierdes en %d s." % [zona.nombre,
 				ceili(zonas.datos.segundos_para_perder - float(zona.asedio) / Simulacion.TICKS_POR_SEGUNDO)])
 		elif zona.estado == Zona.Estado.PERDIDA and i != en_juego():
 			lineas.append("Perdiste %s. Elimina a quienes la cuidan y aguanta en su punto." % zona.nombre)
@@ -250,8 +250,8 @@ func _boton(texto: String, al_pulsar: Callable, resalta: bool) -> void:
 	boton.size_flags_horizontal = SIZE_EXPAND_FILL
 	boton.add_theme_font_override(&"font", Estilo.NEGRITA)
 	if resalta:
-		boton.add_theme_stylebox_override(&"normal", Estilo.placa(Estilo.acento.darkened(0.1), Estilo.acento.lightened(0.3), 7, 6))
-		boton.add_theme_stylebox_override(&"hover", Estilo.placa(Estilo.acento.lightened(0.12), Estilo.HUESO, 7, 6))
+		boton.add_theme_stylebox_override(&"normal", Estilo.placa(Estilo.acento.darkened(0.35), Estilo.acento.lightened(0.15), Estilo.CORTE, 6))
+		boton.add_theme_stylebox_override(&"hover", Estilo.placa(Estilo.acento.darkened(0.12), Estilo.HUESO, Estilo.CORTE, 6))
 	_botones.add_child(boton)
 
 

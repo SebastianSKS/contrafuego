@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://1ub26fycvotw"
-path="res://.godot/imported/brochazo.png-2a65c744a9ea63dd6d679904defdd685.ctex"
+uid="uid://ys3w6aq4j4cp"
+path="res://.godot/imported/tarjeta_litoral.webp-84d97a96e9a7f7d2d17c49e2ad0d8fcc.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://arte/interfaz/brochazo.png"
-dest_files=["res://.godot/imported/brochazo.png-2a65c744a9ea63dd6d679904defdd685.ctex"]
+source_file="res://arte/portada/tarjeta_litoral.webp"
+dest_files=["res://.godot/imported/tarjeta_litoral.webp-84d97a96e9a7f7d2d17c49e2ad0d8fcc.ctex"]
 
 [params]
 

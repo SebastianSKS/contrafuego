@@ -13,6 +13,8 @@ const COLOR_COHETE := Color(1.0, 0.7, 0.4, 1.0)
 const COLOR_ESQUIRLA := Color(0.68, 0.62, 0.52, 0.55)
 const COLOR_HERIDA := Color(0.36, 0.06, 0.05, 0.5)
 const COLOR_GOTA := Color(0.24, 0.02, 0.02)
+## Qué parte de los tiros que hieren deja mancha en el suelo.
+const DEJA_MANCHA := 0.6
 const COLOR_POLVAREDA := Color(0.64, 0.57, 0.46, 0.8)
 const COLOR_HUMO := Color(0.29, 0.27, 0.25, 0.9)
 const COLOR_HUMO_CLARO := Color(0.55, 0.53, 0.5, 0.6)
@@ -45,7 +47,7 @@ const SUELDA := 1.5
 const DESCANSA := 1.9
 const ALTURA_BLANCO := 1.1
 ## A qué altura le pega una bala según cómo está. En otra postura, a ALTURA_BLANCO.
-const ALTURA_HERIDA: Dictionary[StringName, float] = {&"pecho_tierra": 0.28, &"herido": 0.25, &"agachado": 0.7, &"agazapado": 0.8, &"rendido": 0.7}
+const ALTURA_HERIDA: Dictionary[StringName, float] = {&"pecho_tierra": 0.28, &"herido": 0.25, &"herido_de_lado": 0.25, &"agachado": 0.7, &"agazapado": 0.8, &"rendido": 0.7}
 const COLOR_HUMAREDA := Color(0.82, 0.83, 0.82, 0.95)
 ## Segundos entre una tanda y otra de una granada de humo, cuántas bocanadas trae y
 ## cuánto dura cada una. Deja de echar poco antes de acabarse, para irse abriendo.
@@ -67,9 +69,11 @@ const LUCES := 6
 
 ## De aquí salen los disparos de los fortines.
 var edificios: VistaEdificios
+var manchas: Manchas
 ## Y de aquí los de los helicópteros.
 var aire: VistaAire
 var particulas := Particulas.new()
+var crateres := Crateres.new()
 ## El color de cada ejército: así son sus trazadoras.
 var colores: Array[Color] = [Color.WHITE, Color.WHITE]
 ## Las explosiones de este tick, {lugar, radio}: avientan a quien muere en ellas.
@@ -77,7 +81,6 @@ var explosiones: Array[Dictionary] = []
 ## {desde, hasta, edad, dura, color, largo, grosor, sube}. "sube" es la altura de su curva.
 var _balas: Array[Dictionary] = []
 var _grupo_balas: MultiMesh
-var _crateres := Crateres.new()
 var _luces: Array[OmniLight3D] = []
 ## Lo que le queda a cada luz y lo que duraba.
 var _brillos: Array[Vector2] = []
@@ -95,7 +98,7 @@ var _nubes: Dictionary[Array, bool] = {}
 
 
 func _ready() -> void:
-	add_child(_crateres)
+	add_child(crateres)
 	add_child(particulas)
 	_grupo_balas = _crear_grupo(BoxMesh.new(), _material_bala())
 	for i in LUCES:
@@ -127,7 +130,7 @@ func mostrar(evento: Dictionary, simulacion: Simulacion, unidades: VistaUnidades
 			# La nube llena más o menos lo que dañó.
 			var tamano := maxf(evento.radio * 0.5, 1.0)
 			_estallido(simulacion.mapa, evento.lugar, tamano, _hay_vehiculo(simulacion, evento.lugar))
-			_crateres.marcar(simulacion.mapa, evento.lugar, 1.1 * lerpf(1.0, tamano, 0.6))
+			crateres.marcar(simulacion.mapa, evento.lugar, 1.1 * lerpf(1.0, tamano, 0.6))
 			explosiones.append({lugar = evento.lugar, radio = maxf(evento.radio, 1.5)})
 		Simulacion.Evento.IMPACTO:
 			_impacto_de_bala(evento, simulacion, unidades)
@@ -231,6 +234,8 @@ func _impacto_de_bala(evento: Dictionary, simulacion: Simulacion, unidades: Vist
 		_descascarar(lugar, viene)
 	elif evento.acierta:
 		_salpicar(lugar + Vector3.UP * _altura_de_herida(unidades.modelo_de(blanco)), -viene, 3)
+		if viene != Vector3.ZERO and randf() < DEJA_MANCHA:
+			manchas.salpicar(simulacion.mapa, evento.lugar, -Vector2(viene.x, viene.z))
 	elif evento.en_cobertura:
 		# Pega en lo que lo tapa, del lado de quien tira.
 		_descascarar(lugar + viene * 0.7 + Vector3.UP * randf_range(0.5, 0.9), viene)
@@ -248,8 +253,12 @@ static func _altura_de_herida(modelo: ModeloUnidad) -> float:
 	return modelo.position.y + ALTURA_HERIDA.get(modelo.postura(), ALTURA_BLANCO) if modelo else ALTURA_BLANCO
 
 
-## Sangre que sale por el otro lado de donde vino el tiro: una nube que apenas se ve y gotas.
+## Sangre que sale por el otro lado de donde vino el tiro: una nube que apenas se ve y gotas. Con
+## la sangre apagada, solo polvo de la ropa.
 func _salpicar(lugar: Vector3, hacia: Vector3, gotas: int) -> void:
+	if not Manchas.se_ven:
+		particulas.bocanada(lugar, randf_range(0.25, 0.4), COLOR_ESQUIRLA, 0.04, 0.2, 0.0, 0.0, hacia * 2.6, 6.0)
+		return
 	particulas.bocanada(lugar, randf_range(0.25, 0.4), COLOR_HERIDA, 0.04, 0.2, 0.0, 0.0, hacia * 2.6, 6.0)
 	for i in gotas:
 		particulas.pedazo(lugar, hacia * randf_range(1.0, 4.0) + Vector3(randf() - 0.5, randf() * 1.4, randf() - 0.5) * 1.5,
@@ -288,7 +297,7 @@ func incendiar(evento: Dictionary, mapa: MapaSim) -> void:
 			randf_range(0.95, 1.3), lado * randf_range(0.6, 2.4) * radio + Vector3.UP * randf_range(1.0, 5.0), 3.2)
 	for i in 3:
 		particulas.bocanada(lugar + Vector3.UP * (1.4 + 1.1 * i), 2.6 + 0.6 * i, COLOR_HUMO, 0.8, (0.45 + 0.1 * i) * radio, SUBIDA * 1.5)
-	_crateres.marcar(mapa, evento.lugar, radio * 0.8)
+	crateres.marcar(mapa, evento.lugar, radio * 0.8)
 	explosiones.append({lugar = evento.lugar, radio = radio * 0.6})
 	retumba.emit(evento.lugar, radio * 0.45)
 
@@ -313,7 +322,7 @@ func arder(fuegos: Array[Dictionary], tick: int, delta: float) -> void:
 ## Un dron que se estrelló o una mina.
 func estallar(lugar: Vector2, mapa: MapaSim) -> void:
 	_estallido(mapa, lugar, 1.25)
-	_crateres.marcar(mapa, lugar, 1.4)
+	crateres.marcar(mapa, lugar, 1.4)
 	explosiones.append({lugar = lugar, radio = 2.4})
 
 
@@ -509,7 +518,7 @@ static func _foco(edificio: Edificio, cual: int) -> Vector3:
 
 ## Un vehículo que estalla. Lo que traía adentro sigue tronando un momento.
 func explotar(lugar: Vector2, mapa: MapaSim) -> void:
-	_crateres.marcar(mapa, lugar, 2.3)
+	crateres.marcar(mapa, lugar, 2.3)
 	_estallido(mapa, lugar, 1.7, true)
 	var centro := Vector3(lugar.x, 1.0, lugar.y)
 	for i in 12:
@@ -523,10 +532,6 @@ func explotar(lugar: Vector2, mapa: MapaSim) -> void:
 			particulas.chispa(parte, _salta(0.9, 5.0, 13.0), randf_range(0.3, 0.8))
 	particulas.espera = 0.0
 	explosiones.append({lugar = lugar, radio = 2.6})
-
-
-func crateres() -> int:
-	return _crateres.cuantos()
 
 
 func balas_visibles() -> int:
