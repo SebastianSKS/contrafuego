@@ -7,10 +7,10 @@ extends RefCounted
 ## la función que convierte la versión anterior; los archivos viejos se siguen abriendo.
 
 const FIRMA := "CONTRAFUEGO"
-const VERSION := 3
+const VERSION := 4
 ## Versión de la que parte: función que recibe los datos y los devuelve en la siguiente.
 static var MIGRACIONES: Dictionary[int, Callable] = {
-	1: _con_bandos_distintos, 2: _con_bando_elegido}
+	1: _con_bandos_distintos, 2: _con_bando_elegido, 3: _con_mas_vehiculos}
 const _ANTES_DEL_CONTENIDO := 11 + 4 + 32
 
 ## La del guardado rápido. Las pruebas cambian las dos para no tocar las del jugador.
@@ -124,6 +124,27 @@ static func _con_bandos_distintos(datos: Dictionary) -> Dictionary:
 static func _con_bando_elegido(datos: Dictionary) -> Dictionary:
 	datos.facciones = ["res://datos/facciones/guardia_litoral.tres", "res://datos/facciones/mando_interior.tres"]
 	datos.comandante.dificultad = "res://datos/dificultades/normal.tres"
+	return datos
+
+
+## Hasta la versión 3 un taller ofrecía siete vehículos y después sus parejas. Con los cuatro
+## nuevos, lo que se pedía por su lugar en la lista queda más adelante.
+static func _con_mas_vehiculos(datos: Dictionary) -> Dictionary:
+	const ANTES := 7
+	const NUEVOS := 4
+	var partida: Dictionary = datos.simulacion
+	var talleres := {}
+	for edificio: Dictionary in partida.get("edificios", []):
+		if not String(edificio.datos).get_file().begins_with("taller"):
+			continue
+		talleres[edificio.id] = true
+		for i in edificio.cola.size():
+			edificio.cola[i] += NUEVOS if edificio.cola[i] >= ANTES else 0
+		if edificio.get("repite", -1) >= ANTES:
+			edificio.repite += NUEVOS
+	for orden: Dictionary in partida.get("ordenes", []):
+		if orden.tipo in [Orden.Tipo.RECLUTAR, Orden.Tipo.REPETIR] and talleres.has(orden.objetivo) and orden.destino.x >= ANTES:
+			orden.destino.x += NUEVOS
 	return datos
 
 

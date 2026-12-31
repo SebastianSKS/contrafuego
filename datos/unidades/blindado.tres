@@ -10,6 +10,7 @@
 script = ExtResource("1")
 nombre = "Blindado"
 nombre_plural = "Blindados"
+descripcion = "Las balas casi no le hacen. Un cohete por un lado o por detrás lo deja ardiendo."
 velocidad = 5.0
 radio = 1.3
 altura = 2.2

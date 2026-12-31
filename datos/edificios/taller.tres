@@ -18,6 +18,10 @@
 [ext_resource type="Resource" path="res://datos/mejoras/turno_del_taller.tres" id="m_turno_del_taller"]
 [ext_resource type="Resource" path="res://datos/mejoras/chapas.tres" id="m_chapas"]
 [ext_resource type="Resource" path="res://datos/mejoras/grua.tres" id="m_grua"]
+[ext_resource type="Resource" path="res://datos/unidades/portamisiles.tres" id="u_portamisiles"]
+[ext_resource type="Resource" path="res://datos/unidades/ligero.tres" id="u_ligero"]
+[ext_resource type="Resource" path="res://datos/unidades/recuperador.tres" id="u_recuperador"]
+[ext_resource type="Resource" path="res://datos/unidades/cohetes.tres" id="u_cohetes"]
 
 [resource]
 script = ExtResource("1")
@@ -29,7 +33,7 @@ altura = 3.6
 costo = 250
 duracion = 30.0
 repara = true
-recluta = Array[ExtResource("3")]([ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8"), ExtResource("9"), ExtResource("10")])
+recluta = Array[ExtResource("3")]([ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8"), ExtResource("9"), ExtResource("10"), ExtResource("u_portamisiles"), ExtResource("u_ligero"), ExtResource("u_recuperador"), ExtResource("u_cohetes")])
 modelo = ExtResource("2")
 icono = ExtResource("icono")
 escuadras = Array[ExtResource("esc")]([ExtResource("e_patrulla"), ExtResource("e_acorazada")])

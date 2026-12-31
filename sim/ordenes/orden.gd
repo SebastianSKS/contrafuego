@@ -36,7 +36,7 @@ enum Tipo {
 	## Quitar la defensa "objetivo", propia o del rival. Solo ingenieros.
 	RETIRAR,
 	## Tirar una salva al punto "destino", aunque nadie vea qué hay ahí. Solo la
-	## cumplen morteros y obuses; si no alcanzan, se acercan.
+	## cumplen morteros, obuses y cohetes; si no alcanzan, se acercan.
 	BOMBARDEAR,
 	## Meterse a la casa "objetivo" y tirar desde sus ventanas. Si hay rivales dentro,
 	## primero los combaten desde la puerta. Quien no cabe se queda junto a ella.

@@ -72,12 +72,16 @@ Los números son los de la Guardia del Litoral y viven en Resources. Los del Man
 | Transporte (11b) | Lleva a 8 soldados deprisa. Ametralladora; si lo destruyen, se pierden todos | 480 | 200 |
 | Tanque (10g) | El más fuerte. De frente aguanta mucho; por los lados y por detrás, no | 800 | 520 |
 | Obús (10g) | Camión con un cañón de artillería: de 30 a 90 m, por encima de todo. Sin blindaje | 240 | 420 |
+| Batería de cohetes (33) | Dieciséis cohetes seguidos sobre un área, de 38 a 95 m. Un minuto para recargar | 220 | 460 |
+| Portamisiles (33) | Deja ardiendo un blindado a 48 m. Tira parado, y contra gente casi no sirve | 240 | 290 |
+| Taller móvil (33) | Parado, repara a los vehículos a 14 m y aprovecha los destruidos | 460 | 200 |
+| Arenero (33) | Lleva a cuatro encima, más rápido que nadie. No trae arma | 130 | 85 |
 
 | Edificio | Función | Costo |
 |---|---|---|
 | Puesto de Mando | Núcleo, recluta fusileros | inicial |
 | Cuartel | Recluta los tres soldados, al médico, al tirador, al operador de dron, al ingeniero y al mortero | 150 |
-| Taller | Produce los seis vehículos y repara | 250 |
+| Taller | Produce los once vehículos y repara | 250 |
 | Hospital | Cura a los soldados cercanos que lleven 6 s sin recibir fuego y completa su pelotón | 200 |
 | Base avanzada (11b) | Junto a un punto propio, lejos de la base. Recluta fusileros, médicos e ingenieros, y le llega su propio camión. Hasta tres (24) | 200, 240 y 280 |
 | Torre (24) | Ve a 50 m a la redonda. Junto a la base o cerca de un punto propio | 60 |
@@ -426,6 +430,24 @@ Todo esto es solo cómo se ve y se oye: ninguna regla lo lee.
 - **Los que no volvieron:** al terminar, la lista de tus muertos, con nombre, oficio, minuto y cómo murió cada uno.
 - La sangre y los cuerpos se apagan en Opciones.
 
+### Cuatro vehículos nuevos por bando (Entrega 33)
+
+No son los mismos con otro color: cada ejército resuelve el mismo problema a su manera.
+
+| Para qué | Guardia del Litoral | Mando Interior |
+|---|---|---|
+| Barrer un área | **Batería de cohetes** (460): 16 cohetes en 5 s sobre 12 m a la redonda, y 60 s de recarga | **Batería de tubos** (350): 11 en un camión de redilas, sobre 16 m, y 48 s de recarga |
+| Cazar blindados de lejos | **Portamisiles** (290): un misil cada 10 s a 48 m; atina 8 de cada 10 | **Camioneta con cañón** (190): sin retroceso, cada 7 s a 40 m; atina 5 de cada 10, y también tumba casas |
+| Reparar en el frente | **Taller móvil** (200): blindado, sobre orugas | **Grúa taller** (130): camión con pluma, sin blindaje |
+| Llevar gente deprisa | **Arenero** (85): 10 m/s | **Mototaxi** (55): 9 m/s; una ráfaga lo deshace |
+
+- **La salva se anuncia una sola vez:** un anillo del tamaño del área, no uno por cohete. Los que faltan salen seguidos al mismo lugar aunque ya no se vea a nadie, así que correr en cuanto suena salva la vida. A diez soldados en descampado les tumba a dos y a los demás los deja a medias; agachados o en trinchera, mucho menos. No puede tirar a menos de 38 m, y recargando no sirve de nada: es el momento de ir por ella.
+- **Bombardear (W)** funciona igual que con el obús, pero gasta la salva completa.
+- **El que caza blindados tira parado** y tarda un segundo o más en apuntar. Al frente dura poco: su lugar es detrás de una esquina con vista larga.
+- **El taller móvil** repara a 0.6 de lo que repara un Taller. Los vehículos que se repliegan van con él si les queda más a la mano que la base. Parado junto a un vehículo destruido y sin que le tiren, lo desarma y le saca **el doble de chatarra** que un ingeniero.
+- **Los ligeros** cargan a cuatro a la vista. Si les tiran, los de encima saltan, igual que del tanque. Sirven para llegar antes a una bandera lejana, no para pelear.
+- **La computadora** los usa para lo mismo: manda en ligero a los que van por una bandera a más de 70 m y los baja 18 m antes; compra un cazablindados por cada blindado tuyo que haya visto, hasta dos; su taller móvil va detrás del asalto y busca a los dañados; cohetes y obuses se cuentan juntos, hasta dos.
+
 ### Tanque, mortero y obús (Entrega 10g)
 
 **Tanque**
@@ -467,6 +489,10 @@ Los dos bandos tienen las mismas clases de tropa y los mismos edificios, con nú
 | Blindado viejo | 235 | 300 | Vida 500 en vez de 600, y peor puntería |
 | Tanque viejo | 410 | 520 | Vida 680 en vez de 800, menos blindaje de frente y peor puntería |
 | Obús viejo | 330 | 420 | Sus granadas se desvían 7 m en vez de 5 |
+| Batería de tubos | 350 | 460 | 11 cohetes en vez de 16, y más abiertos |
+| Camioneta con cañón | 190 | 290 | Atina menos, pega menos y llega a 40 m en vez de 48 |
+| Grúa taller | 130 | 200 | Vida 240 en vez de 460, y sin blindaje |
+| Mototaxi | 55 | 85 | Vida 100 en vez de 130, y más lento |
 
 - También recluta más rápido: un miliciano tarda 6.5 s y un fusilero, 8.
 - Su comandante pide camionetas antes (una por cada 6 soldados en vez de 10) y hasta 4 en vez de 2.
@@ -475,7 +501,7 @@ Los dos bandos tienen las mismas clases de tropa y los mismos edificios, con nú
 - El límite sigue siendo de 50 tropas para los dos.
 - **Por qué los camiones** (Entrega 26): quien es más barato saca antes su primer pelotón y gana la carrera por los puntos. Con los 12 de Villa Salitre eso decidía la partida: el Interior ganaba 24 de 28. La ventaja del camión del Litoral crece con el tamaño del mapa, igual que ese problema, y casi no toca a Paso de Varn. También cuenta para los que llegan solos.
 - Desde la 8c-1 se elige a cuál diriges.
-- **Queda fuera:** modelos propios para sus vehículos y armas exclusivas de un bando.
+- Desde la 33, los que cazan blindados y los que barren un área son armas distintas en cada bando.
 
 ### Dificultad (Entrega 8c-1)
 
@@ -686,7 +712,7 @@ Quienes probaron el juego pidieron que la tropa no saliera de uno en uno. El Pue
 - **Se ve:** con un fortín o la base avanzada elegidos, o al ir a poner uno, una línea verde une la cadena y un marco rojo señala al aislado.
 - **Silenciarlo:** la obra para tres cuartas partes de las balas y menos de los cohetes y explosiones. A balas, 6 fusileros lo callan en unos 37 s, 8 en 28 y 12 en 16. Humo, morteros y tanque lo hacen más barato.
 - **Vacío es de quien llegue:** un soldado a pie junto a él 3 s, sin rivales al lado. Con el fortín cambia de dueño su trinchera. También se puede derrumbar.
-- **La computadora** también los construye, hasta el minuto 15: uno con 11 soldados, otro con 18 y otro con 26, cada uno por delante del anterior. No sigue si ve enemigos ahí ni a menos de 45 m del Puesto rival.
+- **La computadora** también los construye, hasta el minuto 19: uno con 11 soldados, otro con 18 y otro con 26, cada uno por delante del anterior. No sigue si ve enemigos ahí ni a menos de 45 m del Puesto rival.
 - **Puesto especial** (Entrega 24): uno por fortín, a escoger entre observador, mortero, enfermería y arma pesada.
 - **Queda fuera:** meter soldados propios.
 
@@ -828,7 +854,7 @@ Los soldados tienen proporciones de adulto. Cada tipo conserva una silueta disti
 |---|---|---|
 | Quiénes son | Ejército regular, equipo parejo | Milicia numerosa, cada quien con lo suyo |
 | Ropa | Camuflaje digital gris azulado, casco, chaleco y rodilleras | Caqui, lona y lana oscura: capotes, gorros, capuchas con máscara |
-| Vehículos | De fábrica, angulosos, con blindaje a medida | Viejos o adaptados: placas soldadas, jaulas contra drones, tambos |
+| Vehículos | De fábrica, angulosos, con blindaje a medida | Viejos o adaptados en un patio: lámina soldada, jaulas contra drones, costales, tambos, redes y números a brocha |
 | Color | Azul verdoso apagado en banda, brazaletes y paneles | Ocre en paños, brazaletes y paneles |
 
 **Interfaz** (2026-12-26, más sobria desde la 30). En la partida, placas casi negras de esquina recta, con una línea delgada del color de tu ejército. Ocre solo para lo elegido y los encabezados. Títulos en letra de plantilla, como la pintada en cajas y blindados. Unidades y edificios se piden por su retrato, tomado de su modelo 3D; las órdenes, por un símbolo. Nombre, costo y tecla siempre a la vista.
@@ -850,6 +876,8 @@ Los soldados tienen proporciones de adulto. Cada tipo conserva una silueta disti
 | Barrio | Abarrotes La Marea | Tortillería La Milpa |
 
 **Daño en las bases.** Un edificio de base enseña la vida que perdió: hollín y manchas que crecen, humo gris desde el 25 % de daño, boquetes por los que se ve el otro lado desde el 35 %, y humo negro con llamas desde el 60 %. Al repararlo se limpia.
+
+**Vehículos con historia** (33). A los vehículos se les cae la pintura en los filos, se oxidan por donde escurre el agua, juntan lodo abajo y hollín en los escapes; la lona, la madera y el hule se gastan distinto. Los del Interior se armaron con lo que había: el tanque lleva un techo de lámina contra drones, el blindado, costales y tablones, y el camión, láminas en las puertas.
 
 **Unidades tapadas** (2026-12-27). Detrás de una casa se ve su silueta a rayas y del color de su bando. Antes eran manchas blancas que cubrían media batalla y no decían de quién eran.
 

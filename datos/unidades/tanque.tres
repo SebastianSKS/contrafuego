@@ -10,6 +10,7 @@
 script = ExtResource("1")
 nombre = "Tanque"
 nombre_plural = "Tanques"
+descripcion = "Rompe muros y casas, y aguanta de frente. Sin soldados cerca, cualquiera lo rodea."
 velocidad = 4.2
 giro = 1.3
 aceleracion = 3.0

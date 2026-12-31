@@ -10,11 +10,13 @@
 script = ExtResource("1")
 nombre = "Transporte viejo"
 nombre_plural = "Transportes viejos"
+descripcion = "Lleva a {plazas} hasta la línea sin que les den."
 velocidad = 6.5
 radio = 1.3
 altura = 2.3
 vida = 400.0
 es_vehiculo = true
+oruga = true
 blindado = true
 plazas = 8
 arma = ExtResource("3")

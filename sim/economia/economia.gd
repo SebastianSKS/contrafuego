@@ -14,6 +14,8 @@ const REPARACION := 8.0
 ## Vida por segundo de un vehículo junto a un taller, y a cuántos metros cuenta.
 const REPARACION_VEHICULO := 12.0
 const RADIO_TALLER := 9.0
+## Lo que atiende un taller móvil, contra 1 de un Taller de verdad.
+const TALLER_MOVIL := 0.6
 ## Cada edificio igual de más apura a los otros en esta parte, hasta el doble.
 const PRISA_POR_OTRO := 0.25
 const PRISA_MAXIMA := 2.0
@@ -210,7 +212,24 @@ static func servicio(sim: Simulacion, unidad: Unidad) -> float:
 			continue
 		if edificio.fachada(unidad.posicion).distance_to(unidad.posicion) <= radio_de(edificio):
 			mejor = maxf(mejor, edificio.producto(&"servicio"))
+	if mejor < TALLER_MOVIL and unidad.datos.es_vehiculo:
+		for otra in sim.unidades:
+			if otra != unidad and otra.bando == unidad.bando and repara_ahora(otra) \
+					and otra.posicion.distance_to(unidad.posicion) <= otra.datos.repara_a:
+				return TALLER_MOVIL
 	return mejor
+
+
+## Si ese taller móvil tiene junto un vehículo dañado de los suyos.
+static func repara_a_alguien(sim: Simulacion, taller: Unidad) -> bool:
+	return repara_ahora(taller) and sim.unidades.any(func(u: Unidad) -> bool:
+		return u != taller and u.bando == taller.bando and u.datos.es_vehiculo and u.vida < u.datos.vida \
+			and u.posicion.distance_to(taller.posicion) <= taller.datos.repara_a)
+
+
+## Un taller móvil trabaja parado.
+static func repara_ahora(unidad: Unidad) -> bool:
+	return unidad.datos.repara_a > 0.0 and unidad.vida > 0.0 and not unidad.camina()
 
 
 ## Hasta cuántos metros de sus muros atiende un hospital o un taller.

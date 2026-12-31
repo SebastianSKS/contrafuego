@@ -25,7 +25,9 @@ REDONDO = [(math.copysign(abs(math.cos(a)) ** 0.82, math.cos(a)), math.copysign(
            for a in (math.tau * (i + 0.5) / 12 for i in range(12))]
 LITORAL, INTERIOR = 0, 1
 # Renglón de la orilla izquierda de arte/texturas/superficie.png según de qué es la pieza.
-RENGLON_MATE, RENGLON_METAL, RENGLON_VIDRIO = 0.5, 0.15, 0.85
+RENGLON_MATE, RENGLON_METAL, RENGLON_VIDRIO, RENGLON_BLANDO = 0.5, 0.15, 0.85, 0.35
+# El alfa de un filo gastado: ver vista/unidades/vehiculo.gdshader.
+FILO = 0.4
 # Hacia dónde se busca qué tapa la luz: repartido parejo en media esfera.
 RAYOS = [Vector((math.sqrt(1 - h * h) * math.cos(i * 2.39996), math.sqrt(1 - h * h) * math.sin(i * 2.39996), h))
          for i, h in ((i, (i + 0.5) / 40) for i in range(40))]
@@ -60,6 +62,8 @@ class Malla:
         self.vertices = []
         self.caras = []
         self.colores = []
+        # Las caras de un filo limado: en los vehículos ahí se gasta primero la pintura.
+        self.filos = set()
         # Las caras que llevan un anuncio de la hoja: {cara: [(u, v) de cada esquina]}.
         self.anuncios = {}
         self.huesos = []
@@ -81,6 +85,8 @@ class Malla:
         self.grupos = {}
         self.metales = set()
         self.vidrios = set()
+        # Madera, lona, hule, costal: ni se despintan ni se oxidan.
+        self.blandos = []
 
     def de_metal(self, *tintes):
         self.metales.update(tintes)
@@ -88,14 +94,25 @@ class Malla:
     def de_vidrio(self, *tintes):
         self.vidrios.update(tintes)
 
+    def de_blando(self, *tintes):
+        self.blandos.extend(tintes)
+
+    def _es_blando(self, tinte):
+        """También si es uno de esos, más claro o más oscuro."""
+        def parte(c):
+            return [x / max(sum(c), 1e-6) for x in c]
+        este = parte(tinte)
+        return any(all(abs(a - b) < 2e-4 for a, b in zip(este, parte(otro[:3]))) for otro in self.blandos)
+
     def pieza(self, puntos, caras, tinte, bisel=0.0):
         forma = bmesh.new()
         nuevos = [forma.verts.new(self.marco @ Vector(p)) for p in puntos]
         for cara in caras:
             forma.faces.new([nuevos[i] for i in cara])
+        limadas = set()
         if bisel > 0.0:
-            bmesh.ops.bevel(forma, geom=list(forma.edges), offset=bisel, segments=1,
-                            affect='EDGES', profile=0.5, clamp_overlap=True)
+            limadas = set(bmesh.ops.bevel(forma, geom=list(forma.edges), offset=bisel, segments=1,
+                                          affect='EDGES', profile=0.5, clamp_overlap=True)["faces"])
         bmesh.ops.recalc_face_normals(forma, faces=forma.faces)
         inicio = len(self.vertices)
         forma.verts.index_update()
@@ -103,14 +120,16 @@ class Malla:
             self.vertices.append(v.co.copy())
             self.huesos.append(self.hueso)
         for cara in forma.faces:
+            if cara in limadas:
+                self.filos.add(len(self.caras))
             self.caras.append([inicio + v.index for v in cara.verts])
             self.colores.append(tinte)
         forma.free()
 
-    def _unir(self, anillos, tinte, bisel=0.0):
+    def _unir(self, anillos, tinte, bisel=0.0, tapas=True):
         n = len(anillos[0])
         puntos = [p for anillo in anillos for p in anillo]
-        caras = [list(range(n)), [(len(anillos) - 1) * n + i for i in range(n)]]
+        caras = [list(range(n)), [(len(anillos) - 1) * n + i for i in range(n)]] if tapas else []
         for k in range(len(anillos) - 1):
             for i in range(n):
                 j = (i + 1) % n
@@ -132,6 +151,19 @@ class Malla:
         angulos = [(i + 0.5) * math.tau / lados for i in range(lados)]
         self._unir([[c + (lado * math.cos(a) + otro * math.sin(a)) * r for a in angulos]
                     for c, r in ((desde, radio), (hasta, radio_final))], tinte)
+
+    def torno(self, perfil, centro, tinte, eje='x', lados=18, tapas=True):
+        """Gira un contorno alrededor de un eje: [(a lo largo, radio), ...]. Sin tapas sirve para un plato hundido."""
+        x, y, z = centro
+        aros = []
+        for largo, radio in perfil:
+            aro = []
+            for i in range(lados):
+                a = (i + 0.5) * math.tau / lados
+                c, s = math.cos(a) * radio, math.sin(a) * radio
+                aro.append((x + largo, y + s, z + c) if eje == 'x' else (x + c, y + largo, z + s) if eje == 'y' else (x + c, y + s, z + largo))
+            aros.append(aro)
+        self._unir(aros, tinte, 0.0, tapas)
 
     def caja(self, tamano, centro, tinte, bisel=0.0, giro=None):
         guardado = self.marco
@@ -238,7 +270,8 @@ class Malla:
                     v = min(max(0.04 + 0.42 * alto, 0.004), 0.996)
                     capa.data[esquina].uv = (min(max(0.54 + 0.42 * a, 0.09), 0.995), (v + self.ejercito) / 2)
                 else:
-                    renglon = RENGLON_METAL if tinte in self.metales else RENGLON_VIDRIO if tinte in self.vidrios else RENGLON_MATE
+                    renglon = RENGLON_METAL if tinte in self.metales else RENGLON_VIDRIO if tinte in self.vidrios \
+                        else RENGLON_BLANDO if self._es_blando(tinte) else RENGLON_MATE
                     capa.data[esquina].uv = (0.03, renglon)
                 polvo = 0.0
                 # El color del bando va siempre limpio: es lo que lo identifica.
@@ -294,7 +327,8 @@ class Malla:
                     bajo, alto, minimo = self.sombra
                     y = self.vertices[malla.loops[esquina].vertex_index].y
                     factor = minimo + (1.0 - minimo) * min(max((y - bajo) / (alto - bajo), 0.0), 1.0)
-                capa.data[esquina].color = (*tono(self.colores[cara.index], factor), 0.0 if self.pared else 1.0)
+                capa.data[esquina].color = (*tono(self.colores[cara.index], factor),
+                                            0.0 if self.pared else FILO if self.ejercito is not None and cara.index in self.filos else 1.0)
         if self.ejercito is not None:
             self._poner_materia(malla)
             self._suavizar(malla)

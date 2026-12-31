@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="DatosUnidad" format=3]
+
+[ext_resource type="Script" path="res://datos/unidades/datos_unidad.gd" id="1"]
+[ext_resource type="PackedScene" path="res://vista/unidades/recuperador.tscn" id="2"]
+[ext_resource type="Resource" path="res://datos/armas/sin_arma.tres" id="3"]
+[ext_resource type="Texture2D" path="res://arte/iconos/retratos/recuperador.png" id="icono"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Taller móvil"
+nombre_plural = "Talleres móviles"
+descripcion = "Parado, repara los vehículos a {repara} m y le saca el doble de chatarra a los destruidos."
+velocidad = 5.0
+giro = 1.8
+radio = 1.3
+altura = 2.4
+vida = 460.0
+es_vehiculo = true
+blindado = true
+costo = 200
+duracion = 16.0
+repara_a = 14.0
+motor = &"motor_pesado"
+arma = ExtResource("3")
+modelo = ExtResource("2")
+icono = ExtResource("icono")

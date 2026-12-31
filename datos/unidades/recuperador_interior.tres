@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="DatosUnidad" format=3]
+
+[ext_resource type="Script" path="res://datos/unidades/datos_unidad.gd" id="1"]
+[ext_resource type="PackedScene" path="res://vista/unidades/recuperador_interior.tscn" id="2"]
+[ext_resource type="Resource" path="res://datos/armas/sin_arma.tres" id="3"]
+[ext_resource type="Texture2D" path="res://arte/iconos/retratos/recuperador_interior.png" id="icono"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Grúa taller"
+nombre_plural = "Grúas taller"
+descripcion = "Parada, repara los vehículos a {repara} m y le saca el doble de chatarra a los destruidos."
+velocidad = 5.0
+giro = 1.9
+aceleracion = 2.8
+frenado = 6.0
+radio = 1.25
+altura = 2.6
+vida = 240.0
+es_vehiculo = true
+dano_por_detras = 1.0
+costo = 130
+duracion = 12.0
+repara_a = 14.0
+motor = &"motor_pesado"
+arma = ExtResource("3")
+modelo = ExtResource("2")
+icono = ExtResource("icono")

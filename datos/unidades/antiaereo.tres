@@ -9,6 +9,7 @@
 script = ExtResource("1")
 nombre = "Camioneta antiaérea"
 nombre_plural = "Camionetas antiaéreas"
+descripcion = "Alcanza aviones y helicópteros a {aereo} m. También le tira a la gente."
 velocidad = 6.5
 giro = 2.4
 aceleracion = 5.0

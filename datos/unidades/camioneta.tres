@@ -9,6 +9,7 @@
 script = ExtResource("1")
 nombre = "Camioneta artillada"
 nombre_plural = "Camionetas artilladas"
+descripcion = "Rápida y sin blindaje. Caza camiones y obuses; de frente a un pelotón dura poco."
 velocidad = 7.5
 giro = 2.6
 aceleracion = 6.0

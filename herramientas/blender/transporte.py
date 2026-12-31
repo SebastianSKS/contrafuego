@@ -1,7 +1,10 @@
 """Transporte blindado de tropas: caja alta con rampa atrás y una ametralladora pequeña."""
-from blindado import CASCO, CLARO, OSCURO, RADIO_RUEDA, contorno
-from comun import BANDO, BANDO_OSCURO, exportar, girar, limpiar, marca, tono
-from ligeros import BAJOS, FARO, LONA, METAL, ROJO, VIDRIO, nueva, rueda
+import math
+
+from blindado import CASCO, CLARO, EJES, OSCURO, RADIO_RUEDA, contorno
+from comun import exportar, girar, limpiar, marca, mover
+from guerra import (En, ametralladora_pesada, antena, bidon, bulto, cable, caja_estiba, escotilla, franjas, franjas_de_techo, guardabarros, placa, red, reja, sitio)
+from ligeros import BAJOS, FARO, LONA, METAL, ROJO, VERDE, VERDES, VIDRIO, guardia, nueva, rueda
 
 TORRETA = (0.3, 1.98, -0.55)
 
@@ -20,7 +23,13 @@ def casco():
     for lado in (-1, 1):
         m.caja((0.72, 0.26, 0.05), (0.42 * lado, 1.72, -1.33), VIDRIO, 0.012, girar(x=-0.95))
         m.caja((0.36, 0.05, 3.7), (1.06 * lado, 0.94, 0.05), OSCURO, 0.015)
-        m.caja((0.05, 0.22, 1.5), (1.14 * lado, 1.36, 0.75), BANDO, 0.012, girar(z=0.22 * lado))
+        for z in EJES:
+            guardabarros(m, 1.03 * lado, z, 0.44, 0.3, OSCURO)
+        with En(m, placa(1.225 * lado, 1.0, 0.0, math.pi / 2 * lado, -0.2)):
+            franjas(m, 0.7, 0.15)
+        # Barrotes contra cohetes, parejos y completos.
+        with En(m, placa(1.33 * lado, 1.5, 0.42, math.pi / 2 * lado, 0.12)):
+            reja(m, 2.7, 0.62, 8, 6, None, METAL, 0.16)
         for i in range(3):
             # Mirillas de la tropa.
             m.caja((0.05, 0.12, 0.26), (1.085 * lado, 1.68, -0.1 + i * 0.72), VIDRIO, 0.01, girar(z=0.22 * lado))
@@ -28,8 +37,14 @@ def casco():
         m.caja((0.2, 0.13, 0.1), (0.64 * lado, 1.14, -1.98), METAL, 0.015)
         m.caja((0.14, 0.09, 0.05), (0.64 * lado, 1.14, -2.04), FARO)
         m.caja((0.14, 0.1, 0.05), (0.86 * lado, 1.5, 2.04), ROJO)
-        # Bancas de costales y mochilas sobre el techo.
-        m.caja((0.36, 0.18, 0.9), (0.72 * lado, 2.05, 1.15), LONA, 0.05)
+        # Mochilas y equipo de la tropa sobre el techo.
+        for i in range(3):
+            with En(m, sitio(0.76 * lado, 1.97, 0.72 + 0.4 * i, 0, 0.08 * ((i % 3) - 1))):
+                if (i + lado) % 3:
+                    m.caja((0.34, 0.24, 0.34), (0, 0.12, 0), [LONA, VERDE][i % 2], 0.06)
+                    m.caja((0.2, 0.12, 0.08), (0, 0.1, -0.2), [VERDE, LONA][i % 2], 0.03)
+                else:
+                    caja_estiba(m, (0.34, 0.2, 0.36), VERDE)
         m.tubo((0.98 * lado, 2.02, 0.3), (0.98 * lado, 2.02, 1.9), 0.025, 0.025, METAL, 5)
     m.caja((1.4, 0.05, 0.22), (0, 1.17, -1.92), OSCURO, 0.01, girar(x=0.35))
     m.tubo((-1.02, 1.5, -1.0), (-1.02, 2.2, -1.0), 0.06, 0.06, METAL)
@@ -42,8 +57,14 @@ def casco():
     # Escotillas de techo y panel del bando.
     for x in (-0.42, 0.42):
         m.caja((0.62, 0.05, 0.8), (x * 0.86, 1.985, 1.2), OSCURO, 0.015)
-    m.caja((1.3, 0.03, 0.42), (0, 1.985, 0.35), BANDO, 0.01)
-    m.anillos([(1.95, 0.25, 0.25), (2.03, 0.22, 0.22)], (-0.48, 0, -0.62), OSCURO)
+    franjas_de_techo(m, 0, 1.965, 0.3, 0.8, 0.32)
+    escotilla(m, -0.48, 1.95, -0.62, 0.22, OSCURO, abierta=2.2)
+    cable(m, [(0.5, 1.04, -2.14), (0.86, 1.3, -1.7), (1.0, 1.94, -1.0), (1.02, 1.99, 0.2)])
+    with En(m, sitio(0, 2.24, 1.14)):
+        red(m, 1.8, 1.5, 0.4, 0.13, 0.05, 47, VERDES)
+    for i in range(3):
+        with En(m, sitio(-0.9 + 0.19 * i, 1.0, 2.2, 0, math.pi / 2)):
+            bidon(m, VERDE)
     return m
 
 
@@ -54,12 +75,10 @@ def torreta():
     m.caja((0.68, 0.34, 0.05), (0, 0.3, -0.36), CASCO, 0.015, girar(x=-0.2))
     for lado in (-1, 1):
         m.caja((0.05, 0.3, 0.44), (0.35 * lado, 0.27, -0.14), CASCO, 0.015)
-    m.caja((0.4, 0.03, 0.18), (0, 0.12, 0.2), BANDO_OSCURO, 0.01)
-    m.caja((0.13, 0.15, 0.46), (0, 0.33, -0.22), tono(METAL, 1.25), 0.015)
-    m.caja((0.14, 0.16, 0.2), (0.17, 0.27, -0.14), LONA, 0.015)
-    m.tubo((0, 0.35, -0.42), (0, 0.35, -1.05), 0.032, 0.028, METAL, 6)
-    m.tubo((0, 0.35, -1.0), (0, 0.35, -1.12), 0.045, 0.045, METAL, 6)
-    m.tubo((-0.3, 0.05, 0.25), (-0.33, 1.3, 0.32), 0.013, 0.006, METAL, 4)
+    with En(m, mover(0, 0.36, 0.06)):
+        ametralladora_pesada(m)
+    guardia(m, 0, 0.3, 0.3)
+    antena(m, -0.34, 0.02, 0.3, 1.3, 0.05, trapo=False)
     return m
 
 
@@ -67,6 +86,6 @@ def crear():
     limpiar()
     casco().objeto("casco")
     nodo = torreta().objeto("torreta", lugar=TORRETA)
-    marca("boca", (0, 0.35, -1.12), nodo)
+    marca("boca", (0, 0.36, -1.4), nodo)
     rueda(RADIO_RUEDA, 0.32).objeto("rueda")
     exportar("unidades/transporte.glb", camuflaje=True)

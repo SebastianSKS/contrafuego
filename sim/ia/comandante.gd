@@ -26,6 +26,8 @@ const PARTIDA_LARGA := 22 * 60 * Simulacion.TICKS_POR_SEGUNDO
 const ASALTO_TRABADO := 40 * Simulacion.TICKS_POR_SEGUNDO
 const ENTRE_REFUERZOS := 45 * Simulacion.TICKS_POR_SEGUNDO
 const REFUERZO_MINIMO := 4
+## Con toda esta tropa y más del doble de banderas ya no le quita las que quedan: va por el Puesto.
+const TROPAS_PARA_REMATAR := 30
 ## Por debajo de esto recluta antes que ahorrar para un edificio.
 const TROPAS_MINIMAS := 4
 ## Con tantos soldados ya se permite un taller.
@@ -37,6 +39,10 @@ const HERIDO := 0.6
 ## Con esta cantidad de puntos le alcanza para reclutar en dos cuarteles.
 const PUNTOS_PARA_OTRO_CUARTEL := 3
 const CAPTORES_MINIMOS := 4
+## Cohetes por cada blindado que ha visto y por cada búnker o fortín con gente que le conoce al
+## rival, y de cuántos de estos últimos hace caso.
+const COHETES_POR_BLANCO := 2
+const FUERTES_QUE_CUENTAN := 2
 ## Con tantos soldados empieza a meter gente a las casas: esta parte de su tropa.
 const TROPAS_PARA_GUARNECER := 12
 const POR_CASA := 2
@@ -97,6 +103,22 @@ const TROPAS_PARA_CAZAR := 10
 ## pena cargarlo, y no recoge a quien esté más lejos que esto.
 const TROPAS_PARA_TRANSPORTE := 8
 const TRANSPORTES_MAXIMOS := 1
+## Los que cazan blindados: uno por cada blindado que haya visto, hasta estos.
+const PORTAMISILES_MAXIMOS := 2
+## Blindados propios que ya justifican un taller móvil.
+const BLINDADOS_PARA_TALLER_MOVIL := 2
+## Ligeros para los que van por banderas. En un mapa de más de estos metros, uno más.
+const LIGEROS_MAXIMOS := 1
+const MAPA_GRANDE := 300
+## A más metros que estos, quienes van por una bandera se suben si tienen un ligero así de cerca.
+const LEJOS_PARA_IR_A_PIE := 70.0
+const CERCA_DEL_LIGERO := 35.0
+## Y se bajan antes de llegar: montados son un blanco.
+const BAJAN_ANTES := 18.0
+## El taller móvil va más atrás del asalto que los demás, y busca a los dañados a esta distancia.
+const DETRAS_DE_TODOS := 24.0
+const BUSCA_DANADOS := 60.0
+const DANADO := 0.7
 const PASAJE_MINIMO := 3
 const CERCA_DEL_TRANSPORTE := 35.0
 const ESPERA_A_SUBIR := 20 * Simulacion.TICKS_POR_SEGUNDO
@@ -224,6 +246,10 @@ var _defendiendo := false
 var _invasor := Vector2.INF
 ## Por punto de suministro: quiénes van a tomarlo y hasta cuándo no volver a intentarlo.
 var _equipos: Dictionary[int, PackedInt32Array] = {}
+## Por ligero, el punto al que lleva gente. Ya en camino, el mismo pero en negativo: -1 - punto.
+var _viajes: Dictionary[int, int] = {}
+## Desde cuándo espera cada uno a que suban los suyos.
+var _citados: Dictionary[int, int] = {}
 var _evitar_hasta: Dictionary[int, int] = {}
 ## Soldado que decidió reclutar cuando le alcance, o -1. Sin esto siempre
 ## acabaría comprando el más barato.
@@ -276,8 +302,8 @@ func avanzar(sim: Simulacion) -> void:
 		return
 	var tropas: Array[Unidad] = []
 	for unidad in sim.unidades:
-		# Los camiones no combaten: trabajan solos y nadie cuenta con ellos.
-		if unidad.bando == bando and not Acarreo.es_camion(unidad.datos):
+		# Los vehículos sin arma no combaten: cada uno tiene su trabajo y nadie cuenta con ellos.
+		if unidad.bando == bando and (unidad.datos.arma.alcance > 0.0 or not unidad.datos.es_vehiculo):
 			tropas.append(unidad)
 	var vivos: PackedInt32Array = []
 	for id in _grupo:
@@ -291,6 +317,8 @@ func avanzar(sim: Simulacion) -> void:
 	if dificultad.pide_aire:
 		_pedir_aire(sim, casa, tropas)
 	_transportar(sim, casa, tropas)
+	_mover_ligeros(sim, casa)
+	_mover_talleres(sim, casa)
 	if dificultad.segundos_entre_granadas > 0 and sim.tick >= _otra_granada and not _lanzar_granada(sim, tropas):
 		_tapar_con_humo(sim, tropas)
 	if dificultad.salva and retiradas < MAXIMO_RETIRADAS:
@@ -395,6 +423,8 @@ func _administrar(sim: Simulacion, casa: Edificio, meta: Edificio, tropas: Array
 		_vio_tirador = _vio_tirador or (unidad.bando != bando and unidad.datos.sigilo > 0.0 and sim.es_visible(unidad))
 		a_la_vista += int(unidad.bando != bando and unidad.datos.blindado and sim.es_visible(unidad))
 	_vehiculos_vistos = maxi(_vehiculos_vistos, a_la_vista)
+	var fuertes := sim.edificios.filter(func(e: Edificio) -> bool: return e.bando != bando and e.datos.dotacion > 0 and e.descubierto and e.dispara()).size()
+	var cohetes := (_vehiculos_vistos + mini(fuertes, FUERTES_QUE_CUENTAN)) * COHETES_POR_BLANCO
 	_vio_aire = _vio_aire or sim.aviacion.naves.any(func(n: Aeronave) -> bool: return n.bando != bando and n.visto_hasta >= sim.tick)
 	# Mientras ahorra para algo grande no toca esa parte.
 	var guardado: int = sim.costo(sim.construibles[bando][falta], bando) if ahorra else 0
@@ -410,11 +440,13 @@ func _administrar(sim: Simulacion, casa: Edificio, meta: Edificio, tropas: Array
 				or edificio.datos.recluta[0].es_vehiculo \
 				or edificio.cola.size() >= COLA:
 			continue
+		# Con el rival encima, lo que salga más pronto. Pero no más: de puros fusileros no se arma un ejército.
+		var urge := captores + edificio.cola.size() < (CAPTORES_MINIMOS * 2 if _defendiendo else CAPTORES_MINIMOS)
 		var cual := _a_quien_reclutar(sim, edificio, tropas.size(), captores + edificio.cola.size(),
-			contra_vehiculos, faltan_medicos > 0)
+			contra_vehiculos + edificio.cola.size() < cohetes, faltan_medicos > 0, urge)
 		if cual == -1:
 			continue
-		var pide := _en_escuadra(sim, edificio, cual, captores + edificio.cola.size() < CAPTORES_MINIMOS or _defendiendo)
+		var pide := _en_escuadra(sim, edificio, cual, urge)
 		if pide == -1:
 			continue
 		var costo := edificio.datos.costo_de(pide)
@@ -527,6 +559,9 @@ func _pedir_vehiculo(sim: Simulacion, dinero: int, soldados: int, vehiculos: int
 func _elegir_vehiculo(sim: Simulacion, opciones: Array[DatosUnidad], soldados: int, blindados: int) -> bool:
 	var de_combate: PackedInt32Array = []
 	var le_alcanza := blindados > 0 or sim.economia.puntos_de(bando) >= PUNTOS_PARA_LO_CARO
+	var baterias := 0
+	for datos in opciones:
+		baterias += _cuantos_tiene(sim, datos) if datos.arma.indirecta else 0
 	for i in opciones.size():
 		var tiene := _cuantos_tiene(sim, opciones[i])
 		if Acarreo.es_camion(opciones[i]):
@@ -538,6 +573,22 @@ func _elegir_vehiculo(sim: Simulacion, opciones: Array[DatosUnidad], soldados: i
 			if _vio_aire and tiene < mini(1 + soldados / TROPAS_POR_ANTIAEREO, ANTIAEREOS_MAXIMOS):
 				_deseo_vehiculo = i
 				return true
+		elif opciones[i].repara_a > 0.0:
+			if blindados >= BLINDADOS_PARA_TALLER_MOVIL and tiene == 0:
+				de_combate.append(i)
+		elif opciones[i].arma.alcance <= 0.0:
+			# Un ligero: solo si queda por quién ir.
+			if sim.economia.puntos_de(bando) < dificultad.puntos_que_busca \
+					and tiene < LIGEROS_MAXIMOS + int(sim.mapa.ancho > MAPA_GRANDE):
+				de_combate.append(i)
+		elif opciones[i].arma.contra_vehiculos > 2.0 and not opciones[i].blindado:
+			if tiene < mini(_vehiculos_vistos, PORTAMISILES_MAXIMOS):
+				_deseo_vehiculo = i
+				return true
+		elif opciones[i].arma.indirecta:
+			# Obús o cohetes: se cuentan juntos.
+			if le_alcanza and baterias < mini(soldados / TROPAS_POR_CARO, CAROS_MAXIMOS):
+				de_combate.append(i)
 		elif Transporte.es_transporte(opciones[i]):
 			if soldados >= TROPAS_PARA_TRANSPORTE and tiene < TRANSPORTES_MAXIMOS:
 				de_combate.append(i)
@@ -734,7 +785,7 @@ func _en_escuadra(sim: Simulacion, edificio: Edificio, cual: int, faltan: bool) 
 
 ## Lugar en la lista de ese edificio, o -1 si prefiere no reclutar ahí.
 func _a_quien_reclutar(sim: Simulacion, edificio: Edificio, cuantos: int, captores: int,
-		contra_vehiculos: int, falta_medico: bool) -> int:
+		faltan_cohetes: bool, falta_medico: bool, urge: bool) -> int:
 	var opciones := edificio.datos.recluta
 	if edificio.datos.avanzada:
 		# Cerca del frente solo repone a quienes capturan y a los médicos.
@@ -743,12 +794,11 @@ func _a_quien_reclutar(sim: Simulacion, edificio: Edificio, cuantos: int, captor
 		if falta_medico:
 			return opciones.find_custom(func(d: DatosUnidad) -> bool: return d.sana)
 		return 0 if captores < CAPTORES_MINIMOS * 2 else -1
-	# Dos cohetes por cada vehículo que ha visto.
-	if contra_vehiculos + edificio.cola.size() < _vehiculos_vistos * 2:
+	if faltan_cohetes:
 		for i in opciones.size():
 			if opciones[i].arma.contra_vehiculos > 1.0:
 				return i
-	if captores < CAPTORES_MINIMOS or _defendiendo:
+	if urge:
 		for i in opciones.size():
 			if opciones[i].captura:
 				return i
@@ -1022,7 +1072,7 @@ func _capturar(sim: Simulacion, casa: Edificio, meta: Edificio, tropas: Array[Un
 	for i: int in _equipos.keys():
 		var vivos: PackedInt32Array = []
 		for id in _equipos[i]:
-			if sim.unidad(id):
+			if sim.unidad(id) or sim.a_bordo.any(func(u: Unidad) -> bool: return u.id == id):
 				vivos.append(id)
 		_equipos[i] = vivos
 		if puntos[i].bando == bando:
@@ -1034,7 +1084,7 @@ func _capturar(sim: Simulacion, casa: Edificio, meta: Edificio, tropas: Array[Un
 			var perdidos: PackedInt32Array = []
 			for id in vivos:
 				var unidad := sim.unidad(id)
-				if unidad.tarea == null and not puntos[i].contiene(unidad.posicion):
+				if unidad and unidad.tarea == null and not puntos[i].contiene(unidad.posicion):
 					perdidos.append(id)
 			if not perdidos.is_empty():
 				sim.ordenar(Orden.avanzar(bando, perdidos, puntos[i].lugar))
@@ -1066,8 +1116,84 @@ func _capturar(sim: Simulacion, casa: Edificio, meta: Edificio, tropas: Array[Un
 			var lejos_a := a.posicion.distance_squared_to(lugar)
 			var lejos_b := b.posicion.distance_squared_to(lugar)
 			return a.id < b.id if lejos_a == lejos_b else lejos_a < lejos_b)
+		if _ir_montados(sim, i, libres):
+			continue
 		_equipos[i] = PackedInt32Array([libres[0].id, libres[1].id])
 		sim.ordenar(Orden.avanzar(bando, _equipos[i], lugar))
+
+
+## Si el punto queda lejos y hay un ligero desocupado junto a ellos, van en él todos los que quepan.
+func _ir_montados(sim: Simulacion, cual: int, libres: Array[Unidad]) -> bool:
+	if libres[0].posicion.distance_to(sim.economia.puntos[cual].lugar) < LEJOS_PARA_IR_A_PIE:
+		return false
+	for ligero in sim.unidades:
+		if ligero.bando != bando or not _es_ligero(ligero.datos) or ligero.tarea or ligero.base or _viajes.has(ligero.id) \
+				or not Transporte.pasajeros(sim, ligero).is_empty():
+			continue
+		var van: PackedInt32Array = []
+		for unidad in libres:
+			if van.size() < ligero.datos.plazas and unidad.posicion.distance_to(ligero.posicion) <= CERCA_DEL_LIGERO:
+				van.append(unidad.id)
+		if van.size() < PAREJA:
+			continue
+		_equipos[cual] = van
+		_viajes[ligero.id] = cual
+		_citados[ligero.id] = sim.tick
+		sim.ordenar(Orden.subir(bando, van, ligero.id))
+		return true
+	return false
+
+
+## Cada ligero espera a los suyos, los deja poco antes del punto y vuelve por otros.
+func _mover_ligeros(sim: Simulacion, casa: Edificio) -> void:
+	for id: int in _viajes.keys():
+		var ligero := sim.unidad(id)
+		if ligero == null:
+			_viajes.erase(id)
+			_citados.erase(id)
+			continue
+		var en_camino := _viajes[id] < 0
+		var lugar := sim.economia.puntos[-1 - _viajes[id] if en_camino else _viajes[id]].lugar
+		var suben := Transporte.por_subir(sim, ligero)
+		if not suben.is_empty():
+			if sim.tick - _citados.get(id, 0) >= ESPERA_A_SUBIR:
+				# Ya no se les espera: van a pie.
+				_ordenar_mover(sim, PackedInt32Array(suben.map(func(u: Unidad) -> int: return u.id)), lugar)
+			continue
+		if Transporte.pasajeros(sim, ligero).is_empty():
+			# Ya bajaron, o saltaron porque les tiraron.
+			_viajes.erase(id)
+			_citados.erase(id)
+			_ordenar_mover(sim, [id], casa.fachada(ligero.posicion))
+		elif not en_camino:
+			_viajes[id] = -1 - _viajes[id]
+			sim.ordenar(Orden.mover(bando, [id], lugar.move_toward(ligero.posicion, BAJAN_ANTES)))
+		elif ligero.tarea == null:
+			sim.ordenar(Orden.bajar(bando, [id]))
+
+
+## Los talleres móviles se paran junto al vehículo dañado más próximo que ya esté a salvo. Si no
+## hay, van detrás del asalto o esperan en casa.
+func _mover_talleres(sim: Simulacion, casa: Edificio) -> void:
+	for taller in sim.unidades:
+		if taller.bando != bando or taller.datos.repara_a <= 0.0 or taller.base:
+			continue
+		var lugar := casa.fachada(sim.mapa.inicio_enemigo if bando == 1 else sim.mapa.inicio_jugador)
+		if fase == Fase.ASALTO and not _grupo.is_empty():
+			lugar = sim.unidad(_grupo[_grupo.size() / 2]).posicion.move_toward(casa.centro(), DETRAS_DE_TODOS)
+		var cerca := BUSCA_DANADOS
+		for unidad in sim.unidades:
+			if unidad.bando == bando and unidad != taller and unidad.datos.es_vehiculo and unidad.vida < unidad.datos.vida * DANADO \
+					and sim.tick - unidad.bajo_fuego_en >= Economia.TICKS_SIN_FUEGO and not unidad.camina() \
+					and unidad.posicion.distance_to(taller.posicion) < cerca:
+				cerca = unidad.posicion.distance_to(taller.posicion)
+				lugar = unidad.posicion
+		if taller.posicion.distance_to(lugar) > taller.datos.repara_a * 0.8 and taller.destino_final().distance_to(lugar) > taller.datos.repara_a * 0.8:
+			_ordenar_mover(sim, [taller.id], lugar.move_toward(taller.posicion, taller.datos.repara_a * 0.4))
+
+
+static func _es_ligero(datos: DatosUnidad) -> bool:
+	return datos.plazas > 0 and datos.arma.alcance <= 0.0 and not Transporte.es_transporte(datos)
 
 
 ## Los heridos y los pelotones incompletos que no tienen nada que hacer van al hospital más cercano.
@@ -1476,7 +1602,7 @@ static func _fuera_de_casas(tropas: Array[Unidad]) -> Array[Unidad]:
 
 
 static func _es_cazadora(unidad: Unidad) -> bool:
-	return unidad.datos.es_vehiculo and not unidad.datos.blindado and not unidad.datos.arma.indirecta \
+	return unidad.datos.es_vehiculo and not unidad.datos.blindado and unidad.datos.arma.dispara_en_marcha \
 		and unidad.datos.arma.alcance_aereo == 0.0
 
 
@@ -1594,7 +1720,7 @@ func _salvar(sim: Simulacion, tropas: Array[Unidad]) -> void:
 		if Repliegue.va(unidad) or unidad.dentro or sim.tick - unidad.bajo_fuego_en > BAJO_FUEGO:
 			continue
 		if unidad.datos.blindado:
-			if taller and unidad.vida < unidad.datos.vida * BLINDADO_DANADO and not Economia.atendido(sim, unidad):
+			if (taller or Repliegue.taller_movil(sim, unidad)) and unidad.vida < unidad.datos.vida * BLINDADO_DANADO and not Economia.atendido(sim, unidad):
 				vuelven.append(unidad.id)
 		elif unidad.escuadra and not unidad.datos.es_vehiculo:
 			quedan.get_or_add(unidad.escuadra, []).append(unidad.id)
@@ -1673,7 +1799,9 @@ func _transportar(sim: Simulacion, casa: Edificio, tropas: Array[Unidad]) -> voi
 			_ordenar_mover(sim, a_pie, _punto_de_reunion(casa))
 		elif not suben.is_empty():
 			continue
-		if cargado and (peligro or suelto):
+		# En pleno asalto, parado o tirando ya no tiene por qué cargarlos.
+		var llego := fase == Fase.ASALTO and (vehiculo.tarea == null or vehiculo.objetivo != 0 or not vehiculo.se_mueve())
+		if cargado and (peligro or suelto or llego):
 			sim.ordenar(Orden.bajar(bando, [vehiculo.id]))
 		elif vehiculo.tarea == null and fase == Fase.ASALTO:
 			sim.ordenar(Orden.bajar(bando, [vehiculo.id]))
@@ -1726,7 +1854,7 @@ func _suben(sim: Simulacion) -> bool:
 ## convenga entre lo que suma y lo lejos que está.
 func _a_donde(sim: Simulacion, casa: Edificio, meta: Edificio) -> Vector2:
 	if not sim.conquista.activa:
-		if sim.tick < PARTIDA_LARGA:
+		if sim.tick < PARTIDA_LARGA or _remata(sim):
 			return meta.centro()
 		var bandera := Vector2.INF
 		for punto in sim.economia.puntos:
@@ -1749,6 +1877,12 @@ func _a_donde(sim: Simulacion, casa: Edificio, meta: Edificio) -> Vector2:
 			vale = suma
 			mejor = punto.lugar
 	return mejor
+
+
+## Si ya domina de sobra. Solo cuenta lo que cualquiera ve en el mapa: su gente y las banderas.
+func _remata(sim: Simulacion) -> bool:
+	return sim.tropas(bando) >= TROPAS_PARA_REMATAR \
+		and sim.economia.puntos_de(bando) > 2 * sim.economia.puntos_de(1 - bando)
 
 
 func _asaltar(sim: Simulacion, casa: Edificio, meta: Edificio, tropas: Array[Unidad]) -> void:

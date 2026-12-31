@@ -25,7 +25,7 @@ const ICONOS: Dictionary[StringName, Texture2D] = {
 	&"orden_reserva": preload("res://arte/iconos/orden_reserva.svg"),
 }
 const SUPRIMIR := preload("res://arte/iconos/orden_suprimir.svg")
-const BOMBARDEAR := "Morteros y obuses tiran una salva a donde hagas clic, aunque nadie vea qué hay ahí"
+const BOMBARDEAR := "Morteros, obuses y cohetes tiran una salva a donde hagas clic, aunque nadie vea qué hay ahí"
 const BARRER := "Las ametralladoras barren el lugar donde hagas clic: quien esté ahí casi no se asoma ni dispara. Matan menos.\nArrastrando se reparten a lo largo"
 ## Con más tipos que estos, el renglón solo dice cuántos son: el resto está en las tarjetas.
 const TIPOS_EN_TEXTO := 3

@@ -880,7 +880,7 @@ func huella() -> int:
 			actual.ancla, actual.mantener, actual.recien_llegada, actual.atiende,
 			actual.nombre, actual.experiencia, actual.rango, actual.derribados,
 			actual.disparo_en, actual.insiste_en, actual.insiste_hasta, actual.dron, actual.dron_listo_en,
-			actual.dentro, actual.en_azotea, actual.refuerzo, actual.base, actual.acarrea, actual.punto, actual.carga, actual.faena, actual.labora, actual.repara_hasta,
+			actual.dentro, actual.en_azotea, actual.refuerzo, actual.base, actual.acarrea, actual.punto, actual.carga, actual.faena, actual.labora, actual.repara_hasta, actual.desguaza,
 			actual.arrastra, actual.sujeta, actual.abrigo, actual.va_por,
 			actual.iniciativa, actual.contra, actual.calma_en, actual.piensa_en,
 			actual.patrulla, actual.equipo, actual.sin_fuego, actual.frente, actual.lanza_en, actual.escuadra,

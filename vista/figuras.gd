@@ -14,6 +14,8 @@ const POLVO := Color(0.55, 0.47, 0.35)
 
 ## Por color de bando.
 static var _de_unidad: Dictionary[Color, StandardMaterial3D] = {}
+static var _de_vehiculo: Dictionary[Color, ShaderMaterial] = {}
+static var _de_vehiculo_asomado: ShaderMaterial
 static var _de_asomado: StandardMaterial3D
 static var _comun: ShaderMaterial
 
@@ -65,17 +67,36 @@ static func _colorear(original: Mesh, bando: Color) -> ArrayMesh:
 			var c := colores[k]
 			# La marca es violeta puro, más o menos oscuro.
 			if c.g < 0.02 and c.r > 0.3 and absf(c.r - c.b) < 0.02:
-				colores[k] = Color(bando.r * c.r, bando.g * c.r, bando.b * c.r)
+				colores[k] = Color(bando.r * c.r, bando.g * c.r, bando.b * c.r, c.a)
 			elif c.r < 0.02 and c.g > 0.5 and absf(c.g - c.b) < 0.02:
-				colores[k] = Color(tela.r * c.g, tela.g * c.g, tela.b * c.g)
+				colores[k] = Color(tela.r * c.g, tela.g * c.g, tela.b * c.g, c.a)
 			if not luces.is_empty():
 				# En el archivo la v va al revés.
 				var luz := luces[k].x
-				colores[k] = colores[k].lerp(POLVO, clampf(1.0 - luces[k].y, 0.0, 1.0)) * Color(luz, luz, luz)
+				colores[k] = colores[k].lerp(Color(POLVO, c.a), clampf(1.0 - luces[k].y, 0.0, 1.0)) * Color(luz, luz, luz)
 		datos[Mesh.ARRAY_COLOR] = colores
-		resultado.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, datos)
+		resultado.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, datos, [], _de_lejos(original, i))
 		resultado.surface_set_material(i, material())
 	return resultado
+
+
+## Las versiones con menos triángulos que Godot prepara al importar, para cuando se ve chico:
+## {cuánto se aparta de la original, en metros: índices}. surface_get_arrays() no las trae.
+static func _de_lejos(original: Mesh, superficie: int) -> Dictionary:
+	var datos := RenderingServer.mesh_get_surface(original.get_rid(), superficie)
+	var niveles := {}
+	for nivel: Dictionary in datos.get("lods", []):
+		var bytes: PackedByteArray = nivel.index_data
+		# Con pocos vértices, los índices van de a dos bytes.
+		if datos.vertex_count > 65536:
+			niveles[nivel.edge_length] = bytes.to_int32_array()
+			continue
+		var indices: PackedInt32Array = []
+		indices.resize(bytes.size() / 2)
+		for i in indices.size():
+			indices[i] = bytes.decode_u16(i * 2)
+		niveles[nivel.edge_length] = indices
+	return niveles
 
 
 static func uniforme_de(bando: Color) -> Color:
@@ -117,12 +138,40 @@ static func material_de_unidad(bando: Color) -> StandardMaterial3D:
 	if not _de_unidad.has(bando):
 		var nuevo := nuevo_material()
 		_anotar(nuevo)
-		var tapado := ShaderMaterial.new()
-		tapado.shader = preload("res://vista/unidades/tapado.gdshader")
-		tapado.set_shader_parameter(&"tinte", Color(bando.lightened(0.3), 0.55))
-		nuevo.next_pass = tapado
+		nuevo.next_pass = _silueta(bando)
 		_de_unidad[bando] = nuevo
 	return _de_unidad[bando]
+
+
+static func _silueta(bando: Color) -> ShaderMaterial:
+	var tapado := ShaderMaterial.new()
+	tapado.shader = preload("res://vista/unidades/tapado.gdshader")
+	tapado.set_shader_parameter(&"tinte", Color(bando.lightened(0.3), 0.55))
+	return tapado
+
+
+## Para los vehículos: pintura que se pela, óxido y lodo.
+static func material_de_vehiculo(bando: Color) -> ShaderMaterial:
+	if not _de_vehiculo.has(bando):
+		var nuevo := _nueva_lamina()
+		nuevo.next_pass = _silueta(bando)
+		_de_vehiculo[bando] = nuevo
+	return _de_vehiculo[bando]
+
+
+static func material_de_vehiculo_asomado() -> ShaderMaterial:
+	if _de_vehiculo_asomado == null:
+		_de_vehiculo_asomado = _nueva_lamina()
+	return _de_vehiculo_asomado
+
+
+static func _nueva_lamina() -> ShaderMaterial:
+	var nuevo := ShaderMaterial.new()
+	nuevo.shader = preload("res://vista/unidades/vehiculo.gdshader")
+	nuevo.set_shader_parameter(&"camuflaje", CAMUFLAJE)
+	nuevo.set_shader_parameter(&"superficie", SUPERFICIE)
+	nuevo.set_shader_parameter(&"lamina", preload("res://arte/texturas/lamina.png"))
+	return nuevo
 
 
 ## Deja un 1 en la plantilla donde se ve: ver tapado.gdshader.

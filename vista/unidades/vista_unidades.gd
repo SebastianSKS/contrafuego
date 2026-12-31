@@ -228,9 +228,11 @@ func _sentar(simulacion: Simulacion, facciones: Array[DatosFaccion], delta: floa
 		sentados[vehiculo.id] = cual + 1
 		var casco := _modelos[vehiculo.id]
 		var modelo := _modelos[unidad.id]
+		var suyo := casco as ModeloVehiculo
+		var propios := suyo != null and not suyo.asientos.is_empty()
 		modelo.visible = casco.visible
-		modelo.position = casco.position + casco.basis * ASIENTOS[cual % ASIENTOS.size()]
-		modelo.rotation.y = casco.rotation.y + MIRAN[cual % MIRAN.size()]
+		modelo.position = casco.position + casco.basis * (suyo.asientos[cual % suyo.asientos.size()] if propios else ASIENTOS[cual % ASIENTOS.size()])
+		modelo.rotation.y = casco.rotation.y + (suyo.miran[cual % suyo.miran.size()] if propios else MIRAN[cual % MIRAN.size()])
 		modelo.asomar(false)
 		modelo.trabajar(false)
 		modelo.atender(false)

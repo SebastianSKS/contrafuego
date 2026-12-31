@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="DatosArma" format=3]
+
+[ext_resource type="Script" path="res://datos/armas/datos_arma.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Cohetes"
+alcance = 95.0
+alcance_minimo = 38.0
+dano = 55.0
+contra_edificios = 0.8
+contra_casas = 0.8
+contra_vehiculos = 0.6
+disparos_por_rafaga = 16
+intervalo = 0.3
+pausa = 60.0
+dispara_en_marcha = false
+velocidad_proyectil = 55.0
+supresion = 0.9
+radio_explosion = 3.5
+indirecta = true
+dispersion = 12.0
+vale_la_pena = 150.0
+preparacion = 5.0
+sonido = &"salva"

@@ -120,9 +120,14 @@ func _draw() -> void:
 			draw_texture_rect(detras[i], Rect2((size.x - lado) / 2.0 + (19.0 if i else -19.0), pie - lado, lado, lado), false, Color(0.72, 0.78, 0.8))
 		draw_texture_rect(imagen, Rect2((size.x - pie + 2.0) / 2.0, 2.0, pie - 2.0, pie - 2.0), false)
 		draw_rect(Rect2(1.0, pie, size.x - 8.0, 17.0), Color(0.05, 0.065, 0.07, 0.9))
-	# Un nombre largo se aprieta antes que cortarse.
-	var tamano := LETRA if letra.get_string_size(nombre, HORIZONTAL_ALIGNMENT_LEFT, -1, LETRA).x <= size.x - 6.0 else LETRA - 2
-	draw_string(letra, Vector2(3.0, size.y - 5.0), nombre, HORIZONTAL_ALIGNMENT_CENTER, size.x - 6.0, tamano, Estilo.HUESO)
+	# Un nombre largo se achica, y si ni así cabe se aprieta a lo ancho: nunca se corta.
+	var cabe := size.x - 6.0
+	var tamano := LETRA if letra.get_string_size(nombre, HORIZONTAL_ALIGNMENT_LEFT, -1, LETRA).x <= cabe else LETRA - 2
+	var ancho_nombre := letra.get_string_size(nombre, HORIZONTAL_ALIGNMENT_LEFT, -1, tamano).x
+	var aprieta := minf(cabe / maxf(ancho_nombre, 1.0), 1.0)
+	draw_set_transform(Vector2(3.0 + (cabe - ancho_nombre * aprieta) / 2.0, size.y - 5.0), 0.0, Vector2(aprieta, 1.0))
+	draw_string(letra, Vector2.ZERO, nombre, HORIZONTAL_ALIGNMENT_LEFT, -1, tamano, Estilo.HUESO)
+	draw_set_transform(Vector2.ZERO)
 	if nota:
 		draw_rect(Rect2(1.0, 3.0, size.x - 2.0, pie - 3.0), Color(0.05, 0.065, 0.07, 0.72))
 		draw_string(Estilo.NEGRITA, Vector2(0.0, pie / 2.0 + 7.0), nota, HORIZONTAL_ALIGNMENT_CENTER, size.x, 15, Estilo.AMARILLO)

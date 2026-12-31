@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="DatosUnidad" format=3]
+
+[ext_resource type="Script" path="res://datos/unidades/datos_unidad.gd" id="1"]
+[ext_resource type="PackedScene" path="res://vista/unidades/cohetes_interior.tscn" id="2"]
+[ext_resource type="Resource" path="res://datos/armas/cohetes_interior.tres" id="3"]
+[ext_resource type="Texture2D" path="res://arte/iconos/retratos/cohetes_interior.png" id="icono"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Batería de tubos"
+nombre_plural = "Baterías de tubos"
+descripcion = "{tiros} cohetes seguidos sobre un área, de {minimo} a {alcance} m y muy abiertos. Tarda {pausa} s en recargar."
+velocidad = 4.8
+giro = 1.8
+aceleracion = 2.5
+frenado = 6.0
+radio = 1.25
+altura = 2.7
+vida = 210.0
+es_vehiculo = true
+dano_por_detras = 1.0
+costo = 350
+duracion = 26.0
+motor = &"motor_pesado"
+arma = ExtResource("3")
+modelo = ExtResource("2")
+icono = ExtResource("icono")

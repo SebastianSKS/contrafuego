@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://vista/unidades/modelo_vehiculo.gd" id="1"]
+[ext_resource type="PackedScene" path="res://arte/unidades/ligero_interior.glb" id="2"]
+
+[node name="LigeroInterior" type="Node3D"]
+script = ExtResource("1")
+figura = ExtResource("2")
+radio_rueda = 0.29
+via = 0.68
+via_adelante = 0.0
+ejes = PackedFloat32Array(-1.32, 1.0)
+blandura = 1.6
+asientos = PackedVector3Array(-0.32, 0.57, 0.3, 0.32, 0.57, 0.3, -0.32, 0.57, 1.14, 0.32, 0.57, 1.14)
+miran = PackedFloat32Array(1.8, -1.8, 2.1, -2.1)

@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="DatosUnidad" format=3]
+
+[ext_resource type="Script" path="res://datos/unidades/datos_unidad.gd" id="1"]
+[ext_resource type="PackedScene" path="res://vista/unidades/ligero_interior.tscn" id="2"]
+[ext_resource type="Resource" path="res://datos/armas/sin_arma.tres" id="3"]
+[ext_resource type="Texture2D" path="res://arte/iconos/retratos/ligero_interior.png" id="icono"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Mototaxi"
+nombre_plural = "Mototaxis"
+descripcion = "Un motocarro con {plazas} encima. Barato y veloz; una ráfaga lo deshace. No trae arma."
+velocidad = 9.0
+giro = 3.2
+aceleracion = 7.0
+frenado = 10.0
+radio = 0.9
+altura = 1.9
+vida = 100.0
+vision = 44.0
+es_vehiculo = true
+dano_por_detras = 1.0
+costo = 55
+duracion = 5.0
+plazas = 4
+encima = true
+motor = &"motor_ligero"
+arma = ExtResource("3")
+modelo = ExtResource("2")
+icono = ExtResource("icono")

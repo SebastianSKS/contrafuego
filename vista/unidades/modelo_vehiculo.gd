@@ -30,10 +30,15 @@ const DOBLA_MAXIMO := 0.6
 @export var radio_rueda := 0.44
 ## Metros del centro a cada rueda, hacia los lados.
 @export var via := 1.0
+## Lo mismo para el primer par, si es distinto. Con 0, una sola rueda al centro.
+@export var via_adelante := -1.0
 ## Dónde va cada par de ruedas, de adelante hacia atrás.
 @export var ejes: PackedFloat32Array
 ## Cuántos pares de ruedas doblan, contando desde adelante. Con 0, es de orugas.
 @export var doblan := 1
+## Dónde va sentado cada uno de los que lleva encima, y hacia dónde mira. Vacío: atrás de la torreta.
+@export var asientos: PackedVector3Array
+@export var miran: PackedFloat32Array
 ## Qué tan blandos son sus resortes.
 @export var blandura := 1.0
 
@@ -71,7 +76,7 @@ func pintar(color_bando: Color) -> void:
 	for rueda in _ruedas:
 		rueda.mesh = Figuras.malla(figura, "rueda", color_bando)
 	_color = color_bando
-	_cubrir(Figuras.material_de_unidad(_color))
+	_cubrir(Figuras.material_de_vehiculo(_color))
 
 
 func _preparar() -> void:
@@ -99,14 +104,15 @@ func _preparar() -> void:
 		var rueda: MeshInstance3D = modelo if i == 0 else modelo.duplicate()
 		if i > 0:
 			modelo.get_parent().add_child(rueda)
-		rueda.position = Vector3(-via if i % 2 else via, radio_rueda, ejes[i / 2])
+		var lejos := via_adelante if i < 2 and via_adelante >= 0.0 else via
+		rueda.position = Vector3(-lejos if i % 2 else lejos, radio_rueda, ejes[i / 2])
 		_ruedas.append(rueda)
 
 
 func asomar(de_frente: bool) -> void:
 	if de_frente != _asomado:
 		_asomado = de_frente
-		_cubrir(Figuras.material_de_asomado() if de_frente else Figuras.material_de_unidad(_color))
+		_cubrir(Figuras.material_de_vehiculo_asomado() if de_frente else Figuras.material_de_vehiculo(_color))
 
 
 func _cubrir(material: Material) -> void:

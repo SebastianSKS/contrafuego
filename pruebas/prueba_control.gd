@@ -929,7 +929,7 @@ func prueba_el_panel_sigue_a_cada_edificio() -> void:
 	verificar_igual(visibles.call(), 1, "en obra solo se puede quitar")
 	_juego.seleccion.elegir_edificio(taller.id)
 	_avanzar(0.1)
-	verificar_igual(visibles.call(), 9 + 3 + 1 + 1, "el taller ofrece siete vehículos, dos escuadras, sus mejoras y su mando")
+	verificar_igual(visibles.call(), 13 + 3 + 1 + 1, "el taller ofrece once vehículos, dos escuadras, sus mejoras y su mando")
 	verificar("Repara" in panel._estado.text, "y explica lo que hace")
 	taller.vida = 0.0
 	sim.eventos.clear()

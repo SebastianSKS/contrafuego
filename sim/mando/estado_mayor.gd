@@ -25,6 +25,8 @@ const TICKS_ENTRE_EMPUJONES := 6 * TICKS
 const TICKS_ENTRE_SALVAS := 14 * TICKS
 const TICKS_ENTRE_RECLUTAS := 25 * TICKS
 const TUBOS := 3
+## Una batería que tarde más que esto en recargar no sirve para esa petición.
+const TICKS_LISTOS := 12 * TICKS
 ## Metros de más que se respetan entre lo que se bombardea y la gente propia.
 const MARGEN_PROPIO := 5.0
 const JUNTOS := 4.0
@@ -454,7 +456,7 @@ static func _recoger(sim: Simulacion, mando: Mando, oficial: Oficial, cual: Peti
 	var roto := sim.unidad(cual.quien)
 	if roto == null or roto.encargo == cual.id:
 		return
-	if not sim.edificios.any(func(e: Edificio) -> bool: return e.bando == cual.bando and e.vida > 0.0 and e.terminado() and e.datos.repara):
+	if not Repliegue.hay_taller(sim, cual.bando):
 		_negar(sim, mando, oficial, cual, &"sin_taller")
 	elif not _puede(oficial, cual, Oficial.Permiso.RESERVA if roto.de_reserva else Oficial.Permiso.TODO):
 		_proponer(sim, mando, oficial, cual, &"taller")
@@ -492,12 +494,12 @@ static func _bombardear(sim: Simulacion, mando: Mando, oficial: Oficial, cual: P
 	if sim.tick < cual.fuego_en or cual.blanco == Vector2.INF:
 		return false
 	var tubos: Array[Unidad] = sim.unidades.filter(func(u: Unidad) -> bool:
-		return u.bando == cual.bando and u.datos.arma.indirecta and not Mando.le_tiran(sim, u) and (u.encargo <= 0 or u.encargo == cual.id) \
+		return u.bando == cual.bando and u.datos.arma.indirecta and u.listo_en - sim.tick <= TICKS_LISTOS and not Mando.le_tiran(sim, u) and (u.encargo <= 0 or u.encargo == cual.id) \
 			and (u.de_reserva or (_puede(oficial, cual, Oficial.Permiso.TODO) and u.tarea == null)) \
 			and u.posicion.distance_to(cual.blanco) <= u.datos.arma.alcance + ACERCA)
 	if tubos.is_empty():
 		return false
-	var punto := _donde_pegar(sim, cual, tubos[0].datos.arma.radio_explosion)
+	var punto := _donde_pegar(sim, cual, Combate.abarca(tubos[0].datos.arma))
 	if punto == Vector2.INF:
 		return false
 	if not _puede(oficial, cual, Oficial.Permiso.RESERVA):

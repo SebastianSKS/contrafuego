@@ -62,6 +62,11 @@ const COLOR_GRANADA := Color(0.75, 0.42, 0.16, 0.9)
 const CURVA := 0.35
 ## Metros que avanza un cohete entre una bocanada de su estela y otra.
 const ESTELA := 0.9
+## Un cohete de salva solo humea mientras le dura el motor: esta parte de su camino.
+const MOTOR := 0.42
+const ESTELA_DE_SALVA := 1.7
+## A cuánto del centro de la batería sale cada cohete, a lo ancho y a lo alto.
+const TUBOS := Vector2(0.6, 0.26)
 ## Metros que avienta una explosión a quien le cae encima.
 const AVIENTA := 3.4
 ## Cuántas luces de explosión hay a la vez. Al faltar, la más apagada deja su lugar.
@@ -554,6 +559,11 @@ func actualizar(delta: float) -> void:
 		var punta: Vector3 = bala.desde + trayecto * (bala.edad / bala.dura)
 		if bala.sube > 0.0:
 			var avance: float = bala.edad / bala.dura
+			while delta > 0.0 and bala.get("estela", INF) < minf(avance, MOTOR) * trayecto.length():
+				var parte: float = bala.estela / trayecto.length()
+				particulas.bocanada(bala.desde + trayecto * parte + Vector3.UP * bala.sube * 4.0 * parte * (1.0 - parte),
+					randf_range(1.6, 2.6), Color(COLOR_HUMO_CLARO, 0.42), 0.16, 0.75, 0.3)
+				bala.estela += ESTELA_DE_SALVA
 			punta.y += bala.sube * 4.0 * avance * (1.0 - avance)
 			trayecto.y += bala.sube * 4.0 * (1.0 - 2.0 * avance)
 		elif bala.has("estela") and delta > 0.0:
@@ -585,7 +595,10 @@ func _disparo(evento: Dictionary, simulacion: Simulacion, unidades: VistaUnidade
 	var boca := modelo.boca_del_arma()
 	modelo.disparar()
 	if evento.has("llega"):
-		_tiro_curvo(evento, simulacion, boca)
+		if tirador.datos.arma.disparos_por_rafaga > 1:
+			_cohete_de_salva(evento, simulacion, boca, modelo.global_basis.x)
+		else:
+			_tiro_curvo(evento, simulacion, boca)
 		return
 	var es_cohete: bool = evento.velocidad > 0.0
 	if not es_cohete:
@@ -677,6 +690,25 @@ func _tiro_curvo(evento: Dictionary, simulacion: Simulacion, boca: Vector3) -> v
 		dura = float(evento.llega - simulacion.tick) / Simulacion.TICKS_POR_SEGUNDO, color = COLOR_GRANADA,
 		largo = 0.7, grosor = 0.13, sube = boca.distance_to(hasta) * CURVA})
 	_fogonazo(boca, evento.radio, (boca.direction_to(hasta) + Vector3.UP).normalized())
+
+
+## Uno de los muchos de una batería: sale de un tubo cualquiera, con la llama para atrás y su estela.
+func _cohete_de_salva(evento: Dictionary, simulacion: Simulacion, boca: Vector3, costado: Vector3) -> void:
+	var hasta := Vector3(evento.hasta.x, 0.2, evento.hasta.y)
+	var desde := boca + costado * randf_range(-TUBOS.x, TUBOS.x) + Vector3.UP * randf_range(-TUBOS.y, TUBOS.y)
+	_balas.append({desde = desde, hasta = hasta, edad = 0.0,
+		dura = float(evento.llega - simulacion.tick) / Simulacion.TICKS_POR_SEGUNDO, color = COLOR_COHETE,
+		largo = 1.5, grosor = 0.17, sube = desde.distance_to(hasta) * CURVA, estela = 0.4})
+	var va := (desde.direction_to(hasta) + Vector3.UP * CURVA * 4.0).normalized()
+	particulas.bocanada(desde, 0.12, Color.WHITE, 0.2, 0.55, 0.0, 1.8)
+	_alumbrar(desde + va, 8.0, 3.0, 0.14)
+	# El soplo sale para atrás, pega en el piso y levanta una nube que tapa al camión.
+	var atras := -va
+	for i in 3:
+		particulas.bocanada(desde + atras * (2.2 + i * 0.5), randf_range(1.4, 2.4), Color(COLOR_HUMO_CLARO, 0.5), 0.3, randf_range(0.9, 1.5), 0.5,
+			0.7 if i == 0 else 0.0, atras * randf_range(4.0, 9.0) + _salta(0.4, 0.5, 1.5), 3.4)
+	particulas.bocanada(Vector3(desde.x, 0.2, desde.z) + Vector3(atras.x, 0.0, atras.z) * 2.6, randf_range(1.6, 2.6), Color(COLOR_POLVAREDA, 0.45), 0.5, 1.8, 0.25, 0.0,
+		Vector3(atras.x, 0.1, atras.z) * randf_range(2.0, 5.0), 2.8)
 
 
 ## Llamarada y polvo de un arma grande. El soplo levanta la tierra de abajo.

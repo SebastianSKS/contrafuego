@@ -174,6 +174,8 @@ var equipo := 0
 var labora := 0
 ## Hasta este tick está reparando un vehículo.
 var repara_hasta := -1
+## Taller móvil: ticks que lleva desarmando lo que tiene junto. Ver Restos.
+var desguaza := 0
 
 ## --- Operador de dron (lo lleva Drones) ---
 ## Id del que tiene en vuelo, o 0.

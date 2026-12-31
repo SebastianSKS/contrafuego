@@ -117,6 +117,32 @@ def desgaste():
     guardar("desgaste", grano, manchas, chorro)
 
 
+def lamina():
+    """Para los vehículos: R pintura que salta, G mugre, B lo que escurre, A salpicaduras. 3.2 metros por lado."""
+    lado = 512
+    azar = np.random.default_rng(33)
+    salta = parejo(ruido(azar, 3, 90, 1.45, lado))
+    # Rayones: casi todos a lo largo, como los deja lo que raspa al pasar.
+    for _ in range(130):
+        x, y, a = azar.random() * lado, azar.random() * lado, azar.normal(0.0, 0.25)
+        for paso in range(int(azar.uniform(12, 70))):
+            for ancho in range(azar.integers(1, 3)):
+                fila, columna = int(y + np.sin(a) * paso + ancho) % lado, int(x + np.cos(a) * paso) % lado
+                salta[fila, columna] = max(salta[fila, columna], 0.93)
+    mugre = parejo(ruido(azar, 1, 26, 1.1, lado))
+    chorro = parejo(ruido(azar, 8, 200, 0.6, lado, estira=(1.0, 16.0)))
+    chorro = np.clip((chorro - 0.5) * 2.0, 0, 1) * parejo(ruido(azar, 1, 7, 1.0, lado))
+    gotas = np.zeros((lado, lado))
+    for _ in range(1500):
+        r = 0.9 + 4.6 * azar.random() ** 6
+        cx, cy, n = azar.integers(0, lado), azar.integers(0, lado), int(r) + 2
+        yy, xx = np.mgrid[-n:n + 1, -n:n + 1]
+        gota = np.clip((r - np.hypot(xx, yy * azar.uniform(0.6, 1.0))) * 0.8, 0, 1)
+        iy, ix = np.meshgrid((cy + np.arange(-n, n + 1)) % lado, (cx + np.arange(-n, n + 1)) % lado, indexing="ij")
+        gotas[iy, ix] = np.maximum(gotas[iy, ix], gota)
+    guardar("lamina", salta, mugre, chorro, gotas)
+
+
 def camuflaje():
     """La tela y la lámina de los dos bandos: la mitad de abajo es del Litoral y la de arriba, del Interior.
     La orilla izquierda es blanca: lo que no lleva camuflaje. superficie.png dice qué tanto brilla cada parte."""
@@ -157,13 +183,15 @@ def camuflaje():
     # La v de la textura sube y las filas bajan: la primera mitad de la v va al final.
     todo = np.vstack((hojas[1], hojas[0]))
     guardar("camuflaje", todo[..., 0], todo[..., 1], todo[..., 2])
-    # G, qué tan áspero; B, qué tan metálico.
+    # R, si es lámina: se despinta y se oxida; G, qué tan áspero; B, qué tan metálico.
     alto = 64
-    aspero, metal = np.full((alto, alto), 0.82), np.zeros((alto, alto))
+    lamina_, aspero, metal = np.ones((alto, alto)), np.full((alto, alto), 0.82), np.zeros((alto, alto))
+    blando = slice(int((1 - 0.42) * alto), int((1 - 0.28) * alto))
+    lamina_[blando, :5], aspero[blando, :5] = 0.0, 0.93
     for desde, hasta, a, me in ((0.08, 0.24, 0.36, 0.65), (0.76, 0.94, 0.12, 0.35)):
         filas = slice(int((1 - hasta) * alto), int((1 - desde) * alto))
         aspero[filas, :5], metal[filas, :5] = a, me
-    guardar("superficie", np.ones((alto, alto)), aspero, metal)
+    guardar("superficie", lamina_, aspero, metal)
 
 
 def humo():
@@ -240,6 +268,7 @@ def piedras_sueltas(azar, lado, cuantas, borde):
 def crear():
     suelo()
     desgaste()
+    lamina()
     camuflaje()
     humo()
     crater()

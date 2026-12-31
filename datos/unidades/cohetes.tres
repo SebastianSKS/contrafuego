@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="DatosUnidad" format=3]
+
+[ext_resource type="Script" path="res://datos/unidades/datos_unidad.gd" id="1"]
+[ext_resource type="PackedScene" path="res://vista/unidades/cohetes.tscn" id="2"]
+[ext_resource type="Resource" path="res://datos/armas/cohetes.tres" id="3"]
+[ext_resource type="Texture2D" path="res://arte/iconos/retratos/cohetes.png" id="icono"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Batería de cohetes"
+nombre_plural = "Baterías de cohetes"
+descripcion = "{tiros} cohetes seguidos sobre un área, de {minimo} a {alcance} m. Tarda {pausa} s en recargar."
+velocidad = 5.0
+giro = 1.8
+aceleracion = 2.8
+frenado = 6.0
+radio = 1.25
+altura = 2.7
+vida = 220.0
+es_vehiculo = true
+dano_por_detras = 1.0
+costo = 460
+duracion = 34.0
+motor = &"motor_pesado"
+arma = ExtResource("3")
+modelo = ExtResource("2")
+icono = ExtResource("icono")

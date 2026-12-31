@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="DatosArma" format=3]
+
+[ext_resource type="Script" path="res://datos/armas/datos_arma.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Cañón sin retroceso"
+alcance = 40.0
+dano = 75.0
+contra_gente = 0.6
+contra_edificios = 1.4
+contra_casas = 1.6
+contra_vehiculos = 2.6
+precision = 0.55
+disparos_por_rafaga = 1
+pausa = 7.0
+dispara_en_marcha = false
+velocidad_proyectil = 80.0
+supresion = 0.6
+radio_explosion = 2.2
+preparacion = 1.0
+sonido = &"canon"

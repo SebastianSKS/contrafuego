@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="DatosArma" format=3]
+
+[ext_resource type="Script" path="res://datos/armas/datos_arma.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Misil"
+alcance = 48.0
+dano = 105.0
+contra_gente = 0.4
+contra_edificios = 1.0
+contra_casas = 1.2
+contra_vehiculos = 3.0
+precision = 0.8
+disparos_por_rafaga = 1
+pausa = 10.0
+dispara_en_marcha = false
+velocidad_proyectil = 42.0
+supresion = 0.7
+radio_explosion = 1.8
+preparacion = 1.5
+sonido = &"misil"

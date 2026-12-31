@@ -10,6 +10,7 @@
 script = ExtResource("1")
 nombre = "Transporte"
 nombre_plural = "Transportes"
+descripcion = "Lleva a {plazas} hasta la línea sin que les den."
 velocidad = 6.5
 radio = 1.3
 altura = 2.3

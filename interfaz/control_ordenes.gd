@@ -548,7 +548,7 @@ func _orientar_a(punto: Vector2) -> void:
 func bombardear() -> void:
 	if _de_area().is_empty():
 		if not _seleccion.esta_vacia():
-			aviso.emit("Solo morteros, obuses y ametralladoras le tiran a un área.")
+			aviso.emit("Solo morteros, obuses, cohetes y ametralladoras le tiran a un área.")
 		return
 	_cancelar_caja()
 	dejar_de_colocar()
@@ -698,7 +698,7 @@ func _apuntar_area() -> void:
 	for id in reparto:
 		var unidad := _simulacion.unidad(id)
 		var arma := unidad.datos.arma
-		_vista_ordenes.areas_previas[reparto[id]] = maxf(arma.barrido, arma.radio_explosion)
+		_vista_ordenes.areas_previas[reparto[id]] = maxf(arma.barrido, Combate.abarca(arma))
 		if arma.barrido > 0.0:
 			lejos += int(not Combate.puede_barrer(_simulacion, unidad, Combate.lo_que_barre(_simulacion, unidad.posicion, reparto[id])))
 	if lejos == 0:

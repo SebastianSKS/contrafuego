@@ -99,9 +99,23 @@ func marcar(punto: Vector2, color: Color) -> void:
 
 ## Señala en el suelo dónde va a caer un tiro de mortero u obús.
 func avisar_caida(disparo: Dictionary, sale: int, enemiga: bool) -> void:
+	if disparo.has("area"):
+		_avisar_salva(disparo, sale, enemiga)
+		return
 	_caidas.append({lugar = disparo.hasta, radio = disparo.radio, sale = sale, llega = disparo.llega,
 		color = COLOR_CAIDA if enemiga else COLOR_CAIDA_PROPIA,
 		ancho = ANCHO_MARCO if enemiga else ANCHO_MARCO * 0.5})
+
+
+## Un solo anillo con toda el área, desde el primer cohete hasta que cae el último.
+func _avisar_salva(disparo: Dictionary, sale: int, enemiga: bool) -> void:
+	for caida in _caidas:
+		if caida.get("de", 0) == disparo.id and caida.lugar == disparo.centro:
+			caida.llega = disparo.llega
+			return
+	_caidas.append({lugar = disparo.centro, radio = disparo.area, sale = sale, llega = disparo.llega, empieza = disparo.llega,
+		de = disparo.id, color = COLOR_CAIDA if enemiga else COLOR_CAIDA_PROPIA,
+		ancho = ANCHO_MARCO * (1.6 if enemiga else 1.0)})
 
 
 func caidas_a_la_vista() -> int:
@@ -185,6 +199,8 @@ func actualizar(simulacion: Simulacion, elegidas: Seleccion, fraccion: float, de
 		vuela = vuela or unidad.datos.dron != null
 		if unidad.datos.interferencia > 0.0:
 			_circulo(VistaUnidades.lugar_visible(unidad, fraccion), unidad.datos.interferencia, ANCHO_MARCO, COLOR_INTERFERENCIA)
+		if unidad.datos.repara_a > 0.0:
+			_circulo(VistaUnidades.lugar_visible(unidad, fraccion), unidad.datos.repara_a, ANCHO_MARCO, COLOR_CAMINO)
 		if unidad.patrulla and not senaladas.has(unidad.patrulla):
 			senaladas[unidad.patrulla] = true
 			_senalar_patrulla(simulacion, simulacion.patrulla(unidad.patrulla))
@@ -213,7 +229,7 @@ func actualizar(simulacion: Simulacion, elegidas: Seleccion, fraccion: float, de
 			_aro(tarea.destino, RADIO_DESTINO, color)
 			anterior = tarea.destino
 		if unidad.tarea.tipo == Orden.Tipo.BOMBARDEAR or unidad.tarea.tipo == Orden.Tipo.SUPRIMIR:
-			_circulo(unidad.tarea.destino, maxf(unidad.datos.arma.barrido, unidad.datos.arma.radio_explosion), ANCHO_MARCO, COLOR_ATAQUE)
+			_circulo(unidad.tarea.destino, maxf(unidad.datos.arma.barrido, Combate.abarca(unidad.datos.arma)), ANCHO_MARCO, COLOR_ATAQUE)
 	if vuela:
 		for emisor: Variant in Vuelo.emisores(simulacion, 0, true):
 			if emisor is Edificio:
@@ -235,7 +251,7 @@ func actualizar(simulacion: Simulacion, elegidas: Seleccion, fraccion: float, de
 	_caidas = _caidas.filter(func(c: Dictionary) -> bool: return c.llega > simulacion.tick)
 	for caida in _caidas:
 		# El anillo de adentro se abre hasta tocar al de afuera: en ese momento cae.
-		var avance := clampf((simulacion.tick + fraccion - caida.sale) / (caida.llega - caida.sale), 0.05, 1.0)
+		var avance := clampf((simulacion.tick + fraccion - caida.sale) / (caida.get("empieza", caida.llega) - caida.sale), 0.05, 1.0)
 		_circulo(caida.lugar, caida.radio, caida.ancho, caida.color, 1)
 		_circulo(caida.lugar, caida.radio * avance, caida.ancho * 0.6, caida.color, 1)
 	var edificio := simulacion.edificio(elegidas.edificio)

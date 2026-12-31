@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="DatosUnidad" format=3]
+
+[ext_resource type="Script" path="res://datos/unidades/datos_unidad.gd" id="1"]
+[ext_resource type="PackedScene" path="res://vista/unidades/ligero.tscn" id="2"]
+[ext_resource type="Resource" path="res://datos/armas/sin_arma.tres" id="3"]
+[ext_resource type="Texture2D" path="res://arte/iconos/retratos/ligero.png" id="icono"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Arenero"
+nombre_plural = "Areneros"
+descripcion = "Lleva a {plazas} encima, más rápido que nadie. Si les tiran, saltan. No trae arma."
+velocidad = 10.0
+giro = 3.2
+aceleracion = 8.0
+frenado = 11.0
+radio = 0.95
+altura = 1.7
+vida = 130.0
+vision = 46.0
+es_vehiculo = true
+dano_por_detras = 1.0
+costo = 85
+duracion = 7.0
+plazas = 4
+encima = true
+motor = &"motor_ligero"
+arma = ExtResource("3")
+modelo = ExtResource("2")
+icono = ExtResource("icono")

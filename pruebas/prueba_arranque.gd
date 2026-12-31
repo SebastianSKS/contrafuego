@@ -11,6 +11,15 @@ func prueba_el_juego_abre_y_dibuja_el_mapa() -> void:
 	juego.free()
 
 
+func prueba_los_controles_caben_en_la_pantalla() -> void:
+	var panel: PanelContainer = load("res://interfaz/panel_prueba.gd").new()
+	arbol.root.add_child(panel)
+	await esperar_cuadros(3)
+	var ocupa := panel.get_combined_minimum_size()
+	verificar(ocupa.x <= 1500.0 and ocupa.y <= 890.0, "en 1600 x 900: ocupa %s" % ocupa)
+	panel.free()
+
+
 func prueba_f3_oculta_y_muestra_el_panel() -> void:
 	var juego: Node3D = load("res://principal.tscn").instantiate()
 	arbol.root.add_child(juego)

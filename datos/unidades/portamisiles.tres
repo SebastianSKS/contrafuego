@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="DatosUnidad" format=3]
+
+[ext_resource type="Script" path="res://datos/unidades/datos_unidad.gd" id="1"]
+[ext_resource type="PackedScene" path="res://vista/unidades/portamisiles.tscn" id="2"]
+[ext_resource type="Resource" path="res://datos/armas/misil.tres" id="3"]
+[ext_resource type="Texture2D" path="res://arte/iconos/retratos/portamisiles.png" id="icono"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Portamisiles"
+nombre_plural = "Portamisiles"
+descripcion = "Deja ardiendo un blindado a {alcance} m. Tira parado, y contra gente casi no sirve."
+velocidad = 7.0
+giro = 2.5
+aceleracion = 5.5
+frenado = 8.5
+radio = 1.15
+altura = 2.4
+vida = 240.0
+vision = 48.0
+es_vehiculo = true
+dano_por_detras = 1.0
+costo = 290
+duracion = 20.0
+motor = &"motor_ligero"
+arma = ExtResource("3")
+modelo = ExtResource("2")
+icono = ExtResource("icono")

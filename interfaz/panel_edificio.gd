@@ -126,7 +126,9 @@ func preparar(faccion: DatosFaccion) -> void:
 
 func poner_teclas() -> void:
 	for i in _botones.size():
-		_botones[i].tecla = Estilo.tecla(ControlOrdenes.TECLAS_RECLUTAR[i % _datos.primeros().size()])
+		# Si ofrece más cosas que teclas hay, las últimas solo se piden con el ratón.
+		var cual := i % _datos.primeros().size()
+		_botones[i].tecla = Estilo.tecla(ControlOrdenes.TECLAS_RECLUTAR[cual]) if cual < ControlOrdenes.TECLAS_RECLUTAR.size() else ""
 
 
 func actualizar(simulacion: Simulacion, seleccion: Seleccion) -> void:
@@ -228,9 +230,14 @@ func _poner_botones(datos: DatosEdificio) -> void:
 			continue
 		_cuales.append(i)
 		var suyo := datos.recluta[i]
-		_botones.append(Casilla.de(suyo.icono, suyo.nombre, suyo.costo, AYUDA_REPETIR, reclutar.emit.bind(i)))
+		_botones.append(Casilla.de(suyo.icono, suyo.nombre, suyo.costo,
+			"%s\n%s" % [suyo.que_hace(), AYUDA_REPETIR] if suyo.descripcion else AYUDA_REPETIR, reclutar.emit.bind(i)))
 		_botones[-1].otro_clic.connect(repetir.emit.bind(i))
 		_fila.add_child(_botones[-1])
+	# Las que no caben en una fila van en dos.
+	var en_dos := _botones.size() > POR_FILA
+	_fila.columns = ceili(_botones.size() / 2.0) if en_dos else POR_FILA
+	_escuadras.columns = 1 if en_dos else POR_FILA
 	for vieja in _casillas_mejora:
 		vieja.queue_free()
 	_casillas_mejora.clear()

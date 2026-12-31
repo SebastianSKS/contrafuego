@@ -7,11 +7,12 @@ import math
 from mathutils import Matrix
 
 from comun import (BANDO, BANDO_OSCURO, LITORAL, TELA, TELA_CLARA, TELA_OSCURA, color, de_vehiculo, exportar, girar, limpiar, marca, tono)
+from guerra import (BLANDOS, En, antena, bidon, bulto, cable, caja_estiba, franjas, franjas_de_techo, guardabarros, llanta, placa, red, sitio)
 
 BAJOS = color("2c3130")
 GOMA = color("232628")
 METAL = color("2f3538")
-RIN = color("56605c")
+RIN = color("454c48")
 VIDRIO = color("16252c")
 FARO = color("b0aea2")
 ROJO = color("6e2c23")
@@ -21,6 +22,8 @@ MADERA = color("5f4530")
 COSTAL = color("776a50")
 VERDE = color("3c4440")
 AMARILLO = color("8a7038")
+# Trapos de las redes: más fríos que los del Interior.
+VERDES = [color("39423a"), color("4a5248"), color("2c332f"), color("555a4c"), color("323a35")]
 
 TORRETA_CAMIONETA = (0, 1.68, 0.3)
 TORRETA_ANTIAEREO = (0, 1.0, 1.05)
@@ -33,6 +36,7 @@ def nueva(camuflaje=2.2):
     m = de_vehiculo(LITORAL, camuflaje * 1.8)
     m.de_metal(METAL)
     m.de_vidrio(VIDRIO, FARO)
+    m.de_blando(GOMA, LONA, MADERA, COSTAL, *BLANDOS)
     return m
 
 
@@ -40,29 +44,8 @@ def rueda(radio, ancho):
     m = nueva()
     m.rincones = 0.0
     m.polvo = (-radio, radio * 2.5, 0.35)
-    m.tubo((-ancho / 2, 0, 0), (ancho / 2, 0, 0), radio, radio, GOMA, 18)
-    for lado in (-1, 1):
-        a = ancho / 2 * lado
-        m.tubo((a * 0.97, 0, 0), (a + 0.012 * lado, 0, 0), radio * 0.9, radio * 0.84, tono(GOMA, 1.2), 18)
-        m.tubo((a, 0, 0), (a + 0.025 * lado, 0, 0), radio * 0.6, radio * 0.54, RIN, 14)
-        m.tubo((a + 0.02 * lado, 0, 0), (a + 0.055 * lado, 0, 0), radio * 0.24, radio * 0.18, METAL, 8)
-        for i in range(8):
-            b = i * math.tau / 8
-            m.caja((0.012, 0.035, 0.035), (a + 0.026 * lado, math.sin(b) * radio * 0.41, math.cos(b) * radio * 0.41), METAL)
-    # Tacos en dos hileras: sin ellos no se nota que gira.
-    for i in range(18):
-        b = i * math.tau / 18
-        m.caja((ancho * 0.52, 0.045, 0.07), (ancho * 0.25 * (1 if i % 2 else -1), math.sin(b) * radio, math.cos(b) * radio), tono(GOMA, 0.7), 0,
-               girar(x=math.pi / 2 - b))
+    llanta(m, radio, ancho, RIN, 15, 8)
     return m
-
-
-def guardabarros(m, x, z, radio, ancho, tinte=TELA_OSCURA):
-    """Arco oscuro sobre la rueda: sin él parece que flota."""
-    for i in range(5):
-        a = math.pi * (0.1 + 0.2 * i)
-        m.caja((ancho, 0.05, radio * 0.76), (x, radio + math.sin(a) * radio * 1.13, z + math.cos(a) * radio * 1.13), tinte, 0.01,
-               girar(x=math.pi / 2 - a))
 
 
 def todoterreno(m, plataforma=False):
@@ -89,7 +72,8 @@ def todoterreno(m, plataforma=False):
             m.caja((0.04, 0.4, 0.68), (0.822 * lado, 1.4, z), TELA_OSCURA, 0.012, inclina)
             m.caja((0.04, 0.36, 0.72), (0.875 * lado, 0.84, z), TELA_CLARA, 0.015, girar(z=-0.36 * lado))
             m.caja((0.03, 0.04, 0.14), (0.93 * lado, 1.0, z + 0.24), METAL, 0.008)
-        m.caja((0.03, 0.13, 0.62), (0.9 * lado, 0.86, -0.14), BANDO, 0.008, girar(z=-0.36 * lado))
+        with En(m, placa(0.905 * lado, 0.88, -0.14, math.pi / 2 * lado, -0.36)):
+            franjas(m, 0.5, 0.16)
         guardabarros(m, 0.82 * lado, -1.35, 0.42, 0.24)
         guardabarros(m, 0.82 * lado, 1.3, 0.42, 0.24)
         m.caja((0.2, 0.07, 0.9), (0.86 * lado, 0.5, 0.0), METAL, 0.015)
@@ -114,19 +98,25 @@ def todoterreno(m, plataforma=False):
 def camioneta():
     m = nueva(2.0)
     todoterreno(m)
-    # Techo: panel del bando adelante, mochilas atrás y llanta en la puerta.
-    m.caja((0.9, 0.025, 0.3), (0, 1.765, -0.3), BANDO, 0.008)
-    for x in (-0.4, 0.0, 0.4):
-        m.caja((0.36, 0.2, 0.42), (x, 1.88, 1.34), LONA if x else VERDE, 0.06)
+    # Techo: marca adelante, equipo amarrado atrás y llanta en la puerta.
+    franjas_de_techo(m, 0, 1.755, -0.34, 0.62, 0.24)
+    for x in (-0.4, 0.02):
+        with En(m, sitio(x, 1.78, 1.36, 0, 0.06 * x)):
+            caja_estiba(m, (0.38, 0.2, 0.5), VERDE)
+    with En(m, sitio(0.42, 1.88, 1.36, 0, math.pi / 2 + 0.05)):
+        bulto(m, 0.6, 0.1, LONA, 4)
+    with En(m, sitio(0, 1.99, 1.38)):
+        red(m, 1.3, 0.75, 0.35, 0.12, 0.02, 41, VERDES)
     for lado in (-1, 1):
         m.tubo((0.62 * lado, 1.78, 1.05), (0.62 * lado, 1.96, 1.05), 0.016, 0.016, METAL, 6)
         m.tubo((0.62 * lado, 1.76, 1.72), (0.62 * lado, 1.96, 1.72), 0.016, 0.016, METAL, 6)
         m.tubo((0.62 * lado, 1.96, 1.05), (0.62 * lado, 1.96, 1.72), 0.016, 0.016, METAL, 6)
         m.caja((0.1, 0.2, 0.04), (0.76 * lado, 1.1, 1.99), ROJO, 0.01)
-    m.tubo((0.1, 1.12, 1.96), (0.1, 1.12, 2.16), 0.38, 0.38, GOMA, 16)
-    m.tubo((0.1, 1.12, 2.15), (0.1, 1.12, 2.18), 0.2, 0.18, RIN, 12)
-    m.caja((0.2, 0.34, 0.14), (-0.5, 1.02, 2.04), VERDE, 0.03)
-    m.tubo((-0.6, 1.7, 1.86), (-0.62, 2.9, 1.96), 0.01, 0.004, METAL, 5)
+    with En(m, sitio(0.12, 1.12, 2.07, 0, math.pi / 2)):
+        llanta(m, 0.38, 0.22, RIN, 13, 8)
+    with En(m, sitio(-0.52, 0.86, 2.06, 0, math.pi / 2)):
+        bidon(m, VERDE)
+    antena(m, -0.6, 1.7, 1.86, 1.3, 0.08, trapo=False)
     return m
 
 
@@ -176,11 +166,14 @@ def antiaereo():
     """El mismo todoterreno, con plataforma atrás para la torreta doble."""
     m = nueva(2.0)
     todoterreno(m, plataforma=True)
-    m.caja((0.9, 0.025, 0.42), (0, 1.79, -0.18), BANDO, 0.008)
+    franjas_de_techo(m, 0, 1.785, -0.12, 0.62, 0.28)
     m.caja((1.72, 0.16, 1.76), (0, 0.9, 1.3), TELA_OSCURA, 0.025)
     for lado in (-1, 1):
         m.caja((0.12, 0.2, 1.7), (0.86 * lado, 0.96, 1.3), TELA, 0.02)
-        m.caja((0.02, 0.12, 0.9), (0.925 * lado, 0.97, 1.3), BANDO, 0.006)
+        with En(m, placa(0.925 * lado, 0.96, 1.3, math.pi / 2 * lado)):
+            franjas(m, 0.7, 0.13)
+        with En(m, sitio(0.62 * lado, 0.98, 0.58)):
+            caja_estiba(m, (0.34, 0.22, 0.24), VERDE)
         # Patas niveladoras.
         m.tubo((0.92 * lado, 0.42, 2.12), (0.92 * lado, 0.98, 2.12), 0.05, 0.05, METAL, 10)
         m.tubo((0.92 * lado, 0.36, 2.12), (0.92 * lado, 0.42, 2.12), 0.12, 0.09, METAL, 12)
@@ -199,7 +192,8 @@ def doble_canon():
         m.caja((0.17, 0.3, 0.8), (0.42 * lado, 0.72, 0.0), TELA_CLARA, 0.03, girar(x=0.36))
         m.caja((0.06, 0.34, 0.34), (0.31 * lado, 0.6, 0.06), METAL, 0.02)
         m.caja((0.22, 0.36, 0.42), (0.44 * lado, 0.4, 0.26), TELA_OSCURA, 0.025)
-        m.caja((0.02, 0.12, 0.34), (0.56 * lado, 0.44, 0.26), BANDO, 0.005)
+        with En(m, placa(0.552 * lado, 0.42, 0.26, math.pi / 2 * lado)):
+            franjas(m, 0.3, 0.13)
         m.tubo((0.42 * lado, 0.86, -0.34), (0.42 * lado, 1.02, -0.76), 0.06, 0.05, METAL, 12)
         m.tubo((0.42 * lado, 1.0, -0.7), (0.42 * lado, 1.4, -1.74), 0.03, 0.026, METAL, 10)
         m.tubo((0.42 * lado, 1.37, -1.66), (0.42 * lado, 1.44, -1.84), 0.042, 0.055, METAL, 10)
@@ -208,13 +202,12 @@ def doble_canon():
     m.caja((0.86, 0.24, 0.07), (0, 1.26, 0.24), TELA_CLARA, 0.025, girar(x=-0.2))
     for i in range(6):
         m.caja((0.1, 0.18, 0.02), (-0.33 + 0.132 * i, 1.268, 0.2), NEGRO, 0.004, girar(x=-0.2))
-    m.caja((0.36, 0.02, 0.3), (0, 0.885, -0.02), BANDO_OSCURO, 0.006, girar(x=0.1))
+    m.caja((0.36, 0.02, 0.3), (0, 0.885, -0.02), TELA_OSCURA, 0.006, girar(x=0.1))
     return m
 
 
-def camion():
-    m = nueva(2.5)
-    m.marco = Matrix.Scale(ESCALA_CAMION, 4)
+def cabina_de_camion(m):
+    """Largueros y cabina blindada de caras planas, sentada sobre el motor. La comparten los camiones del Litoral."""
     for lado in (-1, 1):
         m.caja((0.14, 0.24, 5.3), (0.38 * lado, 0.74, 0.15), BAJOS)
     m.caja((0.44, 0.44, 0.9), (0.72, 0.74, -0.4), TELA_OSCURA, 0.03)
@@ -222,7 +215,6 @@ def camion():
 
     def corte(bajo, medio, alto, y0, y1, y2):
         return [(-bajo, y0), (bajo, y0), (medio, y1), (alto, y2), (-alto, y2), (-medio, y1)]
-    # Cabina blindada de caras planas, sentada sobre el motor.
     m.tramos([(-2.76, corte(0.84, 0.96, 0.92, 0.72, 0.96, 1.42)), (-2.62, corte(0.92, 1.02, 0.94, 0.66, 1.1, 1.62)), (-2.24, corte(0.94, 1.04, 0.8, 0.66, 1.4, 2.34)),
               (-1.2, corte(0.94, 1.04, 0.82, 0.66, 1.4, 2.42)), (-1.08, corte(0.9, 1.0, 0.78, 0.7, 1.4, 2.3))], TELA, 0.025)
     for x in (-0.42, 0.42):
@@ -230,7 +222,8 @@ def camion():
     for lado in (-1, 1):
         m.caja((0.05, 0.42, 0.66), (0.945 * lado, 1.9, -1.72), VIDRIO, 0.015, girar(z=0.24 * lado))
         m.caja((0.04, 0.54, 0.8), (0.93 * lado, 1.9, -1.72), TELA_OSCURA, 0.012, girar(z=0.24 * lado))
-        m.caja((0.03, 0.2, 0.78), (1.03 * lado, 1.28, -1.72), BANDO, 0.01)
+        with En(m, placa(1.035 * lado, 1.24, -1.72, math.pi / 2 * lado)):
+            franjas(m, 0.6, 0.18)
         m.caja((0.14, 0.42, 0.07), (1.2 * lado, 1.8, -2.4), METAL, 0.025)
         m.tubo((0.98 * lado, 1.9, -2.36), (1.2 * lado, 1.96, -2.4), 0.018, 0.018, METAL, 6)
         m.caja((0.34, 0.16, 0.06), (0.66 * lado, 1.06, -2.76), METAL, 0.02)
@@ -238,6 +231,23 @@ def camion():
         guardabarros(m, 0.96 * lado, -1.95, 0.52, 0.3)
         m.caja((0.32, 0.06, 2.3), (0.96 * lado, 1.1, 1.3), TELA_OSCURA, 0.01)
         m.caja((0.2, 0.1, 0.05), (0.8 * lado, 0.88, 2.86), ROJO, 0.01)
+    m.caja((1.1, 0.24, 0.05), (0, 1.3, -2.76), NEGRO, 0.01)
+    for i in range(3):
+        m.caja((1.06, 0.03, 0.04), (0, 1.22 + i * 0.08, -2.785), TELA_CLARA)
+    m.caja((2.0, 0.26, 0.2), (0, 0.76, -2.8), METAL, 0.04)
+    m.caja((2.0, 0.12, 0.12), (0, 0.76, 2.86), METAL, 0.02)
+    # Marca en el techo, para que se vea desde el aire.
+    franjas_de_techo(m, 0, 2.4, -1.7, 0.8, 0.36)
+    with En(m, sitio(0, 2.46, -1.24, 0, 0.03)):
+        bulto(m, 1.3, 0.1, LONA, 7)
+    m.tubo((0.86, 1.3, -0.98), (0.86, 2.6, -0.98), 0.06, 0.06, METAL, 10)
+
+
+def camion():
+    m = nueva(2.5)
+    m.marco = Matrix.Scale(ESCALA_CAMION, 4)
+    cabina_de_camion(m)
+    for lado in (-1, 1):
         # Costados de acero con refuerzos, y arcos para la lona.
         m.caja((0.06, 0.52, 3.62), (1.05 * lado, 1.52, 0.98), TELA, 0.015)
         for i in range(6):
@@ -252,16 +262,13 @@ def camion():
               (-0.3, [(-1.06, 1.76), (1.06, 1.76), (1.05, 2.5), (0.76, 2.78), (-0.76, 2.78), (-1.05, 2.5)])], LONA, 0.04)
     for z in (-0.3, -0.18, -0.06):
         m.caja((2.08, 0.1, 0.09), (0, 2.68 - (z + 0.3) * 0.2, z), tono(LONA, 0.85 + (z + 0.3)), 0.04)
-    m.caja((1.1, 0.24, 0.05), (0, 1.3, -2.76), NEGRO, 0.01)
-    for i in range(3):
-        m.caja((1.06, 0.03, 0.04), (0, 1.22 + i * 0.08, -2.785), TELA_CLARA)
-    m.caja((2.0, 0.26, 0.2), (0, 0.76, -2.8), METAL, 0.04)
     m.caja((2.16, 0.12, 3.75), (0, 1.22, 0.98), METAL, 0.015)
-    m.caja((2.0, 0.12, 0.12), (0, 0.76, 2.86), METAL, 0.02)
     m.caja((2.05, 0.5, 0.06), (0, 1.52, 2.8), TELA_CLARA, 0.015)
-    # Techo con el color del bando, para que se vea desde el aire.
-    m.caja((1.1, 0.03, 0.6), (0, 2.42, -1.7), BANDO, 0.01)
-    m.tubo((0.86, 1.3, -0.98), (0.86, 2.6, -0.98), 0.06, 0.06, METAL, 10)
+    with En(m, sitio(0, 0.92, 2.9, 0, math.pi / 2)):
+        llanta(m, 0.36, 0.22, RIN, 13, 8)
+    for i in range(2):
+        with En(m, sitio(-0.98, 0.84, -0.3 + 0.24 * i, 0, math.pi / 2)):
+            bidon(m, VERDE)
     return m
 
 

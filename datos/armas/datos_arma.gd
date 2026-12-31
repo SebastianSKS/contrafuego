@@ -36,13 +36,16 @@ extends Resource
 @export var velocidad_proyectil := 0.0
 ## Metros a la redonda que daña el proyectil al estallar. Con 0, solo a quien le pega.
 @export var radio_explosion := 0.0
-## Mortero u obús: tira por encima de casas y muros a lo que vea cualquiera de su
+## Mortero, obús o cohetes: tira por encima de casas y muros a lo que vea cualquiera de su
 ## bando. El proyectil cae donde estaba el blanco al disparar.
 @export var indirecta := false
 ## Más cerca que esto no puede tirar.
 @export var alcance_minimo := 0.0
 ## Metros que se desvía, como mucho, un tiro indirecto al alcance máximo.
 @export var dispersion := 0.0
+## Tiro indirecto: lo que tienen que costar los que alcance para que tire sin que se lo ordenen.
+## Quien tarda un minuto en recargar no gasta la salva en uno solo. Con 0, a cualquiera.
+@export var vale_la_pena := 0.0
 ## Segundos que tarda en quedar listo al dejar de moverse.
 @export var preparacion := 0.0
 ## Cómo suena al disparar: un nombre de Sonido.CATALOGO. La simulación no lo usa.

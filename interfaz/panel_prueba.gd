@@ -55,10 +55,16 @@ Fortificar una casa: {reclutar_5} y clic
 Quitar defensas: clic derecho. Las tuyas: + Ctrl
 Herido: clic derecho con un médico, o con otro para llevarlo
 Bandera blanca: se rindió. Acércale un soldado a pie
+# Lo que se ve
+Galones amarillos: rango. Escudo: a cubierto
+Rojo: lo flanquean. Barra amarilla: suprimido
+Por qué se mueve cada soldado: {ver_decisiones}
 # Vehículos y aire
 Subir a un transporte: clic derecho en él. Bajar: {orden_bajar}
 Tanque: atraviesa muros, costales y árboles. Lleva 4 encima
 Tanque, blindado y transporte: dañados sueltan humo solos
+Taller móvil: parado, repara a los que tenga cerca
+Cohetes: de 38 m en adelante, y recargan un minuto
 Zanja antitanque: la rodean. Con un ingeniero, {reclutar_9}
 Dron que vigila: {orden_dron} y clic. Volarlo tú: {volar_dron}
 Estrellar el dron: clic derecho en un enemigo
@@ -71,10 +77,6 @@ Designar a uno: clic en un Cuartel, un Taller o el Puesto
 Lo que te propone: {radio_si} es sí, {radio_no} es no
 Dejarlos en reserva, para que él los mande: {orden_reserva}
 Cualquier orden tuya los saca de la reserva
-# Lo que se ve
-Galones amarillos: rango. Escudo: a cubierto
-Rojo: lo flanquean. Barra amarilla: suprimido
-Por qué se mueve cada soldado: {ver_decisiones}
 # Cámara y partida
 Mover: flechas, bordes de la pantalla o botón central
 Acercar: rueda. Girar: {camara_girar_izquierda} y {camara_girar_derecha}

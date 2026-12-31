@@ -1,8 +1,10 @@
 """Blindado ligero de ocho ruedas del Litoral: casco, torreta y una rueda que el juego repite."""
 import math
 
-from comun import BANDO, BANDO_OSCURO, TELA, TELA_CLARA, TELA_OSCURA, color, exportar, girar, limpiar, marca, tono
-from ligeros import BAJOS, FARO, LONA, METAL, NEGRO, ROJO, VIDRIO, nueva, rueda
+from comun import TELA, TELA_CLARA, TELA_OSCURA, exportar, girar, limpiar, marca, mover
+from guerra import (En, antena, bidon, bulto, cable, caja_estiba, costales, escotilla, faro, franjas, franjas_de_techo, guardabarros, ladrillos, malla_soldada, placa, red,
+                    reja, sitio)
+from ligeros import BAJOS, FARO, LONA, METAL, NEGRO, ROJO, VERDE, VERDES, VIDRIO, nueva, rueda
 
 CASCO = TELA
 CLARO = TELA_CLARA
@@ -10,6 +12,7 @@ OSCURO = TELA_OSCURA
 
 TORRETA = (0, 1.66, 0.25)
 RADIO_RUEDA = 0.44
+EJES = (-1.42, -0.47, 0.48, 1.43)
 
 
 def contorno(bajo, medio, alto, y0, y1, y2):
@@ -31,9 +34,15 @@ def casco():
     for lado in (-1, 1):
         # Guardabarros con hueco oscuro sobre cada par de ruedas.
         m.caja((0.36, 0.05, 3.55), (1.06 * lado, 0.94, 0.0), OSCURO, 0.015)
-        m.caja((0.05, 0.2, 0.9), (1.15 * lado, 1.2, 0.35), BANDO, 0.012, girar(z=0.3 * lado))
-        m.caja((0.17, 0.24, 0.8), (1.12 * lado, 1.32, 1.15), OSCURO, 0.02)
-        m.caja((0.13, 0.2, 0.55), (1.13 * lado, 1.32, -0.45), LONA, 0.025)
+        for z in EJES:
+            guardabarros(m, 1.03 * lado, z, 0.44, 0.3, OSCURO)
+        # Losetas de blindaje atornilladas al costado, y la marca en una limpia.
+        with En(m, placa(1.09 * lado, 1.3, 0.1, math.pi / 2 * lado, 0.5)):
+            ladrillos(m, 6, 1, (0.46, 0.34), (0.42, 0.33, 0.05), ((3 if lado > 0 else 1, 0),), CASCO, 50 + lado)
+        with En(m, placa(1.225 * lado, 1.03, -0.02, math.pi / 2 * lado, -0.2)):
+            franjas(m, 0.6, 0.15)
+        with En(m, sitio(1.02 * lado, 1.5, 1.42, 0, 0, 0.3 * lado)):
+            caja_estiba(m, (0.26, 0.24, 0.72), OSCURO)
         # Faros con su defensa.
         m.caja((0.2, 0.13, 0.1), (0.62 * lado, 1.12, -1.92), METAL, 0.015)
         m.caja((0.14, 0.09, 0.05), (0.62 * lado, 1.12, -1.98), FARO)
@@ -53,9 +62,15 @@ def casco():
     m.caja((0.8, 0.07, 0.5), (0.3, 1.66, 1.4), NEGRO, 0.01)
     for i in range(4):
         m.caja((0.76, 0.04, 0.05), (0.3, 1.7, 1.22 + i * 0.12), CLARO)
-    # Lona enrollada y bidón.
-    m.tubo((-0.75, 1.74, 1.7), (0.75, 1.74, 1.7), 0.1, 0.1, LONA)
-    m.caja((0.24, 0.34, 0.2), (-0.68, 1.8, 1.35), OSCURO, 0.03)
+    # Lona enrollada, bidones, cable de remolque y red recogida.
+    with En(m, sitio(0, 1.74, 1.74, 0, 0.02)):
+        bulto(m, 1.5, 0.11, LONA, 3)
+    for i in range(2):
+        with En(m, sitio(-0.72 + 0.2 * i, 1.64, 1.32, 0, math.pi / 2)):
+            bidon(m, VERDE)
+    cable(m, [(-0.5, 1.02, -2.1), (-0.8, 1.2, -1.7), (-0.86, 1.6, -0.95), (-0.88, 1.66, 0.4), (-0.86, 1.66, 1.1)])
+    with En(m, sitio(0.44, 1.7, -0.62)):
+        red(m, 0.8, 0.9, 0.5, 0.12, 0.0, 43, VERDES)
     return m
 
 
@@ -67,8 +82,8 @@ def torreta():
               (0.5, contorno(0.6, 0.68, 0.5, 0.06, 0.22, 0.5)),
               (0.82, contorno(0.42, 0.5, 0.4, 0.1, 0.22, 0.44))], CASCO, 0.018)
     # Panel de identificación en el techo, del color del bando, para que se vea desde el aire.
-    m.caja((0.8, 0.03, 0.3), (0, 0.515, 0.36), BANDO, 0.01)
-    m.anillos([(0.53, 0.2, 0.2), (0.62, 0.17, 0.17)], (0.2, 0, 0.2), BANDO_OSCURO)
+    franjas_de_techo(m, -0.12, 0.505, 0.34, 0.5, 0.24)
+    escotilla(m, 0.24, 0.5, 0.06, 0.18, OSCURO)
     m.caja((0.14, 0.14, 0.14), (-0.24, 0.6, -0.1), METAL, 0.015)
     m.caja((0.1, 0.07, 0.02), (-0.24, 0.61, -0.18), VIDRIO)
     m.caja((0.42, 0.28, 0.26), (0, 0.26, -0.84), OSCURO, 0.03)
@@ -80,8 +95,24 @@ def torreta():
             # Lanzadores de humo.
             m.tubo((0.62 * lado, 0.3 + i * 0.02, -0.3 + i * 0.13),
                    (0.76 * lado, 0.4 + i * 0.02, -0.42 + i * 0.13), 0.045, 0.045, METAL, 6)
-    m.caja((0.86, 0.2, 0.2), (0, 0.26, 0.9), LONA, 0.03)
-    m.tubo((0.4, 0.45, 0.7), (0.44, 1.75, 0.82), 0.014, 0.006, METAL, 4)
+    # Canastilla atrás y techo de malla contra drones: aquí sí lo soldó un taller.
+    with En(m, sitio(0, 0.14, 0.94)):
+        malla_soldada(m, 1.0, 0.36, 0.12)
+        with En(m, sitio(-0.2, 0.1, 0, 0, 0.05)):
+            bulto(m, 0.62, 0.1, LONA, 6)
+        with En(m, sitio(0.34, 0.02, 0)):
+            caja_estiba(m, (0.3, 0.2, 0.26), VERDE)
+    for x in (-0.56, 0.56):
+        for z in (-0.5, 0.86):
+            m.tubo((x * 0.9, 0.3, z * 0.8), (x, 1.02, z), 0.018, 0.018, METAL, 6)
+        m.tubo((x, 1.02, -0.56), (x, 1.02, 0.92), 0.02, 0.02, METAL, 6)
+    for z in (-0.56, 0.92):
+        m.tubo((-0.56, 1.02, z), (0.56, 1.02, z), 0.02, 0.02, METAL, 6)
+    with En(m, mover(0, 1.03, 0.18)):
+        malla_soldada(m, 1.12, 1.48, 0.11, METAL, 0.01)
+        with En(m, mover(0, 0.03, 0.34)):
+            red(m, 1.1, 0.8, 0.45, 0.12, 0.02, 44, VERDES)
+    antena(m, 0.44, 0.42, 0.7, 1.4, 0.08, trapo=False)
     return m
 
 

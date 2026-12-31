@@ -1,7 +1,7 @@
 # Progreso
 
-**Ahora:** pulir todo para superar a Defilade, sin esperar aprobación entre entregas (lo pidió el usuario). Listas la 26 (bandos parejos), la 27 (movimiento), la 28 (edificios), la 29 (combate), la 30 (tono sobrio y crudo), la 31 (ritmo pausado) y la 32 (radio y comandantes). En curso, la 33 (vehículos); luego la 34 a la 37, abajo en la tabla.
-**Sigue:** aprobar la 20 a la 32, las 19, las 18, 15a a 15c, 16 y 17. También falta aprobar la 8b, la 12c, la 10i-1, la 10i-2 y las siete de la lista del video (13c, 14a a 14e y 10j). Después: 8c-2 (tutorial) y 12d (Puerto Acero).
+**Ahora:** pulir todo para superar a Defilade, sin esperar aprobación entre entregas (lo pidió el usuario). Listas la 26 (bandos parejos), la 27 (movimiento), la 28 (edificios), la 29 (combate), la 30 (tono sobrio y crudo), la 31 (ritmo pausado), la 32 (radio y comandantes) y la 33 (vehículos). En curso, la 34 (edificios y bases); luego la 35 a la 37, abajo en la tabla.
+**Sigue:** aprobar la 20 a la 33, las 19, las 18, 15a a 15c, 16 y 17. También falta aprobar la 8b, la 12c, la 10i-1, la 10i-2 y las siete de la lista del video (13c, 14a a 14e y 10j). Después: 8c-2 (tutorial) y 12d (Puerto Acero).
 
 ## Entregas
 
@@ -105,8 +105,8 @@ El usuario pidió el 2026-12-25 sumarlas antes de agrandar las ciudades.
 | 30 | Tono sobrio y crudo: luz, clima, color, sangre, cuerpos que se quedan, menús y textos (lo pidió el usuario) | Nada parece caricatura ni parque; los dos bandos se distinguen de lejos | Por aprobar |
 | 31 | Ritmo pausado: tiempo para prepararse, combates más largos y ofensivas que se anuncian (lo pidió el usuario) | Da tiempo de construir, mejorar y acomodar a la tropa sin perder de vista el frente | Por aprobar |
 | 32 | Radio entre soldados y comandantes de infantería, mecanizados y aire que atienden sus peticiones (lo pidió el usuario) | Una petición de ayuda se resuelve sola y con criterio; tu orden siempre gana | Por aprobar |
-| 33 | Vehículos rehechos del Mando Interior y nuevos para los dos (lo pidió el usuario) | Cada ejército se reconoce por sus vehículos | En curso |
-| 34 | Más edificios y tipos de base (lo pidió el usuario) | Cada edificio abre algo que antes no se podía | |
+| 33 | Vehículos rehechos del Mando Interior y nuevos para los dos (lo pidió el usuario) | Cada ejército se reconoce por sus vehículos | Por aprobar |
+| 34 | Más edificios y tipos de base (lo pidió el usuario) | Cada edificio abre algo que antes no se podía | En curso |
 | 35 | Sucesos al azar durante la partida (lo pidió el usuario) | Ninguna partida se siente igual y ninguno decide solo quién gana | |
 | 36 | Villa Salitre con todo el detalle (lo pidió el usuario) | Da miedo entrar, y sigue a 60 FPS | |
 | 37 | Interfaz y tutorial | Alguien que nunca jugó entiende solo qué hacer | |
@@ -130,6 +130,19 @@ El multijugador no está: el juego es de una persona contra la computadora.
 | Disco C: con 92 GB libres | Alcanza de sobra; el proyecto será pequeño |
 
 ## Bitácora
+
+### 2026-12-31: Entrega 33, vehículos
+- **Los del Mando Interior, rehechos:** tanque con techo de lámina contra drones y dos caras de ladrillos de blindaje, blindado con costales, tablones y rejas, transporte sobre orugas y camión de redilas. Cada uno se reconoce por su figura.
+- **Todos los vehículos se ven usados:** pintura que se pela en los filos, óxido que escurre, lodo abajo y hollín en los escapes. En nieve, el lodo se congela.
+- **Cuatro nuevos por bando, y no son gemelos:** batería de cohetes, cazablindados, taller móvil y un ligero para cuatro. El de cohetes del Litoral barre 12 m con 16; el del Interior, 16 m con 11 y más barato.
+- **Taller móvil:** parado repara a 14 m, los dañados se repliegan con él y a los vehículos destruidos les saca el doble de chatarra.
+- **La computadora los usa:** manda en ligero a los que van por una bandera lejana y los baja antes de llegar, lleva su taller detrás del asalto y compra cazablindados según los blindados que te haya visto.
+- **La computadora remata:** con 30 soldados o más y el doble de banderas que tú, va por tu Puesto. Al defenderse ya no recluta solo fusileros, y guarda sus cohetes para los búnkeres y fortines con gente.
+- **Tus tropas ya no se estancan:** al avanzar le tiran de paso al edificio que no contesta, sin quedarse a sitiarlo.
+- **La lista de controles (F3)** se reordenó, incluye lo nuevo y cabe en la pantalla.
+- **Equilibrio:** en 48 partidas entre computadoras, la Guardia gana 25 y el Interior 23; duran casi 26 minutos en promedio y todas terminan. La más larga, 47.
+- **Pruebas:** las 710 pasan. Entre ellas, 42 partidas completas en las siete ciudades (la más larga, 55.6 minutos); aparte, 9 por zonas. 109 a 114 FPS; la versión anterior, medida en la misma tanda, 110 a 115.
+- **Corrección a la 32:** decía que la radio pesa menos de 3 ms en el peor caso. Bien medido, son 0.25 ms de media y hasta 4.8 en el peor tick.
 
 ### 2026-12-28: Entrega 32, radio y comandantes
 - **La tropa pide ayuda por radio:** refuerzos, con qué parar un blindado, fuego de apoyo, un médico, un antiaéreo, un taller o que alguien defienda. Cada pelotón tiene su nombre, y se ve en el panel, en el mapa y en el minimapa.

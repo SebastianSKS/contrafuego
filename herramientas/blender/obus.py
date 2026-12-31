@@ -2,7 +2,8 @@
 import math
 
 from comun import BANDO, BANDO_OSCURO, TELA, TELA_CLARA, TELA_OSCURA, color, exportar, girar, limpiar, marca, mover, tono
-from ligeros import BAJOS, FARO, METAL, ROJO, VIDRIO, guardabarros, guardia, nueva, rueda
+from guerra import En, bulto, caja_estiba, franjas, franjas_de_techo, guardabarros, placa, red, sitio
+from ligeros import BAJOS, FARO, LONA, METAL, ROJO, VERDE, VERDES, VIDRIO, guardia, nueva, rueda
 
 LATON = color("a5823f")
 GRANADA = color("4f5638")
@@ -21,7 +22,8 @@ def casco():
             guardabarros(m, 0.86 * lado, z, 0.44, 0.2)
         # Cajones de granadas a los costados.
         m.caja((0.4, 0.46, 0.8), (0.76 * lado, 0.84, -0.42), TELA_OSCURA, 0.025)
-        m.caja((0.03, 0.2, 0.6), (0.97 * lado, 0.88, -0.42), BANDO, 0.01)
+        with En(m, placa(0.965 * lado, 0.86, -0.42, math.pi / 2 * lado)):
+            franjas(m, 0.5, 0.18)
         # Patas que clava al disparar.
         m.tubo((0.55 * lado, 0.9, 2.2), (0.86 * lado, 0.16, 2.42), 0.07, 0.07, METAL, 6)
         m.caja((0.36, 0.08, 0.34), (0.88 * lado, 0.12, 2.42), METAL, 0.015)
@@ -34,11 +36,15 @@ def casco():
         m.caja((0.66, 0.4, 0.04), (x, 1.56, -2.19), VIDRIO, 0.015, girar(x=0.43))
     for lado in (-1, 1):
         m.caja((0.03, 0.34, 0.6), (0.905 * lado, 1.5, -1.5), VIDRIO, 0.01)
-        m.caja((0.03, 0.3, 0.76), (0.91 * lado, 1.06, -1.5), BANDO, 0.01)
+        m.caja((0.03, 0.44, 0.7), (0.905 * lado, 1.02, -1.5), TELA_OSCURA, 0.012)
     for i in range(4):
         m.caja((0.9, 0.035, 0.03), (0, 0.98 + i * 0.07, -2.35), TELA_CLARA)
     m.caja((1.8, 0.2, 0.16), (0, 0.66, -2.36), METAL, 0.03)
-    m.caja((1.1, 0.03, 0.56), (0, 1.96, -1.48), BANDO, 0.01)
+    franjas_de_techo(m, 0, 1.945, -1.62, 0.76, 0.32)
+    with En(m, sitio(0, 2.04, -1.16, 0, 0.02)):
+        bulto(m, 1.4, 0.1, LONA, 5)
+    with En(m, sitio(0, 1.99, -1.5)):
+        red(m, 1.5, 0.9, 0.18, 0.13, 0.0, 49, VERDES)
     # Plataforma.
     m.caja((1.7, 0.12, 3.1), (0, 1.06, 0.72), TELA_OSCURA, 0.02)
     m.caja((1.72, 0.16, 0.12), (0, 0.74, 2.3), METAL, 0.02)

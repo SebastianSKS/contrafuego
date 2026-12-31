@@ -4,6 +4,8 @@ extends Caso
 const FUSILERO := preload("res://datos/unidades/fusilero.tres")
 const AMETRALLADOR := preload("res://datos/unidades/ametrallador.tres")
 const ANTIBLINDAJE := preload("res://datos/unidades/antiblindaje.tres")
+const HOSPITAL := preload("res://datos/edificios/hospital_litoral.tres")
+const FORTIN := preload("res://datos/edificios/fortin.tres")
 const DISPARO := Simulacion.Evento.DISPARO
 
 
@@ -192,6 +194,45 @@ func prueba_avanzar_se_detiene_a_combatir_y_luego_sigue() -> void:
 	verificar(quieto > 20, "se planta a disparar (%d ticks)" % quieto)
 	verificar(sim.unidad(enemigo.id) == null, "elimina al enemigo")
 	verificar_igual(unidad.posicion, Vector2(74.5, 20.5), "y después termina el recorrido")
+
+
+func prueba_de_paso_no_sitian_lo_que_no_les_contesta() -> void:
+	var sim := _campo()
+	var hospital := sim.crear_edificio(HOSPITAL, 1, Vector2i(38, 8))
+	var unidad := sim.crear_unidad(FUSILERO, 0, Vector2(10.5, 20.5))
+	sim.ordenar(Orden.avanzar(0, [unidad.id], Vector2(74.5, 20.5)))
+	var quieto := 0
+	while sim.tick < 90 * Simulacion.TICKS_POR_SEGUNDO and unidad.posicion != Vector2(74.5, 20.5):
+		sim.avanzar()
+		quieto += int(unidad.plantada)
+	verificar_igual(unidad.posicion, Vector2(74.5, 20.5), "llega a donde lo mandaron")
+	verificar_igual(quieto, 0, "sin pararse")
+	verificar(hospital.vida < HOSPITAL.vida, "aunque le tira al pasar: %.0f de %.0f" % [hospital.vida, HOSPITAL.vida])
+
+
+func prueba_si_lo_mandaron_a_ese_edificio_lo_sitia() -> void:
+	var sim := _campo()
+	var hospital := sim.crear_edificio(HOSPITAL, 1, Vector2i(38, 8))
+	var unidad := sim.crear_unidad(FUSILERO, 0, Vector2(10.5, 11.5))
+	sim.ordenar(Orden.avanzar(0, [unidad.id], hospital.centro()))
+	for i in 30 * Simulacion.TICKS_POR_SEGUNDO:
+		sim.avanzar()
+	verificar(unidad.plantada and unidad.objetivo == hospital.id, "se para a tirarle")
+	verificar(unidad.posicion.distance_to(hospital.fachada(unidad.posicion)) > 15.0, "desde lejos")
+
+
+func prueba_de_paso_si_se_paran_ante_un_fortin_con_gente() -> void:
+	var sim := _campo()
+	var fortin := sim.crear_edificio(FORTIN, 1, Vector2i(38, 18))
+	sim.avanzar()
+	verificar(fortin.dispara(), "tiene gente")
+	var unidad := sim.crear_unidad(_duro(FUSILERO), 0, Vector2(6.5, 20.5))
+	sim.ordenar(Orden.avanzar(0, [unidad.id], Vector2(74.5, 20.5)))
+	var quieto := 0
+	for i in 20 * Simulacion.TICKS_POR_SEGUNDO:
+		sim.avanzar()
+		quieto += int(unidad.plantada and unidad.objetivo == fortin.id)
+	verificar(quieto > 40, "a ese sí le contestan (%d ticks)" % quieto)
 
 
 func prueba_atacar_persigue_y_prefiere_al_ordenado() -> void:

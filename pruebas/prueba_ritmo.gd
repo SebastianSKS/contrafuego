@@ -8,6 +8,7 @@ const CAMIONETA := preload("res://datos/unidades/camioneta.tres")
 const PUESTO := preload("res://datos/edificios/puesto_de_mando.tres")
 const HOSPITAL := preload("res://datos/edificios/hospital_litoral.tres")
 const TALLER := preload("res://datos/edificios/taller.tres")
+const LITORAL := preload("res://datos/facciones/guardia_litoral.tres")
 const INTERIOR := preload("res://datos/facciones/mando_interior.tres")
 const DIFICULTADES := ["facil", "normal", "dificil"]
 
@@ -50,7 +51,9 @@ func prueba_las_balas_hieren_menos_a_la_gente_y_suprimen_igual() -> void:
 			continue
 		var otra: DatosArma = load("res://datos/armas/" + ruta)
 		var estalla := otra.radio_explosion > 0.0 or otra.velocidad_proyectil > 0.0
-		if estalla or ruta.begins_with("fusil_precision") or otra.dano == 0.0:
+		if ruta in ["misil.tres", "sin_retroceso.tres"]:
+			verificar(otra.contra_gente < 1.0 and otra.contra_vehiculos > 2.0, "%s va contra blindados" % ruta)
+		elif estalla or ruta.begins_with("fusil_precision") or otra.dano == 0.0:
 			verificar_igual(otra.contra_gente, 1.0, "lo que estalla y el tirador matan igual: %s" % ruta)
 		else:
 			verificar(otra.contra_gente < 1.0, "todas las demás hieren menos: %s" % ruta)
@@ -149,6 +152,76 @@ func prueba_el_comandante_avisa_antes_de_atacar() -> void:
 				break
 		verificar(salen >= dificultad.segundos_de_aviso and salen <= dificultad.segundos_de_aviso + 8, "%s: salen a los %d s" % [cual, salen])
 		verificar_igual(comandante.parte(sim).lugar, sim.nucleo(0).centro(), "%s: y se sabe a dónde van" % cual)
+
+
+## Pasado el minuto 22 va primero por las banderas. Pero si ya domina, quitárselas una por una solo
+## alarga lo que ya está decidido.
+func prueba_si_ya_domina_va_por_el_puesto() -> void:
+	var sim := _campo()
+	var comandante := Comandante.new(1, sim.mapa, 1, INTERIOR)
+	for i in 7:
+		var punto := PuntoSuministro.new()
+		punto.lugar = Vector2(40 + i * 8, 10)
+		punto.bando = 0 if i < 2 else 1
+		sim.economia.puntos.append(punto)
+	var casa := sim.nucleo(1)
+	var meta := sim.nucleo(0)
+	sim.tick = Comandante.PARTIDA_LARGA
+	verificar_igual(comandante._a_donde(sim, casa, meta), sim.economia.puntos[1].lugar, "con poca gente, a la bandera más próxima")
+	for i in Comandante.TROPAS_PARA_REMATAR:
+		sim.crear_unidad(FUSILERO, 1, Vector2(90 + i % 6 * 2, 20 + i / 6 * 2))
+	verificar_igual(comandante._a_donde(sim, casa, meta), meta.centro(), "con cinco banderas a dos y treinta soldados, al Puesto")
+	sim.economia.puntos[2].bando = 0
+	verificar_igual(comandante._a_donde(sim, casa, meta), sim.economia.puntos[2].lugar, "con cuatro a tres todavía no")
+
+
+## Un comandante con cuartel y "cuantos" fusileros, y un rival pegado a su Puesto si se pide.
+func _con_cuartel(cuantos: int, rival: bool) -> Array:
+	var sim := _campo()
+	var casa := sim.nucleo(1).centro()
+	var interior: DatosUnidad = load("res://datos/unidades/fusilero_interior.tres")
+	sim.construibles = [LITORAL.edificios, INTERIOR.edificios]
+	sim.crear_edificio(load("res://datos/edificios/cuartel_interior.tres"), 1, Vector2i(casa) + Vector2i(-6, -12))
+	for i in cuantos:
+		sim.crear_unidad(interior, 1, casa + Vector2(-8 - i % 5, 4 + i / 5))
+	if rival:
+		var terco: DatosUnidad = FUSILERO.duplicate()
+		terco.vida = 1000000.0
+		terco.arma = load("res://datos/armas/sin_arma.tres")
+		sim.crear_unidad(terco, 0, casa + Vector2(-20, 6))
+	sim.economia.suministros[1] = 1500
+	return [sim, Comandante.new(1, sim.mapa, 1, INTERIOR)]
+
+
+func _pide(sim: Simulacion, comandante: Comandante, segundos: float) -> Array:
+	var antes := sim.unidades.map(func(u: Unidad) -> int: return u.id)
+	for i in roundi(segundos * Simulacion.TICKS_POR_SEGUNDO):
+		comandante.avanzar(sim)
+		sim.avanzar()
+	return sim.unidades.filter(func(u: Unidad) -> bool: return u.bando == 1 and not antes.has(u.id))
+
+
+func prueba_con_el_rival_encima_no_arma_puros_fusileros() -> void:
+	var partes := _con_cuartel(2, true)
+	var nuevos := _pide(partes[0], partes[1], 25.0)
+	verificar(partes[1]._defendiendo, "se está defendiendo")
+	verificar(nuevos.size() >= 4 and nuevos.slice(0, 4).all(func(u: Unidad) -> bool: return u.datos.captura), "con dos, los primeros en salir son fusileros")
+	partes = _con_cuartel(10, true)
+	nuevos = _pide(partes[0], partes[1], 60.0)
+	verificar(partes[1]._defendiendo, "también se defiende")
+	verificar(nuevos.any(func(u: Unidad) -> bool: return not u.datos.captura), "con diez ya pide de los demás")
+
+
+func prueba_contra_un_bunker_pide_cohetes() -> void:
+	var partes := _con_cuartel(10, false)
+	var sim: Simulacion = partes[0]
+	var comandante: Comandante = partes[1]
+	var con_cohete := func(u: Unidad) -> bool: return u.datos.arma.contra_vehiculos > 1.0
+	var bunker := sim.crear_edificio(load("res://datos/edificios/bunker.tres"), 0, Vector2i(sim.nucleo(0).centro()) + Vector2i(10, -4))
+	sim.avanzar()
+	bunker.descubierto = true
+	verificar(bunker.dispara(), "el búnker tiene gente")
+	verificar(_pide(sim, comandante, 40.0).filter(con_cohete).size() >= Comandante.COHETES_POR_BLANCO, "le llevan cohetes")
 
 
 func prueba_cada_dificultad_deja_menos_tiempo() -> void:

@@ -279,8 +279,8 @@ func prueba_cada_ejercito_tiene_sus_propios_modelos() -> void:
 	var interior: DatosFaccion = load("res://datos/facciones/mando_interior.tres")
 	var del_litoral := _modelos_que_recluta(litoral)
 	var del_interior := _modelos_que_recluta(interior)
-	verificar_igual(del_litoral.size(), 15, "todas las tropas del Litoral")
-	verificar_igual(del_interior.size(), 15, "todas las del Interior")
+	verificar_igual(del_litoral.size(), 19, "todas las tropas del Litoral")
+	verificar_igual(del_interior.size(), 19, "todas las del Interior")
 	for modelo in del_interior:
 		verificar(not modelo in del_litoral, "%s es solo suyo" % modelo)
 	for comun: PackedScene in [load("res://arte/unidades/avion.glb"), load("res://arte/unidades/helicoptero.glb"), load("res://arte/unidades/dron.glb")]:
@@ -474,3 +474,15 @@ func _del_mismo_tono(a: Color, b: Color) -> bool:
 
 func _triangulos(malla: ArrayMesh) -> int:
 	return malla.surface_get_array_index_len(0) / 3
+
+
+func prueba_la_vitrina_ensena_todos_los_vehiculos() -> void:
+	var vitrina: Node3D = load("res://arte/muestra/muestra.tscn").instantiate()
+	arbol.root.add_child(vitrina)
+	for pagina in 3:
+		vitrina.hojear(pagina)
+		var a_la_vista := vitrina.get_node("Modelos").get_children().filter(func(m: Node3D) -> bool: return m.visible)
+		verificar_igual(a_la_vista.size(), [16, 11, 11][pagina], "página %d" % pagina)
+	vitrina.hojear(-1)
+	verificar(vitrina.get_node("Letreros").get_children().any(func(l: Label3D) -> bool: return l.visible and l.text == "Grúa taller"), "con su nombre, y hacia atrás da la vuelta")
+	vitrina.free()

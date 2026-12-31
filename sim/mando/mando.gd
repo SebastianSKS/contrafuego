@@ -55,6 +55,8 @@ var _fuerzas: PackedVector2Array = []
 static func fuerza(unidad: Unidad) -> Vector2:
 	var vale := unidad.datos.costo * unidad.vida / unidad.datos.vida
 	var arma := unidad.datos.arma
+	if arma.alcance <= 0.0 and unidad.datos.es_vehiculo:
+		return Vector2.ZERO
 	if arma.alcance <= 0.0 or unidad.datos.sana or unidad.datos.dron or not unidad.datos.defensas.is_empty():
 		return Vector2(vale * 0.25, 0.0)
 	if not unidad.datos.es_vehiculo and arma.contra_vehiculos > 1.0:

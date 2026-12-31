@@ -9,6 +9,7 @@
 script = ExtResource("1")
 nombre = "Camión de suministros"
 nombre_plural = "Camiones de suministros"
+descripcion = "Trae suministros de un punto a la base: entre más lejos, más paga. No trae arma."
 velocidad = 5.5
 giro = 2.0
 aceleracion = 3.0

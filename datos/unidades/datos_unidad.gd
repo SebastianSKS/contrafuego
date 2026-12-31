@@ -4,6 +4,8 @@ extends Resource
 
 @export var nombre: String
 @export var nombre_plural: String
+## Para qué sirve, en una o dos frases. Lo que va entre llaves sale de sus propios datos: ver que_hace().
+@export_multiline var descripcion := ""
 ## Metros por segundo.
 @export var velocidad := 4.0
 ## Espacio que ocupa, en metros desde su centro.
@@ -55,6 +57,8 @@ extends Resource
 @export var plazas := 0
 ## Van encima, a la vista: si le tiran, saltan solos. La computadora no lo usa de transporte.
 @export var encima := false
+## Taller móvil: metros a la redonda en que repara, parado, los vehículos de su bando.
+@export var repara_a := 0.0
 ## Ingeniero: las defensas que sabe levantar. Vacío en los demás.
 @export var defensas: Array[DatosDefensa] = []
 ## El dron que maneja, o nada.
@@ -71,3 +75,9 @@ extends Resource
 @export var modelo: PackedScene
 ## Blanco, para teñirlo. Sale en las tarjetas y en los grupos. La simulación no lo usa.
 @export var icono: Texture2D
+
+
+## Su descripción con los números de verdad.
+func que_hace() -> String:
+	return descripcion.format({alcance = roundi(arma.alcance), minimo = roundi(arma.alcance_minimo), aereo = roundi(arma.alcance_aereo),
+		tiros = arma.disparos_por_rafaga, pausa = roundi(arma.pausa), plazas = plazas, repara = roundi(repara_a)})

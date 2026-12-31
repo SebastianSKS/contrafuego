@@ -225,6 +225,7 @@ func avanzar(sim: Simulacion) -> void:
 			_atender(sim, unidad)
 	if sim.defensas.is_empty():
 		return
+	Restos.desguazar(sim)
 	for defensa in sim.defensas:
 		if not defensa.descubierta and (sim.tick + defensa.id) % TICKS_ENTRE_BUSQUEDAS == 0:
 			defensa.descubierta = _la_descubren(sim, defensa)

@@ -43,6 +43,7 @@ const CATALOGO: Dictionary[StringName, Array] = {
 	&"fusil": [-9.0, 6, 40], &"carabina": [-8.0, 3, 40], &"ametralladora": [-10.0, 5, 45],
 	&"ametralladora_pesada": [-7.0, 4, 60], &"precision": [-1.0, 3, 60], &"pistola": [-10.0, 3, 50],
 	&"cohete": [-2.0, 4, 60], &"canon": [2.0, 4, 60], &"mortero": [-2.0, 4, 60], &"obus": [3.0, 3, 80],
+	&"salva": [-5.0, 7, 90], &"misil": [-2.5, 3, 80],
 	&"silbido": [-8.0, 3, 150], &"lanza": [-9.0, 3, 80], &"humo": [-6.0, 3, 120],
 	&"explosion_chica": [-1.0, 5, 50], &"explosion": [2.0, 5, 50], &"explosion_grande": [4.0, 3, 100],
 	&"derrumbe": [3.0, 3, 150], &"rotura": [-3.0, 4, 80], &"arbol": [-5.0, 3, 80],

@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="DatosArma" format=3]
+
+[ext_resource type="Script" path="res://datos/armas/datos_arma.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Cohetes de tubo"
+alcance = 95.0
+alcance_minimo = 38.0
+dano = 55.0
+contra_edificios = 0.8
+contra_casas = 0.8
+contra_vehiculos = 0.6
+disparos_por_rafaga = 11
+intervalo = 0.45
+pausa = 48.0
+dispara_en_marcha = false
+velocidad_proyectil = 50.0
+supresion = 0.9
+radio_explosion = 3.5
+indirecta = true
+dispersion = 16.0
+vale_la_pena = 120.0
+preparacion = 6.0
+sonido = &"salva"

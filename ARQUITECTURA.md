@@ -461,6 +461,16 @@ No se usa `NavigationAgent3D` con `CharacterBody3D`: es más difícil de probar,
 - **`Voces`** (`sim/ia/`) son los gritos entre soldados, iguales para los dos bandos. Cambian a quién le tiran (`Unidad.pedido`) y de qué lado se cubren (`Unidad.alerta`), nunca a dónde van. Quien pide que lo cubran se repone un poco (`ALIVIO`), y cada compañero toma a un atacante distinto: cuando todos le tiraban al mismo, el Litoral ganaba 4 de 60 combates con el mismo dinero, y repartidos, 47 de 150, lo mismo que sin gritos.
 - **Lo que se lee sale de `Radio`** (`interfaz/`): la simulación solo da clases y motivos. `PanelRadio`, `PanelMando` y `SenalesRadio` nada más pintan.
 
+## 4zv. Vehículos nuevos y con historia (33)
+
+- **Salvas:** `DatosArma` con `disparos_por_rafaga` mayor que 1 e `indirecta` tira una salva. `Combate.en_salva` mantiene el lugar al que apuntó aunque ya no lo vea, y `Combate.abarca` es el radio de todo lo que cae: es lo que dibuja `VistaOrdenes` como un solo anillo, no uno por cohete.
+- **`DatosUnidad.repara_a`** (metros) hace de cualquier vehículo un taller. `Economia.servicio` da lo mejor que hay a la mano, un Taller entero o el móvil a 0.6; `Repliegue` lo toma en cuenta al escoger a dónde ir, y `Restos.desguazar` lo pone a desarmar el casco que tenga a 7 m, al doble de chatarra.
+- **La computadora:** `_ir_montados` sube a los captores al ligero y los baja 18 m antes; `_mover_talleres` lleva el taller móvil 24 m atrás del grupo y a los dañados a su lado; `_elegir_vehiculo` cuenta juntos los obuses y los cohetes.
+- **Modelos:** `guerra.py` trae lo que la guerra les pone encima (rejas, costales, redes, troncos, tambos, soldaduras) y lo usan los demás archivos; `apoyo.py` tiene los ocho nuevos. El blindado, el tanque, el transporte y el camión del Interior se rehicieron en `vehiculos_interior.py`.
+- **`vehiculo.gdshader`** pinta el desgaste sin una textura por modelo: la lámina se proyecta por los tres lados (`lamina.png`, calculada en `texturas.py`: pintura que salta, mugre, lo que escurre y salpicaduras). El canal alfa de cada vértice dice qué filos se liman y qué partes no son lámina (hule, lona, madera), y abajo se junta el lodo, según la altura.
+- **Menos triángulos de lejos.** Godot prepara versiones ligeras al importar un modelo, pero `Figuras` rehace la malla para fundir los colores del bando y las perdía. Ahora `Figuras._de_lejos` las lee de la malla original y se las pone a la nueva.
+- **Versión 4 del guardado:** el Taller ofrece cuatro vehículos más antes de las parejas, así que los pedidos en cola de las parejas se recorren cuatro lugares. `version_3.guardado` es la muestra.
+
 ## 4zf. Mapa vivo
 
 - Todo es vista: nada entra a la simulación ni al guardado.
@@ -664,11 +674,23 @@ Los modelos cuestan cerca de un tercio de los FPS de media y bastante menos en e
 
 La simulación no cambió. El costo es de la tarjeta gráfica: texturas, árboles con hojas y mugre calculada en cada píxel.
 
+### Entrega 33 (vehículos)
+710 pruebas, 0 fallas. 50 contra 50 con blindados en Villa Salitre, alternando versiones: 109 a 114 FPS de media y 51 a 57 en el peor 1 %. La versión anterior, en la misma tanda, 110 a 115 y 53 a 55. Se midió antes de los últimos arreglos de la computadora, que no tocan el dibujo.
+
+| 48 partidas entre computadoras, 16 por mapa | Gana el Litoral | Gana el Interior | Duración media | La más larga |
+|---|---|---|---|---|
+| Villa Salitre | 7 | 9 | 28.9 min | 47.1 min |
+| Valle de Varn | 11 | 5 | 23.8 min | 43.4 min |
+| Paso de Varn | 7 | 9 | 24.2 min | 39.1 min |
+
+- **Una partida que no acaba es un error, no un empate.** Con más vehículos, algunas pasaban de una hora con un bando dominando. No era falta de fuerza, eran cuatro descuidos: seguía yendo por banderas en vez de por el Puesto; se detenía a tirarle a cualquier edificio del camino, aunque no contestara; dejaba gente olvidada a bordo de un transporte, y esperaba sin fin a que subiera quien ya no iba a llegar. Cada uno tiene su prueba.
+- **Avanzar no es sitiar.** `Combate._solo_de_paso`: quien avanza y pasa junto a un edificio que no contesta le tira sin dejar de caminar, salvo que ahí esté su destino. Vale también para tus órdenes de avanzar.
+
 ### Entrega 32 (radio y comandantes)
 685 pruebas, 0 fallas. 50 contra 50 con blindados en Villa Salitre, alternando versiones con descansos de 22 segundos para que la PC no se caliente: 112 a 115 FPS de media y 53 a 56 en el peor 1 %. La versión anterior, en la misma tanda, 116 a 119 y 51 a 55.
 
 - **Poner el mismo color también cuesta.** La primera medida dio 8 FPS menos. No era la simulación: cada renglón del panel volvía a ponerse color de letra y de orilla en cada cuadro, y Godot acomodaba todo el panel otra vez. El parte del frente y el panel de zonas tenían el mismo descuido desde antes. Ahora pasan por `Estilo.entintar`, `rellenar` y `orillar`, que solo cambian lo que es distinto.
-- **Un promedio bueno esconde un tirón.** La radio costaba 0.8 ms por tick de media, pero de golpe: 10 ms cada medio segundo con cincuenta soldados sueltos pidiendo a la vez. Repartirlo en diez ticks lo quitaba, y los comandantes, que veían el frente a pedazos, perdían 12 soldados en vez de 10 (14 combates). Quedó como estaba, en un solo tick, pero lo que pesa cada quien se calcula una vez: menos de 3 ms en ese caso extremo y las mismas decisiones, una por una.
+- **Un promedio bueno esconde un tirón.** La radio costaba 0.8 ms por tick de media, pero de golpe: 10 ms cada medio segundo con cincuenta soldados sueltos pidiendo a la vez. Repartirlo en diez ticks lo quitaba, y los comandantes, que veían el frente a pedazos, perdían 12 soldados en vez de 10 (14 combates). Quedó como estaba, en un solo tick, pero lo que pesa cada quien se calcula una vez, con las mismas decisiones, una por una: 0.25 ms de media y hasta 4.8 en el peor tick.
 - **Avisarse salva gente sin quitar la crudeza.** En 12 combates al azar con vida normal caen 443 en vez de 496 (11 % menos), y los que sacan a rastras son casi los mismos: 27 de cada 100 caídos antes y 26 ahora.
 
 | Cuatro oleadas de tres pelotones contra las banderas del Valle de Varn. Un pelotón en cada bandera; de reserva, cinco y un blindado | Sin comandantes | Con los tres |

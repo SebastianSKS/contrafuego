@@ -9,6 +9,7 @@
 script = ExtResource("1")
 nombre = "Obús viejo"
 nombre_plural = "Obuses viejos"
+descripcion = "Tira de {minimo} a {alcance} m a lo que vea cualquiera de los tuyos. De cerca no se defiende."
 velocidad = 4.5
 giro = 1.6
 aceleracion = 2.5

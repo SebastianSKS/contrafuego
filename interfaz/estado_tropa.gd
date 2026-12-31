@@ -29,8 +29,12 @@ static func de(simulacion: Simulacion, unidad: Unidad) -> Dictionary:
 		return _es("Con herido", COLOR_BIEN)
 	if unidad.atiende:
 		return _es("Por herido", COLOR_BIEN)
-	if unidad.repara_hasta >= simulacion.tick:
+	if unidad.desguaza:
+		return _es("Desarma", COLOR_BIEN)
+	if unidad.repara_hasta >= simulacion.tick or Economia.repara_a_alguien(simulacion, unidad):
 		return _es("Repara", COLOR_BIEN)
+	if unidad.vida < unidad.datos.vida and not unidad.camina() and Economia.atendido(simulacion, unidad):
+		return _es("Lo reparan" if unidad.datos.es_vehiculo else "Se cura", COLOR_BIEN)
 	if unidad.dron:
 		return _es("Con dron", COLOR_BIEN)
 	if unidad.encargo:
